@@ -59,6 +59,7 @@ class MainActivity : FragmentActivity() {
             KiroTheme {
                 Box(Modifier.fillMaxSize().background(KiroColors.Ground)) {
                     AppRoot(container, this@MainActivity, requestedProfile) { requestedProfile = null }
+                    CrashReportDialog()
                 }
             }
         }

@@ -47,9 +47,18 @@ class PersistentCookieJar(private val prefs: SharedPreferences, private val box:
         prefs.edit().remove(KEY).apply()
     }
 
+    /**
+     * Runs on OkHttp's thread inside the response: an exception here would kill the whole app. If the Keystore
+     * refuses (vendor quirk, key invalidated), the session simply stays in memory for this process.
+     */
     private fun persist() {
-        val arr = JsonArray(cookies.map(::encode))
-        prefs.edit().putString(KEY, box.seal(arr.toString())).apply()
+        try {
+            val arr = JsonArray(cookies.map(::encode))
+            prefs.edit().putString(KEY, box.seal(arr.toString())).apply()
+        } catch (e: Exception) {
+            android.util.Log.w("Kiro", "cookies not persisted", e)
+            prefs.edit().remove(KEY).apply()
+        }
     }
 
     private fun load(): MutableList<Cookie> {
