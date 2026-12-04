@@ -1,0 +1,243 @@
+package app.kiro.ui
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Send
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.IconButtonDefaults
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.input.KeyboardCapitalization
+import androidx.compose.ui.unit.dp
+import app.kiro.Contact
+import app.kiro.Draft
+import app.kiro.media.MediaCache
+import app.kiro.protocol.ChatItem
+import app.kiro.protocol.ChatScreenState
+import app.kiro.protocol.PromptState
+
+/** Everything the chat UI can ask for; the host wires it to the controller. */
+class ChatActions(
+    val onSend: () -> Unit,
+    val onStop: () -> Unit,
+    val onSteer: () -> Unit,
+    val onDraftText: (String) -> Unit,
+    val onPickImage: () -> Unit,
+    val onPickFile: () -> Unit,
+    val onCamera: () -> Unit,
+    val onRemoveAttachment: (String) -> Unit,
+    val onAnswer: (ChatItem.Prompt, String) -> Unit,
+    val onRetry: (String) -> Unit,
+    val onReload: () -> Unit,
+    val onLoadOlder: () -> Unit,
+    val onDismissError: () -> Unit,
+)
+
+/** One visual row: a single item, or a run of consecutive tool chips shown together. */
+sealed interface Row_ {
+    val key: String
+
+    data class One(val item: ChatItem) : Row_ { override val key get() = item.id }
+    data class Tools(val tools: List<ChatItem.Tool>) : Row_ { override val key get() = "tools:" + tools.first().id }
+}
+
+fun groupRows(items: List<ChatItem>): List<Row_> {
+    val out = mutableListOf<Row_>()
+    var run = mutableListOf<ChatItem.Tool>()
+    fun flush() { if (run.isNotEmpty()) { out += Row_.Tools(run); run = mutableListOf() } }
+    for (i in items) {
+        if (i is ChatItem.Tool) run += i else { flush(); out += Row_.One(i) }
+    }
+    flush()
+    return out
+}
+
+@Composable
+fun ChatScreen(
+    contact: Contact,
+    screen: ChatScreenState,
+    draft: Draft,
+    media: MediaCache,
+    actions: ChatActions,
+    modifier: Modifier = Modifier,
+) {
+    val chat = screen.chat
+    val rows = remember(chat.items) { groupRows(chat.items) }
+    val listState = rememberLazyListState()
+    var stick by remember { mutableStateOf(true) }
+    val atBottom by remember {
+        derivedStateOf {
+            val info = listState.layoutInfo
+            info.totalItemsCount == 0 || (info.visibleItemsInfo.lastOrNull()?.index ?: -1) >= info.totalItemsCount - 1
+        }
+    }
+    LaunchedEffect(listState) {
+        snapshotFlow { listState.isScrollInProgress to atBottom }.collect { (scrolling, bottom) -> if (scrolling) stick = bottom }
+    }
+    val tailLen = (chat.items.lastOrNull() as? ChatItem.Assistant)?.text?.length ?: 0
+    LaunchedEffect(rows.size, tailLen, screen.loading) {
+        if (stick && rows.isNotEmpty()) listState.scrollToItem(rows.lastIndex)
+    }
+    val lastUser = chat.items.count { it is ChatItem.User }
+    LaunchedEffect(lastUser) { stick = true }
+
+    Column(modifier.fillMaxSize()) {
+        Box(Modifier.weight(1f).fillMaxWidth().pointerInput(Unit) { detectTapGestures { } }) {
+            when {
+                screen.loading -> CircularProgressIndicator(Modifier.align(Alignment.Center), color = KiroColors.Orange)
+                rows.isEmpty() -> EmptyState(contact)
+                else -> LazyColumn(
+                    state = listState,
+                    modifier = Modifier.fillMaxSize(),
+                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 12.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
+                    if (screen.historyCursor != null) {
+                        item(key = "older") {
+                            TextButton(onClick = actions.onLoadOlder, modifier = Modifier.fillMaxWidth()) {
+                                Text(if (screen.olderLoading) "Lädt …" else "Ältere Nachrichten laden")
+                            }
+                        }
+                    }
+                    items(rows, key = { it.key }) { row ->
+                        when (row) {
+                            is Row_.Tools -> ToolChips(row.tools)
+                            is Row_.One -> when (val it = row.item) {
+                                is ChatItem.User -> UserBubble(it) { actions.onRetry(it.id) }
+                                is ChatItem.Assistant -> AssistantBubble(it, media)
+                                is ChatItem.Prompt -> PromptCard(it) { a -> actions.onAnswer(it, a) }
+                                is ChatItem.Notice -> NoticeRow(it.text)
+                                is ChatItem.Tool -> ToolChips(listOf(it))
+                            }
+                        }
+                    }
+                    if (chat.running && chat.items.lastOrNull() !is ChatItem.Assistant && !chat.hasOpenPrompt) {
+                        item(key = "typing") { TypingDots() }
+                    }
+                }
+            }
+            if (screen.syncing) Text(
+                "Gleiche ab …", color = KiroColors.TextDim, style = MaterialTheme.typography.labelSmall,
+                modifier = Modifier.align(Alignment.TopCenter).padding(top = 4.dp).background(KiroColors.Surface, RoundedCornerShape(10.dp)).padding(horizontal = 10.dp, vertical = 3.dp),
+            )
+        }
+        screen.error?.let { ErrorBar(it, actions.onReload, actions.onDismissError) }
+        Composer(contact, draft, running = chat.running, actions = actions)
+    }
+}
+
+@Composable
+private fun EmptyState(contact: Contact) {
+    Column(Modifier.fillMaxSize().padding(32.dp), verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally) {
+        Box(Modifier.size(72.dp).background(contact.color.copy(alpha = 0.18f), CircleShape), contentAlignment = Alignment.Center) {
+            Text(contact.initial, style = MaterialTheme.typography.headlineMedium, color = contact.color)
+        }
+        Text(contact.name, style = MaterialTheme.typography.titleLarge, modifier = Modifier.padding(top = 12.dp))
+        Text("Schreib etwas, um ein neues Gespräch zu beginnen.", color = KiroColors.TextDim, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(top = 4.dp))
+    }
+}
+
+@Composable
+private fun TypingDots() {
+    Box(Modifier.background(KiroColors.Surface, RoundedCornerShape(18.dp)).padding(horizontal = 16.dp, vertical = 12.dp)) {
+        CircularProgressIndicator(Modifier.size(16.dp), strokeWidth = 2.dp, color = KiroColors.Orange)
+    }
+}
+
+@Composable
+private fun ErrorBar(text: String, onReload: () -> Unit, onDismiss: () -> Unit) {
+    Row(Modifier.fillMaxWidth().background(Color(0xFF3B1D1D)).padding(horizontal = 14.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+        Text(text, color = KiroColors.Danger, style = MaterialTheme.typography.labelLarge, modifier = Modifier.weight(1f))
+        TextButton(onClick = onReload) { Text("Neu laden") }
+        TextButton(onClick = onDismiss) { Text("OK") }
+    }
+}
+
+@Composable
+private fun Composer(contact: Contact, draft: Draft, running: Boolean, actions: ChatActions) {
+    var menu by remember { mutableStateOf(false) }
+    val hasContent = draft.text.isNotBlank() || draft.attachments.isNotEmpty()
+    Column(Modifier.fillMaxWidth().background(KiroColors.Surface).navigationBarsPadding().imePadding().padding(horizontal = 8.dp, vertical = 6.dp)) {
+        if (draft.attachments.isNotEmpty()) {
+            androidx.compose.foundation.lazy.LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.padding(bottom = 6.dp)) {
+                items(draft.attachments, key = { it.id }) { a -> AttachmentChip(a.displayName) { actions.onRemoveAttachment(a.id) } }
+            }
+        }
+        Row(verticalAlignment = Alignment.Bottom) {
+            Box {
+                IconButton(onClick = { menu = true }) { Icon(Icons.Default.Add, contentDescription = "Anhang hinzufügen", tint = KiroColors.TextDim) }
+                DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
+                    DropdownMenuItem(text = { Text("Foto aus Galerie") }, onClick = { menu = false; actions.onPickImage() })
+                    DropdownMenuItem(text = { Text("Foto aufnehmen") }, onClick = { menu = false; actions.onCamera() })
+                    DropdownMenuItem(text = { Text("Datei auswählen") }, onClick = { menu = false; actions.onPickFile() })
+                }
+            }
+            Box(
+                Modifier.weight(1f).background(KiroColors.SurfaceHigh, RoundedCornerShape(22.dp)).padding(horizontal = 14.dp, vertical = 10.dp),
+            ) {
+                if (draft.text.isEmpty()) Text("Nachricht an ${contact.name}", color = KiroColors.TextDim, style = MaterialTheme.typography.bodyLarge)
+                BasicTextField(
+                    value = draft.text, onValueChange = actions.onDraftText,
+                    textStyle = TextStyle(color = KiroColors.Text, fontSize = MaterialTheme.typography.bodyLarge.fontSize, lineHeight = MaterialTheme.typography.bodyLarge.lineHeight),
+                    cursorBrush = SolidColor(KiroColors.Orange), maxLines = 6,
+                    keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            }
+            if (running && !hasContent) {
+                // Stop: a square on an orange disc, the usual "cancel generation" sign.
+                IconButton(onClick = actions.onStop, colors = IconButtonDefaults.iconButtonColors(containerColor = KiroColors.Orange)) {
+                    Box(Modifier.size(14.dp).background(KiroColors.Ground, RoundedCornerShape(2.dp)))
+                }
+            } else {
+                if (running && draft.text.isNotBlank()) {
+                    TextButton(onClick = actions.onSteer) { Text("Umlenken") }
+                }
+                IconButton(
+                    onClick = actions.onSend, enabled = hasContent,
+                    colors = IconButtonDefaults.iconButtonColors(containerColor = KiroColors.Orange, disabledContainerColor = KiroColors.SurfaceHigh, contentColor = KiroColors.Ground, disabledContentColor = KiroColors.TextDim),
+                ) { Icon(Icons.Default.Send, contentDescription = if (running) "In Warteschlange" else "Senden") }
+            }
+        }
+    }
+}

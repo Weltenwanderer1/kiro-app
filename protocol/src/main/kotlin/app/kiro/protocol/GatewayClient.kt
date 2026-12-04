@@ -75,7 +75,7 @@ class GatewayClient(
 
     /** Retry now instead of waiting out the backoff (network change, app foregrounded). */
     fun nudge() {
-        nudges.trySend(Unit)
+        if (state.value !is ConnectionState.Connected) nudges.trySend(Unit)
     }
 
     /** Drops the socket so the supervisor reconnects (used when the app suspects a half-dead connection). */
@@ -122,7 +122,6 @@ class GatewayClient(
             val wait = backoff.delayFor(maxOf(attempt, 1))
             _state.value = ConnectionState.Waiting(attempt, wait, outcome?.message ?: "Verbindung verloren")
             // Sleep out the backoff, but wake early on a nudge. Nudges that arrived meanwhile do not count.
-            nudges.tryReceive()
             if (withTimeoutOrNull(wait) { nudges.receive() } != null) attempt = 0 // user-driven retry restarts the ladder
         }
     }

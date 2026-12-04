@@ -1,0 +1,98 @@
+package app.kiro.ui
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Button
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.launch
+
+/** Server, user, password. The password is held only in this composable's memory and never saved. */
+@Composable
+fun LoginScreen(
+    initialServer: String,
+    initialUser: String,
+    notice: String?,
+    onLogin: suspend (server: String, user: String, password: String) -> String?,
+) {
+    var server by rememberSaveable { mutableStateOf(initialServer) }
+    var user by rememberSaveable { mutableStateOf(initialUser) }
+    var password by remember { mutableStateOf("") }
+    var error by remember { mutableStateOf(notice) }
+    var busy by remember { mutableStateOf(false) }
+    val scope = rememberCoroutineScope()
+
+    fun submit() {
+        if (busy) return
+        busy = true
+        error = null
+        scope.launch {
+            val result = onLogin(server, user, password)
+            busy = false
+            if (result != null) error = result else password = ""
+        }
+    }
+
+    Column(
+        Modifier.fillMaxSize().statusBarsPadding().imePadding().verticalScroll(rememberScrollState()).padding(28.dp),
+        verticalArrangement = Arrangement.spacedBy(14.dp, androidx.compose.ui.Alignment.CenterVertically),
+    ) {
+        Text("Kiro", style = MaterialTheme.typography.displayMedium, color = KiroColors.Orange)
+        Text("Melde dich an deinem Hermes-Server an.", color = KiroColors.TextDim)
+        OutlinedTextField(
+            value = server, onValueChange = { server = it }, label = { Text("Server") }, singleLine = true, modifier = Modifier.fillMaxWidth(),
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri, imeAction = ImeAction.Next),
+        )
+        OutlinedTextField(
+            value = user, onValueChange = { user = it }, label = { Text("Benutzername") }, singleLine = true, modifier = Modifier.fillMaxWidth(),
+            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next),
+        )
+        OutlinedTextField(
+            value = password, onValueChange = { password = it }, label = { Text("Passwort") }, singleLine = true, modifier = Modifier.fillMaxWidth(),
+            visualTransformation = PasswordVisualTransformation(),
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, imeAction = ImeAction.Go),
+            keyboardActions = KeyboardActions(onGo = { submit() }),
+        )
+        error?.let { Text(it, color = KiroColors.Danger) }
+        Button(onClick = ::submit, enabled = !busy, modifier = Modifier.fillMaxWidth()) {
+            if (busy) CircularProgressIndicator(Modifier.padding(2.dp), strokeWidth = 2.dp, color = KiroColors.Ground) else Text("Anmelden")
+        }
+        Text(
+            "Das Passwort wird nicht gespeichert. Die Anmeldung bleibt verschlüsselt auf diesem Handy.",
+            color = KiroColors.TextDim, style = MaterialTheme.typography.labelMedium,
+        )
+    }
+}
+
+@Composable
+fun LockScreen(onUnlock: () -> Unit, hint: String?) {
+    Column(Modifier.fillMaxSize().padding(32.dp), verticalArrangement = Arrangement.spacedBy(14.dp, androidx.compose.ui.Alignment.CenterVertically), horizontalAlignment = androidx.compose.ui.Alignment.CenterHorizontally) {
+        Text("Kiro", style = MaterialTheme.typography.displayMedium, color = KiroColors.Orange)
+        Text("Gesperrt", color = KiroColors.TextDim)
+        hint?.let { Text(it, color = KiroColors.Danger, style = MaterialTheme.typography.labelMedium) }
+        Button(onClick = onUnlock) { Text("Entsperren") }
+    }
+}
