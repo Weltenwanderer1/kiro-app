@@ -15,7 +15,12 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.ui.unit.dp
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -33,6 +38,8 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.kiro.attach.AttachmentTooLarge
 import app.kiro.lock.BiometricGate
 import app.kiro.protocol.ChatItem
+import app.kiro.protocol.ConnectionState
+import app.kiro.protocol.chipText
 import app.kiro.ui.ChatActions
 import app.kiro.ui.ChatScreen
 import app.kiro.ui.ConnectionBanner
@@ -41,6 +48,7 @@ import app.kiro.ui.KiroColors
 import app.kiro.ui.KiroTheme
 import app.kiro.ui.LockScreen
 import app.kiro.ui.LoginScreen
+import app.kiro.ui.ModelSheet
 import app.kiro.ui.SessionsSheet
 import app.kiro.ui.SettingsSheet
 import kotlinx.coroutines.launch
@@ -133,6 +141,16 @@ private fun HomeRoot(container: AppContainer, session: AppSession, requestedProf
 
     var showHistory by remember { mutableStateOf(false) }
     var showSettings by remember { mutableStateOf(false) }
+    var showModel by remember { mutableStateOf(false) }
+
+    // Model catalogue: once per app start as soon as there is a connection (the chip of a new chat needs the profile default).
+    val catalogState by controller.catalog.collectAsStateWithLifecycle()
+    val connected = connection is ConnectionState.Connected
+    LaunchedEffect(selected, connected) { if (connected) controller.loadCatalog() }
+    val snackbar = remember { SnackbarHostState() }
+    LaunchedEffect(screen.modelNotice) {
+        screen.modelNotice?.let { snackbar.showSnackbar(it); controller.dismissModelNotice() }
+    }
 
     fun stageAll(uris: List<Uri>) {
         scope.launch {
@@ -202,18 +220,32 @@ private fun HomeRoot(container: AppContainer, session: AppSession, requestedProf
         onReload = { scope.launch { controller.reload() } },
         onLoadOlder = { scope.launch { controller.loadOlder() } },
         onDismissError = controller::dismissError,
+        onOpenModel = { showModel = true },
     )
 
-    Column(Modifier.fillMaxSize()) {
-        ContactBar(
-            selected = selected, busy = busy, onSelect = { selected = it },
-            onHistory = { showHistory = true },
-            onNewChat = { hub.openSession(selected, null) },
-            onReload = { scope.launch { controller.reload() } },
-            onSettings = { showSettings = true },
+    Box(Modifier.fillMaxSize()) {
+        Column(Modifier.fillMaxSize()) {
+            ContactBar(
+                selected = selected, busy = busy, onSelect = { selected = it },
+                onHistory = { showHistory = true },
+                onNewChat = { hub.openSession(selected, null) },
+                onReload = { scope.launch { controller.reload() } },
+                onSettings = { showSettings = true },
+            )
+            ConnectionBanner(connection) { session.client.nudge() }
+            ChatScreen(contact, screen, draft, container.media, actions, Modifier.weight(1f), modelChip = screen.chipText(catalogState.catalog))
+        }
+        SnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(bottom = 76.dp))
+    }
+
+    if (showModel) {
+        ModelSheet(
+            contact = contact, catalogState = catalogState, selection = screen.shownSelection, pendingNote = screen.pending != null,
+            onPickModel = { o -> scope.launch { controller.pickModel(o) } },
+            onPickEffort = { e -> scope.launch { controller.pickEffort(e) } },
+            onRefresh = { scope.launch { controller.loadCatalog(force = true) } },
+            onDismiss = { showModel = false },
         )
-        ConnectionBanner(connection) { session.client.nudge() }
-        ChatScreen(contact, screen, draft, container.media, actions, Modifier.weight(1f))
     }
 
     if (showHistory) {

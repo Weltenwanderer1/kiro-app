@@ -162,6 +162,20 @@ class ModelPickTest {
         assertEquals("", ModelSelection().chipLabel())
     }
 
+    @Test
+    fun headerChipFallsBackToTheProfileDefaultAndMarksUnconfirmedPicks() {
+        val c = catalog
+        // New chat, nothing known yet: the profile default (depth unknown until the session exists).
+        assertEquals("Sonnet 5.5", ChatScreenState().chipText(c))
+        assertEquals("Modell", ChatScreenState().chipText(null))
+        // Confirmed by the gateway.
+        val live = ChatScreenState(chat = ChatState(selection = ModelSelection("claude-opus-5-5[1m]", claude, "medium")))
+        assertEquals("Opus 5.5 · mittel", live.chipText(c))
+        // A held pick is laid over it and marked.
+        val held = live.copy(pending = ModelSelection("mistral-large-4", "mistral", null))
+        assertEquals("Mistral Large 4 · mittel …", held.chipText(c))
+    }
+
     // ---- controller: picks, fences, retry, queueing -------------------------------------------------------------------
 
     private data class Call(val operation: String, val payload: JsonObject, val revision: Long, val generation: Long, val requestId: String)

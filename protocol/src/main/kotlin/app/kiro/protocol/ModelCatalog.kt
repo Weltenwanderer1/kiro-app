@@ -16,6 +16,18 @@ data class ModelSelection(
     }
 }
 
+/**
+ * Text of the chip in the chat header: confirmed values with unconfirmed picks laid over them ("…" marks those);
+ * a new chat that knows nothing yet shows the profile default from [catalog].
+ */
+fun ChatScreenState.chipText(catalog: ModelCatalog?): String {
+    val sel = shownSelection
+    val default = catalog?.default
+    val filled = if (sel.model == null && default != null) sel.copy(model = default.id, provider = default.provider) else sel
+    val base = filled.chipLabel().ifBlank { "Modell" }
+    return if (pending != null) "$base …" else base
+}
+
 /** Friendly German names for the handful of models Günther actually uses; unknown ids show as themselves. */
 object ModelNames {
     /** Order matters: it is the order of the main list. */

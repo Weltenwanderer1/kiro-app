@@ -71,6 +71,7 @@ class ChatActions(
     val onReload: () -> Unit,
     val onLoadOlder: () -> Unit,
     val onDismissError: () -> Unit,
+    val onOpenModel: () -> Unit = {},
 )
 
 /** One visual row: a single item, or a run of consecutive tool chips shown together. */
@@ -100,6 +101,8 @@ fun ChatScreen(
     media: MediaCache,
     actions: ChatActions,
     modifier: Modifier = Modifier,
+    /** Text of the model chip in the header, e.g. `Sonnet 5.5 · hoch`; the chip is hidden when null. */
+    modelChip: String? = null,
 ) {
     val chat = screen.chat
     val rows = remember(chat.items) { groupRows(chat.items) }
@@ -122,6 +125,11 @@ fun ChatScreen(
     LaunchedEffect(lastUser) { stick = true }
 
     Column(modifier.fillMaxSize()) {
+        if (modelChip != null) {
+            Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 5.dp), horizontalArrangement = Arrangement.Center) {
+                ModelChip(modelChip, if (screen.pending != null) KiroColors.OrangeSoft else contact.color, actions.onOpenModel)
+            }
+        }
         Box(Modifier.weight(1f).fillMaxWidth().pointerInput(Unit) { detectTapGestures { } }) {
             when {
                 screen.loading -> CircularProgressIndicator(Modifier.align(Alignment.Center), color = KiroColors.Orange)
