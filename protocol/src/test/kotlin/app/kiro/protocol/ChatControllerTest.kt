@@ -37,7 +37,7 @@ class ChatControllerTest {
             log += "transcript:${cursor ?: "-"}"; return TranscriptPage(transcriptRows, null, true)
         }
         override suspend fun detach(sessionId: String, subscriptionId: String) { log += "detach" }
-        override suspend fun submit(profile: String, sessionId: String, text: String, submissionId: String, images: List<StagedImage>): Admission {
+        override suspend fun submit(profile: String, sessionId: String, text: String, submissionId: String, images: List<StagedImage>, voice: VoiceTurn?): Admission {
             log += "submit"; failSubmit?.let { throw it }; submitted += Triple(submissionId, text, images)
             return Admission("adm-${submitted.size}", "queued", 1)
         }

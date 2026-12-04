@@ -6,6 +6,9 @@ import kotlinx.serialization.json.buildJsonArray
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 
+/** Marks a prompt as spoken. [interrupted]: the user cut the previous answer off, the model should know. */
+data class VoiceTurn(val interrupted: Boolean = false)
+
 /**
  * Parameter builders for the canonical `hermes-gateway-v1` calls this client makes. Pure functions, so the
  * contract tests can compare them with the frames recorded from the real gateway.
@@ -88,11 +91,17 @@ object Rpc {
         text: String,
         submissionId: String,
         images: List<StagedImage> = emptyList(),
+        voice: VoiceTurn? = null,
     ): JsonObject = buildJsonObject {
         put("session_id", sessionId)
         put("profile", profile)
         put("text", text)
         put("submission_id", submissionId)
+        // A spoken turn: the server answers shorter and sayable, and runs it on the chat's own model pick.
+        if (voice != null) {
+            put("voice_turn", true)
+            if (voice.interrupted) put("interrupted", true)
+        }
         if (images.isNotEmpty()) {
             put(
                 "attachments",

@@ -10,7 +10,7 @@ interface ChatBackend {
     suspend fun listSessions(profile: String, limit: Int = 40): List<SessionRow>
     suspend fun transcript(profile: String, sessionId: String, limit: Int = 60, cursor: String? = null): TranscriptPage
     suspend fun detach(sessionId: String, subscriptionId: String)
-    suspend fun submit(profile: String, sessionId: String, text: String, submissionId: String, images: List<StagedImage> = emptyList()): Admission
+    suspend fun submit(profile: String, sessionId: String, text: String, submissionId: String, images: List<StagedImage> = emptyList(), voice: VoiceTurn? = null): Admission
     suspend fun interrupt(profile: String, sessionId: String, generation: Long)
     suspend fun steer(profile: String, sessionId: String, generation: Long, text: String): String
     suspend fun answerClarify(profile: String, sessionId: String, p: ChatItem.Prompt, answer: String)
@@ -72,8 +72,9 @@ class GatewayApi(private val client: GatewayClient, private val appVersion: Stri
         text: String,
         submissionId: String,
         images: List<StagedImage>,
+        voice: VoiceTurn?,
     ): Admission {
-        val r = obj(Rpc.Method.PROMPT_SUBMIT, Rpc.promptSubmit(profile, sessionId, text, submissionId, images))
+        val r = obj(Rpc.Method.PROMPT_SUBMIT, Rpc.promptSubmit(profile, sessionId, text, submissionId, images, voice))
         return Admission(r.str("admission_id") ?: "", r.str("status") ?: "", r.long("sequence"))
     }
 

@@ -63,6 +63,33 @@ class MainThreadNetworkTest {
     }
 
     @Test
+    fun transcribeAndTheSpeakStreamStayOffTheCallerThread() = runBlocking {
+        server.enqueue(json("""{"ok":true,"transcript":"hallo kiro"}"""))
+        assertEquals("hallo kiro", http.transcribe(ByteArray(2_000)))
+
+        server.enqueue(json("""{"ticket":"tk","ttl_seconds":30}"""))
+        server.enqueue(
+            MockResponse().withWebSocketUpgrade(
+                object : ClosingListener() {
+                    override fun onMessage(webSocket: okhttp3.WebSocket, text: String) {
+                        webSocket.send("""{"type":"start","sample_rate":24000,"channels":1}""")
+                        webSocket.send(okio.ByteString.of(1, 2, 3, 4))
+                        webSocket.send("""{"type":"end"}""")
+                    }
+                },
+            ),
+        )
+        val c = WsSpeakConnection.open(http)
+        assertTrue(c.sendText("Hallo. "))
+        val got = kotlinx.coroutines.withTimeout(10_000) {
+            val l = mutableListOf<SpeakEvent>()
+            for (e in c.events) l += e
+            l
+        }
+        assertTrue(got.toString(), got.last() === SpeakEvent.End && got.any { it is SpeakEvent.Audio })
+    }
+
+    @Test
     fun failedLoginWithBodyAlsoStaysOffTheCallerThread() = runBlocking {
         server.enqueue(json("""{"providers":[{"name":"basic","supports_password":true}]}"""))
         server.enqueue(json("""{"detail":"Invalid credentials"}""", 401))

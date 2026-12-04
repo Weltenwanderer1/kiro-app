@@ -133,6 +133,28 @@ class GatewayHttp(val baseUrl: HttpUrl, val client: OkHttpClient) {
         FileTransfer(body.contentType()?.toString(), body.contentLength(), body.byteStream(), r)
     }
 
+    /**
+     * `POST /api/audio/transcribe`: one utterance (WAV 16 kHz mono s16le) to text on our own server. Used only when the
+     * phone has no on-device recognizer. Returns "" when the server heard no speech. The server needs about as long as
+     * the recording lasts, so this call gets a longer read timeout than the rest.
+     */
+    suspend fun transcribe(wav: ByteArray): String = withContext(Dispatchers.IO) {
+        val encoded = java.util.Base64.getEncoder().encodeToString(wav)
+        val body = buildJsonObject { put("data_url", "data:audio/wav;base64,$encoded") }.toString().toRequestBody(json)
+        val slow = client.newBuilder().readTimeout(150, java.util.concurrent.TimeUnit.SECONDS).build()
+        exchange(Request.Builder().url(url("api/audio/transcribe")).post(body).build(), slow) { r ->
+            when {
+                r.code == 401 || r.code == 403 -> throw AuthException("Anmeldung abgelaufen")
+                !r.isSuccessful -> throw ServerUnreachableException("Spracherkennung am Server fehlgeschlagen (HTTP ${r.code})")
+                else -> {
+                    val o = GatewayJson.parseToJsonElement(r.body.string()) as? JsonObject
+                        ?: throw ServerUnreachableException("Antwort der Spracherkennung ist kein JSON-Objekt")
+                    o.str("transcript")?.trim().orEmpty()
+                }
+            }
+        }
+    }
+
     private suspend fun getJson(path: String): JsonObject =
         exchange(Request.Builder().url(url(path)).get().build()) { r ->
             if (r.code == 401 || r.code == 403) throw AuthException("Anmeldung abgelaufen")
@@ -146,8 +168,8 @@ class GatewayHttp(val baseUrl: HttpUrl, val client: OkHttpClient) {
      * body touches the socket, so it must never happen on the caller's (often the main) thread; Android kills the
      * app with NetworkOnMainThreadException. Transport errors while reading become [ServerUnreachableException].
      */
-    private suspend fun <T> exchange(request: Request, block: (Response) -> T): T = withContext(Dispatchers.IO) {
-        val r = execute(request)
+    private suspend fun <T> exchange(request: Request, callClient: OkHttpClient = client, block: (Response) -> T): T = withContext(Dispatchers.IO) {
+        val r = execute(request, callClient)
         try {
             r.use(block)
         } catch (e: IOException) {
@@ -156,9 +178,9 @@ class GatewayHttp(val baseUrl: HttpUrl, val client: OkHttpClient) {
     }
 
     /** Runs the call on OkHttp's dispatcher (non-blocking) and maps transport failures to a typed error. */
-    private suspend fun execute(request: Request): Response = withContext(Dispatchers.IO) {
+    private suspend fun execute(request: Request, callClient: OkHttpClient = client): Response = withContext(Dispatchers.IO) {
         suspendCancellableCoroutine { cont ->
-            val call = client.newCall(request)
+            val call = callClient.newCall(request)
             cont.invokeOnCancellation { call.cancel() }
             call.enqueue(object : Callback {
                 override fun onFailure(call: Call, e: IOException) {

@@ -94,7 +94,9 @@ class ChatController(
     @Volatile private var needsLoad = false
 
     /** Sends that failed and can be retried: local item id -> (text, attachments, submissionId). */
-    private val retryable = mutableMapOf<String, Triple<String, List<OutgoingAttachment>, String>>()
+    private data class Retry(val text: String, val attachments: List<OutgoingAttachment>, val submissionId: String, val voice: VoiceTurn?)
+
+    private val retryable = mutableMapOf<String, Retry>()
 
     val sessionId: String? get() = _state.value.sessionId
 
@@ -252,11 +254,12 @@ class ChatController(
 
     /**
      * Sends a message. While a turn runs the gateway queues it (verified: `status:"queued"`), so this is also the
-     * "send during streaming" path. Returns when the gateway accepted (or refused) the prompt.
+     * "send during streaming" path. Returns when the gateway accepted (or refused) the prompt: true = accepted, false =
+     * not sent (the bubble shows the error and a retry). [voice] marks a spoken turn (`voice_turn`, optional `interrupted`).
      */
-    suspend fun send(text: String, attachments: List<OutgoingAttachment> = emptyList()) {
+    suspend fun send(text: String, attachments: List<OutgoingAttachment> = emptyList(), voice: VoiceTurn? = null): Boolean {
         val clean = text.trim()
-        if (clean.isEmpty() && attachments.isEmpty()) return
+        if (clean.isEmpty() && attachments.isEmpty()) return false
         val submissionId = newSubmissionId()
         val localId = "l:$submissionId"
         _state.update { s ->
@@ -267,17 +270,17 @@ class ChatController(
                 error = null,
             )
         }
-        deliver(localId, clean, attachments, submissionId)
+        return deliver(localId, clean, attachments, submissionId, voice)
     }
 
     suspend fun retry(localId: String) {
-        val (text, atts, sub) = retryable[localId] ?: return
+        val r = retryable[localId] ?: return
         setUserState(localId, SendState.SENDING, null)
-        deliver(localId, text, atts, sub)
+        deliver(localId, r.text, r.attachments, r.submissionId, r.voice)
     }
 
-    private suspend fun deliver(localId: String, text: String, attachments: List<OutgoingAttachment>, submissionId: String) {
-        retryable[localId] = Triple(text, attachments, submissionId)
+    private suspend fun deliver(localId: String, text: String, attachments: List<OutgoingAttachment>, submissionId: String, voice: VoiceTurn?): Boolean {
+        retryable[localId] = Retry(text, attachments, submissionId, voice)
         try {
             val sid = ensureSession()
             // A model/depth picked before the first message of a new chat goes in before the prompt does.
@@ -292,13 +295,15 @@ class ChatController(
             }
             val body = listOf(text).plus(refs).filter { it.isNotBlank() }.joinToString("\n")
                 .ifBlank { "Siehe Anhang." }
-            val adm = backend.submit(profile, sid, body, submissionId, images)
+            val adm = backend.submit(profile, sid, body, submissionId, images, voice)
             retryable.remove(localId)
             setUserState(localId, if (adm.queued && _state.value.chat.running) SendState.QUEUED else SendState.SENT, null)
+            return true
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
             setUserState(localId, SendState.FAILED, describe(e, "Senden fehlgeschlagen"))
+            return false
         }
     }
 
