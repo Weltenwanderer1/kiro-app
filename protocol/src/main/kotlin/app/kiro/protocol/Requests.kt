@@ -38,6 +38,8 @@ object Rpc {
         const val APPROVAL_RESPOND = "approval.respond"
         const val IMAGE_ATTACH_BYTES = "image.attach_bytes"
         const val FILE_ATTACH = "file.attach"
+        const val MODEL_OPTIONS = "model.options"
+        const val SESSION_MUTATE = "session.mutate"
     }
 
     fun capabilities(): JsonObject = buildJsonObject { put("server_requests", true) }
@@ -159,6 +161,38 @@ object Rpc {
         put("last_sequence", lastSequence)
         if (replayEpoch != null) put("replay_epoch", replayEpoch)
     }
+
+    fun modelOptions(profile: String): JsonObject = buildJsonObject { put("profile", profile) }
+
+    /**
+     * `session.mutate` changes one setting of one session, fenced by the revision/generation the client last saw.
+     * [operation] is `model` (payload model+provider) or `reasoning` (payload effort). Never `config.set`: the
+     * gateway refuses that for `model`, and the profile default must stay untouched.
+     */
+    fun sessionMutate(
+        profile: String,
+        sessionId: String,
+        requestId: String,
+        revision: Long,
+        generation: Long,
+        operation: String,
+        payload: JsonObject,
+    ): JsonObject = buildJsonObject {
+        put("session_id", sessionId)
+        put("profile", profile)
+        put("request_id", requestId)
+        put("expected_revision", revision)
+        put("expected_generation", generation)
+        put("operation", operation)
+        put("payload", payload)
+    }
+
+    fun modelPayload(model: String, provider: String): JsonObject = buildJsonObject {
+        put("model", model)
+        put("provider", provider)
+    }
+
+    fun effortPayload(effort: String): JsonObject = buildJsonObject { put("effort", effort) }
 
     fun emptyArray(): JsonArray = JsonArray(emptyList())
 }

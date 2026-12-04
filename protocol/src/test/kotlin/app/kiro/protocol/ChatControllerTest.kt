@@ -52,6 +52,9 @@ class ChatControllerTest {
         override suspend fun eventsSince(profile: String, sessionId: String, lastSeq: Long, epoch: String?): ReplayResult {
             log += "since:$lastSeq"; return replay
         }
+        override suspend fun modelOptions(profile: String) = ModelCatalog(null, null, emptyList())
+        override suspend fun mutate(profile: String, sessionId: String, operation: String, payload: JsonObject, revision: Long, generation: Long, requestId: String): MutateResult =
+            throw UnsupportedOperationException("not used here")
     }
 
     private class Rig(scope: TestScope) {

@@ -63,6 +63,10 @@ data class ChatState(
     val lastSeq: Long = 0,
     val replayEpoch: String? = null,
     val usage: UsageInfo? = null,
+    /** Fence for `session.mutate` (with [executionGeneration]); rises with every turn and every change. */
+    val revision: Long = 0,
+    /** What the session runs with, as the gateway last confirmed it. */
+    val selection: ModelSelection = ModelSelection(),
 ) {
     val hasOpenPrompt: Boolean get() = items.any { it is ChatItem.Prompt && it.state == PromptState.OPEN }
 }
@@ -95,9 +99,11 @@ object ChatReducer {
         val gen = ev.executionGeneration ?: s.executionGeneration
         return when (ev.type) {
             "message.start" -> s.copy(running = true, executionGeneration = gen)
-            "session.info" -> ev.payload.bool("running")?.let { r ->
-                s.copy(running = r, executionGeneration = gen)
-            } ?: s.copy(executionGeneration = gen)
+            "session.info" -> onInfo(
+                ev.payload.bool("running")?.let { r -> s.copy(running = r, executionGeneration = gen) } ?: s.copy(executionGeneration = gen),
+                ev,
+            )
+            "session.updated" -> onUpdated(s, ev)
             "message.delta" -> onDelta(s.copy(executionGeneration = gen), ev)
             "tool.start" -> onToolStart(s, ev)
             "tool.complete" -> onToolComplete(s, ev)
@@ -113,6 +119,47 @@ object ChatReducer {
         events.fold(state) { acc, e -> reduce(acc, e) }
 
     private fun bubbleId(turnId: String) = "a:$turnId"
+
+    /** `session.info` carries the fence and (sometimes) model/provider/thinking depth; keys that are absent change nothing. */
+    private fun onInfo(s: ChatState, ev: IncomingFrame.Event): ChatState {
+        val p = ev.payload
+        val sel = selectionOf(p)
+        return s.copy(
+            revision = maxOf(s.revision, p.long("revision") ?: 0),
+            selection = ModelSelection(sel.model ?: s.selection.model, sel.provider ?: s.selection.provider, sel.effort ?: s.selection.effort),
+        )
+    }
+
+    /** `session.updated` is the gateway's own confirmation of a `session.mutate` (ours or another client's). */
+    private fun onUpdated(s: ChatState, ev: IncomingFrame.Event): ChatState {
+        val p = ev.payload
+        val sel = s.selection
+        val next = when (p.str("operation")) {
+            "model" -> sel.copy(model = p.str("model") ?: sel.model, provider = p.str("provider") ?: sel.provider)
+            "reasoning" -> sel.copy(effort = p.str("effort") ?: sel.effort)
+            else -> sel
+        }
+        return s.copy(
+            revision = maxOf(s.revision, p.long("revision") ?: 0),
+            executionGeneration = maxOf(s.executionGeneration, p.long("execution_generation") ?: 0),
+            selection = next,
+        )
+    }
+
+    /** Folds the answer of our own `session.mutate` into the state (fences + what changed). */
+    fun applyMutation(s: ChatState, r: MutateResult): ChatState {
+        val sel = s.selection
+        val next = when (r.operation) {
+            "model" -> sel.copy(model = r.model ?: sel.model, provider = r.provider ?: sel.provider)
+            "reasoning" -> sel.copy(effort = r.effort ?: sel.effort)
+            else -> sel
+        }
+        return s.copy(
+            revision = maxOf(s.revision, r.revision),
+            executionGeneration = maxOf(s.executionGeneration, r.executionGeneration),
+            selection = next,
+        )
+    }
 
     private fun onDelta(s: ChatState, ev: IncomingFrame.Event): ChatState {
         val text = ev.payload.str("text") ?: return s
@@ -246,7 +293,9 @@ object ChatReducer {
         }
         if (abnormal == "interrupted") items += ChatItem.Notice("n:int:${ev.seq ?: items.size}", "Abgebrochen")
         val usage = ev.payload.obj("usage")?.let(::usageOf) ?: s.usage
-        return s.copy(items = items, usage = usage)
+        // The turn's own usage names the model that answered; it fills the chip when `info` never told us.
+        val selection = if (s.selection.model == null && usage?.model != null) s.selection.copy(model = usage.model) else s.selection
+        return s.copy(items = items, usage = usage, selection = selection)
     }
 
     private fun onUsage(s: ChatState, ev: IncomingFrame.Event): ChatState =
@@ -264,6 +313,12 @@ object ChatReducer {
             running = snap.running,
             executionGeneration = snap.executionGeneration,
             replayEpoch = snap.replayEpoch ?: state.replayEpoch,
+            revision = snap.revision,
+            selection = ModelSelection(
+                snap.selection.model ?: state.selection.model,
+                snap.selection.provider ?: state.selection.provider,
+                snap.selection.effort ?: state.selection.effort,
+            ),
         )
         // Anything we show as open but the server no longer lists was answered elsewhere.
         val live = snap.prompts.map { "p:${it.promptId}" }.toSet()

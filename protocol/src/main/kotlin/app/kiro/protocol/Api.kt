@@ -18,6 +18,20 @@ interface ChatBackend {
     suspend fun attachImage(profile: String, sessionId: String, base64: String, filename: String): StagedImage
     suspend fun attachFile(profile: String, sessionId: String, dataUrl: String, name: String): StagedFile
     suspend fun eventsSince(profile: String, sessionId: String, lastSeq: Long, epoch: String?): ReplayResult
+
+    /** The profile's model catalogue (already filtered to the providers we offer). */
+    suspend fun modelOptions(profile: String): ModelCatalog
+
+    /** Changes the model (`operation="model"`) or thinking depth (`"reasoning"`) of this session only. */
+    suspend fun mutate(
+        profile: String,
+        sessionId: String,
+        operation: String,
+        payload: JsonObject,
+        revision: Long,
+        generation: Long,
+        requestId: String,
+    ): MutateResult
 }
 
 /** Typed calls on top of [GatewayClient]. One instance serves every session; the profile travels per call. */
@@ -103,6 +117,29 @@ class GatewayApi(private val client: GatewayClient, private val appVersion: Stri
             (Frames.parse(wrapAsEventFrame(it)) as? IncomingFrame.Event)
         } ?: emptyList()
         return ReplayResult(events, r.bool("snapshot_required") ?: false, r.bool("truncated") ?: false)
+    }
+
+    override suspend fun modelOptions(profile: String): ModelCatalog =
+        ModelCatalog.parse(obj(Rpc.Method.MODEL_OPTIONS, Rpc.modelOptions(profile), 45_000))
+
+    override suspend fun mutate(
+        profile: String,
+        sessionId: String,
+        operation: String,
+        payload: JsonObject,
+        revision: Long,
+        generation: Long,
+        requestId: String,
+    ): MutateResult {
+        val r = obj(Rpc.Method.SESSION_MUTATE, Rpc.sessionMutate(profile, sessionId, requestId, revision, generation, operation, payload))
+        return MutateResult(
+            revision = r.long("revision") ?: revision,
+            executionGeneration = r.long("execution_generation") ?: generation,
+            operation = r.str("operation") ?: operation,
+            model = r.str("model"),
+            provider = r.str("provider"),
+            effort = r.str("effort"),
+        )
     }
 
     // events.since returns bare event objects; reuse the frame parser by wrapping them like live frames

@@ -1,0 +1,425 @@
+package app.kiro.protocol
+
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.runCurrent
+import kotlinx.coroutines.test.runTest
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.put
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotEquals
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+/**
+ * Model and thinking depth per chat (Spec 0.1.4, Teil A): catalogue parsing/filtering and request shapes against
+ * the recording `13_model`, the conflict retry with the fences from `error.data`, picks queued behind a turn.
+ */
+@OptIn(ExperimentalCoroutinesApi::class)
+class ModelPickTest {
+
+    private val claude = "claude-subscription-directsdk-experimental"
+
+    // ---- recorded contract ---------------------------------------------------------------------------------------------
+
+    private val catalog get() = ModelCatalog.parse(Fixtures.resultOf("13_model", "model.options"))
+
+    @Test
+    fun catalogueKeepsOnlyClaudeAboAndMistralInThatOrder() {
+        val c = catalog
+        assertEquals(listOf(claude, "mistral"), c.groups.map { it.slug })
+        assertEquals(listOf("Claude-Abo", "Mistral-API"), c.groups.map { it.title })
+        // OpenRouter, Codex, Ollama, OpenCode Go and Nous report authenticated:true but must stay hidden.
+        val all = c.groups.flatMap { it.main + it.more }.map { it.provider }.toSet()
+        assertEquals(setOf(claude, "mistral"), all)
+    }
+
+    @Test
+    fun mainListUsesFriendlyNamesAndTheRestGoesUnderMore() {
+        val g = catalog.groups
+        assertEquals(listOf("claude-opus-5-5[1m]", "claude-sonnet-5-5[1m]", "claude-haiku-5-5[1m]"), g[0].main.map { it.id })
+        assertEquals(listOf("Claude Opus 5.5", "Claude Sonnet 5.5", "Claude Haiku 5.5 (schnell)"), g[0].main.map { it.name })
+        assertTrue("claude-fable-5" in g[0].more.map { it.id })
+        assertEquals(10, g[0].more.size)
+        assertEquals(listOf("deepseek-v4-1-flash-1017", "mistral-large-4"), g[1].main.map { it.id })
+        assertEquals(listOf("DeepSeek V4.1 Flash", "Mistral Large 4"), g[1].main.map { it.name })
+        assertEquals(listOf("mistral-medium-latest", "mistral-small-latest"), g[1].more.map { it.id })
+        // Unknown ids show as themselves.
+        assertEquals("mistral-small-latest", g[1].more.first { it.id == "mistral-small-latest" }.name)
+    }
+
+    @Test
+    fun profileDefaultIsExposedForTheBackToDefaultEntry() {
+        val c = catalog
+        assertEquals("claude-sonnet-5-5[1m]", c.defaultModel)
+        assertEquals(claude, c.defaultProvider)
+        assertEquals(ModelOption(claude, "claude-sonnet-5-5[1m]"), c.default)
+    }
+
+    @Test
+    fun unauthenticatedOrEmptyAllowedProvidersAreSkippedAndUnknownOnesNeverShown() {
+        val o = GatewayJson.parseToJsonElement(
+            """{"provider":"openrouter","model":"x/y","providers":[
+              {"slug":"mistral","authenticated":false,"models":["mistral-large-4"]},
+              {"slug":"$claude","authenticated":true,"models":[]},
+              {"slug":"openrouter","authenticated":true,"models":["x/y"]}]}""",
+        ) as JsonObject
+        val c = ModelCatalog.parse(o)
+        assertTrue(c.groups.isEmpty())
+        // A default on a hidden provider is still offered as "Standard".
+        assertEquals(ModelOption("openrouter", "x/y"), c.default)
+    }
+
+    @Test
+    fun providerAliasesCountAsTheSameProvider() {
+        val c = catalog
+        val deepseek = ModelOption("mistral", "deepseek-v4-1-flash-1017")
+        // The gateway reports `custom:mistral` in session.info for the catalogue's `mistral`.
+        assertTrue(c.matches(deepseek, "deepseek-v4-1-flash-1017", "custom:mistral"))
+        assertTrue(c.matches(deepseek, "deepseek-v4-1-flash-1017", "mistral"))
+        assertFalse(c.matches(deepseek, "deepseek-v4-1-flash-1017", claude))
+        assertFalse(c.matches(deepseek, "mistral-large-4", "mistral"))
+    }
+
+    @Test
+    fun mutateAndOptionsRequestsMatchWhatTheRecorderSent() {
+        val sent = Fixtures.sent("13_model")
+        val opts = sent.first { it.first == "model.options" }.second
+        assertEquals(opts, Rpc.modelOptions(opts.str("profile")!!))
+
+        val model = sent.first { it.first == "session.mutate" && it.second.str("operation") == "model" }.second
+        assertEquals(
+            model,
+            Rpc.sessionMutate(
+                model.str("profile")!!, model.str("session_id")!!, model.str("request_id")!!,
+                model.long("expected_revision")!!, model.long("expected_generation")!!, "model",
+                Rpc.modelPayload(model.obj("payload")!!.str("model")!!, model.obj("payload")!!.str("provider")!!),
+            ),
+        )
+        val effort = sent.first { it.first == "session.mutate" && it.second.str("operation") == "reasoning" }.second
+        assertEquals(
+            effort,
+            Rpc.sessionMutate(
+                effort.str("profile")!!, effort.str("session_id")!!, effort.str("request_id")!!,
+                effort.long("expected_revision")!!, effort.long("expected_generation")!!, "reasoning",
+                Rpc.effortPayload(effort.obj("payload")!!.str("effort")!!),
+            ),
+        )
+    }
+
+    @Test
+    fun theClientNeverSpeaksConfigSetForTheModel() {
+        // The gateway answers `use_session_mutation_model`; only `session.mutate` is ours.
+        val methods = Rpc.Method::class.java.declaredFields.map { it.name }
+        assertFalse(methods.any { it.contains("CONFIG", ignoreCase = true) })
+    }
+
+    @Test
+    fun snapshotCarriesFencesAndTheSessionsModel() {
+        val created = SessionSnapshot.parse(Fixtures.resultOf("13_model", "session.create"))
+        assertEquals(0L, created.revision)
+        assertEquals(ModelSelection("claude-sonnet-5-5[1m]", claude, "high"), created.selection)
+        val resumed = SessionSnapshot.parse(Fixtures.resultOf("13_model", "session.resume"))
+        assertEquals(4L, resumed.revision)
+        assertEquals(4L, resumed.executionGeneration)
+        assertEquals(ModelSelection("deepseek-v4-1-flash-1017", "mistral", "low"), resumed.selection)
+    }
+
+    @Test
+    fun recordedEventsFoldIntoTheConfirmedSelectionAndFences() {
+        val s = ChatReducer.reduceAll(ChatState(), Fixtures.events("13_model"))
+        assertEquals("deepseek-v4-1-flash-1017", s.selection.model)
+        assertEquals("low", s.selection.effort)
+        assertEquals(4L, s.revision)
+        assertEquals(4L, s.executionGeneration)
+        assertEquals("deepseek-v4-1-flash-1017", s.usage?.model)
+        // `custom:mistral` (as the gateway reported it mid-session) still resolves to the catalogue's mistral entry.
+        assertTrue(catalog.matches(ModelOption("mistral", "deepseek-v4-1-flash-1017"), s.selection.model, s.selection.provider))
+    }
+
+    @Test
+    fun usageModelFillsTheChipOnlyWhenInfoNeverSaidWhichModelRuns() {
+        val complete = Frames.parse(
+            """{"jsonrpc":"2.0","method":"event","params":{"type":"message.complete","session_id":"s","seq":5,"payload":{"text":"OK","usage":{"model":"mistral-large-4","context_used":1,"context_max":2}}}}""",
+        ) as IncomingFrame.Event
+        assertEquals("mistral-large-4", ChatReducer.reduce(ChatState(), complete).selection.model)
+        val known = ChatState(selection = ModelSelection("claude-sonnet-5-5[1m]", claude, null))
+        assertEquals("claude-sonnet-5-5[1m]", ChatReducer.reduce(known, complete).selection.model)
+    }
+
+    @Test
+    fun chipLabelsAreShortAndGerman() {
+        assertEquals("Sonnet 5.5 · hoch", ModelSelection("claude-sonnet-5-5[1m]", claude, "high").chipLabel())
+        assertEquals("Haiku 5.5 · niedrig", ModelSelection("claude-haiku-5-5[1m]", claude, "low").chipLabel())
+        assertEquals("Mistral Large 4 · mittel", ModelSelection("mistral-large-4", "mistral", "medium").chipLabel())
+        assertEquals("mistral-small-latest", ModelSelection("mistral-small-latest", "mistral", null).chipLabel())
+        assertEquals("", ModelSelection().chipLabel())
+    }
+
+    // ---- controller: picks, fences, retry, queueing -------------------------------------------------------------------
+
+    private data class Call(val operation: String, val payload: JsonObject, val revision: Long, val generation: Long, val requestId: String)
+
+    private class PickBackend : ChatBackend {
+        val log = mutableListOf<String>()
+        val calls = mutableListOf<Call>()
+        var snapshot = SessionSnapshot(
+            "local-1", "local-1", false, 1, 0, "e1", "sub1", emptyList(), emptyList(), 0,
+            revision = 1, selection = ModelSelection("claude-sonnet-5-5[1m]", "claude-subscription-directsdk-experimental", "high"),
+        )
+
+        /** What the next mutate calls do: a [MutateResult] is returned, an [Exception] is thrown; empty = succeed. */
+        val script = ArrayDeque<Any>()
+        var catalogCalls = 0
+        var catalogFail: Exception? = null
+        var catalog = ModelCatalog("claude-sonnet-5-5[1m]", "claude-subscription-directsdk-experimental", emptyList())
+
+        override suspend fun createSession(profile: String): SessionSnapshot { log += "create"; return snapshot }
+        override suspend fun resumeSession(profile: String, sessionId: String): SessionSnapshot { log += "resume"; return snapshot }
+        override suspend fun listSessions(profile: String, limit: Int) = emptyList<SessionRow>()
+        override suspend fun transcript(profile: String, sessionId: String, limit: Int, cursor: String?) = TranscriptPage(emptyList(), null, true)
+        override suspend fun detach(sessionId: String, subscriptionId: String) = Unit
+        override suspend fun submit(profile: String, sessionId: String, text: String, submissionId: String, images: List<StagedImage>): Admission {
+            log += "submit"; return Admission("adm", "started", 1)
+        }
+        override suspend fun interrupt(profile: String, sessionId: String, generation: Long) = Unit
+        override suspend fun steer(profile: String, sessionId: String, generation: Long, text: String) = "queued"
+        override suspend fun answerClarify(profile: String, sessionId: String, p: ChatItem.Prompt, answer: String) = Unit
+        override suspend fun answerApproval(profile: String, sessionId: String, p: ChatItem.Prompt, choice: String) = Unit
+        override suspend fun attachImage(profile: String, sessionId: String, base64: String, filename: String) = StagedImage(filename, "/x", "image/png")
+        override suspend fun attachFile(profile: String, sessionId: String, dataUrl: String, name: String) = StagedFile(name, "/x", "@file:/x")
+        override suspend fun eventsSince(profile: String, sessionId: String, lastSeq: Long, epoch: String?) = ReplayResult(emptyList(), false, false)
+
+        override suspend fun modelOptions(profile: String): ModelCatalog {
+            catalogCalls++
+            catalogFail?.let { throw it }
+            return catalog
+        }
+
+        override suspend fun mutate(
+            profile: String, sessionId: String, operation: String, payload: JsonObject, revision: Long, generation: Long, requestId: String,
+        ): MutateResult {
+            log += "mutate:$operation"
+            calls += Call(operation, payload, revision, generation, requestId)
+            when (val next = script.removeFirstOrNull()) {
+                is Exception -> throw next
+                is MutateResult -> return next
+                else -> Unit
+            }
+            return MutateResult(
+                revision + 1, generation + 1, operation,
+                payload.str("model"), payload.str("provider"), payload.str("effort"),
+            )
+        }
+    }
+
+    private class Rig(scope: TestScope) {
+        val backend = PickBackend()
+        val events = MutableSharedFlow<IncomingFrame.Event>(extraBufferCapacity = 1024)
+        val connection = MutableStateFlow<ConnectionState>(ConnectionState.Connected(1))
+        private var rid = 1
+        private var sub = 1
+        val controller = ChatController("default", backend, scope.backgroundScope, events, connection, { "req-${rid++}" }) { "sub-${sub++}" }
+        init { controller.attach(); scope.runCurrent() }
+    }
+
+    private fun ev(type: String, payload: String, seq: Long, gen: Long = 1) =
+        Frames.parse(
+            """{"jsonrpc":"2.0","method":"event","params":{"type":"$type","session_id":"local-1","seq":$seq,"execution_generation":$gen,"replay_epoch":"e1","admission_id":"adm","payload":$payload}}""",
+        ) as IncomingFrame.Event
+
+    private val sonnet = ModelOption("claude-subscription-directsdk-experimental", "claude-sonnet-5-5[1m]")
+    private val deepseek = ModelOption("mistral", "deepseek-v4-1-flash-1017")
+
+    private fun conflict(revision: Long, generation: Long) = RpcException(
+        4001, "revision_conflict",
+        buildJsonObject { put("reason", "revision_conflict"); put("revision", revision); put("execution_generation", generation) },
+    )
+
+    @Test
+    fun aPickOnAnOpenChatSendsOneFencedMutateAndShowsTheServersAnswer() = runTest {
+        val r = Rig(this)
+        r.controller.open("local-1")
+        assertEquals("Sonnet 5.5 · hoch", r.controller.state.value.shownSelection.chipLabel())
+
+        r.controller.pickModel(deepseek)
+
+        val c = r.backend.calls.single()
+        assertEquals("model", c.operation)
+        assertEquals(Rpc.modelPayload("deepseek-v4-1-flash-1017", "mistral"), c.payload)
+        assertEquals(1L, c.revision) // from the resume snapshot
+        assertEquals(1L, c.generation)
+        val s = r.controller.state.value
+        assertNull(s.pending)
+        assertNull(s.modelNotice)
+        assertFalse(s.modelBusy)
+        assertEquals("DeepSeek V4.1 Flash · hoch", s.shownSelection.chipLabel())
+        assertEquals(2L, s.chat.revision) // next pick uses the fresh fences
+        assertEquals(2L, s.chat.executionGeneration)
+    }
+
+    @Test
+    fun thinkingDepthUsesTheReasoningOperation() = runTest {
+        val r = Rig(this)
+        r.controller.open("local-1")
+        r.controller.pickEffort("low")
+        val c = r.backend.calls.single()
+        assertEquals("reasoning", c.operation)
+        assertEquals(Rpc.effortPayload("low"), c.payload)
+        assertEquals("Sonnet 5.5 · niedrig", r.controller.state.value.shownSelection.chipLabel())
+    }
+
+    @Test
+    fun revisionConflictRetriesOnceWithTheFreshFencesFromTheError() = runTest {
+        val r = Rig(this)
+        r.controller.open("local-1")
+        r.backend.script += conflict(revision = 7, generation = 9)
+
+        r.controller.pickModel(deepseek)
+
+        assertEquals(2, r.backend.calls.size)
+        assertEquals(1L to 1L, r.backend.calls[0].revision to r.backend.calls[0].generation)
+        assertEquals(7L to 9L, r.backend.calls[1].revision to r.backend.calls[1].generation)
+        assertNotEquals(r.backend.calls[0].requestId, r.backend.calls[1].requestId)
+        val s = r.controller.state.value
+        assertNull(s.pending)
+        assertNull(s.modelNotice)
+        assertEquals("deepseek-v4-1-flash-1017", s.chat.selection.model)
+    }
+
+    @Test
+    fun aSecondConflictOnAnIdleChatIsReportedNotRetriedForever() = runTest {
+        val r = Rig(this)
+        r.controller.open("local-1")
+        r.backend.script += conflict(7, 9)
+        r.backend.script += conflict(8, 10)
+
+        r.controller.pickModel(deepseek)
+
+        assertEquals(2, r.backend.calls.size)
+        val s = r.controller.state.value
+        assertNull("the pick is dropped, not kept invisible", s.pending)
+        assertNotNull(s.modelNotice)
+        assertEquals("claude-sonnet-5-5[1m]", s.chat.selection.model) // nothing confirmed
+    }
+
+    @Test
+    fun aPickDuringARunningTurnIsHeldAndAppliedAfterTheTurn() = runTest {
+        val r = Rig(this)
+        r.controller.open("local-1")
+        r.events.emit(ev("message.start", "{}", 2, gen = 2))
+        runCurrent()
+        assertTrue(r.controller.state.value.chat.running)
+
+        r.controller.pickModel(deepseek)
+        r.controller.pickEffort("medium")
+
+        assertTrue("nothing is sent while the answer streams", r.backend.calls.isEmpty())
+        val held = r.controller.state.value
+        assertEquals(ModelSelection("deepseek-v4-1-flash-1017", "mistral", "medium"), held.pending)
+        assertEquals("DeepSeek V4.1 Flash · mittel", held.shownSelection.chipLabel())
+        assertEquals("claude-sonnet-5-5[1m]", held.chat.selection.model) // confirmed values unchanged
+
+        r.events.emit(ev("session.info", """{"running":false,"revision":2}""", 3, gen = 2))
+        runCurrent()
+
+        assertEquals(listOf("model", "reasoning"), r.backend.calls.map { it.operation })
+        assertEquals(2L, r.backend.calls[0].revision) // fences caught up with the turn
+        assertEquals(2L, r.backend.calls[0].generation)
+        val s = r.controller.state.value
+        assertNull(s.pending)
+        assertNull(s.modelNotice)
+        assertEquals("DeepSeek V4.1 Flash · mittel", s.chat.selection.chipLabel())
+    }
+
+    @Test
+    fun sessionBusyOrAConflictAfterTheTurnKeepsThePickQuietly() = runTest {
+        val r = Rig(this)
+        r.controller.open("local-1")
+        r.backend.script += RpcException(4002, "session_busy", buildJsonObject { put("reason", "session_busy") })
+
+        r.controller.pickModel(deepseek)
+
+        val s = r.controller.state.value
+        assertNull("busy is not an error", s.modelNotice)
+        assertEquals("deepseek-v4-1-flash-1017", s.pending?.model)
+        // Next turn ends -> it is tried again.
+        r.events.emit(ev("message.start", "{}", 2, gen = 2))
+        runCurrent()
+        r.events.emit(ev("session.info", """{"running":false,"revision":2}""", 3, gen = 2))
+        runCurrent()
+        assertEquals(2, r.backend.calls.size)
+        assertNull(r.controller.state.value.pending)
+    }
+
+    @Test
+    fun aRealErrorShowsAShortNoticeAndDropsThePick() = runTest {
+        val r = Rig(this)
+        r.controller.open("local-1")
+        r.backend.script += NotConnectedException()
+
+        r.controller.pickModel(deepseek)
+
+        val s = r.controller.state.value
+        assertNull(s.pending)
+        assertTrue(s.modelNotice!!, s.modelNotice!!.startsWith("Keine Verbindung"))
+        r.controller.dismissModelNotice()
+        assertNull(r.controller.state.value.modelNotice)
+    }
+
+    @Test
+    fun aPickBeforeTheFirstMessageIsSentRightAfterTheSessionIsCreatedAndBeforeThePrompt() = runTest {
+        val r = Rig(this)
+        r.controller.open(null)
+        r.controller.pickModel(deepseek)
+        r.controller.pickEffort("low")
+        assertTrue("no session yet, nothing to mutate", r.backend.log.isEmpty())
+        assertEquals("DeepSeek V4.1 Flash · niedrig", r.controller.state.value.shownSelection.chipLabel())
+
+        r.controller.send("Hallo")
+
+        assertEquals(listOf("create", "mutate:model", "mutate:reasoning", "submit"), r.backend.log)
+        assertEquals(1L, r.backend.calls[0].revision) // fences of the fresh session
+        assertNull(r.controller.state.value.pending)
+    }
+
+    @Test
+    fun aNewSessionShowsTheModelItWasCreatedWith() = runTest {
+        val r = Rig(this)
+        r.controller.open(null)
+        r.controller.send("Hallo")
+        assertEquals("Sonnet 5.5 · hoch", r.controller.state.value.shownSelection.chipLabel())
+    }
+
+    @Test
+    fun openingAnotherChatDropsUnsentPicks() = runTest {
+        val r = Rig(this)
+        r.controller.open(null)
+        r.controller.pickModel(deepseek)
+        r.controller.open(null)
+        assertNull(r.controller.state.value.pending)
+    }
+
+    @Test
+    fun theCatalogueIsLoadedOnceAndReloadedOnDemandKeepingTheOldListOnFailure() = runTest {
+        val r = Rig(this)
+        r.controller.loadCatalog()
+        r.controller.loadCatalog()
+        assertEquals(1, r.backend.catalogCalls)
+        assertNotNull(r.controller.catalog.value.catalog)
+
+        r.backend.catalogFail = NotConnectedException()
+        r.controller.loadCatalog(force = true)
+        assertEquals(2, r.backend.catalogCalls)
+        val st = r.controller.catalog.value
+        assertNotNull("old list stays", st.catalog)
+        assertTrue(st.error!!, st.error!!.startsWith("Keine Verbindung"))
+        assertFalse(st.loading)
+    }
+}

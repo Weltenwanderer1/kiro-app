@@ -18,6 +18,10 @@ data class SessionSnapshot(
     val pending: List<PendingAdmission>,
     val prompts: List<PendingPrompt>,
     val messageCount: Int,
+    /** Fence for `session.mutate`; rises with every turn and every change. */
+    val revision: Long = 0,
+    /** Model, provider and thinking depth the session runs with (`info` of the snapshot). */
+    val selection: ModelSelection = ModelSelection(),
 ) {
     companion object {
         fun parse(o: JsonObject): SessionSnapshot {
@@ -33,6 +37,8 @@ data class SessionSnapshot(
                 pending = o.arr("pending")?.mapNotNull { (it as? JsonObject)?.let(PendingAdmission::parse) } ?: emptyList(),
                 prompts = o.arr("prompts")?.mapNotNull { (it as? JsonObject)?.let(PendingPrompt::parse) } ?: emptyList(),
                 messageCount = o.long("message_count")?.toInt() ?: 0,
+                revision = o.long("revision") ?: 0,
+                selection = o.obj("info")?.let(::selectionOf) ?: ModelSelection(),
             )
         }
     }
@@ -166,3 +172,20 @@ data class StagedFile(val name: String, val path: String, val refText: String)
 data class StagedImage(val name: String, val path: String, val mime: String)
 
 data class ReplayResult(val events: List<IncomingFrame.Event>, val snapshotRequired: Boolean, val truncated: Boolean)
+
+/** Model/provider/thinking depth out of a `session.info` payload (snapshot or event); absent keys stay null. */
+fun selectionOf(info: JsonObject): ModelSelection = ModelSelection(
+    model = info.str("model")?.takeIf { it.isNotBlank() },
+    provider = info.str("provider")?.takeIf { it.isNotBlank() },
+    effort = info.str("reasoning_effort")?.takeIf { it.isNotBlank() },
+)
+
+/** `session.mutate` answer: the new fences plus what changed. */
+data class MutateResult(
+    val revision: Long,
+    val executionGeneration: Long,
+    val operation: String,
+    val model: String?,
+    val provider: String?,
+    val effort: String?,
+)

@@ -7,7 +7,9 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filter
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
@@ -34,7 +36,28 @@ data class ChatScreenState(
     val syncing: Boolean = false,
     val historyCursor: String? = null,
     val olderLoading: Boolean = false,
-)
+    /** Model/depth picks not yet confirmed by the gateway: queued behind a running turn, or waiting for the first message. */
+    val pending: ModelSelection? = null,
+    /** A `session.mutate` is in flight. */
+    val modelBusy: Boolean = false,
+    /** Short German text for a failed model change (snackbar); null when fine. */
+    val modelNotice: String? = null,
+) {
+    /** What the chip shows: the confirmed values with unconfirmed picks laid over them. */
+    val shownSelection: ModelSelection
+        get() {
+            val p = pending ?: return chat.selection
+            val s = chat.selection
+            return ModelSelection(
+                model = p.model ?: s.model,
+                provider = if (p.model != null) p.provider else s.provider,
+                effort = p.effort ?: s.effort,
+            )
+        }
+}
+
+/** The model catalogue of the controller's profile, loaded on demand and kept for the process. */
+data class CatalogState(val catalog: ModelCatalog? = null, val loading: Boolean = false, val error: String? = null)
 
 /**
  * The logic of one open conversation with one contact (Hermes profile): open/resume, live events, send with
@@ -49,10 +72,17 @@ class ChatController(
     private val scope: CoroutineScope,
     private val events: Flow<IncomingFrame.Event>,
     private val connection: StateFlow<ConnectionState>,
+    private val newRequestId: () -> String = { UUID.randomUUID().toString() },
     private val newSubmissionId: () -> String = { UUID.randomUUID().toString() },
 ) {
     private val _state = MutableStateFlow(ChatScreenState())
     val state: StateFlow<ChatScreenState> = _state.asStateFlow()
+
+    private val _catalog = MutableStateFlow(CatalogState())
+    val catalog: StateFlow<CatalogState> = _catalog.asStateFlow()
+    private val catalogLock = Mutex()
+    private val pickLock = Mutex()
+    private var pendingJob: Job? = null
 
     private val mutex = Mutex()
     private var subscriptionId: String? = null
@@ -81,9 +111,16 @@ class ChatController(
                 }
             }
         }
+        // A pick made while a turn was running is applied as soon as the turn is over.
+        pendingJob = scope.launch {
+            _state.map { it.chat.running }.distinctUntilChanged().collect { running ->
+                if (!running && _state.value.pending != null) flushPicks()
+            }
+        }
     }
 
     fun detachController() {
+        pendingJob?.cancel(); pendingJob = null
         connectionJob?.cancel(); connectionJob = null
         eventsJob?.cancel(); eventsJob = null
     }
@@ -243,6 +280,8 @@ class ChatController(
         retryable[localId] = Triple(text, attachments, submissionId)
         try {
             val sid = ensureSession()
+            // A model/depth picked before the first message of a new chat goes in before the prompt does.
+            if (_state.value.pending != null) flushPicks()
             val images = mutableListOf<StagedImage>()
             val refs = mutableListOf<String>()
             for (a in attachments) {
@@ -276,6 +315,8 @@ class ChatController(
                             executionGeneration = snap.executionGeneration,
                             replayEpoch = snap.replayEpoch,
                             lastSeq = snap.lastSequence,
+                            revision = snap.revision,
+                            selection = snap.selection,
                         ),
                     )
                 }
@@ -339,6 +380,126 @@ class ChatController(
             _state.update { s -> s.copy(chat = ChatReducer.settlePrompt(s.chat, prompt.id.removePrefix("p:"), null), error = "Frage ist nicht mehr offen") }
         } catch (e: Exception) {
             _state.update { it.copy(error = describe(e, "Antwort konnte nicht gesendet werden")) }
+        }
+    }
+
+    // ---- model and thinking depth of this chat ----------------------------------------------------------------------------
+
+    /**
+     * Loads the profile's catalogue unless it is already there ([force] = "Neu laden" when the sheet opens; the old
+     * list stays visible meanwhile). Failure keeps what we had and leaves a short text in [catalog].
+     */
+    suspend fun loadCatalog(force: Boolean = false) {
+        if (!force && _catalog.value.catalog != null) return
+        if (!catalogLock.tryLock()) return // already loading
+        try {
+            _catalog.update { it.copy(loading = true, error = null) }
+            try {
+                val c = backend.modelOptions(profile)
+                _catalog.value = CatalogState(catalog = c)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                _catalog.update { it.copy(loading = false, error = describe(e, "Modelle konnten nicht geladen werden")) }
+            }
+        } finally {
+            catalogLock.unlock()
+        }
+    }
+
+    /** Picks [option] for this chat only. Applied at once, queued behind a running turn, or held until the first message. */
+    suspend fun pickModel(option: ModelOption) {
+        _state.update { s -> s.copy(pending = (s.pending ?: ModelSelection()).copy(model = option.id, provider = option.provider), modelNotice = null) }
+        flushPicks()
+    }
+
+    suspend fun pickEffort(effort: String) {
+        _state.update { s -> s.copy(pending = (s.pending ?: ModelSelection()).copy(effort = effort), modelNotice = null) }
+        flushPicks()
+    }
+
+    fun dismissModelNotice() = _state.update { it.copy(modelNotice = null) }
+
+    private sealed interface MutateOutcome {
+        data object Applied : MutateOutcome
+        /** The gateway is mid-turn or the fences moved again: keep the pick and try after the turn. */
+        data object Deferred : MutateOutcome
+        data class Failed(val text: String) : MutateOutcome
+    }
+
+    /** Sends queued picks (model first, then depth) when there is a session and no turn is running. */
+    private suspend fun flushPicks() = pickLock.withLock {
+        var rounds = 0
+        while (rounds++ < 4) {
+            val s = _state.value
+            val p = s.pending ?: return@withLock
+            if (s.sessionId == null || s.chat.running) return@withLock // nothing to send to yet / wait for the turn
+            _state.update { it.copy(modelBusy = true) }
+            var stop = false
+            try {
+                if (p.model != null && p.provider != null) {
+                    when (val o = mutate("model", Rpc.modelPayload(p.model, p.provider))) {
+                        MutateOutcome.Applied -> settle { q -> if (q.model == p.model && q.provider == p.provider) q.copy(model = null, provider = null) else q }
+                        MutateOutcome.Deferred -> stop = true
+                        is MutateOutcome.Failed -> { settle { q -> q.copy(model = null, provider = null) }; fail(o.text); stop = true }
+                    }
+                }
+                if (!stop && p.effort != null) {
+                    when (val o = mutate("reasoning", Rpc.effortPayload(p.effort))) {
+                        MutateOutcome.Applied -> settle { q -> if (q.effort == p.effort) q.copy(effort = null) else q }
+                        MutateOutcome.Deferred -> stop = true
+                        is MutateOutcome.Failed -> { settle { q -> q.copy(effort = null) }; fail(o.text); stop = true }
+                    }
+                }
+            } finally {
+                _state.update { it.copy(modelBusy = false) }
+            }
+            if (stop) return@withLock
+        }
+    }
+
+    /** Clears what was just sent from the queue; a newer pick made meanwhile stays. */
+    private fun settle(change: (ModelSelection) -> ModelSelection) = _state.update { s ->
+        val q = s.pending ?: return@update s
+        s.copy(pending = change(q).takeUnless { it.model == null && it.effort == null })
+    }
+
+    private fun fail(text: String) = _state.update { it.copy(modelNotice = text) }
+
+    /**
+     * One `session.mutate`, fenced by the last revision/generation we saw. On `revision_conflict` the error carries the
+     * fresh values: retry exactly once with them. Busy or a second conflict is not an error, the pick just waits.
+     */
+    private suspend fun mutate(operation: String, payload: kotlinx.serialization.json.JsonObject): MutateOutcome {
+        val sid = sessionId ?: return MutateOutcome.Deferred
+        var attempt = 0
+        while (true) {
+            val c = _state.value.chat
+            try {
+                val r = backend.mutate(profile, sid, operation, payload, c.revision, c.executionGeneration, newRequestId())
+                _state.update { it.copy(chat = ChatReducer.applyMutation(it.chat, r)) }
+                return MutateOutcome.Applied
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: RpcException) {
+                val reason = e.reason.orEmpty()
+                if (e.code == 4001 && reason.contains("conflict")) {
+                    val d = e.data as? kotlinx.serialization.json.JsonObject
+                    _state.update { s ->
+                        s.copy(chat = s.chat.copy(
+                            revision = maxOf(s.chat.revision, d?.long("revision") ?: 0),
+                            executionGeneration = maxOf(s.chat.executionGeneration, d?.long("execution_generation") ?: 0),
+                        ))
+                    }
+                    if (attempt++ == 0) continue
+                    // Still moving: a turn started in between. While one runs the pick waits; otherwise tell the user.
+                    return if (_state.value.chat.running) MutateOutcome.Deferred else MutateOutcome.Failed("Modellwahl nicht übernommen – bitte noch einmal wählen")
+                }
+                if (reason.contains("busy") || e.message.orEmpty().contains("busy")) return MutateOutcome.Deferred
+                return MutateOutcome.Failed(describe(e, "Modellwahl fehlgeschlagen"))
+            } catch (e: Exception) {
+                return MutateOutcome.Failed(describe(e, "Modellwahl fehlgeschlagen"))
+            }
         }
     }
 
