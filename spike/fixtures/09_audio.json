@@ -1,0 +1,174 @@
+{
+ "step": "09_audio",
+ "frames": [
+  {
+   "t": 0.046,
+   "dir": "out:speak-stream",
+   "frame": {
+    "text": "Hallo Günther, das ist ein Tes"
+   }
+  },
+  {
+   "t": 0.046,
+   "dir": "out:speak-stream",
+   "frame": {
+    "text": "t der Sprachausgabe von Kiro. Wie geht es dir heute?"
+   }
+  },
+  {
+   "t": 0.046,
+   "dir": "out:speak-stream",
+   "frame": {
+    "done": true
+   }
+  },
+  {
+   "t": 1.081,
+   "dir": "in:speak-stream",
+   "frame": {
+    "type": "start",
+    "sample_rate": 24000,
+    "channels": 1
+   }
+  },
+  {
+   "t": 1.96,
+   "dir": "in:speak-stream",
+   "frame": {
+    "type": "end"
+   }
+  },
+  {
+   "t": 1.96,
+   "dir": "note",
+   "frame": {
+    "binary": "2 PCM frames, 302976 bytes"
+   }
+  },
+  {
+   "t": 1.965,
+   "dir": "out:speak-stream",
+   "frame": {
+    "text": "Dies ist ein langer Satz, der mitten im Sprechen abgebrochen werden soll, damit wir das Barge-in testen können. Dies ist ein langer Satz, der mitten im Sprechen abgebrochen werden soll, damit wir das Barge-in testen können. Dies ist ein langer Satz, der mitten im Sprechen abgebrochen werden soll, damit wir das Barge-in testen können. "
+   }
+  },
+  {
+   "t": 1.965,
+   "dir": "out:speak-stream",
+   "frame": {
+    "done": true
+   }
+  },
+  {
+   "t": 3.24,
+   "dir": "in:speak-stream",
+   "frame": {
+    "type": "start",
+    "sample_rate": 24000,
+    "channels": 1
+   }
+  },
+  {
+   "t": 3.242,
+   "dir": "out:speak-stream",
+   "frame": {
+    "stop": true
+   }
+  },
+  {
+   "t": 4.25,
+   "dir": "note",
+   "frame": {
+    "binary": "1 PCM frames, 307584 bytes"
+   }
+  },
+  {
+   "t": 11.387,
+   "dir": "rest",
+   "frame": {
+    "POST": "/api/audio/transcribe",
+    "status": 200,
+    "response": {
+     "ok": true,
+     "transcript": "Hallo Günther, das ist ein testes Sprachausgabe von Kiro.\nWie geht es dir heute?",
+     "provider": "local_command"
+    }
+   }
+  },
+  {
+   "t": 11.395,
+   "dir": "in:transcribe-stream",
+   "frame": {
+    "type": "error",
+    "message": "no live STT for the configured provider"
+   }
+  }
+ ],
+ "notes": {
+  "voice_config": {
+   "status": 200,
+   "body": {
+    "ok": true,
+    "stt": {
+     "mode": "relay",
+     "reason": "local provider",
+     "streaming": false
+    },
+    "tts": {
+     "mode": "relay",
+     "reason": "provider 'edge' has no client wire"
+    }
+   }
+  },
+  "speak_stream_full": {
+   "binary_frames": 2,
+   "bytes": 302976,
+   "sample_rate": 24000,
+   "channels": 1,
+   "start_s": 1.067,
+   "first_pcm_s": 1.067,
+   "first_frame_bytes": 198144,
+   "ended_by": "end",
+   "end_s": 1.946,
+   "audio_s": 6.31
+  },
+  "speak_stream_stop": {
+   "binary_frames": 1,
+   "bytes": 307584,
+   "sample_rate": 24000,
+   "channels": 1,
+   "start_s": 1.279,
+   "first_pcm_s": 1.282,
+   "first_frame_bytes": 307584,
+   "stop_sent_s": 1.282,
+   "ended_by": "ConnectionClosedOK",
+   "audio_s": 6.41
+  },
+  "speak_rest": {
+   "status": 200,
+   "s": 0.94,
+   "body": {
+    "ok": true,
+    "data_url": "data:audio/ogg;base64,T2dnUwACAAAAAAAAAAAONxErAA...<11894 chars>",
+    "mime_type": "audio/ogg",
+    "provider": "edge"
+   }
+  },
+  "stt_input_s": 6.31,
+  "transcribe_rest": {
+   "status": 200,
+   "latency_s": 6.16,
+   "body": {
+    "ok": true,
+    "transcript": "Hallo Günther, das ist ein testes Sprachausgabe von Kiro.\nWie geht es dir heute?",
+    "provider": "local_command"
+   }
+  },
+  "transcribe_stream": {
+   "early_frame": {
+    "type": "error",
+    "message": "no live STT for the configured provider"
+   }
+  }
+ }
+}

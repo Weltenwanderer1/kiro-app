@@ -1,0 +1,1409 @@
+{
+ "scenario": "11c_reconnect_midturn",
+ "hermes": "0.23.5",
+ "recorded": "2026-12-04T18:18:08+0100",
+ "notes": "",
+ "frames": [
+  {
+   "dir": "recv",
+   "frame": {
+    "jsonrpc": "2.0",
+    "method": "event",
+    "params": {
+     "type": "gateway.ready",
+     "payload": {
+      "skin": "<dropped>",
+      "change_events": true,
+      "heartbeat": true,
+      "replay_epoch": "ba8f156bbbca42d9b8029342a6c28b5f",
+      "session_authority": true
+     }
+    }
+   }
+  },
+  {
+   "dir": "send",
+   "frame": {
+    "jsonrpc": "2.0",
+    "id": 1,
+    "method": "client.capabilities",
+    "params": {
+     "server_requests": true
+    }
+   }
+  },
+  {
+   "dir": "recv",
+   "frame": {
+    "jsonrpc": "2.0",
+    "id": 1,
+    "result": {
+     "server_requests": [
+      "approval",
+      "clarify",
+      "display.install.sudo",
+      "preview.act",
+      "preview.read",
+      "secret",
+      "setup_beat",
+      "sudo",
+      "terminal.read",
+      "theme.apply",
+      "theme.pick",
+      "tour",
+      "vault.code",
+      "vault.save_login",
+      "vault.unlock_prompt",
+      "window.read"
+     ],
+     "declines_not_shown": true,
+     "canonical_clarify_batch": true,
+     "client_activity": true
+    }
+   }
+  },
+  {
+   "dir": "send",
+   "frame": {
+    "jsonrpc": "2.0",
+    "id": 2,
+    "method": "session.create",
+    "params": {
+     "profile": "default",
+     "source": "gui",
+     "client": {
+      "name": "kiro-app",
+      "version": "0.1.0",
+      "kind": "mobile"
+     },
+     "title": "Kiro-App Probe d4eeff"
+    }
+   }
+  },
+  {
+   "dir": "recv",
+   "frame": {
+    "jsonrpc": "2.0",
+    "id": 2,
+    "result": {
+     "session_id": "local-4d393fc9a732aec26d49eb1109b757dbfd051e43fb4dfd4a790869bba2bf0a39",
+     "stored_session_id": "local-4d393fc9a732aec26d49eb1109b757dbfd051e43fb4dfd4a790869bba2bf0a39",
+     "messages": [],
+     "message_count": 0,
+     "todo_state": null,
+     "running": false,
+     "authority_epoch": 20,
+     "replay_epoch": "5cd6c2a9be054d42a588176ae2800ddf",
+     "last_sequence": 0,
+     "subscription_id": "3662594a1c6148df81d6c36d820cfaac",
+     "revision": 0,
+     "execution_generation": 0,
+     "pending": [],
+     "prompts": [],
+     "info": {
+      "tools": "<dropped>",
+      "skills": "<dropped>",
+      "mcp_servers": "<dropped>",
+      "version": "0.23.5",
+      "release_date": "2026.9.24",
+      "update_behind": -1,
+      "update_command": "hermes update",
+      "branch": "",
+      "project": null,
+      "provider": "claude-subscription-directsdk-experimental",
+      "enabled_toolsets": "<dropped>",
+      "tool_availability": "<dropped>",
+      "source": "gui",
+      "model": "claude-sonnet-5-5[1m]",
+      "lazy": true,
+      "profile_id": "/home/gsus/.hermes",
+      "desktop_protocol": "hermes-gateway-v1",
+      "profile_name": "default",
+      "cwd": "/home/gsus/kiro",
+      "reasoning_effort": "high",
+      "reasoning_effort_wire": "high",
+      "service_tier": "",
+      "fast": false,
+      "launch_request": "<dropped>",
+      "client": {
+       "kind": "mobile",
+       "name": "kiro-app",
+       "version": "0.1.0"
+      },
+      "title": "Kiro-App Probe d4eeff",
+      "started_at": 1796404555.215407,
+      "last_active_at": 1796404555.215407,
+      "yolo": false,
+      "archived": false,
+      "api_mode": "chat_completions",
+      "tool_count": 35,
+      "credential_hint": null,
+      "usage": {
+       "model": "claude-sonnet-5-5[1m]",
+       "input": 0,
+       "output": 0,
+       "reasoning": 0,
+       "prompt": 0,
+       "completion": 0,
+       "total": 0,
+       "calls": 0
+      }
+     },
+     "pending_connection": null,
+     "open_requests": []
+    }
+   }
+  },
+  {
+   "dir": "send",
+   "frame": {
+    "jsonrpc": "2.0",
+    "id": 3,
+    "method": "prompt.submit",
+    "params": {
+     "session_id": "local-4d393fc9a732aec26d49eb1109b757dbfd051e43fb4dfd4a790869bba2bf0a39",
+     "profile": "default",
+     "text": "Zähle langsam von 1 bis 60, jede Zahl in einer eigenen Zeile, ohne weiteren Text.",
+     "submission_id": "0e472a79-dc5e-41cc-a9bf-753580dbdf37"
+    }
+   }
+  },
+  {
+   "dir": "recv",
+   "frame": {
+    "jsonrpc": "2.0",
+    "id": 3,
+    "result": {
+     "admission_id": "c597d90887ad463bbc433b343c6afad4",
+     "ref": {
+      "profile_id": "/home/gsus/.hermes",
+      "session_id": "local-4d393fc9a732aec26d49eb1109b757dbfd051e43fb4dfd4a790869bba2bf0a39"
+     },
+     "sequence": 818,
+     "status": "queued",
+     "outcome": null,
+     "authority_epoch": 20,
+     "execution_generation": null
+    }
+   }
+  },
+  {
+   "dir": "recv",
+   "frame": {
+    "jsonrpc": "2.0",
+    "method": "event",
+    "params": {
+     "type": "session.info",
+     "session_id": "local-4d393fc9a732aec26d49eb1109b757dbfd051e43fb4dfd4a790869bba2bf0a39",
+     "payload": {
+      "stored_session_id": "local-4d393fc9a732aec26d49eb1109b757dbfd051e43fb4dfd4a790869bba2bf0a39",
+      "pending": [
+       {
+        "admission_id": "c597d90887ad463bbc433b343c6afad4",
+        "ref": {
+         "profile_id": "/home/gsus/.hermes",
+         "session_id": "local-4d393fc9a732aec26d49eb1109b757dbfd051e43fb4dfd4a790869bba2bf0a39"
+        },
+        "sequence": 818,
+        "status": "queued",
+        "outcome": null,
+        "authority_epoch": 20,
+        "execution_generation": null,
+        "input_id": "0e472a79-dc5e-41cc-a9bf-753580dbdf37",
+        "text": "Zähle langsam von 1 bis 60, jede Zahl in einer eigenen Zeile, ohne weiteren Text.",
+        "controls": [
+         "steer",
+         "replace"
+        ],
+        "steering": false,
+        "client": null,
+        "automation": false,
+        "display_kind": null
+       }
+      ],
+      "authority_epoch": 20,
+      "desktop_protocol": "hermes-gateway-v1",
+      "running": false,
+      "execution_generation": 0,
+      "revision": 0
+     },
+     "replay_epoch": "5cd6c2a9be054d42a588176ae2800ddf",
+     "seq": 1
+    }
+   }
+  },
+  {
+   "dir": "recv",
+   "frame": {
+    "jsonrpc": "2.0",
+    "method": "event",
+    "params": {
+     "authority_epoch": 20,
+     "execution_generation": 1,
+     "admission_id": "c597d90887ad463bbc433b343c6afad4",
+     "type": "message.start",
+     "session_id": "local-4d393fc9a732aec26d49eb1109b757dbfd051e43fb4dfd4a790869bba2bf0a39",
+     "payload": {},
+     "replay_epoch": "5cd6c2a9be054d42a588176ae2800ddf",
+     "seq": 2
+    }
+   }
+  },
+  {
+   "dir": "recv",
+   "frame": {
+    "jsonrpc": "2.0",
+    "method": "event",
+    "params": {
+     "authority_epoch": 20,
+     "execution_generation": 1,
+     "admission_id": "c597d90887ad463bbc433b343c6afad4",
+     "type": "session.info",
+     "session_id": "local-4d393fc9a732aec26d49eb1109b757dbfd051e43fb4dfd4a790869bba2bf0a39",
+     "payload": {
+      "stored_session_id": "local-4d393fc9a732aec26d49eb1109b757dbfd051e43fb4dfd4a790869bba2bf0a39",
+      "pending": [
+       {
+        "admission_id": "c597d90887ad463bbc433b343c6afad4",
+        "ref": {
+         "profile_id": "/home/gsus/.hermes",
+         "session_id": "local-4d393fc9a732aec26d49eb1109b757dbfd051e43fb4dfd4a790869bba2bf0a39"
+        },
+        "sequence": 818,
+        "status": "started",
+        "outcome": null,
+        "authority_epoch": 20,
+        "execution_generation": 1,
+        "input_id": "0e472a79-dc5e-41cc-a9bf-753580dbdf37",
+        "text": "Zähle langsam von 1 bis 60, jede Zahl in einer eigenen Zeile, ohne weiteren Text.",
+        "controls": [],
+        "steering": false,
+        "client": null,
+        "automation": false,
+        "display_kind": null
+       }
+      ],
+      "authority_epoch": 20,
+      "desktop_protocol": "hermes-gateway-v1",
+      "running": true,
+      "execution_generation": 1,
+      "revision": 0
+     },
+     "replay_epoch": "5cd6c2a9be054d42a588176ae2800ddf",
+     "seq": 3
+    }
+   }
+  },
+  {
+   "dir": "recv",
+   "frame": {
+    "jsonrpc": "2.0",
+    "method": "event",
+    "params": {
+     "type": "sessions.changed",
+     "session_id": "",
+     "payload": {}
+    }
+   }
+  },
+  {
+   "dir": "recv",
+   "frame": {
+    "jsonrpc": "2.0",
+    "method": "event",
+    "params": {
+     "type": "platforms.changed",
+     "session_id": "",
+     "payload": {}
+    }
+   }
+  },
+  {
+   "dir": "recv",
+   "frame": {
+    "jsonrpc": "2.0",
+    "method": "event",
+    "params": {
+     "authority_epoch": 20,
+     "execution_generation": 1,
+     "admission_id": "c597d90887ad463bbc433b343c6afad4",
+     "type": "agent.step",
+     "session_id": "local-4d393fc9a732aec26d49eb1109b757dbfd051e43fb4dfd4a790869bba2bf0a39",
+     "payload": {
+      "iteration": 1
+     },
+     "replay_epoch": "5cd6c2a9be054d42a588176ae2800ddf",
+     "seq": 4
+    }
+   }
+  },
+  {
+   "dir": "recv",
+   "frame": {
+    "jsonrpc": "2.0",
+    "method": "event",
+    "params": {
+     "authority_epoch": 20,
+     "execution_generation": 1,
+     "admission_id": "c597d90887ad463bbc433b343c6afad4",
+     "type": "thinking.delta",
+     "session_id": "local-4d393fc9a732aec26d49eb1109b757dbfd051e43fb4dfd4a790869bba2bf0a39",
+     "payload": {
+      "text": "٩(๑❛ᴗ❛๑)۶ processing..."
+     },
+     "replay_epoch": "5cd6c2a9be054d42a588176ae2800ddf",
+     "seq": 5
+    }
+   }
+  },
+  {
+   "dir": "recv",
+   "frame": {
+    "jsonrpc": "2.0",
+    "method": "event",
+    "params": {
+     "type": "sessions.changed",
+     "session_id": "",
+     "payload": {}
+    }
+   }
+  },
+  {
+   "dir": "recv",
+   "frame": {
+    "jsonrpc": "2.0",
+    "method": "event",
+    "params": {
+     "authority_epoch": 20,
+     "execution_generation": 1,
+     "admission_id": "c597d90887ad463bbc433b343c6afad4",
+     "type": "thinking.delta",
+     "session_id": "local-4d393fc9a732aec26d49eb1109b757dbfd051e43fb4dfd4a790869bba2bf0a39",
+     "payload": {
+      "text": ""
+     },
+     "replay_epoch": "5cd6c2a9be054d42a588176ae2800ddf",
+     "seq": 6
+    }
+   }
+  },
+  {
+   "dir": "recv",
+   "frame": {
+    "jsonrpc": "2.0",
+    "method": "event",
+    "params": {
+     "authority_epoch": 20,
+     "execution_generation": 1,
+     "admission_id": "c597d90887ad463bbc433b343c6afad4",
+     "type": "message.delta",
+     "session_id": "local-4d393fc9a732aec26d49eb1109b757dbfd051e43fb4dfd4a790869bba2bf0a39",
+     "payload": {
+      "text": "1\n2\n3\n4",
+      "turn_id": "91cca1a5bb654972a19b6b8fa0dbef64",
+      "segment": 0,
+      "offset": 0
+     },
+     "replay_epoch": "5cd6c2a9be054d42a588176ae2800ddf",
+     "seq": 7
+    }
+   }
+  },
+  {
+   "dir": "recv",
+   "frame": {
+    "jsonrpc": "2.0",
+    "method": "event",
+    "params": {
+     "authority_epoch": 20,
+     "execution_generation": 1,
+     "admission_id": "c597d90887ad463bbc433b343c6afad4",
+     "type": "message.delta",
+     "session_id": "local-4d393fc9a732aec26d49eb1109b757dbfd051e43fb4dfd4a790869bba2bf0a39",
+     "payload": {
+      "text": "\n5\n6\n7\n8",
+      "turn_id": "91cca1a5bb654972a19b6b8fa0dbef64",
+      "segment": 0,
+      "offset": 7
+     },
+     "replay_epoch": "5cd6c2a9be054d42a588176ae2800ddf",
+     "seq": 8
+    }
+   }
+  },
+  {
+   "dir": "recv",
+   "frame": {
+    "jsonrpc": "2.0",
+    "method": "event",
+    "params": {
+     "authority_epoch": 20,
+     "execution_generation": 1,
+     "admission_id": "c597d90887ad463bbc433b343c6afad4",
+     "type": "message.delta",
+     "session_id": "local-4d393fc9a732aec26d49eb1109b757dbfd051e43fb4dfd4a790869bba2bf0a39",
+     "payload": {
+      "text": "\n9\n10\n11\n12",
+      "turn_id": "91cca1a5bb654972a19b6b8fa0dbef64",
+      "segment": 0,
+      "offset": 15
+     },
+     "replay_epoch": "5cd6c2a9be054d42a588176ae2800ddf",
+     "seq": 9
+    }
+   }
+  },
+  {
+   "dir": "recv",
+   "frame": {
+    "jsonrpc": "2.0",
+    "method": "event",
+    "params": {
+     "authority_epoch": 20,
+     "execution_generation": 1,
+     "admission_id": "c597d90887ad463bbc433b343c6afad4",
+     "type": "message.delta",
+     "session_id": "local-4d393fc9a732aec26d49eb1109b757dbfd051e43fb4dfd4a790869bba2bf0a39",
+     "payload": {
+      "text": "\n13\n14\n15\n16",
+      "turn_id": "91cca1a5bb654972a19b6b8fa0dbef64",
+      "segment": 0,
+      "offset": 26
+     },
+     "replay_epoch": "5cd6c2a9be054d42a588176ae2800ddf",
+     "seq": 10
+    }
+   }
+  },
+  {
+   "dir": "recv",
+   "frame": {
+    "jsonrpc": "2.0",
+    "method": "event",
+    "params": {
+     "authority_epoch": 20,
+     "execution_generation": 1,
+     "admission_id": "c597d90887ad463bbc433b343c6afad4",
+     "type": "message.delta",
+     "session_id": "local-4d393fc9a732aec26d49eb1109b757dbfd051e43fb4dfd4a790869bba2bf0a39",
+     "payload": {
+      "text": "\n17\n18\n19\n20",
+      "turn_id": "91cca1a5bb654972a19b6b8fa0dbef64",
+      "segment": 0,
+      "offset": 38
+     },
+     "replay_epoch": "5cd6c2a9be054d42a588176ae2800ddf",
+     "seq": 11
+    }
+   }
+  },
+  {
+   "dir": "recv",
+   "frame": {
+    "jsonrpc": "2.0",
+    "method": "event",
+    "params": {
+     "authority_epoch": 20,
+     "execution_generation": 1,
+     "admission_id": "c597d90887ad463bbc433b343c6afad4",
+     "type": "message.delta",
+     "session_id": "local-4d393fc9a732aec26d49eb1109b757dbfd051e43fb4dfd4a790869bba2bf0a39",
+     "payload": {
+      "text": "\n21\n22\n23\n24",
+      "turn_id": "91cca1a5bb654972a19b6b8fa0dbef64",
+      "segment": 0,
+      "offset": 50
+     },
+     "replay_epoch": "5cd6c2a9be054d42a588176ae2800ddf",
+     "seq": 12
+    }
+   }
+  },
+  {
+   "dir": "recv",
+   "frame": {
+    "jsonrpc": "2.0",
+    "method": "event",
+    "params": {
+     "authority_epoch": 20,
+     "execution_generation": 1,
+     "admission_id": "c597d90887ad463bbc433b343c6afad4",
+     "type": "message.delta",
+     "session_id": "local-4d393fc9a732aec26d49eb1109b757dbfd051e43fb4dfd4a790869bba2bf0a39",
+     "payload": {
+      "text": "\n25\n26\n27\n28",
+      "turn_id": "91cca1a5bb654972a19b6b8fa0dbef64",
+      "segment": 0,
+      "offset": 62
+     },
+     "replay_epoch": "5cd6c2a9be054d42a588176ae2800ddf",
+     "seq": 13
+    }
+   }
+  },
+  {
+   "dir": "recv",
+   "frame": {
+    "jsonrpc": "2.0",
+    "method": "event",
+    "params": {
+     "authority_epoch": 20,
+     "execution_generation": 1,
+     "admission_id": "c597d90887ad463bbc433b343c6afad4",
+     "type": "message.delta",
+     "session_id": "local-4d393fc9a732aec26d49eb1109b757dbfd051e43fb4dfd4a790869bba2bf0a39",
+     "payload": {
+      "text": "\n29\n30\n31\n32",
+      "turn_id": "91cca1a5bb654972a19b6b8fa0dbef64",
+      "segment": 0,
+      "offset": 74
+     },
+     "replay_epoch": "5cd6c2a9be054d42a588176ae2800ddf",
+     "seq": 14
+    }
+   }
+  },
+  {
+   "dir": "recv",
+   "frame": {
+    "jsonrpc": "2.0",
+    "method": "event",
+    "params": {
+     "authority_epoch": 20,
+     "execution_generation": 1,
+     "admission_id": "c597d90887ad463bbc433b343c6afad4",
+     "type": "message.delta",
+     "session_id": "local-4d393fc9a732aec26d49eb1109b757dbfd051e43fb4dfd4a790869bba2bf0a39",
+     "payload": {
+      "text": "\n33\n34\n35\n36",
+      "turn_id": "91cca1a5bb654972a19b6b8fa0dbef64",
+      "segment": 0,
+      "offset": 86
+     },
+     "replay_epoch": "5cd6c2a9be054d42a588176ae2800ddf",
+     "seq": 15
+    }
+   }
+  },
+  {
+   "dir": "recv",
+   "frame": {
+    "jsonrpc": "2.0",
+    "method": "event",
+    "params": {
+     "authority_epoch": 20,
+     "execution_generation": 1,
+     "admission_id": "c597d90887ad463bbc433b343c6afad4",
+     "type": "message.delta",
+     "session_id": "local-4d393fc9a732aec26d49eb1109b757dbfd051e43fb4dfd4a790869bba2bf0a39",
+     "payload": {
+      "text": "\n37\n38\n39\n40",
+      "turn_id": "91cca1a5bb654972a19b6b8fa0dbef64",
+      "segment": 0,
+      "offset": 98
+     },
+     "replay_epoch": "5cd6c2a9be054d42a588176ae2800ddf",
+     "seq": 16
+    }
+   }
+  },
+  {
+   "dir": "recv",
+   "frame": {
+    "jsonrpc": "2.0",
+    "method": "event",
+    "params": {
+     "authority_epoch": 20,
+     "execution_generation": 1,
+     "admission_id": "c597d90887ad463bbc433b343c6afad4",
+     "type": "message.delta",
+     "session_id": "local-4d393fc9a732aec26d49eb1109b757dbfd051e43fb4dfd4a790869bba2bf0a39",
+     "payload": {
+      "text": "\n41\n42\n43\n44",
+      "turn_id": "91cca1a5bb654972a19b6b8fa0dbef64",
+      "segment": 0,
+      "offset": 110
+     },
+     "replay_epoch": "5cd6c2a9be054d42a588176ae2800ddf",
+     "seq": 17
+    }
+   }
+  },
+  {
+   "dir": "recv",
+   "frame": {
+    "jsonrpc": "2.0",
+    "method": "event",
+    "params": {
+     "authority_epoch": 20,
+     "execution_generation": 1,
+     "admission_id": "c597d90887ad463bbc433b343c6afad4",
+     "type": "message.delta",
+     "session_id": "local-4d393fc9a732aec26d49eb1109b757dbfd051e43fb4dfd4a790869bba2bf0a39",
+     "payload": {
+      "text": "\n45\n46\n47\n48",
+      "turn_id": "91cca1a5bb654972a19b6b8fa0dbef64",
+      "segment": 0,
+      "offset": 122
+     },
+     "replay_epoch": "5cd6c2a9be054d42a588176ae2800ddf",
+     "seq": 18
+    }
+   }
+  },
+  {
+   "dir": "recv",
+   "frame": {
+    "jsonrpc": "2.0",
+    "method": "event",
+    "params": {
+     "authority_epoch": 20,
+     "execution_generation": 1,
+     "admission_id": "c597d90887ad463bbc433b343c6afad4",
+     "type": "message.delta",
+     "session_id": "local-4d393fc9a732aec26d49eb1109b757dbfd051e43fb4dfd4a790869bba2bf0a39",
+     "payload": {
+      "text": "\n49\n50\n51\n52",
+      "turn_id": "91cca1a5bb654972a19b6b8fa0dbef64",
+      "segment": 0,
+      "offset": 134
+     },
+     "replay_epoch": "5cd6c2a9be054d42a588176ae2800ddf",
+     "seq": 19
+    }
+   }
+  },
+  {
+   "dir": "recv",
+   "frame": {
+    "jsonrpc": "2.0",
+    "method": "event",
+    "params": {
+     "authority_epoch": 20,
+     "execution_generation": 1,
+     "admission_id": "c597d90887ad463bbc433b343c6afad4",
+     "type": "message.delta",
+     "session_id": "local-4d393fc9a732aec26d49eb1109b757dbfd051e43fb4dfd4a790869bba2bf0a39",
+     "payload": {
+      "text": "\n53\n54\n55\n56",
+      "turn_id": "91cca1a5bb654972a19b6b8fa0dbef64",
+      "segment": 0,
+      "offset": 146
+     },
+     "replay_epoch": "5cd6c2a9be054d42a588176ae2800ddf",
+     "seq": 20
+    }
+   }
+  },
+  {
+   "dir": "recv",
+   "frame": {
+    "jsonrpc": "2.0",
+    "method": "event",
+    "params": {
+     "authority_epoch": 20,
+     "execution_generation": 1,
+     "admission_id": "c597d90887ad463bbc433b343c6afad4",
+     "type": "message.delta",
+     "session_id": "local-4d393fc9a732aec26d49eb1109b757dbfd051e43fb4dfd4a790869bba2bf0a39",
+     "payload": {
+      "text": "\n57\n58\n59\n60",
+      "turn_id": "91cca1a5bb654972a19b6b8fa0dbef64",
+      "segment": 0,
+      "offset": 158
+     },
+     "replay_epoch": "5cd6c2a9be054d42a588176ae2800ddf",
+     "seq": 21
+    }
+   }
+  },
+  {
+   "dir": "recv",
+   "frame": {
+    "jsonrpc": "2.0",
+    "method": "event",
+    "params": {
+     "authority_epoch": 20,
+     "execution_generation": 1,
+     "admission_id": "c597d90887ad463bbc433b343c6afad4",
+     "type": "thinking.delta",
+     "session_id": "local-4d393fc9a732aec26d49eb1109b757dbfd051e43fb4dfd4a790869bba2bf0a39",
+     "payload": {
+      "text": ""
+     },
+     "replay_epoch": "5cd6c2a9be054d42a588176ae2800ddf",
+     "seq": 22
+    }
+   }
+  },
+  {
+   "dir": "recv",
+   "frame": {
+    "jsonrpc": "2.0",
+    "method": "event",
+    "params": {
+     "authority_epoch": 20,
+     "execution_generation": 1,
+     "admission_id": "c597d90887ad463bbc433b343c6afad4",
+     "type": "session.usage",
+     "session_id": "local-4d393fc9a732aec26d49eb1109b757dbfd051e43fb4dfd4a790869bba2bf0a39",
+     "payload": {
+      "usage": {
+       "model": "claude-sonnet-5-5[1m]",
+       "input": 333,
+       "output": 121,
+       "reasoning": 0,
+       "prompt": 38509,
+       "completion": 121,
+       "total": 38630,
+       "calls": 1,
+       "context_used": 38509,
+       "context_max": 1000000,
+       "context_percent": 4,
+       "context_source": "provider_usage",
+       "context_estimated": false,
+       "compressions": 0,
+       "cache_hit_pct": 99,
+       "avg_latency_s": 1.9,
+       "avg_tps": 62.3,
+       "active_subagents": 0
+      },
+      "input_tokens": 333,
+      "output_tokens": 121,
+      "cache_read_tokens": 38176,
+      "cache_write_tokens": 0,
+      "prompt_tokens": 38509,
+      "completion_tokens": 121,
+      "total_tokens": 38630,
+      "reasoning_tokens": 0,
+      "api_calls": 1,
+      "last_prompt_tokens": 38509,
+      "context_tokens": 38630,
+      "context_length": 1000000,
+      "config_context_length": null,
+      "context_source": "provider_usage",
+      "compression_count": 0,
+      "avg_latency_s": 1.94,
+      "tokens_per_s": 62.3,
+      "last_turn_tokens": 121,
+      "rate_limit": null,
+      "active_subagents": 0,
+      "model": "claude-sonnet-5-5[1m]",
+      "provider": "claude-subscription-directsdk-experimental",
+      "fallback_model": null
+     },
+     "replay_epoch": "5cd6c2a9be054d42a588176ae2800ddf",
+     "seq": 23
+    }
+   }
+  },
+  {
+   "dir": "recv",
+   "frame": {
+    "jsonrpc": "2.0",
+    "method": "event",
+    "params": {
+     "authority_epoch": 20,
+     "execution_generation": 1,
+     "admission_id": "c597d90887ad463bbc433b343c6afad4",
+     "type": "session.info",
+     "session_id": "local-4d393fc9a732aec26d49eb1109b757dbfd051e43fb4dfd4a790869bba2bf0a39",
+     "payload": {
+      "provider": "claude-subscription-directsdk-experimental",
+      "tools": "<dropped>",
+      "system_prompt": "<dropped>",
+      "context_length": 1000000,
+      "source": "gui",
+      "model": "claude-sonnet-5-5[1m]",
+      "lazy": false,
+      "profile_id": "/home/gsus/.hermes",
+      "desktop_protocol": "hermes-gateway-v1",
+      "profile_name": "default",
+      "cwd": "/home/gsus/kiro",
+      "reasoning_effort": "high",
+      "reasoning_effort_wire": "high",
+      "service_tier": "",
+      "fast": false,
+      "launch_request": "<dropped>",
+      "client": {
+       "kind": "mobile",
+       "name": "kiro-app",
+       "version": "0.1.0"
+      },
+      "title": "Kiro-App Probe d4eeff",
+      "started_at": 1796404555.215407,
+      "last_active_at": 1796404555.497617,
+      "yolo": false,
+      "archived": false,
+      "api_mode": "chat_completions",
+      "tool_count": 40,
+      "credential_hint": "clau...ntal"
+     },
+     "replay_epoch": "5cd6c2a9be054d42a588176ae2800ddf",
+     "seq": 24
+    }
+   }
+  },
+  {
+   "dir": "recv",
+   "frame": {
+    "jsonrpc": "2.0",
+    "method": "event",
+    "params": {
+     "authority_epoch": 20,
+     "execution_generation": 1,
+     "admission_id": "c597d90887ad463bbc433b343c6afad4",
+     "type": "message.complete",
+     "session_id": "local-4d393fc9a732aec26d49eb1109b757dbfd051e43fb4dfd4a790869bba2bf0a39",
+     "payload": {
+      "text": "1\n2\n3\n4\n5\n6\n7\n8\n9\n10\n11\n12\n13\n14\n15\n16\n17\n18\n19\n20\n21\n22\n23\n24\n25\n26\n27\n28\n29\n30\n31\n32\n33\n34\n35\n36\n37\n38\n39\n40\n41\n42\n43\n44\n45\n46\n47\n48\n49\n50\n51\n52\n53\n54\n55\n56\n57\n58\n59\n60",
+      "content": "1\n2\n3\n4\n5\n6\n7\n8\n9\n10\n11\n12\n13\n14\n15\n16\n17\n18\n19\n20\n21\n22\n23\n24\n25\n26\n27\n28\n29\n30\n31\n32\n33\n34\n35\n36\n37\n38\n39\n40\n41\n42\n43\n44\n45\n46\n47\n48\n49\n50\n51\n52\n53\n54\n55\n56\n57\n58\n59\n60",
+      "admission_id": "c597d90887ad463bbc433b343c6afad4",
+      "outcome": "completed",
+      "status": "complete",
+      "usage": {
+       "model": "claude-sonnet-5-5[1m]",
+       "input": 333,
+       "output": 121,
+       "reasoning": 0,
+       "prompt": 38509,
+       "completion": 121,
+       "total": 38630,
+       "calls": 1,
+       "context_used": 38509,
+       "context_max": 1000000,
+       "context_percent": 4,
+       "context_source": "provider_usage",
+       "context_estimated": false,
+       "compressions": 0,
+       "cache_hit_pct": 99,
+       "avg_latency_s": 1.9,
+       "avg_tps": 62.3,
+       "active_subagents": 0
+      },
+      "persisted_turn": {
+       "row_ids": [
+        214987,
+        214988
+       ],
+       "complete": true,
+       "user_row_id": 214987,
+       "user_row_ids": [
+        214987
+       ],
+       "final_assistant_row_id": 214988,
+       "submission_id": "0e472a79-dc5e-41cc-a9bf-753580dbdf37"
+      }
+     },
+     "replay_epoch": "5cd6c2a9be054d42a588176ae2800ddf",
+     "seq": 25
+    }
+   }
+  },
+  {
+   "dir": "recv",
+   "frame": {
+    "jsonrpc": "2.0",
+    "method": "event",
+    "params": {
+     "authority_epoch": 20,
+     "execution_generation": 1,
+     "admission_id": "c597d90887ad463bbc433b343c6afad4",
+     "type": "session.info",
+     "session_id": "local-4d393fc9a732aec26d49eb1109b757dbfd051e43fb4dfd4a790869bba2bf0a39",
+     "payload": {
+      "stored_session_id": "local-4d393fc9a732aec26d49eb1109b757dbfd051e43fb4dfd4a790869bba2bf0a39",
+      "pending": [],
+      "authority_epoch": 20,
+      "desktop_protocol": "hermes-gateway-v1",
+      "running": false,
+      "execution_generation": 1,
+      "revision": 1
+     },
+     "replay_epoch": "5cd6c2a9be054d42a588176ae2800ddf",
+     "seq": 26
+    }
+   }
+  },
+  {
+   "dir": "recv",
+   "frame": {
+    "jsonrpc": "2.0",
+    "method": "event",
+    "params": {
+     "type": "sessions.changed",
+     "session_id": "",
+     "payload": {}
+    }
+   }
+  },
+  {
+   "dir": "recv",
+   "frame": {
+    "jsonrpc": "2.0",
+    "method": "event",
+    "params": {
+     "type": "gateway.ready",
+     "payload": {
+      "skin": "<dropped>",
+      "change_events": true,
+      "heartbeat": true,
+      "replay_epoch": "ba8f156bbbca42d9b8029342a6c28b5f",
+      "session_authority": true
+     }
+    }
+   }
+  },
+  {
+   "dir": "send",
+   "frame": {
+    "jsonrpc": "2.0",
+    "id": 1,
+    "method": "client.capabilities",
+    "params": {
+     "server_requests": true
+    }
+   }
+  },
+  {
+   "dir": "recv",
+   "frame": {
+    "jsonrpc": "2.0",
+    "id": 1,
+    "result": {
+     "server_requests": [
+      "approval",
+      "clarify",
+      "display.install.sudo",
+      "preview.act",
+      "preview.read",
+      "secret",
+      "setup_beat",
+      "sudo",
+      "terminal.read",
+      "theme.apply",
+      "theme.pick",
+      "tour",
+      "vault.code",
+      "vault.save_login",
+      "vault.unlock_prompt",
+      "window.read"
+     ],
+     "declines_not_shown": true,
+     "canonical_clarify_batch": true,
+     "client_activity": true
+    }
+   }
+  },
+  {
+   "dir": "send",
+   "frame": {
+    "jsonrpc": "2.0",
+    "id": 2,
+    "method": "session.resume",
+    "params": {
+     "session_id": "local-4d393fc9a732aec26d49eb1109b757dbfd051e43fb4dfd4a790869bba2bf0a39",
+     "profile": "default"
+    }
+   }
+  },
+  {
+   "dir": "recv",
+   "frame": {
+    "jsonrpc": "2.0",
+    "id": 2,
+    "result": {
+     "session_id": "local-4d393fc9a732aec26d49eb1109b757dbfd051e43fb4dfd4a790869bba2bf0a39",
+     "stored_session_id": "local-4d393fc9a732aec26d49eb1109b757dbfd051e43fb4dfd4a790869bba2bf0a39",
+     "messages": [
+      {
+       "role": "user",
+       "content": "Zähle langsam von 1 bis 60, jede Zahl in einer eigenen Zeile, ohne weiteren Text.",
+       "_db_persisted": true,
+       "message_uid": "739a9861311f4db283ae01cd1ba0b30d",
+       "api_content": "<dropped>",
+       "display_metadata": {
+        "gateway_input_owner": "4243aca6-bacb-539f-93e7-16d22ef75ca0",
+        "submission_id": "0e472a79-dc5e-41cc-a9bf-753580dbdf37"
+       },
+       "timestamp": 1796404555.316625,
+       "message_id": "c597d90887ad463bbc433b343c6afad4",
+       "row_id": 214987
+      },
+      {
+       "role": "assistant",
+       "content": "1\n2\n3\n4\n5\n6\n7\n8\n9\n10\n11\n12\n13\n14\n15\n16\n17\n18\n19\n20\n21\n22\n23\n24\n25\n26\n27\n28\n29\n30\n31\n32\n33\n34\n35\n36\n37\n38\n39\n40\n41\n42\n43\n44\n45\n46\n47\n48\n49\n50\n51\n52\n53\n54\n55\n56\n57\n58\n59\n60",
+       "_db_persisted": true,
+       "message_uid": "588a864e7f8145539dcceb3e7e1ed32d",
+       "timestamp": 1796404562.3288662,
+       "finish_reason": "stop",
+       "reasoning_details": [
+        {
+         "type": "claude-subscription-directsdk-experimental.native_assistant",
+         "version": 1,
+         "messages": [
+          {
+           "model": "claude-sonnet-5-5",
+           "id": "msg_011Chh4euMoUnmBUsioagZVr",
+           "type": "message",
+           "role": "assistant",
+           "content": [
+            {
+             "type": "text",
+             "text": "1\n2\n3\n4\n5\n6\n7\n8\n9\n10\n11\n12\n13\n14\n15\n16\n17\n18\n19\n20\n21\n22\n23\n24\n25\n26\n27\n28\n29\n30\n31\n32\n33\n34\n35\n36\n37\n38\n39\n40\n41\n42\n43\n44\n45\n46\n47\n48\n49\n50\n51\n52\n53\n54\n55\n56\n57\n58\n59\n60"
+            }
+           ],
+           "container": null,
+           "stop_reason": "end_turn",
+           "stop_sequence": null,
+           "stop_details": null,
+           "usage": {
+            "input_tokens": 333,
+            "cache_creation_input_tokens": 0,
+            "cache_read_input_tokens": 38176,
+            "cache_creation": {
+             "ephemeral_5m_input_tokens": 0,
+             "ephemeral_1h_input_tokens": 0
+            },
+            "output_tokens": 121,
+            "service_tier": "standard",
+            "inference_geo": "global",
+            "speed": "standard",
+            "output_tokens_details": {
+             "thinking_tokens": 0
+            }
+           },
+           "diagnostics": null,
+           "context_management": null
+          }
+         ],
+         "projection": {
+          "content": "1\n2\n3\n4\n5\n6\n7\n8\n9\n10\n11\n12\n13\n14\n15\n16\n17\n18\n19\n20\n21\n22\n23\n24\n25\n26\n27\n28\n29\n30\n31\n32\n33\n34\n35\n36\n37\n38\n39\n40\n41\n42\n43\n44\n45\n46\n47\n48\n49\n50\n51\n52\n53\n54\n55\n56\n57\n58\n59\n60",
+          "tool_calls": []
+         }
+        }
+       ],
+       "row_id": 214988
+      }
+     ],
+     "message_count": 2,
+     "todo_state": null,
+     "running": false,
+     "authority_epoch": 20,
+     "replay_epoch": "5cd6c2a9be054d42a588176ae2800ddf",
+     "last_sequence": 26,
+     "subscription_id": "d706178d4f1549d0b09fc22a5257cac0",
+     "revision": 1,
+     "execution_generation": 1,
+     "pending": [],
+     "prompts": [],
+     "info": {
+      "tools": "<dropped>",
+      "skills": "<dropped>",
+      "mcp_servers": "<dropped>",
+      "version": "0.23.5",
+      "release_date": "2026.9.24",
+      "update_behind": -1,
+      "update_command": "hermes update",
+      "branch": "",
+      "project": null,
+      "provider": "claude-subscription-directsdk-experimental",
+      "system_prompt": "<dropped>",
+      "context_length": 1000000,
+      "enabled_toolsets": "<dropped>",
+      "tool_availability": "<dropped>",
+      "source": "gui",
+      "model": "claude-sonnet-5-5[1m]",
+      "lazy": false,
+      "profile_id": "/home/gsus/.hermes",
+      "desktop_protocol": "hermes-gateway-v1",
+      "profile_name": "default",
+      "cwd": "/home/gsus/kiro",
+      "reasoning_effort": "high",
+      "reasoning_effort_wire": "high",
+      "service_tier": "",
+      "fast": false,
+      "launch_request": "<dropped>",
+      "client": {
+       "kind": "mobile",
+       "name": "kiro-app",
+       "version": "0.1.0"
+      },
+      "title": "Kiro-App Probe d4eeff",
+      "started_at": 1796404555.215407,
+      "last_active_at": 1796404555.497617,
+      "yolo": false,
+      "archived": false,
+      "api_mode": "chat_completions",
+      "tool_count": 40,
+      "credential_hint": "clau...ntal",
+      "usage": {
+       "model": "claude-sonnet-5-5[1m]",
+       "input": 333,
+       "output": 121,
+       "reasoning": 0,
+       "prompt": 38509,
+       "completion": 121,
+       "total": 38630,
+       "calls": 1,
+       "context_used": 38509,
+       "context_max": 1000000,
+       "context_percent": 4,
+       "context_source": "provider_usage",
+       "context_estimated": false,
+       "compressions": 0,
+       "cache_hit_pct": 99,
+       "avg_latency_s": 1.9,
+       "avg_tps": 62.3,
+       "active_subagents": 0
+      }
+     },
+     "pending_connection": null,
+     "open_requests": []
+    }
+   }
+  },
+  {
+   "dir": "send",
+   "frame": {
+    "jsonrpc": "2.0",
+    "id": 3,
+    "method": "session.events.since",
+    "params": {
+     "session_id": "local-4d393fc9a732aec26d49eb1109b757dbfd051e43fb4dfd4a790869bba2bf0a39",
+     "profile": "default",
+     "last_sequence": 21,
+     "replay_epoch": "5cd6c2a9be054d42a588176ae2800ddf"
+    }
+   }
+  },
+  {
+   "dir": "recv",
+   "frame": {
+    "jsonrpc": "2.0",
+    "id": 3,
+    "result": {
+     "events": [
+      {
+       "authority_epoch": 20,
+       "execution_generation": 1,
+       "admission_id": "c597d90887ad463bbc433b343c6afad4",
+       "type": "thinking.delta",
+       "session_id": "local-4d393fc9a732aec26d49eb1109b757dbfd051e43fb4dfd4a790869bba2bf0a39",
+       "payload": {
+        "text": ""
+       },
+       "replay_epoch": "5cd6c2a9be054d42a588176ae2800ddf",
+       "seq": 22
+      },
+      {
+       "authority_epoch": 20,
+       "execution_generation": 1,
+       "admission_id": "c597d90887ad463bbc433b343c6afad4",
+       "type": "session.usage",
+       "session_id": "local-4d393fc9a732aec26d49eb1109b757dbfd051e43fb4dfd4a790869bba2bf0a39",
+       "payload": {
+        "usage": {
+         "model": "claude-sonnet-5-5[1m]",
+         "input": 333,
+         "output": 121,
+         "reasoning": 0,
+         "prompt": 38509,
+         "completion": 121,
+         "total": 38630,
+         "calls": 1,
+         "context_used": 38509,
+         "context_max": 1000000,
+         "context_percent": 4,
+         "context_source": "provider_usage",
+         "context_estimated": false,
+         "compressions": 0,
+         "cache_hit_pct": 99,
+         "avg_latency_s": 1.9,
+         "avg_tps": 62.3,
+         "active_subagents": 0
+        },
+        "input_tokens": 333,
+        "output_tokens": 121,
+        "cache_read_tokens": 38176,
+        "cache_write_tokens": 0,
+        "prompt_tokens": 38509,
+        "completion_tokens": 121,
+        "total_tokens": 38630,
+        "reasoning_tokens": 0,
+        "api_calls": 1,
+        "last_prompt_tokens": 38509,
+        "context_tokens": 38630,
+        "context_length": 1000000,
+        "config_context_length": null,
+        "context_source": "provider_usage",
+        "compression_count": 0,
+        "avg_latency_s": 1.94,
+        "tokens_per_s": 62.3,
+        "last_turn_tokens": 121,
+        "rate_limit": null,
+        "active_subagents": 0,
+        "model": "claude-sonnet-5-5[1m]",
+        "provider": "claude-subscription-directsdk-experimental",
+        "fallback_model": null
+       },
+       "replay_epoch": "5cd6c2a9be054d42a588176ae2800ddf",
+       "seq": 23
+      },
+      {
+       "authority_epoch": 20,
+       "execution_generation": 1,
+       "admission_id": "c597d90887ad463bbc433b343c6afad4",
+       "type": "session.info",
+       "session_id": "local-4d393fc9a732aec26d49eb1109b757dbfd051e43fb4dfd4a790869bba2bf0a39",
+       "payload": {
+        "provider": "claude-subscription-directsdk-experimental",
+        "tools": "<dropped>",
+        "system_prompt": "<dropped>",
+        "context_length": 1000000,
+        "source": "gui",
+        "model": "claude-sonnet-5-5[1m]",
+        "lazy": false,
+        "profile_id": "/home/gsus/.hermes",
+        "desktop_protocol": "hermes-gateway-v1",
+        "profile_name": "default",
+        "cwd": "/home/gsus/kiro",
+        "reasoning_effort": "high",
+        "reasoning_effort_wire": "high",
+        "service_tier": "",
+        "fast": false,
+        "launch_request": "<dropped>",
+        "client": {
+         "kind": "mobile",
+         "name": "kiro-app",
+         "version": "0.1.0"
+        },
+        "title": "Kiro-App Probe d4eeff",
+        "started_at": 1796404555.215407,
+        "last_active_at": 1796404555.497617,
+        "yolo": false,
+        "archived": false,
+        "api_mode": "chat_completions",
+        "tool_count": 40,
+        "credential_hint": "clau...ntal"
+       },
+       "replay_epoch": "5cd6c2a9be054d42a588176ae2800ddf",
+       "seq": 24
+      },
+      {
+       "authority_epoch": 20,
+       "execution_generation": 1,
+       "admission_id": "c597d90887ad463bbc433b343c6afad4",
+       "type": "message.complete",
+       "session_id": "local-4d393fc9a732aec26d49eb1109b757dbfd051e43fb4dfd4a790869bba2bf0a39",
+       "payload": {
+        "text": "1\n2\n3\n4\n5\n6\n7\n8\n9\n10\n11\n12\n13\n14\n15\n16\n17\n18\n19\n20\n21\n22\n23\n24\n25\n26\n27\n28\n29\n30\n31\n32\n33\n34\n35\n36\n37\n38\n39\n40\n41\n42\n43\n44\n45\n46\n47\n48\n49\n50\n51\n52\n53\n54\n55\n56\n57\n58\n59\n60",
+        "content": "1\n2\n3\n4\n5\n6\n7\n8\n9\n10\n11\n12\n13\n14\n15\n16\n17\n18\n19\n20\n21\n22\n23\n24\n25\n26\n27\n28\n29\n30\n31\n32\n33\n34\n35\n36\n37\n38\n39\n40\n41\n42\n43\n44\n45\n46\n47\n48\n49\n50\n51\n52\n53\n54\n55\n56\n57\n58\n59\n60",
+        "admission_id": "c597d90887ad463bbc433b343c6afad4",
+        "outcome": "completed",
+        "status": "complete",
+        "usage": {
+         "model": "claude-sonnet-5-5[1m]",
+         "input": 333,
+         "output": 121,
+         "reasoning": 0,
+         "prompt": 38509,
+         "completion": 121,
+         "total": 38630,
+         "calls": 1,
+         "context_used": 38509,
+         "context_max": 1000000,
+         "context_percent": 4,
+         "context_source": "provider_usage",
+         "context_estimated": false,
+         "compressions": 0,
+         "cache_hit_pct": 99,
+         "avg_latency_s": 1.9,
+         "avg_tps": 62.3,
+         "active_subagents": 0
+        },
+        "persisted_turn": {
+         "row_ids": [
+          214987,
+          214988
+         ],
+         "complete": true,
+         "user_row_id": 214987,
+         "user_row_ids": [
+          214987
+         ],
+         "final_assistant_row_id": 214988,
+         "submission_id": "0e472a79-dc5e-41cc-a9bf-753580dbdf37"
+        }
+       },
+       "replay_epoch": "5cd6c2a9be054d42a588176ae2800ddf",
+       "seq": 25
+      },
+      {
+       "authority_epoch": 20,
+       "execution_generation": 1,
+       "admission_id": "c597d90887ad463bbc433b343c6afad4",
+       "type": "session.info",
+       "session_id": "local-4d393fc9a732aec26d49eb1109b757dbfd051e43fb4dfd4a790869bba2bf0a39",
+       "payload": {
+        "stored_session_id": "local-4d393fc9a732aec26d49eb1109b757dbfd051e43fb4dfd4a790869bba2bf0a39",
+        "pending": [],
+        "authority_epoch": 20,
+        "desktop_protocol": "hermes-gateway-v1",
+        "running": false,
+        "execution_generation": 1,
+        "revision": 1
+       },
+       "replay_epoch": "5cd6c2a9be054d42a588176ae2800ddf",
+       "seq": 26
+      }
+     ],
+     "latest_seq": 26,
+     "last_sequence": 26,
+     "epoch": "5cd6c2a9be054d42a588176ae2800ddf",
+     "replay_epoch": "5cd6c2a9be054d42a588176ae2800ddf",
+     "truncated": false,
+     "snapshot_required": false,
+     "count": 5,
+     "open_requests": []
+    }
+   }
+  },
+  {
+   "dir": "recv",
+   "frame": {
+    "jsonrpc": "2.0",
+    "method": "event",
+    "params": {
+     "type": "platforms.changed",
+     "session_id": "",
+     "payload": {}
+    }
+   }
+  },
+  {
+   "dir": "recv",
+   "frame": {
+    "jsonrpc": "2.0",
+    "method": "event",
+    "params": {
+     "type": "platforms.changed",
+     "session_id": "",
+     "payload": {}
+    }
+   }
+  },
+  {
+   "dir": "recv",
+   "frame": {
+    "jsonrpc": "2.0",
+    "method": "event",
+    "params": {
+     "type": "platforms.changed",
+     "session_id": "",
+     "payload": {}
+    }
+   }
+  }
+ ]
+}

@@ -1,0 +1,245 @@
+{
+ "scenario": "11b_reconnect_after_reap",
+ "hermes": "0.23.5",
+ "recorded": "2026-12-04T18:18:58+0100",
+ "notes": "",
+ "frames": [
+  {
+   "dir": "send",
+   "frame": {
+    "jsonrpc": "2.0",
+    "id": 2,
+    "method": "session.resume",
+    "params": {
+     "session_id": "local-35fdb7edfb8941b94f142f6c68d5befa43af684cac9a56373ca55f827ce91b25",
+     "profile": "default"
+    }
+   }
+  },
+  {
+   "dir": "recv",
+   "frame": {
+    "jsonrpc": "2.0",
+    "id": 2,
+    "result": {
+     "session_id": "local-35fdb7edfb8941b94f142f6c68d5befa43af684cac9a56373ca55f827ce91b25",
+     "stored_session_id": "local-35fdb7edfb8941b94f142f6c68d5befa43af684cac9a56373ca55f827ce91b25",
+     "messages": [
+      {
+       "role": "user",
+       "content": "Merke dir die Zahl 4711 und antworte nur mit 'ok'.",
+       "_db_persisted": true,
+       "message_uid": "5740baa16088434c9cdb474ae7490689",
+       "api_content": "<dropped>",
+       "display_metadata": {
+        "gateway_input_owner": "d2f7e88e-e4b9-5c00-ad5d-d291a1f3d504",
+        "submission_id": "65109db8-e989-47b2-8d2b-03f8f3198115"
+       },
+       "timestamp": 1796404696.308628,
+       "message_id": "1a7b91e858774e78ad56c4a53e4a3203",
+       "row_id": 214989
+      },
+      {
+       "role": "assistant",
+       "content": "ok",
+       "_db_persisted": true,
+       "message_uid": "8d8d1171fe5146f885c29285595217d5",
+       "timestamp": 1796404701.7261214,
+       "finish_reason": "stop",
+       "reasoning_details": [
+        {
+         "type": "claude-subscription-directsdk-experimental.native_assistant",
+         "version": 1,
+         "messages": [
+          {
+           "model": "claude-sonnet-5-5",
+           "id": "msg_011Chh4qDK4xoJv7GminCpJD",
+           "type": "message",
+           "role": "assistant",
+           "content": [
+            {
+             "type": "text",
+             "text": "ok"
+            }
+           ],
+           "container": null,
+           "stop_reason": "end_turn",
+           "stop_sequence": null,
+           "stop_details": null,
+           "usage": {
+            "input_tokens": 333,
+            "cache_creation_input_tokens": 0,
+            "cache_read_input_tokens": 38160,
+            "cache_creation": {
+             "ephemeral_5m_input_tokens": 0,
+             "ephemeral_1h_input_tokens": 0
+            },
+            "output_tokens": 4,
+            "service_tier": "standard",
+            "inference_geo": "global",
+            "speed": "standard",
+            "output_tokens_details": {
+             "thinking_tokens": 0
+            }
+           },
+           "diagnostics": null,
+           "context_management": null
+          }
+         ],
+         "projection": {
+          "content": "ok",
+          "tool_calls": []
+         }
+        }
+       ],
+       "row_id": 214990
+      },
+      {
+       "role": "user",
+       "content": "Welche Zahl sollte ich mir merken? Antworte nur mit der Zahl.",
+       "_db_persisted": true,
+       "message_uid": "a5a4ba38b81848d7ac19031d3b5c2c3e",
+       "api_content": "<dropped>",
+       "display_metadata": {
+        "gateway_input_owner": "0625fbe1-4680-580a-8cda-70f6ac91e737",
+        "submission_id": "02aeb650-61c6-4bb4-ac24-686cc5ac3ee1"
+       },
+       "timestamp": 1796404703.156915,
+       "message_id": "5f0854f0a62d48d8970c8476a800b16d",
+       "row_id": 214991
+      },
+      {
+       "role": "assistant",
+       "content": "4711",
+       "_db_persisted": true,
+       "message_uid": "d83a3993e8e84241b1bbc8b0eaae8433",
+       "timestamp": 1796404706.3846714,
+       "finish_reason": "stop",
+       "reasoning_details": [
+        {
+         "type": "claude-subscription-directsdk-experimental.native_assistant",
+         "version": 1,
+         "messages": [
+          {
+           "model": "claude-sonnet-5-5",
+           "id": "msg_011Chh4qZy3N2djsuAGqevi9",
+           "type": "message",
+           "role": "assistant",
+           "content": [
+            {
+             "type": "text",
+             "text": "4711"
+            }
+           ],
+           "container": null,
+           "stop_reason": "end_turn",
+           "stop_sequence": null,
+           "stop_details": null,
+           "usage": {
+            "input_tokens": 4,
+            "cache_creation_input_tokens": 0,
+            "cache_read_input_tokens": 39754,
+            "cache_creation": {
+             "ephemeral_5m_input_tokens": 0,
+             "ephemeral_1h_input_tokens": 0
+            },
+            "output_tokens": 4,
+            "service_tier": "standard",
+            "inference_geo": "global",
+            "speed": "standard",
+            "output_tokens_details": {
+             "thinking_tokens": 0
+            }
+           },
+           "diagnostics": null,
+           "context_management": null
+          }
+         ],
+         "projection": {
+          "content": "4711",
+          "tool_calls": []
+         }
+        }
+       ],
+       "row_id": 214992
+      }
+     ],
+     "message_count": 4,
+     "todo_state": null,
+     "running": false,
+     "authority_epoch": 20,
+     "replay_epoch": "2f633cacf5194e83a24f8eec84c42468",
+     "last_sequence": 24,
+     "subscription_id": "d981aced79f84d22bf5aca475fca9747",
+     "revision": 2,
+     "execution_generation": 2,
+     "pending": [],
+     "prompts": [],
+     "info": {
+      "tools": "<dropped>",
+      "skills": "<dropped>",
+      "mcp_servers": "<dropped>",
+      "version": "0.23.5",
+      "release_date": "2026.9.24",
+      "update_behind": -1,
+      "update_command": "hermes update",
+      "branch": "",
+      "project": null,
+      "provider": "claude-subscription-directsdk-experimental",
+      "system_prompt": "<dropped>",
+      "context_length": 1000000,
+      "enabled_toolsets": "<dropped>",
+      "tool_availability": "<dropped>",
+      "source": "gui",
+      "model": "claude-sonnet-5-5[1m]",
+      "lazy": false,
+      "profile_id": "/home/gsus/.hermes",
+      "desktop_protocol": "hermes-gateway-v1",
+      "profile_name": "default",
+      "cwd": "/home/gsus/kiro",
+      "reasoning_effort": "high",
+      "reasoning_effort_wire": "high",
+      "service_tier": "",
+      "fast": false,
+      "launch_request": "<dropped>",
+      "client": {
+       "kind": "mobile",
+       "name": "kiro-app",
+       "version": "0.1.0"
+      },
+      "title": "Kiro-App Probe 73a06f",
+      "started_at": 1796404695.997729,
+      "last_active_at": 1796404696.4983342,
+      "yolo": false,
+      "archived": false,
+      "api_mode": "chat_completions",
+      "tool_count": 40,
+      "credential_hint": "clau...ntal",
+      "usage": {
+       "model": "claude-sonnet-5-5[1m]",
+       "input": 337,
+       "output": 8,
+       "reasoning": 0,
+       "prompt": 78251,
+       "completion": 8,
+       "total": 78259,
+       "calls": 2,
+       "context_used": 39758,
+       "context_max": 1000000,
+       "context_percent": 4,
+       "context_source": "provider_usage",
+       "context_estimated": false,
+       "compressions": 0,
+       "cache_hit_pct": 100,
+       "avg_latency_s": 1.2,
+       "avg_tps": 3.3,
+       "active_subagents": 0
+      }
+     },
+     "pending_connection": null,
+     "open_requests": []
+    }
+   }
+  }
+ ]
+}

@@ -1,0 +1,141 @@
+{
+ "step": "01_connect",
+ "frames": [
+  {
+   "t": 0.029,
+   "dir": "in",
+   "frame": {
+    "jsonrpc": "2.0",
+    "method": "event",
+    "params": {
+     "type": "gateway.ready",
+     "payload": {
+      "skin": "<skin palette omitted>",
+      "change_events": true,
+      "heartbeat": true,
+      "replay_epoch": "8da241a90d594bc3a95998d2961bc5d8"
+     }
+    }
+   }
+  },
+  {
+   "t": 1.527,
+   "dir": "out",
+   "frame": {
+    "jsonrpc": "2.0",
+    "id": "k1",
+    "method": "client.capabilities",
+    "params": {
+     "server_requests": true
+    }
+   }
+  },
+  {
+   "t": 1.529,
+   "dir": "in",
+   "frame": {
+    "jsonrpc": "2.0",
+    "id": "k1",
+    "result": {
+     "server_requests": [
+      "approval",
+      "clarify",
+      "display.install.sudo",
+      "preview.act",
+      "preview.read",
+      "secret",
+      "setup_beat",
+      "sudo",
+      "terminal.read",
+      "theme.apply",
+      "theme.pick",
+      "tour",
+      "vault.code",
+      "vault.save_login",
+      "vault.unlock_prompt",
+      "window.read"
+     ],
+     "declines_not_shown": true,
+     "canonical_clarify_batch": true,
+     "client_activity": true
+    }
+   }
+  },
+  {
+   "t": 1.529,
+   "dir": "out",
+   "frame": {
+    "jsonrpc": "2.0",
+    "id": "k2",
+    "method": "runtime.describe",
+    "params": {}
+   }
+  },
+  {
+   "t": 1.53,
+   "dir": "in",
+   "frame": {
+    "jsonrpc": "2.0",
+    "id": "k2",
+    "error": {
+     "code": -32601,
+     "message": "unknown method: runtime.describe — not available on this Hermes backend"
+    }
+   }
+  },
+  {
+   "t": 1.53,
+   "dir": "out",
+   "frame": {
+    "jsonrpc": "2.0",
+    "id": "k3",
+    "method": "gateway.ping",
+    "params": {}
+   }
+  },
+  {
+   "t": 1.531,
+   "dir": "in",
+   "frame": {
+    "jsonrpc": "2.0",
+    "result": {
+     "ok": true
+    },
+    "id": "k3"
+   }
+  },
+  {
+   "t": 1.531,
+   "dir": "out",
+   "frame": {
+    "jsonrpc": "2.0",
+    "id": "k4",
+    "method": "gateway.capabilities",
+    "params": {}
+   }
+  },
+  {
+   "t": 1.533,
+   "dir": "in",
+   "frame": {
+    "jsonrpc": "2.0",
+    "id": "k4",
+    "result": {
+     "per_session_exclusive_submit": true
+    }
+   }
+  }
+ ],
+ "notes": {
+  "ws_subprotocol_negotiated": null,
+  "connect_s": 0.026,
+  "client.capabilities": "ok",
+  "runtime.describe": "error",
+  "gateway.ping": "ok",
+  "gateway.capabilities": "ok",
+  "login_shape": {
+   "auth_required": false,
+   "token_source": "window.__HERMES_SESSION_TOKEN__ in GET /"
+  }
+ }
+}

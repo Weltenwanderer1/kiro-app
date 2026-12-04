@@ -1,0 +1,807 @@
+{
+ "scenario": "12_title",
+ "hermes": "0.23.5",
+ "recorded": "2026-12-04T18:15:54+0100",
+ "notes": "",
+ "frames": [
+  {
+   "dir": "recv",
+   "frame": {
+    "jsonrpc": "2.0",
+    "method": "event",
+    "params": {
+     "type": "gateway.ready",
+     "payload": {
+      "skin": "<dropped>",
+      "change_events": true,
+      "heartbeat": true,
+      "replay_epoch": "ba8f156bbbca42d9b8029342a6c28b5f",
+      "session_authority": true
+     }
+    }
+   }
+  },
+  {
+   "dir": "send",
+   "frame": {
+    "jsonrpc": "2.0",
+    "id": 1,
+    "method": "client.capabilities",
+    "params": {
+     "server_requests": true
+    }
+   }
+  },
+  {
+   "dir": "recv",
+   "frame": {
+    "jsonrpc": "2.0",
+    "id": 1,
+    "result": {
+     "server_requests": [
+      "approval",
+      "clarify",
+      "display.install.sudo",
+      "preview.act",
+      "preview.read",
+      "secret",
+      "setup_beat",
+      "sudo",
+      "terminal.read",
+      "theme.apply",
+      "theme.pick",
+      "tour",
+      "vault.code",
+      "vault.save_login",
+      "vault.unlock_prompt",
+      "window.read"
+     ],
+     "declines_not_shown": true,
+     "canonical_clarify_batch": true,
+     "client_activity": true
+    }
+   }
+  },
+  {
+   "dir": "send",
+   "frame": {
+    "jsonrpc": "2.0",
+    "id": 2,
+    "method": "session.create",
+    "params": {
+     "profile": "default",
+     "source": "gui",
+     "client": {
+      "name": "kiro-app",
+      "version": "0.1.0",
+      "kind": "mobile"
+     },
+     "title": "Kiro-App Probe dup 0ed3"
+    }
+   }
+  },
+  {
+   "dir": "recv",
+   "frame": {
+    "jsonrpc": "2.0",
+    "id": 2,
+    "result": {
+     "session_id": "local-a5d7fb3b66f1049a326c4fcf4cbbff69a990aab7aa8104d6a58f5d6567a8fbf1",
+     "stored_session_id": "local-a5d7fb3b66f1049a326c4fcf4cbbff69a990aab7aa8104d6a58f5d6567a8fbf1",
+     "messages": [],
+     "message_count": 0,
+     "todo_state": null,
+     "running": false,
+     "authority_epoch": 20,
+     "replay_epoch": "30c02977d7804457a116f7076a30dd52",
+     "last_sequence": 0,
+     "subscription_id": "a09a188ab1134a9f9e4728b603727d98",
+     "revision": 0,
+     "execution_generation": 0,
+     "pending": [],
+     "prompts": [],
+     "info": {
+      "tools": "<dropped>",
+      "skills": "<dropped>",
+      "mcp_servers": "<dropped>",
+      "version": "0.23.5",
+      "release_date": "2026.9.24",
+      "update_behind": -1,
+      "update_command": "hermes update",
+      "branch": "",
+      "project": null,
+      "provider": "claude-subscription-directsdk-experimental",
+      "enabled_toolsets": "<dropped>",
+      "tool_availability": "<dropped>",
+      "source": "gui",
+      "model": "claude-sonnet-5-5[1m]",
+      "lazy": true,
+      "profile_id": "/home/gsus/.hermes",
+      "desktop_protocol": "hermes-gateway-v1",
+      "profile_name": "default",
+      "cwd": "/home/gsus/kiro",
+      "reasoning_effort": "high",
+      "reasoning_effort_wire": "high",
+      "service_tier": "",
+      "fast": false,
+      "launch_request": "<dropped>",
+      "client": {
+       "kind": "mobile",
+       "name": "kiro-app",
+       "version": "0.1.0"
+      },
+      "title": "Kiro-App Probe dup 0ed3",
+      "started_at": 1796404548.829989,
+      "last_active_at": 1796404548.829989,
+      "yolo": false,
+      "archived": false,
+      "api_mode": "chat_completions",
+      "tool_count": 35,
+      "credential_hint": null,
+      "usage": {
+       "model": "claude-sonnet-5-5[1m]",
+       "input": 0,
+       "output": 0,
+       "reasoning": 0,
+       "prompt": 0,
+       "completion": 0,
+       "total": 0,
+       "calls": 0
+      }
+     },
+     "pending_connection": null,
+     "open_requests": []
+    }
+   }
+  },
+  {
+   "dir": "send",
+   "frame": {
+    "jsonrpc": "2.0",
+    "id": 3,
+    "method": "prompt.submit",
+    "params": {
+     "session_id": "local-a5d7fb3b66f1049a326c4fcf4cbbff69a990aab7aa8104d6a58f5d6567a8fbf1",
+     "profile": "default",
+     "text": "Sag 'eins'.",
+     "submission_id": "a7935ef0-6a9a-49ae-a7d6-f16bf3f7f7e9"
+    }
+   }
+  },
+  {
+   "dir": "recv",
+   "frame": {
+    "jsonrpc": "2.0",
+    "id": 3,
+    "result": {
+     "admission_id": "c87d6d4473044b7f96de2ffc7e209ad5",
+     "ref": {
+      "profile_id": "/home/gsus/.hermes",
+      "session_id": "local-a5d7fb3b66f1049a326c4fcf4cbbff69a990aab7aa8104d6a58f5d6567a8fbf1"
+     },
+     "sequence": 817,
+     "status": "queued",
+     "outcome": null,
+     "authority_epoch": 20,
+     "execution_generation": null
+    }
+   }
+  },
+  {
+   "dir": "recv",
+   "frame": {
+    "jsonrpc": "2.0",
+    "method": "event",
+    "params": {
+     "type": "session.info",
+     "session_id": "local-a5d7fb3b66f1049a326c4fcf4cbbff69a990aab7aa8104d6a58f5d6567a8fbf1",
+     "payload": {
+      "stored_session_id": "local-a5d7fb3b66f1049a326c4fcf4cbbff69a990aab7aa8104d6a58f5d6567a8fbf1",
+      "pending": [
+       {
+        "admission_id": "c87d6d4473044b7f96de2ffc7e209ad5",
+        "ref": {
+         "profile_id": "/home/gsus/.hermes",
+         "session_id": "local-a5d7fb3b66f1049a326c4fcf4cbbff69a990aab7aa8104d6a58f5d6567a8fbf1"
+        },
+        "sequence": 817,
+        "status": "queued",
+        "outcome": null,
+        "authority_epoch": 20,
+        "execution_generation": null,
+        "input_id": "a7935ef0-6a9a-49ae-a7d6-f16bf3f7f7e9",
+        "text": "Sag 'eins'.",
+        "controls": [
+         "steer",
+         "replace"
+        ],
+        "steering": false,
+        "client": null,
+        "automation": false,
+        "display_kind": null
+       }
+      ],
+      "authority_epoch": 20,
+      "desktop_protocol": "hermes-gateway-v1",
+      "running": false,
+      "execution_generation": 0,
+      "revision": 0
+     },
+     "replay_epoch": "30c02977d7804457a116f7076a30dd52",
+     "seq": 1
+    }
+   }
+  },
+  {
+   "dir": "recv",
+   "frame": {
+    "jsonrpc": "2.0",
+    "method": "event",
+    "params": {
+     "authority_epoch": 20,
+     "execution_generation": 1,
+     "admission_id": "c87d6d4473044b7f96de2ffc7e209ad5",
+     "type": "message.start",
+     "session_id": "local-a5d7fb3b66f1049a326c4fcf4cbbff69a990aab7aa8104d6a58f5d6567a8fbf1",
+     "payload": {},
+     "replay_epoch": "30c02977d7804457a116f7076a30dd52",
+     "seq": 2
+    }
+   }
+  },
+  {
+   "dir": "recv",
+   "frame": {
+    "jsonrpc": "2.0",
+    "method": "event",
+    "params": {
+     "authority_epoch": 20,
+     "execution_generation": 1,
+     "admission_id": "c87d6d4473044b7f96de2ffc7e209ad5",
+     "type": "session.info",
+     "session_id": "local-a5d7fb3b66f1049a326c4fcf4cbbff69a990aab7aa8104d6a58f5d6567a8fbf1",
+     "payload": {
+      "stored_session_id": "local-a5d7fb3b66f1049a326c4fcf4cbbff69a990aab7aa8104d6a58f5d6567a8fbf1",
+      "pending": [
+       {
+        "admission_id": "c87d6d4473044b7f96de2ffc7e209ad5",
+        "ref": {
+         "profile_id": "/home/gsus/.hermes",
+         "session_id": "local-a5d7fb3b66f1049a326c4fcf4cbbff69a990aab7aa8104d6a58f5d6567a8fbf1"
+        },
+        "sequence": 817,
+        "status": "started",
+        "outcome": null,
+        "authority_epoch": 20,
+        "execution_generation": 1,
+        "input_id": "a7935ef0-6a9a-49ae-a7d6-f16bf3f7f7e9",
+        "text": "Sag 'eins'.",
+        "controls": [],
+        "steering": false,
+        "client": null,
+        "automation": false,
+        "display_kind": null
+       }
+      ],
+      "authority_epoch": 20,
+      "desktop_protocol": "hermes-gateway-v1",
+      "running": true,
+      "execution_generation": 1,
+      "revision": 0
+     },
+     "replay_epoch": "30c02977d7804457a116f7076a30dd52",
+     "seq": 3
+    }
+   }
+  },
+  {
+   "dir": "recv",
+   "frame": {
+    "jsonrpc": "2.0",
+    "method": "event",
+    "params": {
+     "type": "sessions.changed",
+     "session_id": "",
+     "payload": {}
+    }
+   }
+  },
+  {
+   "dir": "recv",
+   "frame": {
+    "jsonrpc": "2.0",
+    "method": "event",
+    "params": {
+     "authority_epoch": 20,
+     "execution_generation": 1,
+     "admission_id": "c87d6d4473044b7f96de2ffc7e209ad5",
+     "type": "agent.step",
+     "session_id": "local-a5d7fb3b66f1049a326c4fcf4cbbff69a990aab7aa8104d6a58f5d6567a8fbf1",
+     "payload": {
+      "iteration": 1
+     },
+     "replay_epoch": "30c02977d7804457a116f7076a30dd52",
+     "seq": 4
+    }
+   }
+  },
+  {
+   "dir": "recv",
+   "frame": {
+    "jsonrpc": "2.0",
+    "method": "event",
+    "params": {
+     "authority_epoch": 20,
+     "execution_generation": 1,
+     "admission_id": "c87d6d4473044b7f96de2ffc7e209ad5",
+     "type": "thinking.delta",
+     "session_id": "local-a5d7fb3b66f1049a326c4fcf4cbbff69a990aab7aa8104d6a58f5d6567a8fbf1",
+     "payload": {
+      "text": "(⊙_⊙) analyzing..."
+     },
+     "replay_epoch": "30c02977d7804457a116f7076a30dd52",
+     "seq": 5
+    }
+   }
+  },
+  {
+   "dir": "recv",
+   "frame": {
+    "jsonrpc": "2.0",
+    "method": "event",
+    "params": {
+     "type": "sessions.changed",
+     "session_id": "",
+     "payload": {}
+    }
+   }
+  },
+  {
+   "dir": "recv",
+   "frame": {
+    "jsonrpc": "2.0",
+    "method": "event",
+    "params": {
+     "authority_epoch": 20,
+     "execution_generation": 1,
+     "admission_id": "c87d6d4473044b7f96de2ffc7e209ad5",
+     "type": "thinking.delta",
+     "session_id": "local-a5d7fb3b66f1049a326c4fcf4cbbff69a990aab7aa8104d6a58f5d6567a8fbf1",
+     "payload": {
+      "text": ""
+     },
+     "replay_epoch": "30c02977d7804457a116f7076a30dd52",
+     "seq": 6
+    }
+   }
+  },
+  {
+   "dir": "recv",
+   "frame": {
+    "jsonrpc": "2.0",
+    "method": "event",
+    "params": {
+     "authority_epoch": 20,
+     "execution_generation": 1,
+     "admission_id": "c87d6d4473044b7f96de2ffc7e209ad5",
+     "type": "message.delta",
+     "session_id": "local-a5d7fb3b66f1049a326c4fcf4cbbff69a990aab7aa8104d6a58f5d6567a8fbf1",
+     "payload": {
+      "text": "eins",
+      "turn_id": "8ffc864dcdc248a898be0191cbb5a147",
+      "segment": 0,
+      "offset": 0
+     },
+     "replay_epoch": "30c02977d7804457a116f7076a30dd52",
+     "seq": 7
+    }
+   }
+  },
+  {
+   "dir": "recv",
+   "frame": {
+    "jsonrpc": "2.0",
+    "method": "event",
+    "params": {
+     "authority_epoch": 20,
+     "execution_generation": 1,
+     "admission_id": "c87d6d4473044b7f96de2ffc7e209ad5",
+     "type": "thinking.delta",
+     "session_id": "local-a5d7fb3b66f1049a326c4fcf4cbbff69a990aab7aa8104d6a58f5d6567a8fbf1",
+     "payload": {
+      "text": ""
+     },
+     "replay_epoch": "30c02977d7804457a116f7076a30dd52",
+     "seq": 8
+    }
+   }
+  },
+  {
+   "dir": "recv",
+   "frame": {
+    "jsonrpc": "2.0",
+    "method": "event",
+    "params": {
+     "authority_epoch": 20,
+     "execution_generation": 1,
+     "admission_id": "c87d6d4473044b7f96de2ffc7e209ad5",
+     "type": "session.usage",
+     "session_id": "local-a5d7fb3b66f1049a326c4fcf4cbbff69a990aab7aa8104d6a58f5d6567a8fbf1",
+     "payload": {
+      "usage": {
+       "model": "claude-sonnet-5-5[1m]",
+       "input": 333,
+       "output": 4,
+       "reasoning": 0,
+       "prompt": 38474,
+       "completion": 4,
+       "total": 38478,
+       "calls": 1,
+       "context_used": 38474,
+       "context_max": 1000000,
+       "context_percent": 4,
+       "context_source": "provider_usage",
+       "context_estimated": false,
+       "compressions": 0,
+       "cache_hit_pct": 99,
+       "avg_latency_s": 1.2,
+       "avg_tps": 3.3,
+       "active_subagents": 0
+      },
+      "input_tokens": 333,
+      "output_tokens": 4,
+      "cache_read_tokens": 38141,
+      "cache_write_tokens": 0,
+      "prompt_tokens": 38474,
+      "completion_tokens": 4,
+      "total_tokens": 38478,
+      "reasoning_tokens": 0,
+      "api_calls": 1,
+      "last_prompt_tokens": 38474,
+      "context_tokens": 38478,
+      "context_length": 1000000,
+      "config_context_length": null,
+      "context_source": "provider_usage",
+      "compression_count": 0,
+      "avg_latency_s": 1.22,
+      "tokens_per_s": 3.29,
+      "last_turn_tokens": 4,
+      "rate_limit": null,
+      "active_subagents": 0,
+      "model": "claude-sonnet-5-5[1m]",
+      "provider": "claude-subscription-directsdk-experimental",
+      "fallback_model": null
+     },
+     "replay_epoch": "30c02977d7804457a116f7076a30dd52",
+     "seq": 9
+    }
+   }
+  },
+  {
+   "dir": "recv",
+   "frame": {
+    "jsonrpc": "2.0",
+    "method": "event",
+    "params": {
+     "authority_epoch": 20,
+     "execution_generation": 1,
+     "admission_id": "c87d6d4473044b7f96de2ffc7e209ad5",
+     "type": "session.info",
+     "session_id": "local-a5d7fb3b66f1049a326c4fcf4cbbff69a990aab7aa8104d6a58f5d6567a8fbf1",
+     "payload": {
+      "provider": "claude-subscription-directsdk-experimental",
+      "tools": "<dropped>",
+      "system_prompt": "<dropped>",
+      "context_length": 1000000,
+      "source": "gui",
+      "model": "claude-sonnet-5-5[1m]",
+      "lazy": false,
+      "profile_id": "/home/gsus/.hermes",
+      "desktop_protocol": "hermes-gateway-v1",
+      "profile_name": "default",
+      "cwd": "/home/gsus/kiro",
+      "reasoning_effort": "high",
+      "reasoning_effort_wire": "high",
+      "service_tier": "",
+      "fast": false,
+      "launch_request": "<dropped>",
+      "client": {
+       "kind": "mobile",
+       "name": "kiro-app",
+       "version": "0.1.0"
+      },
+      "title": "Kiro-App Probe dup 0ed3",
+      "started_at": 1796404548.829989,
+      "last_active_at": 1796404549.0732272,
+      "yolo": false,
+      "archived": false,
+      "api_mode": "chat_completions",
+      "tool_count": 40,
+      "credential_hint": "clau...ntal"
+     },
+     "replay_epoch": "30c02977d7804457a116f7076a30dd52",
+     "seq": 10
+    }
+   }
+  },
+  {
+   "dir": "recv",
+   "frame": {
+    "jsonrpc": "2.0",
+    "method": "event",
+    "params": {
+     "authority_epoch": 20,
+     "execution_generation": 1,
+     "admission_id": "c87d6d4473044b7f96de2ffc7e209ad5",
+     "type": "message.complete",
+     "session_id": "local-a5d7fb3b66f1049a326c4fcf4cbbff69a990aab7aa8104d6a58f5d6567a8fbf1",
+     "payload": {
+      "text": "eins",
+      "content": "eins",
+      "admission_id": "c87d6d4473044b7f96de2ffc7e209ad5",
+      "outcome": "completed",
+      "status": "complete",
+      "usage": {
+       "model": "claude-sonnet-5-5[1m]",
+       "input": 333,
+       "output": 4,
+       "reasoning": 0,
+       "prompt": 38474,
+       "completion": 4,
+       "total": 38478,
+       "calls": 1,
+       "context_used": 38474,
+       "context_max": 1000000,
+       "context_percent": 4,
+       "context_source": "provider_usage",
+       "context_estimated": false,
+       "compressions": 0,
+       "cache_hit_pct": 99,
+       "avg_latency_s": 1.2,
+       "avg_tps": 3.3,
+       "active_subagents": 0
+      },
+      "persisted_turn": {
+       "row_ids": [
+        214985,
+        214986
+       ],
+       "complete": true,
+       "user_row_id": 214985,
+       "user_row_ids": [
+        214985
+       ],
+       "final_assistant_row_id": 214986,
+       "submission_id": "a7935ef0-6a9a-49ae-a7d6-f16bf3f7f7e9"
+      }
+     },
+     "replay_epoch": "30c02977d7804457a116f7076a30dd52",
+     "seq": 11
+    }
+   }
+  },
+  {
+   "dir": "send",
+   "frame": {
+    "jsonrpc": "2.0",
+    "id": 4,
+    "method": "session.create",
+    "params": {
+     "profile": "default",
+     "source": "gui",
+     "title": "Kiro-App Probe dup 0ed3",
+     "client": {
+      "name": "kiro-app",
+      "version": "0.1.0",
+      "kind": "mobile"
+     }
+    }
+   }
+  },
+  {
+   "dir": "recv",
+   "frame": {
+    "jsonrpc": "2.0",
+    "method": "event",
+    "params": {
+     "authority_epoch": 20,
+     "execution_generation": 1,
+     "admission_id": "c87d6d4473044b7f96de2ffc7e209ad5",
+     "type": "session.info",
+     "session_id": "local-a5d7fb3b66f1049a326c4fcf4cbbff69a990aab7aa8104d6a58f5d6567a8fbf1",
+     "payload": {
+      "stored_session_id": "local-a5d7fb3b66f1049a326c4fcf4cbbff69a990aab7aa8104d6a58f5d6567a8fbf1",
+      "pending": [],
+      "authority_epoch": 20,
+      "desktop_protocol": "hermes-gateway-v1",
+      "running": false,
+      "execution_generation": 1,
+      "revision": 1
+     },
+     "replay_epoch": "30c02977d7804457a116f7076a30dd52",
+     "seq": 12
+    }
+   }
+  },
+  {
+   "dir": "recv",
+   "frame": {
+    "jsonrpc": "2.0",
+    "method": "event",
+    "params": {
+     "type": "platforms.changed",
+     "session_id": "",
+     "payload": {}
+    }
+   }
+  },
+  {
+   "dir": "recv",
+   "frame": {
+    "jsonrpc": "2.0",
+    "id": 4,
+    "result": {
+     "session_id": "local-a5d7fb3b66f1049a326c4fcf4cbbff69a990aab7aa8104d6a58f5d6567a8fbf1",
+     "stored_session_id": "local-a5d7fb3b66f1049a326c4fcf4cbbff69a990aab7aa8104d6a58f5d6567a8fbf1",
+     "messages": [
+      {
+       "role": "user",
+       "content": "Sag 'eins'.",
+       "_db_persisted": true,
+       "message_uid": "e8e6fdef082943fea418625749900043",
+       "api_content": "<dropped>",
+       "display_metadata": {
+        "gateway_input_owner": "1cf9828e-a317-5642-ac87-037ab423e0ee",
+        "submission_id": "a7935ef0-6a9a-49ae-a7d6-f16bf3f7f7e9"
+       },
+       "timestamp": 1796404548.918247,
+       "message_id": "c87d6d4473044b7f96de2ffc7e209ad5",
+       "row_id": 214985
+      },
+      {
+       "role": "assistant",
+       "content": "eins",
+       "_db_persisted": true,
+       "message_uid": "c6acbd9d1b2b4758ae3e59f0a1bdec80",
+       "timestamp": 1796404553.7315137,
+       "finish_reason": "stop",
+       "reasoning_details": [
+        {
+         "type": "claude-subscription-directsdk-experimental.native_assistant",
+         "version": 1,
+         "messages": [
+          {
+           "model": "claude-sonnet-5-5",
+           "id": "msg_011Chh4eJezQVP6zrN1mSp7k",
+           "type": "message",
+           "role": "assistant",
+           "content": [
+            {
+             "type": "text",
+             "text": "eins"
+            }
+           ],
+           "container": null,
+           "stop_reason": "end_turn",
+           "stop_sequence": null,
+           "stop_details": null,
+           "usage": {
+            "input_tokens": 333,
+            "cache_creation_input_tokens": 0,
+            "cache_read_input_tokens": 38141,
+            "cache_creation": {
+             "ephemeral_5m_input_tokens": 0,
+             "ephemeral_1h_input_tokens": 0
+            },
+            "output_tokens": 4,
+            "service_tier": "standard",
+            "inference_geo": "global",
+            "speed": "standard",
+            "output_tokens_details": {
+             "thinking_tokens": 0
+            }
+           },
+           "diagnostics": null,
+           "context_management": null
+          }
+         ],
+         "projection": {
+          "content": "eins",
+          "tool_calls": []
+         }
+        }
+       ],
+       "row_id": 214986
+      }
+     ],
+     "message_count": 2,
+     "todo_state": null,
+     "running": false,
+     "authority_epoch": 20,
+     "replay_epoch": "30c02977d7804457a116f7076a30dd52",
+     "last_sequence": 12,
+     "subscription_id": "a09a188ab1134a9f9e4728b603727d98",
+     "revision": 1,
+     "execution_generation": 1,
+     "pending": [],
+     "prompts": [],
+     "info": {
+      "tools": "<dropped>",
+      "skills": "<dropped>",
+      "mcp_servers": "<dropped>",
+      "version": "0.23.5",
+      "release_date": "2026.9.24",
+      "update_behind": -1,
+      "update_command": "hermes update",
+      "branch": "",
+      "project": null,
+      "provider": "claude-subscription-directsdk-experimental",
+      "system_prompt": "<dropped>",
+      "context_length": 1000000,
+      "enabled_toolsets": "<dropped>",
+      "tool_availability": "<dropped>",
+      "source": "gui",
+      "model": "claude-sonnet-5-5[1m]",
+      "lazy": false,
+      "profile_id": "/home/gsus/.hermes",
+      "desktop_protocol": "hermes-gateway-v1",
+      "profile_name": "default",
+      "cwd": "/home/gsus/kiro",
+      "reasoning_effort": "high",
+      "reasoning_effort_wire": "high",
+      "service_tier": "",
+      "fast": false,
+      "launch_request": "<dropped>",
+      "client": {
+       "kind": "mobile",
+       "name": "kiro-app",
+       "version": "0.1.0"
+      },
+      "title": "Kiro-App Probe dup 0ed3",
+      "started_at": 1796404548.829989,
+      "last_active_at": 1796404549.0732272,
+      "yolo": false,
+      "archived": false,
+      "api_mode": "chat_completions",
+      "tool_count": 40,
+      "credential_hint": "clau...ntal",
+      "usage": {
+       "model": "claude-sonnet-5-5[1m]",
+       "input": 333,
+       "output": 4,
+       "reasoning": 0,
+       "prompt": 38474,
+       "completion": 4,
+       "total": 38478,
+       "calls": 1,
+       "context_used": 38474,
+       "context_max": 1000000,
+       "context_percent": 4,
+       "context_source": "provider_usage",
+       "context_estimated": false,
+       "compressions": 0,
+       "cache_hit_pct": 99,
+       "avg_latency_s": 1.2,
+       "avg_tps": 3.3,
+       "active_subagents": 0
+      }
+     },
+     "pending_connection": null,
+     "open_requests": []
+    }
+   }
+  },
+  {
+   "dir": "recv",
+   "frame": {
+    "jsonrpc": "2.0",
+    "method": "event",
+    "params": {
+     "type": "sessions.changed",
+     "session_id": "",
+     "payload": {}
+    }
+   }
+  }
+ ]
+}

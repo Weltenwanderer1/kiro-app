@@ -1,0 +1,20 @@
+# Gradle / Android
+.gradle/
+build/
+local.properties
+*.iml
+.idea/
+.kotlin/
+captures/
+.externalNativeBuild/
+.cxx/
+# Signing material never lives in git
+*.jks
+*.keystore
+keystore.properties
+signing/
+# Spike scratch
+spike/__pycache__/
+*.pyc
+# OS
+.DS_Store

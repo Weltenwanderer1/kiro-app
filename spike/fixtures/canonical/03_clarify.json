@@ -1,0 +1,1005 @@
+{
+ "scenario": "03_clarify",
+ "hermes": "0.23.5",
+ "recorded": "2026-12-04T18:14:33+0100",
+ "notes": "",
+ "frames": [
+  {
+   "dir": "recv",
+   "frame": {
+    "jsonrpc": "2.0",
+    "method": "event",
+    "params": {
+     "type": "gateway.ready",
+     "payload": {
+      "skin": "<dropped>",
+      "change_events": true,
+      "heartbeat": true,
+      "replay_epoch": "ba8f156bbbca42d9b8029342a6c28b5f",
+      "session_authority": true
+     }
+    }
+   }
+  },
+  {
+   "dir": "send",
+   "frame": {
+    "jsonrpc": "2.0",
+    "id": 1,
+    "method": "client.capabilities",
+    "params": {
+     "server_requests": true
+    }
+   }
+  },
+  {
+   "dir": "recv",
+   "frame": {
+    "jsonrpc": "2.0",
+    "id": 1,
+    "result": {
+     "server_requests": [
+      "approval",
+      "clarify",
+      "display.install.sudo",
+      "preview.act",
+      "preview.read",
+      "secret",
+      "setup_beat",
+      "sudo",
+      "terminal.read",
+      "theme.apply",
+      "theme.pick",
+      "tour",
+      "vault.code",
+      "vault.save_login",
+      "vault.unlock_prompt",
+      "window.read"
+     ],
+     "declines_not_shown": true,
+     "canonical_clarify_batch": true,
+     "client_activity": true
+    }
+   }
+  },
+  {
+   "dir": "send",
+   "frame": {
+    "jsonrpc": "2.0",
+    "id": 2,
+    "method": "session.create",
+    "params": {
+     "profile": "default",
+     "source": "gui",
+     "client": {
+      "name": "kiro-app",
+      "version": "0.1.0",
+      "kind": "mobile"
+     },
+     "title": "Kiro-App Probe 225886"
+    }
+   }
+  },
+  {
+   "dir": "recv",
+   "frame": {
+    "jsonrpc": "2.0",
+    "id": 2,
+    "result": {
+     "session_id": "local-c1330ebdbb8b5110bf7105aa567a37fcf7c6e1e9d0833ddb620f1a7933efcc8f",
+     "stored_session_id": "local-c1330ebdbb8b5110bf7105aa567a37fcf7c6e1e9d0833ddb620f1a7933efcc8f",
+     "messages": [],
+     "message_count": 0,
+     "todo_state": null,
+     "running": false,
+     "authority_epoch": 20,
+     "replay_epoch": "5edabe847f324e65947eb4b056184413",
+     "last_sequence": 0,
+     "subscription_id": "53270d5044ea4940bb1f633bcbe39586",
+     "revision": 0,
+     "execution_generation": 0,
+     "pending": [],
+     "prompts": [],
+     "info": {
+      "tools": "<dropped>",
+      "skills": "<dropped>",
+      "mcp_servers": "<dropped>",
+      "version": "0.23.5",
+      "release_date": "2026.9.24",
+      "update_behind": -1,
+      "update_command": "hermes update",
+      "branch": "",
+      "project": null,
+      "provider": "claude-subscription-directsdk-experimental",
+      "enabled_toolsets": "<dropped>",
+      "tool_availability": "<dropped>",
+      "source": "gui",
+      "model": "claude-sonnet-5-5[1m]",
+      "lazy": true,
+      "profile_id": "/home/gsus/.hermes",
+      "desktop_protocol": "hermes-gateway-v1",
+      "profile_name": "default",
+      "cwd": "/home/gsus/kiro",
+      "reasoning_effort": "high",
+      "reasoning_effort_wire": "high",
+      "service_tier": "",
+      "fast": false,
+      "launch_request": "<dropped>",
+      "client": {
+       "kind": "mobile",
+       "name": "kiro-app",
+       "version": "0.1.0"
+      },
+      "title": "Kiro-App Probe 225886",
+      "started_at": 1796404464.466557,
+      "last_active_at": 1796404464.466557,
+      "yolo": false,
+      "archived": false,
+      "api_mode": "chat_completions",
+      "tool_count": 35,
+      "credential_hint": null,
+      "usage": {
+       "model": "claude-sonnet-5-5[1m]",
+       "input": 0,
+       "output": 0,
+       "reasoning": 0,
+       "prompt": 0,
+       "completion": 0,
+       "total": 0,
+       "calls": 0
+      }
+     },
+     "pending_connection": null,
+     "open_requests": []
+    }
+   }
+  },
+  {
+   "dir": "send",
+   "frame": {
+    "jsonrpc": "2.0",
+    "id": 3,
+    "method": "prompt.submit",
+    "params": {
+     "session_id": "local-c1330ebdbb8b5110bf7105aa567a37fcf7c6e1e9d0833ddb620f1a7933efcc8f",
+     "profile": "default",
+     "text": "Nutze das clarify-Werkzeug und frage mich: 'Welche Farbe?' mit den Antwortoptionen 'Rot' und 'Blau'. Antworte danach nur mit der gewählten Farbe.",
+     "submission_id": "23245eef-dd12-4e31-8afc-f710e7b71af9"
+    }
+   }
+  },
+  {
+   "dir": "recv",
+   "frame": {
+    "jsonrpc": "2.0",
+    "id": 3,
+    "result": {
+     "admission_id": "cbcc9f69346147beb66101ac42fb7d93",
+     "ref": {
+      "profile_id": "/home/gsus/.hermes",
+      "session_id": "local-c1330ebdbb8b5110bf7105aa567a37fcf7c6e1e9d0833ddb620f1a7933efcc8f"
+     },
+     "sequence": 809,
+     "status": "queued",
+     "outcome": null,
+     "authority_epoch": 20,
+     "execution_generation": null
+    }
+   }
+  },
+  {
+   "dir": "recv",
+   "frame": {
+    "jsonrpc": "2.0",
+    "method": "event",
+    "params": {
+     "type": "session.info",
+     "session_id": "local-c1330ebdbb8b5110bf7105aa567a37fcf7c6e1e9d0833ddb620f1a7933efcc8f",
+     "payload": {
+      "stored_session_id": "local-c1330ebdbb8b5110bf7105aa567a37fcf7c6e1e9d0833ddb620f1a7933efcc8f",
+      "pending": [
+       {
+        "admission_id": "cbcc9f69346147beb66101ac42fb7d93",
+        "ref": {
+         "profile_id": "/home/gsus/.hermes",
+         "session_id": "local-c1330ebdbb8b5110bf7105aa567a37fcf7c6e1e9d0833ddb620f1a7933efcc8f"
+        },
+        "sequence": 809,
+        "status": "queued",
+        "outcome": null,
+        "authority_epoch": 20,
+        "execution_generation": null,
+        "input_id": "23245eef-dd12-4e31-8afc-f710e7b71af9",
+        "text": "Nutze das clarify-Werkzeug und frage mich: 'Welche Farbe?' mit den Antwortoptionen 'Rot' und 'Blau'. Antworte danach nur mit der gewählten Farbe.",
+        "controls": [
+         "steer",
+         "replace"
+        ],
+        "steering": false,
+        "client": null,
+        "automation": false,
+        "display_kind": null
+       }
+      ],
+      "authority_epoch": 20,
+      "desktop_protocol": "hermes-gateway-v1",
+      "running": false,
+      "execution_generation": 0,
+      "revision": 0
+     },
+     "replay_epoch": "5edabe847f324e65947eb4b056184413",
+     "seq": 1
+    }
+   }
+  },
+  {
+   "dir": "recv",
+   "frame": {
+    "jsonrpc": "2.0",
+    "method": "event",
+    "params": {
+     "authority_epoch": 20,
+     "execution_generation": 1,
+     "admission_id": "cbcc9f69346147beb66101ac42fb7d93",
+     "type": "message.start",
+     "session_id": "local-c1330ebdbb8b5110bf7105aa567a37fcf7c6e1e9d0833ddb620f1a7933efcc8f",
+     "payload": {},
+     "replay_epoch": "5edabe847f324e65947eb4b056184413",
+     "seq": 2
+    }
+   }
+  },
+  {
+   "dir": "recv",
+   "frame": {
+    "jsonrpc": "2.0",
+    "method": "event",
+    "params": {
+     "authority_epoch": 20,
+     "execution_generation": 1,
+     "admission_id": "cbcc9f69346147beb66101ac42fb7d93",
+     "type": "session.info",
+     "session_id": "local-c1330ebdbb8b5110bf7105aa567a37fcf7c6e1e9d0833ddb620f1a7933efcc8f",
+     "payload": {
+      "stored_session_id": "local-c1330ebdbb8b5110bf7105aa567a37fcf7c6e1e9d0833ddb620f1a7933efcc8f",
+      "pending": [
+       {
+        "admission_id": "cbcc9f69346147beb66101ac42fb7d93",
+        "ref": {
+         "profile_id": "/home/gsus/.hermes",
+         "session_id": "local-c1330ebdbb8b5110bf7105aa567a37fcf7c6e1e9d0833ddb620f1a7933efcc8f"
+        },
+        "sequence": 809,
+        "status": "started",
+        "outcome": null,
+        "authority_epoch": 20,
+        "execution_generation": 1,
+        "input_id": "23245eef-dd12-4e31-8afc-f710e7b71af9",
+        "text": "Nutze das clarify-Werkzeug und frage mich: 'Welche Farbe?' mit den Antwortoptionen 'Rot' und 'Blau'. Antworte danach nur mit der gewählten Farbe.",
+        "controls": [],
+        "steering": false,
+        "client": null,
+        "automation": false,
+        "display_kind": null
+       }
+      ],
+      "authority_epoch": 20,
+      "desktop_protocol": "hermes-gateway-v1",
+      "running": true,
+      "execution_generation": 1,
+      "revision": 0
+     },
+     "replay_epoch": "5edabe847f324e65947eb4b056184413",
+     "seq": 3
+    }
+   }
+  },
+  {
+   "dir": "recv",
+   "frame": {
+    "jsonrpc": "2.0",
+    "method": "event",
+    "params": {
+     "type": "sessions.changed",
+     "session_id": "",
+     "payload": {}
+    }
+   }
+  },
+  {
+   "dir": "recv",
+   "frame": {
+    "jsonrpc": "2.0",
+    "method": "event",
+    "params": {
+     "type": "platforms.changed",
+     "session_id": "",
+     "payload": {}
+    }
+   }
+  },
+  {
+   "dir": "recv",
+   "frame": {
+    "jsonrpc": "2.0",
+    "method": "event",
+    "params": {
+     "authority_epoch": 20,
+     "execution_generation": 1,
+     "admission_id": "cbcc9f69346147beb66101ac42fb7d93",
+     "type": "agent.step",
+     "session_id": "local-c1330ebdbb8b5110bf7105aa567a37fcf7c6e1e9d0833ddb620f1a7933efcc8f",
+     "payload": {
+      "iteration": 1
+     },
+     "replay_epoch": "5edabe847f324e65947eb4b056184413",
+     "seq": 4
+    }
+   }
+  },
+  {
+   "dir": "recv",
+   "frame": {
+    "jsonrpc": "2.0",
+    "method": "event",
+    "params": {
+     "authority_epoch": 20,
+     "execution_generation": 1,
+     "admission_id": "cbcc9f69346147beb66101ac42fb7d93",
+     "type": "thinking.delta",
+     "session_id": "local-c1330ebdbb8b5110bf7105aa567a37fcf7c6e1e9d0833ddb620f1a7933efcc8f",
+     "payload": {
+      "text": "(¬‿¬) deliberating..."
+     },
+     "replay_epoch": "5edabe847f324e65947eb4b056184413",
+     "seq": 5
+    }
+   }
+  },
+  {
+   "dir": "recv",
+   "frame": {
+    "jsonrpc": "2.0",
+    "method": "event",
+    "params": {
+     "type": "sessions.changed",
+     "session_id": "",
+     "payload": {}
+    }
+   }
+  },
+  {
+   "dir": "recv",
+   "frame": {
+    "jsonrpc": "2.0",
+    "method": "event",
+    "params": {
+     "authority_epoch": 20,
+     "execution_generation": 1,
+     "admission_id": "cbcc9f69346147beb66101ac42fb7d93",
+     "type": "thinking.delta",
+     "session_id": "local-c1330ebdbb8b5110bf7105aa567a37fcf7c6e1e9d0833ddb620f1a7933efcc8f",
+     "payload": {
+      "text": ""
+     },
+     "replay_epoch": "5edabe847f324e65947eb4b056184413",
+     "seq": 6
+    }
+   }
+  },
+  {
+   "dir": "recv",
+   "frame": {
+    "jsonrpc": "2.0",
+    "method": "event",
+    "params": {
+     "authority_epoch": 20,
+     "execution_generation": 1,
+     "admission_id": "cbcc9f69346147beb66101ac42fb7d93",
+     "type": "tool.generating",
+     "session_id": "local-c1330ebdbb8b5110bf7105aa567a37fcf7c6e1e9d0833ddb620f1a7933efcc8f",
+     "payload": {
+      "name": "clarify"
+     },
+     "replay_epoch": "5edabe847f324e65947eb4b056184413",
+     "seq": 7
+    }
+   }
+  },
+  {
+   "dir": "recv",
+   "frame": {
+    "jsonrpc": "2.0",
+    "method": "event",
+    "params": {
+     "authority_epoch": 20,
+     "execution_generation": 1,
+     "admission_id": "cbcc9f69346147beb66101ac42fb7d93",
+     "type": "thinking.delta",
+     "session_id": "local-c1330ebdbb8b5110bf7105aa567a37fcf7c6e1e9d0833ddb620f1a7933efcc8f",
+     "payload": {
+      "text": ""
+     },
+     "replay_epoch": "5edabe847f324e65947eb4b056184413",
+     "seq": 8
+    }
+   }
+  },
+  {
+   "dir": "recv",
+   "frame": {
+    "jsonrpc": "2.0",
+    "method": "event",
+    "params": {
+     "authority_epoch": 20,
+     "execution_generation": 1,
+     "admission_id": "cbcc9f69346147beb66101ac42fb7d93",
+     "type": "message.delta",
+     "session_id": "local-c1330ebdbb8b5110bf7105aa567a37fcf7c6e1e9d0833ddb620f1a7933efcc8f",
+     "payload": {
+      "text": null
+     },
+     "replay_epoch": "5edabe847f324e65947eb4b056184413",
+     "seq": 9
+    }
+   }
+  },
+  {
+   "dir": "recv",
+   "frame": {
+    "jsonrpc": "2.0",
+    "method": "event",
+    "params": {
+     "authority_epoch": 20,
+     "execution_generation": 1,
+     "admission_id": "cbcc9f69346147beb66101ac42fb7d93",
+     "type": "tool.start",
+     "session_id": "local-c1330ebdbb8b5110bf7105aa567a37fcf7c6e1e9d0833ddb620f1a7933efcc8f",
+     "payload": {
+      "tool_id": "toolu_01Res4WWxV2wJXyDfbGCasFD",
+      "name": "clarify",
+      "context": "Welche Farbe?",
+      "tool_call_id": "toolu_01Res4WWxV2wJXyDfbGCasFD",
+      "tool_name": "clarify",
+      "args": {
+       "questions": [
+        {
+         "question": "Welche Farbe?",
+         "choices": [
+          "Rot",
+          "Blau"
+         ]
+        }
+       ]
+      }
+     },
+     "replay_epoch": "5edabe847f324e65947eb4b056184413",
+     "seq": 10
+    }
+   }
+  },
+  {
+   "dir": "recv",
+   "frame": {
+    "jsonrpc": "2.0",
+    "method": "event",
+    "params": {
+     "authority_epoch": 20,
+     "execution_generation": 1,
+     "admission_id": "cbcc9f69346147beb66101ac42fb7d93",
+     "type": "clarify.request",
+     "session_id": "local-c1330ebdbb8b5110bf7105aa567a37fcf7c6e1e9d0833ddb620f1a7933efcc8f",
+     "payload": {
+      "kind": "clarify",
+      "prompt_id": "c6dd3fad1d",
+      "execution_generation": 1,
+      "question": "Welche Farbe?",
+      "choices": [
+       "Rot (Recommended)",
+       "Blau"
+      ],
+      "multi_select": false,
+      "timeout_s": 600
+     },
+     "replay_epoch": "5edabe847f324e65947eb4b056184413",
+     "seq": 11
+    }
+   }
+  },
+  {
+   "dir": "send",
+   "frame": {
+    "jsonrpc": "2.0",
+    "id": 4,
+    "method": "clarify.respond",
+    "params": {
+     "session_id": "local-c1330ebdbb8b5110bf7105aa567a37fcf7c6e1e9d0833ddb620f1a7933efcc8f",
+     "profile": "default",
+     "execution_generation": 1,
+     "prompt_id": "c6dd3fad1d",
+     "answer": "Blau"
+    }
+   }
+  },
+  {
+   "dir": "recv",
+   "frame": {
+    "jsonrpc": "2.0",
+    "id": 4,
+    "result": {
+     "status": "resolved",
+     "prompt_id": "c6dd3fad1d"
+    }
+   }
+  },
+  {
+   "dir": "recv",
+   "frame": {
+    "jsonrpc": "2.0",
+    "method": "event",
+    "params": {
+     "authority_epoch": 20,
+     "execution_generation": 1,
+     "admission_id": "cbcc9f69346147beb66101ac42fb7d93",
+     "type": "clarify.settled",
+     "session_id": "local-c1330ebdbb8b5110bf7105aa567a37fcf7c6e1e9d0833ddb620f1a7933efcc8f",
+     "payload": {
+      "prompt_id": "c6dd3fad1d",
+      "execution_generation": 1
+     },
+     "replay_epoch": "5edabe847f324e65947eb4b056184413",
+     "seq": 12
+    }
+   }
+  },
+  {
+   "dir": "recv",
+   "frame": {
+    "jsonrpc": "2.0",
+    "method": "event",
+    "params": {
+     "authority_epoch": 20,
+     "execution_generation": 1,
+     "admission_id": "cbcc9f69346147beb66101ac42fb7d93",
+     "type": "tool.complete",
+     "session_id": "local-c1330ebdbb8b5110bf7105aa567a37fcf7c6e1e9d0833ddb620f1a7933efcc8f",
+     "payload": {
+      "tool_id": "toolu_01Res4WWxV2wJXyDfbGCasFD",
+      "name": "clarify",
+      "context": "Welche Farbe?",
+      "tool_call_id": "toolu_01Res4WWxV2wJXyDfbGCasFD",
+      "tool_name": "clarify",
+      "args": {
+       "questions": [
+        {
+         "question": "Welche Farbe?",
+         "choices": [
+          "Rot",
+          "Blau"
+         ]
+        }
+       ]
+      },
+      "is_error": false,
+      "result": "{\"responses\": [{\"question\": \"Welche Farbe?\", \"choices_offered\": [\"Rot\", \"Blau\"], \"status\": \"answered\", \"user_response\": \"Blau\"}], \"outcome\": \"submitted\"}",
+      "duration_s": 0.07152972416952252,
+      "inline_diff": null,
+      "image_path": null
+     },
+     "replay_epoch": "5edabe847f324e65947eb4b056184413",
+     "seq": 13
+    }
+   }
+  },
+  {
+   "dir": "recv",
+   "frame": {
+    "jsonrpc": "2.0",
+    "method": "event",
+    "params": {
+     "authority_epoch": 20,
+     "execution_generation": 1,
+     "admission_id": "cbcc9f69346147beb66101ac42fb7d93",
+     "type": "agent.step",
+     "session_id": "local-c1330ebdbb8b5110bf7105aa567a37fcf7c6e1e9d0833ddb620f1a7933efcc8f",
+     "payload": {
+      "iteration": 2
+     },
+     "replay_epoch": "5edabe847f324e65947eb4b056184413",
+     "seq": 14
+    }
+   }
+  },
+  {
+   "dir": "recv",
+   "frame": {
+    "jsonrpc": "2.0",
+    "method": "event",
+    "params": {
+     "authority_epoch": 20,
+     "execution_generation": 1,
+     "admission_id": "cbcc9f69346147beb66101ac42fb7d93",
+     "type": "session.usage",
+     "session_id": "local-c1330ebdbb8b5110bf7105aa567a37fcf7c6e1e9d0833ddb620f1a7933efcc8f",
+     "payload": {
+      "usage": {
+       "model": "claude-sonnet-5-5[1m]",
+       "input": 333,
+       "output": 85,
+       "reasoning": 0,
+       "prompt": 38542,
+       "completion": 85,
+       "total": 38627,
+       "calls": 1,
+       "context_used": 38542,
+       "context_max": 1000000,
+       "context_percent": 4,
+       "context_source": "provider_usage",
+       "context_estimated": false,
+       "compressions": 0,
+       "cache_hit_pct": 99,
+       "avg_latency_s": 1.8,
+       "avg_tps": 48.1,
+       "active_subagents": 0
+      },
+      "input_tokens": 333,
+      "output_tokens": 85,
+      "cache_read_tokens": 38209,
+      "cache_write_tokens": 0,
+      "prompt_tokens": 38542,
+      "completion_tokens": 85,
+      "total_tokens": 38627,
+      "reasoning_tokens": 0,
+      "api_calls": 1,
+      "last_prompt_tokens": 38542,
+      "context_tokens": 38702,
+      "context_length": 1000000,
+      "config_context_length": null,
+      "context_source": "provider_usage",
+      "compression_count": 0,
+      "avg_latency_s": 1.77,
+      "tokens_per_s": 48.08,
+      "last_turn_tokens": 85,
+      "rate_limit": null,
+      "active_subagents": 0,
+      "model": "claude-sonnet-5-5[1m]",
+      "provider": "claude-subscription-directsdk-experimental",
+      "fallback_model": null
+     },
+     "replay_epoch": "5edabe847f324e65947eb4b056184413",
+     "seq": 15
+    }
+   }
+  },
+  {
+   "dir": "recv",
+   "frame": {
+    "jsonrpc": "2.0",
+    "method": "event",
+    "params": {
+     "authority_epoch": 20,
+     "execution_generation": 1,
+     "admission_id": "cbcc9f69346147beb66101ac42fb7d93",
+     "type": "thinking.delta",
+     "session_id": "local-c1330ebdbb8b5110bf7105aa567a37fcf7c6e1e9d0833ddb620f1a7933efcc8f",
+     "payload": {
+      "text": "( •_•)>⌐■-■ pondering..."
+     },
+     "replay_epoch": "5edabe847f324e65947eb4b056184413",
+     "seq": 16
+    }
+   }
+  },
+  {
+   "dir": "recv",
+   "frame": {
+    "jsonrpc": "2.0",
+    "method": "event",
+    "params": {
+     "type": "sessions.changed",
+     "session_id": "",
+     "payload": {}
+    }
+   }
+  },
+  {
+   "dir": "recv",
+   "frame": {
+    "jsonrpc": "2.0",
+    "method": "event",
+    "params": {
+     "authority_epoch": 20,
+     "execution_generation": 1,
+     "admission_id": "cbcc9f69346147beb66101ac42fb7d93",
+     "type": "thinking.delta",
+     "session_id": "local-c1330ebdbb8b5110bf7105aa567a37fcf7c6e1e9d0833ddb620f1a7933efcc8f",
+     "payload": {
+      "text": ""
+     },
+     "replay_epoch": "5edabe847f324e65947eb4b056184413",
+     "seq": 17
+    }
+   }
+  },
+  {
+   "dir": "recv",
+   "frame": {
+    "jsonrpc": "2.0",
+    "method": "event",
+    "params": {
+     "authority_epoch": 20,
+     "execution_generation": 1,
+     "admission_id": "cbcc9f69346147beb66101ac42fb7d93",
+     "type": "message.delta",
+     "session_id": "local-c1330ebdbb8b5110bf7105aa567a37fcf7c6e1e9d0833ddb620f1a7933efcc8f",
+     "payload": {
+      "text": "\n\nBlau",
+      "turn_id": "c975c100f05e4c28ab3b742b5a61efb9",
+      "segment": 0,
+      "offset": 0
+     },
+     "replay_epoch": "5edabe847f324e65947eb4b056184413",
+     "seq": 18
+    }
+   }
+  },
+  {
+   "dir": "recv",
+   "frame": {
+    "jsonrpc": "2.0",
+    "method": "event",
+    "params": {
+     "authority_epoch": 20,
+     "execution_generation": 1,
+     "admission_id": "cbcc9f69346147beb66101ac42fb7d93",
+     "type": "thinking.delta",
+     "session_id": "local-c1330ebdbb8b5110bf7105aa567a37fcf7c6e1e9d0833ddb620f1a7933efcc8f",
+     "payload": {
+      "text": ""
+     },
+     "replay_epoch": "5edabe847f324e65947eb4b056184413",
+     "seq": 19
+    }
+   }
+  },
+  {
+   "dir": "recv",
+   "frame": {
+    "jsonrpc": "2.0",
+    "method": "event",
+    "params": {
+     "type": "sessions.changed",
+     "session_id": "",
+     "payload": {}
+    }
+   }
+  },
+  {
+   "dir": "recv",
+   "frame": {
+    "jsonrpc": "2.0",
+    "method": "event",
+    "params": {
+     "authority_epoch": 20,
+     "execution_generation": 1,
+     "admission_id": "cbcc9f69346147beb66101ac42fb7d93",
+     "type": "session.usage",
+     "session_id": "local-c1330ebdbb8b5110bf7105aa567a37fcf7c6e1e9d0833ddb620f1a7933efcc8f",
+     "payload": {
+      "usage": {
+       "model": "claude-sonnet-5-5[1m]",
+       "input": 335,
+       "output": 90,
+       "reasoning": 0,
+       "prompt": 77246,
+       "completion": 90,
+       "total": 77336,
+       "calls": 2,
+       "context_used": 38704,
+       "context_max": 1000000,
+       "context_percent": 4,
+       "context_source": "provider_usage",
+       "context_estimated": false,
+       "compressions": 0,
+       "cache_hit_pct": 100,
+       "avg_latency_s": 2.2,
+       "avg_tps": 20.7,
+       "active_subagents": 0
+      },
+      "input_tokens": 335,
+      "output_tokens": 90,
+      "cache_read_tokens": 76911,
+      "cache_write_tokens": 0,
+      "prompt_tokens": 77246,
+      "completion_tokens": 90,
+      "total_tokens": 77336,
+      "reasoning_tokens": 0,
+      "api_calls": 2,
+      "last_prompt_tokens": 38704,
+      "context_tokens": 38729,
+      "context_length": 1000000,
+      "config_context_length": null,
+      "context_source": "provider_usage",
+      "compression_count": 0,
+      "avg_latency_s": 2.17,
+      "tokens_per_s": 20.74,
+      "last_turn_tokens": 90,
+      "rate_limit": null,
+      "active_subagents": 0,
+      "model": "claude-sonnet-5-5[1m]",
+      "provider": "claude-subscription-directsdk-experimental",
+      "fallback_model": null
+     },
+     "replay_epoch": "5edabe847f324e65947eb4b056184413",
+     "seq": 20
+    }
+   }
+  },
+  {
+   "dir": "recv",
+   "frame": {
+    "jsonrpc": "2.0",
+    "method": "event",
+    "params": {
+     "authority_epoch": 20,
+     "execution_generation": 1,
+     "admission_id": "cbcc9f69346147beb66101ac42fb7d93",
+     "type": "session.info",
+     "session_id": "local-c1330ebdbb8b5110bf7105aa567a37fcf7c6e1e9d0833ddb620f1a7933efcc8f",
+     "payload": {
+      "provider": "claude-subscription-directsdk-experimental",
+      "tools": "<dropped>",
+      "system_prompt": "<dropped>",
+      "context_length": 1000000,
+      "source": "gui",
+      "model": "claude-sonnet-5-5[1m]",
+      "lazy": false,
+      "profile_id": "/home/gsus/.hermes",
+      "desktop_protocol": "hermes-gateway-v1",
+      "profile_name": "default",
+      "cwd": "/home/gsus/kiro",
+      "reasoning_effort": "high",
+      "reasoning_effort_wire": "high",
+      "service_tier": "",
+      "fast": false,
+      "launch_request": "<dropped>",
+      "client": {
+       "kind": "mobile",
+       "name": "kiro-app",
+       "version": "0.1.0"
+      },
+      "title": "Kiro-App Probe 225886",
+      "started_at": 1796404464.466557,
+      "last_active_at": 1796404464.7556393,
+      "yolo": false,
+      "archived": false,
+      "api_mode": "chat_completions",
+      "tool_count": 40,
+      "credential_hint": "clau...ntal"
+     },
+     "replay_epoch": "5edabe847f324e65947eb4b056184413",
+     "seq": 21
+    }
+   }
+  },
+  {
+   "dir": "recv",
+   "frame": {
+    "jsonrpc": "2.0",
+    "method": "event",
+    "params": {
+     "authority_epoch": 20,
+     "execution_generation": 1,
+     "admission_id": "cbcc9f69346147beb66101ac42fb7d93",
+     "type": "message.complete",
+     "session_id": "local-c1330ebdbb8b5110bf7105aa567a37fcf7c6e1e9d0833ddb620f1a7933efcc8f",
+     "payload": {
+      "text": "Blau",
+      "content": "Blau",
+      "admission_id": "cbcc9f69346147beb66101ac42fb7d93",
+      "outcome": "completed",
+      "status": "complete",
+      "usage": {
+       "model": "claude-sonnet-5-5[1m]",
+       "input": 335,
+       "output": 90,
+       "reasoning": 0,
+       "prompt": 77246,
+       "completion": 90,
+       "total": 77336,
+       "calls": 2,
+       "context_used": 38704,
+       "context_max": 1000000,
+       "context_percent": 4,
+       "context_source": "provider_usage",
+       "context_estimated": false,
+       "compressions": 0,
+       "cache_hit_pct": 100,
+       "avg_latency_s": 2.2,
+       "avg_tps": 20.7,
+       "active_subagents": 0
+      },
+      "persisted_turn": {
+       "row_ids": [
+        214963,
+        214965,
+        214966,
+        214968
+       ],
+       "complete": true,
+       "user_row_id": 214963,
+       "user_row_ids": [
+        214963
+       ],
+       "final_assistant_row_id": 214968,
+       "submission_id": "23245eef-dd12-4e31-8afc-f710e7b71af9"
+      }
+     },
+     "replay_epoch": "5edabe847f324e65947eb4b056184413",
+     "seq": 22
+    }
+   }
+  },
+  {
+   "dir": "recv",
+   "frame": {
+    "jsonrpc": "2.0",
+    "method": "event",
+    "params": {
+     "authority_epoch": 20,
+     "execution_generation": 1,
+     "admission_id": "cbcc9f69346147beb66101ac42fb7d93",
+     "type": "session.info",
+     "session_id": "local-c1330ebdbb8b5110bf7105aa567a37fcf7c6e1e9d0833ddb620f1a7933efcc8f",
+     "payload": {
+      "stored_session_id": "local-c1330ebdbb8b5110bf7105aa567a37fcf7c6e1e9d0833ddb620f1a7933efcc8f",
+      "pending": [],
+      "authority_epoch": 20,
+      "desktop_protocol": "hermes-gateway-v1",
+      "running": false,
+      "execution_generation": 1,
+      "revision": 1
+     },
+     "replay_epoch": "5edabe847f324e65947eb4b056184413",
+     "seq": 23
+    }
+   }
+  },
+  {
+   "dir": "recv",
+   "frame": {
+    "jsonrpc": "2.0",
+    "method": "event",
+    "params": {
+     "type": "platforms.changed",
+     "session_id": "",
+     "payload": {}
+    }
+   }
+  }
+ ],
+ "extra": {
+  "answered": {
+   "request": {
+    "kind": "clarify",
+    "prompt_id": "c6dd3fad1d",
+    "execution_generation": 1,
+    "question": "Welche Farbe?",
+    "choices": [
+     "Rot (Recommended)",
+     "Blau"
+    ],
+    "multi_select": false,
+    "timeout_s": 600
+   },
+   "respond_result": {
+    "jsonrpc": "2.0",
+    "id": 4,
+    "result": {
+     "status": "resolved",
+     "prompt_id": "c6dd3fad1d"
+    }
+   }
+  }
+ }
+}

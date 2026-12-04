@@ -1,0 +1,168 @@
+package app.kiro.protocol
+
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonNull
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.contentOrNull
+
+/** What `session.create` / `session.resume` hand back (CanonicalSnapshot), reduced to what the client uses. */
+data class SessionSnapshot(
+    val sessionId: String,
+    val storedSessionId: String,
+    val running: Boolean,
+    val executionGeneration: Long,
+    val lastSequence: Long,
+    val replayEpoch: String?,
+    val subscriptionId: String?,
+    val pending: List<PendingAdmission>,
+    val prompts: List<PendingPrompt>,
+    val messageCount: Int,
+) {
+    companion object {
+        fun parse(o: JsonObject): SessionSnapshot {
+            val sid = o.str("session_id") ?: throw IllegalArgumentException("snapshot without session_id")
+            return SessionSnapshot(
+                sessionId = sid,
+                storedSessionId = o.str("stored_session_id") ?: sid,
+                running = o.bool("running") ?: false,
+                executionGeneration = o.long("execution_generation") ?: 0,
+                lastSequence = o.long("last_sequence") ?: 0,
+                replayEpoch = o.str("replay_epoch"),
+                subscriptionId = o.str("subscription_id"),
+                pending = o.arr("pending")?.mapNotNull { (it as? JsonObject)?.let(PendingAdmission::parse) } ?: emptyList(),
+                prompts = o.arr("prompts")?.mapNotNull { (it as? JsonObject)?.let(PendingPrompt::parse) } ?: emptyList(),
+                messageCount = o.long("message_count")?.toInt() ?: 0,
+            )
+        }
+    }
+}
+
+/** A submitted prompt the owner has admitted: `queued` while another turn runs, then `started`. */
+data class PendingAdmission(
+    val admissionId: String,
+    val status: String,
+    val text: String,
+    val inputId: String?,
+    val controls: List<String>,
+) {
+    companion object {
+        fun parse(o: JsonObject) = PendingAdmission(
+            admissionId = o.str("admission_id") ?: "",
+            status = o.str("status") ?: "",
+            text = o.str("text") ?: "",
+            inputId = o.str("input_id"),
+            controls = o.strings("controls"),
+        )
+    }
+}
+
+/** An open `clarify` or `approval` question (snapshot form and live-event form share this shape). */
+data class PendingPrompt(
+    val kind: String,
+    val promptId: String,
+    val executionGeneration: Long,
+    val choices: List<String>,
+    val command: String?,
+    val description: String?,
+    val question: String?,
+    val multiSelect: Boolean,
+    val timeoutSeconds: Int?,
+) {
+    companion object {
+        fun parse(o: JsonObject) = PendingPrompt(
+            kind = o.str("kind") ?: "",
+            promptId = o.str("prompt_id") ?: "",
+            executionGeneration = o.long("execution_generation") ?: 0,
+            choices = o.strings("choices"),
+            command = o.str("command"),
+            description = o.str("description"),
+            question = o.str("question"),
+            multiSelect = o.bool("multi_select") ?: false,
+            timeoutSeconds = o.long("timeout_s")?.toInt(),
+        )
+    }
+}
+
+/** One row of `session.list`. */
+data class SessionRow(
+    val id: String,
+    val title: String,
+    val source: String?,
+    val startedAt: Double?,
+    val lastActiveAt: Double?,
+    val messageCount: Int,
+    val running: Boolean,
+    val preview: String?,
+    val lastReply: String?,
+) {
+    /** What the list shows when the session has no title yet. */
+    val displayTitle: String
+        get() = title.takeIf { it.isNotBlank() && it != "<private>" }
+            ?: preview?.takeIf { it.isNotBlank() }
+            ?: "Neues Gespräch"
+
+    val sortKey: Double get() = lastActiveAt ?: startedAt ?: 0.0
+
+    companion object {
+        fun parse(o: JsonObject) = SessionRow(
+            id = o.str("session_id") ?: o.str("id") ?: "",
+            title = o.str("title") ?: "",
+            source = o.str("source"),
+            startedAt = o.double("started_at"),
+            lastActiveAt = o.double("last_active_at"),
+            messageCount = o.long("message_count")?.toInt() ?: 0,
+            running = o.bool("running") ?: false,
+            preview = o.str("preview"),
+            lastReply = o.str("last_reply"),
+        )
+    }
+}
+
+/** One display row of `session.transcript` (or a message of a resume snapshot). */
+data class TranscriptRow(
+    val role: String,
+    val text: String,
+    val name: String?,
+    val context: String?,
+    val toolCallId: String?,
+    val rowId: Long?,
+    val timestamp: Double?,
+    val rowKind: String,
+    val displayKind: String?,
+) {
+    companion object {
+        fun parse(o: JsonObject): TranscriptRow {
+            val content: JsonElement? = o["content"]
+            val text = o.str("text")
+                ?: (content as? JsonPrimitive)?.takeIf { it !is JsonNull }?.contentOrNull
+                ?: ""
+            return TranscriptRow(
+                role = o.str("role") ?: "",
+                text = text,
+                name = o.str("name"),
+                context = o.str("context"),
+                toolCallId = o.str("tool_call_id"),
+                rowId = o.long("row_id"),
+                timestamp = o.double("timestamp"),
+                rowKind = o.str("row_kind") ?: "message",
+                displayKind = o.str("display_kind"),
+            )
+        }
+    }
+}
+
+data class TranscriptPage(val rows: List<TranscriptRow>, val nextCursor: String?, val reset: Boolean)
+
+/** `prompt.submit` answer: the admission, plus whether it will wait behind a running turn. */
+data class Admission(val admissionId: String, val status: String, val sequence: Long?) {
+    val queued: Boolean get() = status == "queued"
+}
+
+/** `file.attach` answer. [refText] (`@file:/path`) must travel inside the prompt text. */
+data class StagedFile(val name: String, val path: String, val refText: String)
+
+/** `image.attach_bytes` answer; the image rides on `prompt.submit.attachments`. */
+data class StagedImage(val name: String, val path: String, val mime: String)
+
+data class ReplayResult(val events: List<IncomingFrame.Event>, val snapshotRequired: Boolean, val truncated: Boolean)

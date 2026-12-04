@@ -1,0 +1,1183 @@
+{
+ "step": "06_sessions",
+ "frames": [
+  {
+   "t": 0.008,
+   "dir": "in",
+   "frame": {
+    "jsonrpc": "2.0",
+    "method": "event",
+    "params": {
+     "type": "gateway.ready",
+     "payload": {
+      "skin": "<skin palette omitted>",
+      "change_events": true,
+      "heartbeat": true,
+      "replay_epoch": "8da241a90d594bc3a95998d2961bc5d8"
+     }
+    }
+   }
+  },
+  {
+   "t": 0.336,
+   "dir": "in",
+   "frame": {
+    "jsonrpc": "2.0",
+    "method": "event",
+    "params": {
+     "type": "sessions.changed",
+     "session_id": "",
+     "payload": {}
+    }
+   }
+  },
+  {
+   "t": 1.004,
+   "dir": "out",
+   "frame": {
+    "jsonrpc": "2.0",
+    "id": "k1",
+    "method": "client.capabilities",
+    "params": {
+     "server_requests": true
+    }
+   }
+  },
+  {
+   "t": 1.006,
+   "dir": "in",
+   "frame": {
+    "jsonrpc": "2.0",
+    "id": "k1",
+    "result": {
+     "server_requests": [
+      "approval",
+      "clarify",
+      "display.install.sudo",
+      "preview.act",
+      "preview.read",
+      "secret",
+      "setup_beat",
+      "sudo",
+      "terminal.read",
+      "theme.apply",
+      "theme.pick",
+      "tour",
+      "vault.code",
+      "vault.save_login",
+      "vault.unlock_prompt",
+      "window.read"
+     ],
+     "declines_not_shown": true,
+     "canonical_clarify_batch": true,
+     "client_activity": true
+    }
+   }
+  },
+  {
+   "t": 1.006,
+   "dir": "out",
+   "frame": {
+    "jsonrpc": "2.0",
+    "id": "k2",
+    "method": "session.list",
+    "params": {
+     "profile": "default",
+     "limit": 20
+    }
+   }
+  },
+  {
+   "t": 1.44,
+   "dir": "in",
+   "frame": {
+    "jsonrpc": "2.0",
+    "id": "k2",
+    "result": {
+     "sessions": [
+      {
+       "id": "20261204_162254_86f71c",
+       "title": "kiro-app spike",
+       "preview": "Antworte nur mit: Spike OK",
+       "started_at": 1796397775.0241332,
+       "message_count": 2,
+       "source": "tui",
+       "_lineage_root_id": null
+      },
+      "<19 other private session rows omitted>"
+     ]
+    }
+   }
+  },
+  {
+   "t": 1.44,
+   "dir": "out",
+   "frame": {
+    "jsonrpc": "2.0",
+    "id": "k3",
+    "method": "session.resume",
+    "params": {
+     "session_id": "20261204_162254_86f71c",
+     "profile": "default"
+    }
+   }
+  },
+  {
+   "t": 1.471,
+   "dir": "in",
+   "frame": {
+    "jsonrpc": "2.0",
+    "id": "k3",
+    "result": {
+     "session_id": "3081bd10",
+     "resumed": "20261204_162254_86f71c",
+     "message_count": 2,
+     "messages": [
+      {
+       "role": "user",
+       "text": "Antworte nur mit: Spike OK",
+       "timestamp": 1796397775.0351408,
+       "row_id": 214606
+      },
+      {
+       "role": "assistant",
+       "text": "Spike OK",
+       "timestamp": 1796397782.9959152,
+       "row_id": 214607,
+       "reasoning_details": [
+        {
+         "type": "claude-subscription-directsdk-experimental.native_assistant",
+         "version": 1,
+         "messages": [
+          {
+           "model": "claude-sonnet-5-5",
+           "id": "msg_011Chgv3D6x7zUwxDuyqNJmk",
+           "type": "message",
+           "role": "assistant",
+           "content": [
+            {
+             "type": "text",
+             "text": "Spike OK"
+            }
+           ],
+           "container": null,
+           "stop_reason": "end_turn",
+           "stop_sequence": null,
+           "stop_details": null,
+           "usage": {
+            "input_tokens": 333,
+            "cache_creation_input_tokens": 36406,
+            "cache_read_input_tokens": 0,
+            "cache_creation": {
+             "ephemeral_5m_input_tokens": 0,
+             "ephemeral_1h_input_tokens": 36406
+            },
+            "output_tokens": 7,
+            "service_tier": "standard",
+            "inference_geo": "global",
+            "speed": "standard",
+            "output_tokens_details": {
+             "thinking_tokens": 0
+            }
+           },
+           "diagnostics": null,
+           "context_management": null
+          }
+         ],
+         "projection": {
+          "content": "Spike OK",
+          "tool_calls": []
+         }
+        }
+       ]
+      }
+     ],
+     "messages_omitted": false,
+     "info": {
+      "cwd": "/home/gsus/kiro",
+      "branch": "",
+      "project": null,
+      "model": "claude-sonnet-5-5[1m]",
+      "provider": "claude-subscription-directsdk-experimental",
+      "tools": {},
+      "skills": {},
+      "lazy": true,
+      "desktop_contract": 8,
+      "profile_name": "default"
+     },
+     "inflight": null,
+     "running": false,
+     "session_key": "20261204_162254_86f71c",
+     "started_at": 1796397851.3150692,
+     "status": "idle"
+    }
+   }
+  },
+  {
+   "t": 1.471,
+   "dir": "out",
+   "frame": {
+    "jsonrpc": "2.0",
+    "id": "k4",
+    "method": "session.transcript",
+    "params": {
+     "session_id": "20261204_162254_86f71c",
+     "profile": "default",
+     "limit": 10
+    }
+   }
+  },
+  {
+   "t": 1.473,
+   "dir": "in",
+   "frame": {
+    "jsonrpc": "2.0",
+    "id": "k4",
+    "error": {
+     "code": -32601,
+     "message": "unknown method: session.transcript — not available on this Hermes backend"
+    }
+   }
+  },
+  {
+   "t": 1.473,
+   "dir": "out",
+   "frame": {
+    "jsonrpc": "2.0",
+    "id": "k5",
+    "method": "session.history",
+    "params": {
+     "session_id": "3081bd10"
+    }
+   }
+  },
+  {
+   "t": 1.477,
+   "dir": "in",
+   "frame": {
+    "jsonrpc": "2.0",
+    "id": "k5",
+    "result": {
+     "count": 2,
+     "messages": [
+      {
+       "role": "user",
+       "text": "Antworte nur mit: Spike OK",
+       "timestamp": 1796397775.0351408,
+       "row_id": 214606
+      },
+      {
+       "role": "assistant",
+       "text": "Spike OK",
+       "timestamp": 1796397782.9959152,
+       "row_id": 214607,
+       "reasoning_details": [
+        {
+         "type": "claude-subscription-directsdk-experimental.native_assistant",
+         "version": 1,
+         "messages": [
+          {
+           "model": "claude-sonnet-5-5",
+           "id": "msg_011Chgv3D6x7zUwxDuyqNJmk",
+           "type": "message",
+           "role": "assistant",
+           "content": [
+            {
+             "type": "text",
+             "text": "Spike OK"
+            }
+           ],
+           "container": null,
+           "stop_reason": "end_turn",
+           "stop_sequence": null,
+           "stop_details": null,
+           "usage": {
+            "input_tokens": 333,
+            "cache_creation_input_tokens": 36406,
+            "cache_read_input_tokens": 0,
+            "cache_creation": {
+             "ephemeral_5m_input_tokens": 0,
+             "ephemeral_1h_input_tokens": 36406
+            },
+            "output_tokens": 7,
+            "service_tier": "standard",
+            "inference_geo": "global",
+            "speed": "standard",
+            "output_tokens_details": {
+             "thinking_tokens": 0
+            }
+           },
+           "diagnostics": null,
+           "context_management": null
+          }
+         ],
+         "projection": {
+          "content": "Spike OK",
+          "tool_calls": []
+         }
+        }
+       ]
+      }
+     ]
+    }
+   }
+  },
+  {
+   "t": 1.477,
+   "dir": "out",
+   "frame": {
+    "jsonrpc": "2.0",
+    "id": "k6",
+    "method": "session.list",
+    "params": {
+     "profile": "willie",
+     "limit": 20
+    }
+   }
+  },
+  {
+   "t": 1.765,
+   "dir": "in",
+   "frame": {
+    "jsonrpc": "2.0",
+    "method": "event",
+    "params": {
+     "type": "session.info",
+     "session_id": "3081bd10",
+     "payload": {
+      "model": "claude-sonnet-5-5[1m]",
+      "provider": "claude-subscription-directsdk-experimental",
+      "reasoning_effort": "high",
+      "reasoning_effort_wire": "high",
+      "service_tier": "",
+      "fast": false,
+      "yolo": true,
+      "approval_mode": "off",
+      "tools": {
+       "<toolsets>": [
+        "browser-cdp",
+        "browser-use",
+        "clarify",
+        "code_execution",
+        "delegation",
+        "file",
+        "kanban",
+        "memory",
+        "other",
+        "skills",
+        "terminal",
+        "vision",
+        "web"
+       ]
+      },
+      "skills": "<18 skill categories omitted>",
+      "cwd": "/home/gsus/kiro",
+      "branch": "",
+      "project": null,
+      "terminal_backend": "local",
+      "personality": "",
+      "running": false,
+      "turn_started_at": null,
+      "title": "kiro-app spike",
+      "stored_session_id": "20261204_162254_86f71c",
+      "desktop_contract": 8,
+      "version": "0.23.5",
+      "release_date": "2026.9.24",
+      "update_behind": -1,
+      "update_command": "hermes update",
+      "usage": {
+       "model": "claude-sonnet-5-5[1m]",
+       "input": 0,
+       "output": 0,
+       "reasoning": 0,
+       "prompt": 0,
+       "completion": 0,
+       "total": 0,
+       "calls": 0,
+       "compressions": 0,
+       "active_subagents": 0
+      },
+      "profile_name": "default",
+      "mcp_servers": [],
+      "system_prompt": "<system prompt omitted, 0 chars>"
+     },
+     "seq": 1
+    }
+   }
+  },
+  {
+   "t": 1.988,
+   "dir": "in",
+   "frame": {
+    "jsonrpc": "2.0",
+    "id": "k6",
+    "result": {
+     "sessions": [
+      {
+       "id": "20261204_162305_6b0740",
+       "title": "kiro-app spike",
+       "preview": "Antworte nur mit: Spike OK",
+       "started_at": 1796397785.2463188,
+       "message_count": 4,
+       "source": "tui",
+       "_lineage_root_id": null
+      },
+      "<19 other private session rows omitted>"
+     ]
+    }
+   }
+  },
+  {
+   "t": 1.989,
+   "dir": "out",
+   "frame": {
+    "jsonrpc": "2.0",
+    "id": "k7",
+    "method": "session.resume",
+    "params": {
+     "session_id": "20261204_162305_6b0740",
+     "profile": "willie"
+    }
+   }
+  },
+  {
+   "t": 2.032,
+   "dir": "in",
+   "frame": {
+    "jsonrpc": "2.0",
+    "id": "k7",
+    "result": {
+     "session_id": "b09fa079",
+     "resumed": "20261204_162305_6b0740",
+     "message_count": 3,
+     "messages": [
+      {
+       "role": "user",
+       "text": "Antworte nur mit: Spike OK",
+       "timestamp": 1796397785.2585545,
+       "row_id": 36819
+      },
+      {
+       "role": "tool",
+       "name": "skill_view",
+       "context": "willhaben-login-and-listings",
+       "tool_call_id": "chatcmpl-tool-83c98a9e29da601a",
+       "timestamp": 1796397795.922455,
+       "args": {
+        "name": "willhaben-login-and-listings"
+       }
+      },
+      {
+       "role": "assistant",
+       "text": "Spike OK",
+       "timestamp": 1796397796.71845,
+       "row_id": 36822
+      }
+     ],
+     "messages_omitted": false,
+     "info": {
+      "cwd": "/home/gsus/willie",
+      "branch": "",
+      "project": null,
+      "model": "deepseek-v4-1-flash-1017",
+      "provider": "custom:mistral",
+      "tools": {},
+      "skills": {},
+      "lazy": true,
+      "desktop_contract": 8,
+      "profile_name": "willie"
+     },
+     "inflight": null,
+     "running": false,
+     "session_key": "20261204_162305_6b0740",
+     "started_at": 1796397851.863772,
+     "status": "idle"
+    }
+   }
+  },
+  {
+   "t": 2.033,
+   "dir": "out",
+   "frame": {
+    "jsonrpc": "2.0",
+    "id": "k8",
+    "method": "session.transcript",
+    "params": {
+     "session_id": "20261204_162305_6b0740",
+     "profile": "willie",
+     "limit": 10
+    }
+   }
+  },
+  {
+   "t": 2.034,
+   "dir": "in",
+   "frame": {
+    "jsonrpc": "2.0",
+    "id": "k8",
+    "error": {
+     "code": -32601,
+     "message": "unknown method: session.transcript — not available on this Hermes backend"
+    }
+   }
+  },
+  {
+   "t": 2.034,
+   "dir": "out",
+   "frame": {
+    "jsonrpc": "2.0",
+    "id": "k9",
+    "method": "session.history",
+    "params": {
+     "session_id": "b09fa079"
+    }
+   }
+  },
+  {
+   "t": 2.038,
+   "dir": "in",
+   "frame": {
+    "jsonrpc": "2.0",
+    "id": "k9",
+    "result": {
+     "count": 4,
+     "messages": [
+      {
+       "role": "user",
+       "text": "Antworte nur mit: Spike OK",
+       "timestamp": 1796397785.2585545,
+       "row_id": 36819
+      },
+      {
+       "role": "tool",
+       "name": "skill_view",
+       "context": "willhaben-login-and-listings",
+       "tool_call_id": "chatcmpl-tool-83c98a9e29da601a",
+       "timestamp": 1796397795.922455,
+       "args": {
+        "name": "willhaben-login-and-listings"
+       }
+      },
+      {
+       "role": "assistant",
+       "text": "Spike OK",
+       "timestamp": 1796397796.71845,
+       "row_id": 36822
+      }
+     ]
+    }
+   }
+  },
+  {
+   "t": 2.038,
+   "dir": "out",
+   "frame": {
+    "jsonrpc": "2.0",
+    "id": "k10",
+    "method": "session.list",
+    "params": {
+     "profile": "batman",
+     "limit": 20
+    }
+   }
+  },
+  {
+   "t": 2.148,
+   "dir": "in",
+   "frame": {
+    "jsonrpc": "2.0",
+    "id": "k10",
+    "result": {
+     "sessions": [
+      {
+       "id": "20261204_162318_105f38",
+       "title": "kiro-app spike",
+       "preview": "Antworte nur mit: Spike OK",
+       "started_at": 1796397798.912689,
+       "message_count": 2,
+       "source": "tui",
+       "_lineage_root_id": null
+      },
+      "<19 other private session rows omitted>"
+     ]
+    }
+   }
+  },
+  {
+   "t": 2.148,
+   "dir": "out",
+   "frame": {
+    "jsonrpc": "2.0",
+    "id": "k11",
+    "method": "session.resume",
+    "params": {
+     "session_id": "20261204_162318_105f38",
+     "profile": "batman"
+    }
+   }
+  },
+  {
+   "t": 2.216,
+   "dir": "in",
+   "frame": {
+    "jsonrpc": "2.0",
+    "id": "k11",
+    "result": {
+     "session_id": "8bf44d97",
+     "resumed": "20261204_162318_105f38",
+     "message_count": 2,
+     "messages": [
+      {
+       "role": "user",
+       "text": "Antworte nur mit: Spike OK",
+       "timestamp": 1796397798.936401,
+       "row_id": 821
+      },
+      {
+       "role": "assistant",
+       "text": "Spike OK",
+       "timestamp": 1796397805.8628812,
+       "row_id": 822
+      }
+     ],
+     "messages_omitted": false,
+     "info": {
+      "cwd": "/home/gsus/batman",
+      "branch": "",
+      "project": null,
+      "model": "deepseek-v4-1-flash-1017",
+      "provider": "custom:mistral",
+      "tools": {},
+      "skills": {},
+      "lazy": true,
+      "desktop_contract": 8,
+      "profile_name": "batman"
+     },
+     "inflight": null,
+     "running": false,
+     "session_key": "20261204_162318_105f38",
+     "started_at": 1796397852.0366704,
+     "status": "idle"
+    }
+   }
+  },
+  {
+   "t": 2.216,
+   "dir": "out",
+   "frame": {
+    "jsonrpc": "2.0",
+    "id": "k12",
+    "method": "session.transcript",
+    "params": {
+     "session_id": "20261204_162318_105f38",
+     "profile": "batman",
+     "limit": 10
+    }
+   }
+  },
+  {
+   "t": 2.218,
+   "dir": "in",
+   "frame": {
+    "jsonrpc": "2.0",
+    "id": "k12",
+    "error": {
+     "code": -32601,
+     "message": "unknown method: session.transcript — not available on this Hermes backend"
+    }
+   }
+  },
+  {
+   "t": 2.218,
+   "dir": "out",
+   "frame": {
+    "jsonrpc": "2.0",
+    "id": "k13",
+    "method": "session.history",
+    "params": {
+     "session_id": "8bf44d97"
+    }
+   }
+  },
+  {
+   "t": 2.221,
+   "dir": "in",
+   "frame": {
+    "jsonrpc": "2.0",
+    "id": "k13",
+    "result": {
+     "count": 2,
+     "messages": [
+      {
+       "role": "user",
+       "text": "Antworte nur mit: Spike OK",
+       "timestamp": 1796397798.936401,
+       "row_id": 821
+      },
+      {
+       "role": "assistant",
+       "text": "Spike OK",
+       "timestamp": 1796397805.8628812,
+       "row_id": 822
+      }
+     ]
+    }
+   }
+  },
+  {
+   "t": 2.3,
+   "dir": "rest",
+   "frame": {
+    "GET": "/api/sessions?profile=default&limit=5",
+    "status": 200,
+    "body": {
+     "sessions": [
+      {
+       "id": "20261204_162254_86f71c",
+       "runtime_revision": 0,
+       "runtime_generation": 0,
+       "source": "tui",
+       "created_source": "tui",
+       "user_id": null,
+       "session_key": null,
+       "chat_id": null,
+       "chat_type": null,
+       "thread_id": null,
+       "display_name": null,
+       "origin_json": null,
+       "expiry_finalized": 0,
+       "model": "claude-sonnet-5-5[1m]",
+       "parent_session_id": null,
+       "started_at": 1796397775.0241332,
+       "ended_at": 1796397804.2351692,
+       "end_reason": "ws_orphan_reap",
+       "message_count": 2,
+       "tool_call_count": 0,
+       "input_tokens": 333,
+       "output_tokens": 7,
+       "cache_read_tokens": 0,
+       "cache_write_tokens": 36406,
+       "reasoning_tokens": 0,
+       "cwd": "/home/gsus/kiro",
+       "git_branch": null,
+       "git_repo_root": null,
+       "billing_provider": "claude-subscription-directsdk-experimental",
+       "billing_base_url": "process://claude-subscription-directsdk-experimental",
+       "billing_mode": null,
+       "estimated_cost_usd": 0.14636,
+       "actual_cost_usd": null,
+       "cost_status": "estimated",
+       "cost_source": "provider_cost_api",
+       "pricing_version": null,
+       "title": "kiro-app spike",
+       "title_source": "user",
+       "last_activity_at": 1796397777.3583474,
+       "last_activity_description": "",
+       "last_activity_provenance": "unknown",
+       "api_call_count": 1,
+       "handoff_state": null,
+       "handoff_platform": null,
+       "handoff_error": null,
+       "compression_failure_cooldown_until": null,
+       "compression_failure_error": null,
+       "compression_fallback_streak": 0,
+       "compression_ineffective_count": 0,
+       "compression_recovery_deadline": null,
+       "compression_overload_streak": 0,
+       "profile_name": "default",
+       "transport_profile": null,
+       "rewind_count": 0,
+       "archived": false,
+       "auto_archived": 0,
+       "pinned": false,
+       "hidden": 0,
+       "last_read_at": null,
+       "tool_names": "3251a7288c7f0ed278c5e849cb65157cef2830f14e3c63e70587896c0cf57300",
+       "transcript_revision": 1,
+       "prompt_cache_clock": "{\"route\":[\"claude-subscription-directsdk-experimental\",\"process://claude-subscription-directsdk-experimental\",\"claude-sonnet-5-5[1m]\"],\"destination\":[\"claude-subscription-directsdk-experimental\",\"process://claude-subscription-directsdk-experimental\",\"claude-sonnet-5-5[1m]\"],\"route_class\":\"openai_spec\",\"requested_ttl\":null,\"sent_at\":1796397781.5785046,\"read_tokens\":0,\"write_tokens\":36406,\"tier\":\"1h\",\"confidence\":\"proven\",\"reason\":\"openai_write_tier\",\"coverage\":{\"1h\":1796401381.5785046},\"guaranteed_until\":1796401381.5785046,\"estimated_until\":null,\"session_id\":\"20261204_162254_86f71c\",\"generation...<624 chars>",
+       "last_active": 1796397782.9959152,
+       "preview": "Antworte nur mit: Spike OK",
+       "unread": false,
+       "is_active": false,
+       "profile": "default",
+       "is_default_profile": true
+      },
+      "<5 other private session rows omitted>"
+     ],
+     "total": 1454,
+     "limit": 5,
+     "offset": 0,
+     "storage": {}
+    }
+   }
+  },
+  {
+   "t": 2.453,
+   "dir": "rest",
+   "frame": {
+    "GET": "/api/sessions?profile=willie&limit=5",
+    "status": 200,
+    "body": {
+     "sessions": [
+      {
+       "id": "20261204_162305_6b0740",
+       "runtime_revision": 0,
+       "runtime_generation": 0,
+       "source": "tui",
+       "created_source": "tui",
+       "user_id": null,
+       "session_key": null,
+       "chat_id": null,
+       "chat_type": null,
+       "thread_id": null,
+       "display_name": null,
+       "origin_json": null,
+       "expiry_finalized": 0,
+       "model": "deepseek-v4-1-flash-1017",
+       "parent_session_id": null,
+       "started_at": 1796397785.2463188,
+       "ended_at": 1796397817.9569798,
+       "end_reason": "ws_orphan_reap",
+       "message_count": 4,
+       "tool_call_count": 1,
+       "input_tokens": 36057,
+       "output_tokens": 161,
+       "cache_read_tokens": 26112,
+       "cache_write_tokens": 0,
+       "reasoning_tokens": 110,
+       "cwd": "/home/gsus/willie",
+       "git_branch": null,
+       "git_repo_root": null,
+       "billing_provider": "custom",
+       "billing_base_url": "https://api.mistral.ai/v1",
+       "billing_mode": null,
+       "estimated_cost_usd": 0.0,
+       "actual_cost_usd": null,
+       "cost_status": "unknown",
+       "cost_source": "none",
+       "pricing_version": null,
+       "title": "kiro-app spike",
+       "title_source": "user",
+       "last_activity_at": 1796397786.9777565,
+       "last_activity_description": "",
+       "last_activity_provenance": "unknown",
+       "api_call_count": 2,
+       "handoff_state": null,
+       "handoff_platform": null,
+       "handoff_error": null,
+       "compression_failure_cooldown_until": null,
+       "compression_failure_error": null,
+       "compression_fallback_streak": 0,
+       "compression_ineffective_count": 0,
+       "compression_recovery_deadline": null,
+       "compression_overload_streak": 0,
+       "profile_name": "willie",
+       "transport_profile": null,
+       "rewind_count": 0,
+       "archived": false,
+       "auto_archived": 0,
+       "pinned": false,
+       "hidden": 0,
+       "last_read_at": null,
+       "tool_names": "89dec492e1985e7b1f361b95824ab5e338874f6157866c6ca99d2a091a879afa",
+       "transcript_revision": 1,
+       "prompt_cache_clock": "{\"route\":[\"custom\",\"https://api.mistral.ai/v1\",\"deepseek-v4-1-flash-1017\"],\"destination\":[\"custom\",\"https://api.mistral.ai/v1\",\"deepseek-v4-1-flash-1017\"],\"route_class\":\"openai_spec\",\"requested_ttl\":null,\"sent_at\":1796397795.9526887,\"read_tokens\":26112,\"write_tokens\":0,\"tier\":\"30m\",\"confidence\":\"declared\",\"reason\":\"openai_spec_30m\",\"coverage\":{\"30m\":1796399595.9526887},\"guaranteed_until\":1796399595.9526887,\"estimated_until\":1796399595.9526887,\"session_id\":\"20261204_162305_6b0740\",\"generation\":0,\"upstream\":null}",
+       "last_active": 1796397796.71845,
+       "preview": "Antworte nur mit: Spike OK",
+       "unread": false,
+       "is_active": false,
+       "profile": "willie",
+       "is_default_profile": false
+      },
+      "<4 other private session rows omitted>"
+     ],
+     "total": 256,
+     "limit": 5,
+     "offset": 0,
+     "storage": {}
+    }
+   }
+  },
+  {
+   "t": 2.569,
+   "dir": "rest",
+   "frame": {
+    "GET": "/api/sessions?profile=batman&limit=5",
+    "status": 200,
+    "body": {
+     "sessions": [
+      {
+       "id": "20261204_162318_105f38",
+       "runtime_revision": 0,
+       "runtime_generation": 0,
+       "source": "tui",
+       "created_source": "tui",
+       "user_id": null,
+       "session_key": null,
+       "chat_id": null,
+       "chat_type": null,
+       "thread_id": null,
+       "display_name": null,
+       "origin_json": null,
+       "expiry_finalized": 0,
+       "model": "deepseek-v4-1-flash-1017",
+       "parent_session_id": null,
+       "started_at": 1796397798.912689,
+       "ended_at": 1796397826.988404,
+       "end_reason": "ws_orphan_reap",
+       "message_count": 2,
+       "tool_call_count": 0,
+       "input_tokens": 25697,
+       "output_tokens": 5,
+       "cache_read_tokens": 0,
+       "cache_write_tokens": 0,
+       "reasoning_tokens": 0,
+       "cwd": "/home/gsus/batman",
+       "git_branch": null,
+       "git_repo_root": null,
+       "billing_provider": "custom",
+       "billing_base_url": "https://api.mistral.ai/v1",
+       "billing_mode": null,
+       "estimated_cost_usd": 0.0,
+       "actual_cost_usd": null,
+       "cost_status": "unknown",
+       "cost_source": "none",
+       "pricing_version": null,
+       "title": "kiro-app spike",
+       "title_source": "user",
+       "last_activity_at": 1796397801.1558998,
+       "last_activity_description": "",
+       "last_activity_provenance": "unknown",
+       "api_call_count": 1,
+       "handoff_state": null,
+       "handoff_platform": null,
+       "handoff_error": null,
+       "compression_failure_cooldown_until": null,
+       "compression_failure_error": null,
+       "compression_fallback_streak": 0,
+       "compression_ineffective_count": 0,
+       "compression_recovery_deadline": null,
+       "compression_overload_streak": 0,
+       "profile_name": "batman",
+       "transport_profile": null,
+       "rewind_count": 0,
+       "archived": false,
+       "auto_archived": 0,
+       "pinned": false,
+       "hidden": 0,
+       "last_read_at": null,
+       "tool_names": "27a62839a0aaa246d3d81c38d9b579cb87229133f6e56d06ee9bbced6567ef12",
+       "transcript_revision": 1,
+       "prompt_cache_clock": null,
+       "last_active": 1796397805.8628812,
+       "preview": "Antworte nur mit: Spike OK",
+       "unread": false,
+       "is_active": false,
+       "profile": "batman",
+       "is_default_profile": false
+      },
+      "<4 other private session rows omitted>"
+     ],
+     "total": 33,
+     "limit": 5,
+     "offset": 0,
+     "storage": {}
+    }
+   }
+  }
+ ],
+ "notes": {
+  "list_default": {
+   "rows": 20,
+   "found_ours": true,
+   "row_keys": [
+    "_lineage_root_id",
+    "id",
+    "message_count",
+    "preview",
+    "source",
+    "started_at",
+    "title"
+   ],
+   "our_row": {
+    "id": "20261204_162254_86f71c",
+    "title": "kiro-app spike",
+    "preview": "Antworte nur mit: Spike OK",
+    "started_at": 1796397775.0241332,
+    "message_count": 2,
+    "source": "tui",
+    "_lineage_root_id": null
+   }
+  },
+  "resume_default": {
+   "error": null,
+   "keys": [
+    "inflight",
+    "info",
+    "message_count",
+    "messages",
+    "messages_omitted",
+    "resumed",
+    "running",
+    "session_id",
+    "session_key",
+    "started_at",
+    "status"
+   ],
+   "message_count": 2,
+   "session_id": "3081bd10"
+  },
+  "transcript_default": {
+   "error": {
+    "code": -32601,
+    "message": "unknown method: session.transcript — not available on this Hermes backend"
+   },
+   "result_keys": []
+  },
+  "history_default": {
+   "error": null,
+   "result_keys": [
+    "count",
+    "messages"
+   ]
+  },
+  "list_willie": {
+   "rows": 20,
+   "found_ours": true,
+   "row_keys": [
+    "_lineage_root_id",
+    "id",
+    "message_count",
+    "preview",
+    "source",
+    "started_at",
+    "title"
+   ],
+   "our_row": {
+    "id": "20261204_162305_6b0740",
+    "title": "kiro-app spike",
+    "preview": "Antworte nur mit: Spike OK",
+    "started_at": 1796397785.2463188,
+    "message_count": 4,
+    "source": "tui",
+    "_lineage_root_id": null
+   }
+  },
+  "resume_willie": {
+   "error": null,
+   "keys": [
+    "inflight",
+    "info",
+    "message_count",
+    "messages",
+    "messages_omitted",
+    "resumed",
+    "running",
+    "session_id",
+    "session_key",
+    "started_at",
+    "status"
+   ],
+   "message_count": 3,
+   "session_id": "b09fa079"
+  },
+  "transcript_willie": {
+   "error": {
+    "code": -32601,
+    "message": "unknown method: session.transcript — not available on this Hermes backend"
+   },
+   "result_keys": []
+  },
+  "history_willie": {
+   "error": null,
+   "result_keys": [
+    "count",
+    "messages"
+   ]
+  },
+  "list_batman": {
+   "rows": 20,
+   "found_ours": true,
+   "row_keys": [
+    "_lineage_root_id",
+    "id",
+    "message_count",
+    "preview",
+    "source",
+    "started_at",
+    "title"
+   ],
+   "our_row": {
+    "id": "20261204_162318_105f38",
+    "title": "kiro-app spike",
+    "preview": "Antworte nur mit: Spike OK",
+    "started_at": 1796397798.912689,
+    "message_count": 2,
+    "source": "tui",
+    "_lineage_root_id": null
+   }
+  },
+  "resume_batman": {
+   "error": null,
+   "keys": [
+    "inflight",
+    "info",
+    "message_count",
+    "messages",
+    "messages_omitted",
+    "resumed",
+    "running",
+    "session_id",
+    "session_key",
+    "started_at",
+    "status"
+   ],
+   "message_count": 2,
+   "session_id": "8bf44d97"
+  },
+  "transcript_batman": {
+   "error": {
+    "code": -32601,
+    "message": "unknown method: session.transcript — not available on this Hermes backend"
+   },
+   "result_keys": []
+  },
+  "history_batman": {
+   "error": null,
+   "result_keys": [
+    "count",
+    "messages"
+   ]
+  },
+  "rest_sessions_default": {
+   "status": 200,
+   "keys": [
+    "limit",
+    "offset",
+    "sessions",
+    "storage",
+    "total"
+   ]
+  },
+  "rest_sessions_willie": {
+   "status": 200,
+   "keys": [
+    "limit",
+    "offset",
+    "sessions",
+    "storage",
+    "total"
+   ]
+  },
+  "rest_sessions_batman": {
+   "status": 200,
+   "keys": [
+    "limit",
+    "offset",
+    "sessions",
+    "storage",
+    "total"
+   ]
+  }
+ }
+}

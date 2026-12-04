@@ -1,0 +1,881 @@
+{
+ "scenario": "02_turn_batman",
+ "hermes": "0.23.5",
+ "recorded": "2026-12-04T18:14:24+0100",
+ "notes": "",
+ "frames": [
+  {
+   "dir": "recv",
+   "frame": {
+    "jsonrpc": "2.0",
+    "method": "event",
+    "params": {
+     "type": "gateway.ready",
+     "payload": {
+      "skin": "<dropped>",
+      "change_events": true,
+      "heartbeat": true,
+      "replay_epoch": "ba8f156bbbca42d9b8029342a6c28b5f",
+      "session_authority": true
+     }
+    }
+   }
+  },
+  {
+   "dir": "send",
+   "frame": {
+    "jsonrpc": "2.0",
+    "id": 1,
+    "method": "client.capabilities",
+    "params": {
+     "server_requests": true
+    }
+   }
+  },
+  {
+   "dir": "recv",
+   "frame": {
+    "jsonrpc": "2.0",
+    "id": 1,
+    "result": {
+     "server_requests": [
+      "approval",
+      "clarify",
+      "display.install.sudo",
+      "preview.act",
+      "preview.read",
+      "secret",
+      "setup_beat",
+      "sudo",
+      "terminal.read",
+      "theme.apply",
+      "theme.pick",
+      "tour",
+      "vault.code",
+      "vault.save_login",
+      "vault.unlock_prompt",
+      "window.read"
+     ],
+     "declines_not_shown": true,
+     "canonical_clarify_batch": true,
+     "client_activity": true
+    }
+   }
+  },
+  {
+   "dir": "send",
+   "frame": {
+    "jsonrpc": "2.0",
+    "id": 2,
+    "method": "session.create",
+    "params": {
+     "profile": "batman",
+     "source": "gui",
+     "client": {
+      "name": "kiro-app",
+      "version": "0.1.0",
+      "kind": "mobile"
+     },
+     "title": "Kiro-App Probe e489ae"
+    }
+   }
+  },
+  {
+   "dir": "recv",
+   "frame": {
+    "jsonrpc": "2.0",
+    "id": 2,
+    "result": {
+     "session_id": "local-fa04f95638e09aaa50d4c16f9c2dc54a6d5916268c280f465fc397bb4289ae29",
+     "stored_session_id": "local-fa04f95638e09aaa50d4c16f9c2dc54a6d5916268c280f465fc397bb4289ae29",
+     "messages": [],
+     "message_count": 0,
+     "todo_state": null,
+     "running": false,
+     "authority_epoch": 20,
+     "replay_epoch": "51d392c23deb4618bdfd63ffd06bf882",
+     "last_sequence": 0,
+     "subscription_id": "8840fc9d417d4286b20f4d8f0b21b89d",
+     "revision": 0,
+     "execution_generation": 0,
+     "pending": [],
+     "prompts": [],
+     "info": {
+      "tools": "<dropped>",
+      "skills": "<dropped>",
+      "mcp_servers": "<dropped>",
+      "version": "0.23.5",
+      "release_date": "2026.9.24",
+      "update_behind": -1,
+      "update_command": "hermes update",
+      "branch": "",
+      "project": null,
+      "provider": "mistral",
+      "enabled_toolsets": "<dropped>",
+      "tool_availability": "<dropped>",
+      "source": "gui",
+      "model": "deepseek-v4-1-flash-1017",
+      "lazy": true,
+      "profile_id": "/home/gsus/.hermes/profiles/batman",
+      "desktop_protocol": "hermes-gateway-v1",
+      "profile_name": "batman",
+      "cwd": "/home/gsus/batman",
+      "reasoning_effort": "low",
+      "reasoning_effort_wire": "low",
+      "service_tier": "",
+      "fast": false,
+      "launch_request": "<dropped>",
+      "client": {
+       "kind": "mobile",
+       "name": "kiro-app",
+       "version": "0.1.0"
+      },
+      "title": "Kiro-App Probe e489ae",
+      "started_at": 1796404458.496441,
+      "last_active_at": 1796404458.496441,
+      "yolo": false,
+      "archived": false,
+      "api_mode": null,
+      "tool_count": 34,
+      "credential_hint": null,
+      "usage": {
+       "model": "deepseek-v4-1-flash-1017",
+       "input": 0,
+       "output": 0,
+       "reasoning": 0,
+       "prompt": 0,
+       "completion": 0,
+       "total": 0,
+       "calls": 0
+      }
+     },
+     "pending_connection": null,
+     "open_requests": []
+    }
+   }
+  },
+  {
+   "dir": "send",
+   "frame": {
+    "jsonrpc": "2.0",
+    "id": 3,
+    "method": "prompt.submit",
+    "params": {
+     "session_id": "local-fa04f95638e09aaa50d4c16f9c2dc54a6d5916268c280f465fc397bb4289ae29",
+     "profile": "batman",
+     "text": "Antworte nur mit einem kurzen Satz auf Deutsch: Wer bist du?",
+     "submission_id": "f0dcb76d-f282-4424-8ec9-eb195ea4590f"
+    }
+   }
+  },
+  {
+   "dir": "recv",
+   "frame": {
+    "jsonrpc": "2.0",
+    "id": 3,
+    "result": {
+     "admission_id": "dc0f17955670459090198497244a995b",
+     "ref": {
+      "profile_id": "/home/gsus/.hermes/profiles/batman",
+      "session_id": "local-fa04f95638e09aaa50d4c16f9c2dc54a6d5916268c280f465fc397bb4289ae29"
+     },
+     "sequence": 15,
+     "status": "queued",
+     "outcome": null,
+     "authority_epoch": 20,
+     "execution_generation": null
+    }
+   }
+  },
+  {
+   "dir": "recv",
+   "frame": {
+    "jsonrpc": "2.0",
+    "method": "event",
+    "params": {
+     "type": "session.info",
+     "session_id": "local-fa04f95638e09aaa50d4c16f9c2dc54a6d5916268c280f465fc397bb4289ae29",
+     "payload": {
+      "stored_session_id": "local-fa04f95638e09aaa50d4c16f9c2dc54a6d5916268c280f465fc397bb4289ae29",
+      "pending": [
+       {
+        "admission_id": "dc0f17955670459090198497244a995b",
+        "ref": {
+         "profile_id": "/home/gsus/.hermes/profiles/batman",
+         "session_id": "local-fa04f95638e09aaa50d4c16f9c2dc54a6d5916268c280f465fc397bb4289ae29"
+        },
+        "sequence": 15,
+        "status": "queued",
+        "outcome": null,
+        "authority_epoch": 20,
+        "execution_generation": null,
+        "input_id": "f0dcb76d-f282-4424-8ec9-eb195ea4590f",
+        "text": "Antworte nur mit einem kurzen Satz auf Deutsch: Wer bist du?",
+        "controls": [
+         "steer",
+         "replace"
+        ],
+        "steering": false,
+        "client": null,
+        "automation": false,
+        "display_kind": null
+       }
+      ],
+      "authority_epoch": 20,
+      "desktop_protocol": "hermes-gateway-v1",
+      "running": false,
+      "execution_generation": 0,
+      "revision": 0
+     },
+     "replay_epoch": "51d392c23deb4618bdfd63ffd06bf882",
+     "seq": 1
+    }
+   }
+  },
+  {
+   "dir": "recv",
+   "frame": {
+    "jsonrpc": "2.0",
+    "method": "event",
+    "params": {
+     "authority_epoch": 20,
+     "execution_generation": 1,
+     "admission_id": "dc0f17955670459090198497244a995b",
+     "type": "message.start",
+     "session_id": "local-fa04f95638e09aaa50d4c16f9c2dc54a6d5916268c280f465fc397bb4289ae29",
+     "payload": {},
+     "replay_epoch": "51d392c23deb4618bdfd63ffd06bf882",
+     "seq": 2
+    }
+   }
+  },
+  {
+   "dir": "recv",
+   "frame": {
+    "jsonrpc": "2.0",
+    "method": "event",
+    "params": {
+     "authority_epoch": 20,
+     "execution_generation": 1,
+     "admission_id": "dc0f17955670459090198497244a995b",
+     "type": "session.info",
+     "session_id": "local-fa04f95638e09aaa50d4c16f9c2dc54a6d5916268c280f465fc397bb4289ae29",
+     "payload": {
+      "stored_session_id": "local-fa04f95638e09aaa50d4c16f9c2dc54a6d5916268c280f465fc397bb4289ae29",
+      "pending": [
+       {
+        "admission_id": "dc0f17955670459090198497244a995b",
+        "ref": {
+         "profile_id": "/home/gsus/.hermes/profiles/batman",
+         "session_id": "local-fa04f95638e09aaa50d4c16f9c2dc54a6d5916268c280f465fc397bb4289ae29"
+        },
+        "sequence": 15,
+        "status": "started",
+        "outcome": null,
+        "authority_epoch": 20,
+        "execution_generation": 1,
+        "input_id": "f0dcb76d-f282-4424-8ec9-eb195ea4590f",
+        "text": "Antworte nur mit einem kurzen Satz auf Deutsch: Wer bist du?",
+        "controls": [],
+        "steering": false,
+        "client": null,
+        "automation": false,
+        "display_kind": null
+       }
+      ],
+      "authority_epoch": 20,
+      "desktop_protocol": "hermes-gateway-v1",
+      "running": true,
+      "execution_generation": 1,
+      "revision": 0
+     },
+     "replay_epoch": "51d392c23deb4618bdfd63ffd06bf882",
+     "seq": 3
+    }
+   }
+  },
+  {
+   "dir": "recv",
+   "frame": {
+    "jsonrpc": "2.0",
+    "method": "event",
+    "params": {
+     "type": "platforms.changed",
+     "session_id": "",
+     "payload": {}
+    }
+   }
+  },
+  {
+   "dir": "recv",
+   "frame": {
+    "jsonrpc": "2.0",
+    "method": "event",
+    "params": {
+     "authority_epoch": 20,
+     "execution_generation": 1,
+     "admission_id": "dc0f17955670459090198497244a995b",
+     "type": "agent.step",
+     "session_id": "local-fa04f95638e09aaa50d4c16f9c2dc54a6d5916268c280f465fc397bb4289ae29",
+     "payload": {
+      "iteration": 1
+     },
+     "replay_epoch": "51d392c23deb4618bdfd63ffd06bf882",
+     "seq": 4
+    }
+   }
+  },
+  {
+   "dir": "recv",
+   "frame": {
+    "jsonrpc": "2.0",
+    "method": "event",
+    "params": {
+     "authority_epoch": 20,
+     "execution_generation": 1,
+     "admission_id": "dc0f17955670459090198497244a995b",
+     "type": "thinking.delta",
+     "session_id": "local-fa04f95638e09aaa50d4c16f9c2dc54a6d5916268c280f465fc397bb4289ae29",
+     "payload": {
+      "text": "( ͡° ͜ʖ ͡°) deliberating..."
+     },
+     "replay_epoch": "51d392c23deb4618bdfd63ffd06bf882",
+     "seq": 5
+    }
+   }
+  },
+  {
+   "dir": "recv",
+   "frame": {
+    "jsonrpc": "2.0",
+    "method": "event",
+    "params": {
+     "authority_epoch": 20,
+     "execution_generation": 1,
+     "admission_id": "dc0f17955670459090198497244a995b",
+     "type": "thinking.delta",
+     "session_id": "local-fa04f95638e09aaa50d4c16f9c2dc54a6d5916268c280f465fc397bb4289ae29",
+     "payload": {
+      "text": ""
+     },
+     "replay_epoch": "51d392c23deb4618bdfd63ffd06bf882",
+     "seq": 6
+    }
+   }
+  },
+  {
+   "dir": "recv",
+   "frame": {
+    "jsonrpc": "2.0",
+    "method": "event",
+    "params": {
+     "authority_epoch": 20,
+     "execution_generation": 1,
+     "admission_id": "dc0f17955670459090198497244a995b",
+     "type": "message.delta",
+     "session_id": "local-fa04f95638e09aaa50d4c16f9c2dc54a6d5916268c280f465fc397bb4289ae29",
+     "payload": {
+      "text": "Ich bin Batman —",
+      "turn_id": "a81f0a7fb6264410a55c9387123f7785",
+      "segment": 0,
+      "offset": 0
+     },
+     "replay_epoch": "51d392c23deb4618bdfd63ffd06bf882",
+     "seq": 7
+    }
+   }
+  },
+  {
+   "dir": "recv",
+   "frame": {
+    "jsonrpc": "2.0",
+    "method": "event",
+    "params": {
+     "authority_epoch": 20,
+     "execution_generation": 1,
+     "admission_id": "dc0f17955670459090198497244a995b",
+     "type": "message.delta",
+     "session_id": "local-fa04f95638e09aaa50d4c16f9c2dc54a6d5916268c280f465fc397bb4289ae29",
+     "payload": {
+      "text": " dein Fitness-B",
+      "turn_id": "a81f0a7fb6264410a55c9387123f7785",
+      "segment": 0,
+      "offset": 16
+     },
+     "replay_epoch": "51d392c23deb4618bdfd63ffd06bf882",
+     "seq": 8
+    }
+   }
+  },
+  {
+   "dir": "recv",
+   "frame": {
+    "jsonrpc": "2.0",
+    "method": "event",
+    "params": {
+     "authority_epoch": 20,
+     "execution_generation": 1,
+     "admission_id": "dc0f17955670459090198497244a995b",
+     "type": "message.delta",
+     "session_id": "local-fa04f95638e09aaa50d4c16f9c2dc54a6d5916268c280f465fc397bb4289ae29",
+     "payload": {
+      "text": "uddy, der dunk",
+      "turn_id": "a81f0a7fb6264410a55c9387123f7785",
+      "segment": 0,
+      "offset": 31
+     },
+     "replay_epoch": "51d392c23deb4618bdfd63ffd06bf882",
+     "seq": 9
+    }
+   }
+  },
+  {
+   "dir": "recv",
+   "frame": {
+    "jsonrpc": "2.0",
+    "method": "event",
+    "params": {
+     "authority_epoch": 20,
+     "execution_generation": 1,
+     "admission_id": "dc0f17955670459090198497244a995b",
+     "type": "message.delta",
+     "session_id": "local-fa04f95638e09aaa50d4c16f9c2dc54a6d5916268c280f465fc397bb4289ae29",
+     "payload": {
+      "text": "le Ritter",
+      "turn_id": "a81f0a7fb6264410a55c9387123f7785",
+      "segment": 0,
+      "offset": 45
+     },
+     "replay_epoch": "51d392c23deb4618bdfd63ffd06bf882",
+     "seq": 10
+    }
+   }
+  },
+  {
+   "dir": "recv",
+   "frame": {
+    "jsonrpc": "2.0",
+    "method": "event",
+    "params": {
+     "authority_epoch": 20,
+     "execution_generation": 1,
+     "admission_id": "dc0f17955670459090198497244a995b",
+     "type": "message.delta",
+     "session_id": "local-fa04f95638e09aaa50d4c16f9c2dc54a6d5916268c280f465fc397bb4289ae29",
+     "payload": {
+      "text": " von",
+      "turn_id": "a81f0a7fb6264410a55c9387123f7785",
+      "segment": 0,
+      "offset": 54
+     },
+     "replay_epoch": "51d392c23deb4618bdfd63ffd06bf882",
+     "seq": 11
+    }
+   }
+  },
+  {
+   "dir": "recv",
+   "frame": {
+    "jsonrpc": "2.0",
+    "method": "event",
+    "params": {
+     "authority_epoch": 20,
+     "execution_generation": 1,
+     "admission_id": "dc0f17955670459090198497244a995b",
+     "type": "message.delta",
+     "session_id": "local-fa04f95638e09aaa50d4c16f9c2dc54a6d5916268c280f465fc397bb4289ae29",
+     "payload": {
+      "text": " Gotham",
+      "turn_id": "a81f0a7fb6264410a55c9387123f7785",
+      "segment": 0,
+      "offset": 58
+     },
+     "replay_epoch": "51d392c23deb4618bdfd63ffd06bf882",
+     "seq": 12
+    }
+   }
+  },
+  {
+   "dir": "recv",
+   "frame": {
+    "jsonrpc": "2.0",
+    "method": "event",
+    "params": {
+     "authority_epoch": 20,
+     "execution_generation": 1,
+     "admission_id": "dc0f17955670459090198497244a995b",
+     "type": "message.delta",
+     "session_id": "local-fa04f95638e09aaa50d4c16f9c2dc54a6d5916268c280f465fc397bb4289ae29",
+     "payload": {
+      "text": ", der de",
+      "turn_id": "a81f0a7fb6264410a55c9387123f7785",
+      "segment": 0,
+      "offset": 65
+     },
+     "replay_epoch": "51d392c23deb4618bdfd63ffd06bf882",
+     "seq": 13
+    }
+   }
+  },
+  {
+   "dir": "recv",
+   "frame": {
+    "jsonrpc": "2.0",
+    "method": "event",
+    "params": {
+     "authority_epoch": 20,
+     "execution_generation": 1,
+     "admission_id": "dc0f17955670459090198497244a995b",
+     "type": "message.delta",
+     "session_id": "local-fa04f95638e09aaa50d4c16f9c2dc54a6d5916268c280f465fc397bb4289ae29",
+     "payload": {
+      "text": "ine Train",
+      "turn_id": "a81f0a7fb6264410a55c9387123f7785",
+      "segment": 0,
+      "offset": 73
+     },
+     "replay_epoch": "51d392c23deb4618bdfd63ffd06bf882",
+     "seq": 14
+    }
+   }
+  },
+  {
+   "dir": "recv",
+   "frame": {
+    "jsonrpc": "2.0",
+    "method": "event",
+    "params": {
+     "authority_epoch": 20,
+     "execution_generation": 1,
+     "admission_id": "dc0f17955670459090198497244a995b",
+     "type": "message.delta",
+     "session_id": "local-fa04f95638e09aaa50d4c16f9c2dc54a6d5916268c280f465fc397bb4289ae29",
+     "payload": {
+      "text": "ingsdaten besser",
+      "turn_id": "a81f0a7fb6264410a55c9387123f7785",
+      "segment": 0,
+      "offset": 82
+     },
+     "replay_epoch": "51d392c23deb4618bdfd63ffd06bf882",
+     "seq": 15
+    }
+   }
+  },
+  {
+   "dir": "recv",
+   "frame": {
+    "jsonrpc": "2.0",
+    "method": "event",
+    "params": {
+     "authority_epoch": 20,
+     "execution_generation": 1,
+     "admission_id": "dc0f17955670459090198497244a995b",
+     "type": "message.delta",
+     "session_id": "local-fa04f95638e09aaa50d4c16f9c2dc54a6d5916268c280f465fc397bb4289ae29",
+     "payload": {
+      "text": " ken",
+      "turn_id": "a81f0a7fb6264410a55c9387123f7785",
+      "segment": 0,
+      "offset": 98
+     },
+     "replay_epoch": "51d392c23deb4618bdfd63ffd06bf882",
+     "seq": 16
+    }
+   }
+  },
+  {
+   "dir": "recv",
+   "frame": {
+    "jsonrpc": "2.0",
+    "method": "event",
+    "params": {
+     "authority_epoch": 20,
+     "execution_generation": 1,
+     "admission_id": "dc0f17955670459090198497244a995b",
+     "type": "message.delta",
+     "session_id": "local-fa04f95638e09aaa50d4c16f9c2dc54a6d5916268c280f465fc397bb4289ae29",
+     "payload": {
+      "text": "nt als du",
+      "turn_id": "a81f0a7fb6264410a55c9387123f7785",
+      "segment": 0,
+      "offset": 102
+     },
+     "replay_epoch": "51d392c23deb4618bdfd63ffd06bf882",
+     "seq": 17
+    }
+   }
+  },
+  {
+   "dir": "recv",
+   "frame": {
+    "jsonrpc": "2.0",
+    "method": "event",
+    "params": {
+     "authority_epoch": 20,
+     "execution_generation": 1,
+     "admission_id": "dc0f17955670459090198497244a995b",
+     "type": "message.delta",
+     "session_id": "local-fa04f95638e09aaa50d4c16f9c2dc54a6d5916268c280f465fc397bb4289ae29",
+     "payload": {
+      "text": ".",
+      "turn_id": "a81f0a7fb6264410a55c9387123f7785",
+      "segment": 0,
+      "offset": 111
+     },
+     "replay_epoch": "51d392c23deb4618bdfd63ffd06bf882",
+     "seq": 18
+    }
+   }
+  },
+  {
+   "dir": "recv",
+   "frame": {
+    "jsonrpc": "2.0",
+    "method": "event",
+    "params": {
+     "authority_epoch": 20,
+     "execution_generation": 1,
+     "admission_id": "dc0f17955670459090198497244a995b",
+     "type": "thinking.delta",
+     "session_id": "local-fa04f95638e09aaa50d4c16f9c2dc54a6d5916268c280f465fc397bb4289ae29",
+     "payload": {
+      "text": ""
+     },
+     "replay_epoch": "51d392c23deb4618bdfd63ffd06bf882",
+     "seq": 19
+    }
+   }
+  },
+  {
+   "dir": "recv",
+   "frame": {
+    "jsonrpc": "2.0",
+    "method": "event",
+    "params": {
+     "authority_epoch": 20,
+     "execution_generation": 1,
+     "admission_id": "dc0f17955670459090198497244a995b",
+     "type": "session.usage",
+     "session_id": "local-fa04f95638e09aaa50d4c16f9c2dc54a6d5916268c280f465fc397bb4289ae29",
+     "payload": {
+      "usage": {
+       "model": "deepseek-v4-1-flash-1017",
+       "input": 38,
+       "output": 34,
+       "reasoning": 0,
+       "prompt": 24742,
+       "completion": 34,
+       "total": 24776,
+       "calls": 1,
+       "context_used": 24742,
+       "context_max": 1048576,
+       "context_percent": 2,
+       "context_source": "provider_usage",
+       "context_estimated": false,
+       "compressions": 0,
+       "cache_hit_pct": 100,
+       "avg_latency_s": 1.2,
+       "avg_tps": 29.1,
+       "active_subagents": 0,
+       "cache_warm_until": 1796406261.95
+      },
+      "input_tokens": 38,
+      "output_tokens": 34,
+      "cache_read_tokens": 24704,
+      "cache_write_tokens": 0,
+      "prompt_tokens": 24742,
+      "completion_tokens": 34,
+      "total_tokens": 24776,
+      "reasoning_tokens": 0,
+      "api_calls": 1,
+      "last_prompt_tokens": 24742,
+      "context_tokens": 24776,
+      "context_length": 1048576,
+      "config_context_length": null,
+      "context_source": "provider_usage",
+      "compression_count": 0,
+      "avg_latency_s": 1.17,
+      "tokens_per_s": 29.07,
+      "last_turn_tokens": 34,
+      "rate_limit": {
+       "requests_min": {
+        "limit": 0,
+        "remaining": 0,
+        "reset_seconds": 0.0,
+        "captured_at": 1796404462.998866
+       },
+       "requests_hour": {
+        "limit": 0,
+        "remaining": 0,
+        "reset_seconds": 0.0,
+        "captured_at": 1796404462.998866
+       },
+       "tokens_min": {
+        "limit": 0,
+        "remaining": 0,
+        "reset_seconds": 0.0,
+        "captured_at": 1796404462.998866
+       },
+       "tokens_hour": {
+        "limit": 0,
+        "remaining": 0,
+        "reset_seconds": 0.0,
+        "captured_at": 1796404462.998866
+       },
+       "captured_at": 1796404462.998866,
+       "provider": "custom"
+      },
+      "active_subagents": 0,
+      "model": "deepseek-v4-1-flash-1017",
+      "provider": "custom",
+      "fallback_model": null,
+      "prompt_cache_warm_until": 1796406261.95
+     },
+     "replay_epoch": "51d392c23deb4618bdfd63ffd06bf882",
+     "seq": 20
+    }
+   }
+  },
+  {
+   "dir": "recv",
+   "frame": {
+    "jsonrpc": "2.0",
+    "method": "event",
+    "params": {
+     "authority_epoch": 20,
+     "execution_generation": 1,
+     "admission_id": "dc0f17955670459090198497244a995b",
+     "type": "session.info",
+     "session_id": "local-fa04f95638e09aaa50d4c16f9c2dc54a6d5916268c280f465fc397bb4289ae29",
+     "payload": {
+      "provider": "custom:mistral",
+      "tools": "<dropped>",
+      "system_prompt": "<dropped>",
+      "context_length": 1048576,
+      "source": "gui",
+      "model": "deepseek-v4-1-flash-1017",
+      "lazy": false,
+      "profile_id": "/home/gsus/.hermes/profiles/batman",
+      "desktop_protocol": "hermes-gateway-v1",
+      "profile_name": "batman",
+      "cwd": "/home/gsus/batman",
+      "reasoning_effort": "low",
+      "reasoning_effort_wire": "low",
+      "service_tier": "",
+      "fast": false,
+      "launch_request": "<dropped>",
+      "client": {
+       "kind": "mobile",
+       "name": "kiro-app",
+       "version": "0.1.0"
+      },
+      "title": "Kiro-App Probe e489ae",
+      "started_at": 1796404458.496441,
+      "last_active_at": 1796404458.9511726,
+      "yolo": false,
+      "archived": false,
+      "api_mode": "chat_completions",
+      "tool_count": 39,
+      "credential_hint": "mstr...YIbl"
+     },
+     "replay_epoch": "51d392c23deb4618bdfd63ffd06bf882",
+     "seq": 21
+    }
+   }
+  },
+  {
+   "dir": "recv",
+   "frame": {
+    "jsonrpc": "2.0",
+    "method": "event",
+    "params": {
+     "authority_epoch": 20,
+     "execution_generation": 1,
+     "admission_id": "dc0f17955670459090198497244a995b",
+     "type": "message.complete",
+     "session_id": "local-fa04f95638e09aaa50d4c16f9c2dc54a6d5916268c280f465fc397bb4289ae29",
+     "payload": {
+      "text": "Ich bin Batman — dein Fitness-Buddy, der dunkle Ritter von Gotham, der deine Trainingsdaten besser kennt als du.",
+      "content": "Ich bin Batman — dein Fitness-Buddy, der dunkle Ritter von Gotham, der deine Trainingsdaten besser kennt als du.",
+      "admission_id": "dc0f17955670459090198497244a995b",
+      "outcome": "completed",
+      "status": "complete",
+      "usage": {
+       "model": "deepseek-v4-1-flash-1017",
+       "input": 38,
+       "output": 34,
+       "reasoning": 0,
+       "prompt": 24742,
+       "completion": 34,
+       "total": 24776,
+       "calls": 1,
+       "context_used": 24742,
+       "context_max": 1048576,
+       "context_percent": 2,
+       "context_source": "provider_usage",
+       "context_estimated": false,
+       "compressions": 0,
+       "cache_hit_pct": 100,
+       "avg_latency_s": 1.2,
+       "avg_tps": 29.1,
+       "active_subagents": 0,
+       "cache_warm_until": 1796406261.95
+      },
+      "persisted_turn": {
+       "row_ids": [
+        827,
+        828
+       ],
+       "complete": true,
+       "user_row_id": 827,
+       "user_row_ids": [
+        827
+       ],
+       "final_assistant_row_id": 828,
+       "submission_id": "f0dcb76d-f282-4424-8ec9-eb195ea4590f"
+      }
+     },
+     "replay_epoch": "51d392c23deb4618bdfd63ffd06bf882",
+     "seq": 22
+    }
+   }
+  },
+  {
+   "dir": "recv",
+   "frame": {
+    "jsonrpc": "2.0",
+    "method": "event",
+    "params": {
+     "authority_epoch": 20,
+     "execution_generation": 1,
+     "admission_id": "dc0f17955670459090198497244a995b",
+     "type": "session.info",
+     "session_id": "local-fa04f95638e09aaa50d4c16f9c2dc54a6d5916268c280f465fc397bb4289ae29",
+     "payload": {
+      "stored_session_id": "local-fa04f95638e09aaa50d4c16f9c2dc54a6d5916268c280f465fc397bb4289ae29",
+      "pending": [],
+      "authority_epoch": 20,
+      "desktop_protocol": "hermes-gateway-v1",
+      "running": false,
+      "execution_generation": 1,
+      "revision": 1
+     },
+     "replay_epoch": "51d392c23deb4618bdfd63ffd06bf882",
+     "seq": 23
+    }
+   }
+  },
+  {
+   "dir": "recv",
+   "frame": {
+    "jsonrpc": "2.0",
+    "method": "event",
+    "params": {
+     "type": "sessions.changed",
+     "session_id": "",
+     "payload": {}
+    }
+   }
+  }
+ ]
+}

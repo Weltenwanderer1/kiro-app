@@ -1,0 +1,143 @@
+{
+ "scenario": "01b_ticket_dial",
+ "hermes": "0.23.5",
+ "recorded": "2026-12-04T18:14:02+0100",
+ "notes": "negotiated subprotocol: hermes-gateway-v1",
+ "frames": [
+  {
+   "dir": "recv",
+   "frame": {
+    "jsonrpc": "2.0",
+    "method": "event",
+    "params": {
+     "type": "gateway.ready",
+     "payload": {
+      "skin": "<dropped>",
+      "change_events": true,
+      "heartbeat": true,
+      "replay_epoch": "ba8f156bbbca42d9b8029342a6c28b5f",
+      "session_authority": true
+     }
+    }
+   }
+  },
+  {
+   "dir": "send",
+   "frame": {
+    "jsonrpc": "2.0",
+    "id": 1,
+    "method": "client.capabilities",
+    "params": {
+     "server_requests": true
+    }
+   }
+  },
+  {
+   "dir": "recv",
+   "frame": {
+    "jsonrpc": "2.0",
+    "id": 1,
+    "result": {
+     "server_requests": [
+      "approval",
+      "clarify",
+      "display.install.sudo",
+      "preview.act",
+      "preview.read",
+      "secret",
+      "setup_beat",
+      "sudo",
+      "terminal.read",
+      "theme.apply",
+      "theme.pick",
+      "tour",
+      "vault.code",
+      "vault.save_login",
+      "vault.unlock_prompt",
+      "window.read"
+     ],
+     "declines_not_shown": true,
+     "canonical_clarify_batch": true,
+     "client_activity": true
+    }
+   }
+  },
+  {
+   "dir": "send",
+   "frame": {
+    "jsonrpc": "2.0",
+    "id": 2,
+    "method": "runtime.describe",
+    "params": {}
+   }
+  },
+  {
+   "dir": "recv",
+   "frame": {
+    "jsonrpc": "2.0",
+    "id": 2,
+    "result": {
+     "instance_id": "ed5373abd2fc4ef686b92dfeedcb3383",
+     "profile_id": "/home/gsus/.hermes",
+     "authority_epoch": 20,
+     "capabilities": [
+      "durable-admission-v1",
+      "event-replay-v1",
+      "local-cli-create-v1",
+      "acp-editor-policy-v1",
+      "acp-session-mcp-v1",
+      "clarify-batch-v1",
+      "plugin-rpc-v1",
+      "session-client-v1",
+      "session-transcript-v1",
+      "session-list-picker-v1",
+      "session-list-cursor-v1",
+      "client-identity-v1",
+      "client-activity-v1"
+     ],
+     "session_create": {
+      "sources": [
+       "acp",
+       "cli",
+       "gui",
+       "oneshot",
+       "tool",
+       "tui"
+      ],
+      "parameters": [
+       "accept_hooks",
+       "api_key",
+       "base_url",
+       "checkpoints",
+       "client",
+       "client_env",
+       "cwd",
+       "cwd_explicit",
+       "editor",
+       "follow_profile_config",
+       "ignore_rules",
+       "ignore_user_config",
+       "max_turns",
+       "model",
+       "pass_session_id",
+       "provider",
+       "reasoning",
+       "request_id",
+       "row_cwd",
+       "run_budget",
+       "safe_mode",
+       "service_tier",
+       "skills",
+       "source",
+       "title",
+       "toolsets",
+       "verbose",
+       "yolo"
+      ]
+     },
+     "skin": "<dropped>"
+    }
+   }
+  }
+ ]
+}

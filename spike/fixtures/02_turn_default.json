@@ -1,0 +1,576 @@
+{
+ "step": "02_turn_default",
+ "frames": [
+  {
+   "t": 0.005,
+   "dir": "in",
+   "frame": {
+    "jsonrpc": "2.0",
+    "method": "event",
+    "params": {
+     "type": "gateway.ready",
+     "payload": {
+      "skin": "<skin palette omitted>",
+      "change_events": true,
+      "heartbeat": true,
+      "replay_epoch": "8da241a90d594bc3a95998d2961bc5d8"
+     }
+    }
+   }
+  },
+  {
+   "t": 1.006,
+   "dir": "out",
+   "frame": {
+    "jsonrpc": "2.0",
+    "id": "k1",
+    "method": "client.capabilities",
+    "params": {
+     "server_requests": true
+    }
+   }
+  },
+  {
+   "t": 1.008,
+   "dir": "in",
+   "frame": {
+    "jsonrpc": "2.0",
+    "id": "k1",
+    "result": {
+     "server_requests": [
+      "approval",
+      "clarify",
+      "display.install.sudo",
+      "preview.act",
+      "preview.read",
+      "secret",
+      "setup_beat",
+      "sudo",
+      "terminal.read",
+      "theme.apply",
+      "theme.pick",
+      "tour",
+      "vault.code",
+      "vault.save_login",
+      "vault.unlock_prompt",
+      "window.read"
+     ],
+     "declines_not_shown": true,
+     "canonical_clarify_batch": true,
+     "client_activity": true
+    }
+   }
+  },
+  {
+   "t": 1.008,
+   "dir": "out",
+   "frame": {
+    "jsonrpc": "2.0",
+    "id": "k2",
+    "method": "session.create",
+    "params": {
+     "profile": "default",
+     "title": "kiro-app spike",
+     "client": {
+      "name": "kiro-app",
+      "kind": "mobile"
+     }
+    }
+   }
+  },
+  {
+   "t": 1.011,
+   "dir": "in",
+   "frame": {
+    "jsonrpc": "2.0",
+    "id": "k2",
+    "error": {
+     "code": 4000,
+     "message": "invalid params for session.create: client: Extra inputs are not permitted — the client and the Hermes backend are out of sync (different versions); run `hermes update` and restart both"
+    }
+   }
+  },
+  {
+   "t": 1.011,
+   "dir": "out",
+   "frame": {
+    "jsonrpc": "2.0",
+    "id": "k3",
+    "method": "session.create",
+    "params": {
+     "profile": "default",
+     "title": "kiro-app spike"
+    }
+   }
+  },
+  {
+   "t": 1.171,
+   "dir": "in",
+   "frame": {
+    "jsonrpc": "2.0",
+    "id": "k3",
+    "result": {
+     "session_id": "6926afd4",
+     "stored_session_id": "20261204_162254_86f71c",
+     "message_count": 0,
+     "messages": [],
+     "info": {
+      "model": "claude-sonnet-5-5[1m]",
+      "tools": {},
+      "skills": {},
+      "cwd": "/home/gsus/kiro",
+      "branch": "",
+      "project": null,
+      "lazy": true,
+      "desktop_contract": 8,
+      "profile_name": "default"
+     }
+    }
+   }
+  },
+  {
+   "t": 1.171,
+   "dir": "out",
+   "frame": {
+    "jsonrpc": "2.0",
+    "id": "k4",
+    "method": "prompt.submit",
+    "params": {
+     "session_id": "6926afd4",
+     "text": "Antworte nur mit: Spike OK"
+    }
+   }
+  },
+  {
+   "t": 1.221,
+   "dir": "in",
+   "frame": {
+    "jsonrpc": "2.0",
+    "id": "k4",
+    "result": {
+     "status": "streaming",
+     "user_row_id": 214606
+    }
+   }
+  },
+  {
+   "t": 1.39,
+   "dir": "in",
+   "frame": {
+    "jsonrpc": "2.0",
+    "method": "event",
+    "params": {
+     "type": "sessions.changed",
+     "session_id": "",
+     "payload": {}
+    }
+   }
+  },
+  {
+   "t": 3.271,
+   "dir": "in",
+   "frame": {
+    "jsonrpc": "2.0",
+    "method": "event",
+    "params": {
+     "type": "session.info",
+     "session_id": "6926afd4",
+     "payload": {
+      "model": "claude-sonnet-5-5[1m]",
+      "provider": "claude-subscription-directsdk-experimental",
+      "reasoning_effort": "high",
+      "reasoning_effort_wire": "high",
+      "service_tier": "",
+      "fast": false,
+      "yolo": true,
+      "approval_mode": "off",
+      "tools": {
+       "<toolsets>": [
+        "browser-cdp",
+        "browser-use",
+        "clarify",
+        "code_execution",
+        "delegation",
+        "file",
+        "kanban",
+        "memory",
+        "other",
+        "skills",
+        "terminal",
+        "vision",
+        "web"
+       ]
+      },
+      "skills": "<18 skill categories omitted>",
+      "cwd": "/home/gsus/kiro",
+      "branch": "",
+      "project": null,
+      "terminal_backend": "local",
+      "personality": "",
+      "running": true,
+      "turn_started_at": 1796397775.0183215,
+      "title": "kiro-app spike",
+      "stored_session_id": "20261204_162254_86f71c",
+      "desktop_contract": 8,
+      "version": "0.23.5",
+      "release_date": "2026.9.24",
+      "update_behind": -1,
+      "update_command": "hermes update",
+      "usage": {
+       "model": "claude-sonnet-5-5[1m]",
+       "input": 0,
+       "output": 0,
+       "reasoning": 0,
+       "prompt": 0,
+       "completion": 0,
+       "total": 0,
+       "calls": 0,
+       "compressions": 0,
+       "active_subagents": 0
+      },
+      "profile_name": "default",
+      "mcp_servers": [],
+      "system_prompt": "<system prompt omitted, 0 chars>"
+     },
+     "seq": 1
+    }
+   }
+  },
+  {
+   "t": 3.284,
+   "dir": "in",
+   "frame": {
+    "jsonrpc": "2.0",
+    "method": "event",
+    "params": {
+     "type": "message.start",
+     "session_id": "6926afd4",
+     "payload": {
+      "turn_id": "7880bfa5e46b4dae95f32f8141cc74b0"
+     },
+     "seq": 2
+    }
+   }
+  },
+  {
+   "t": 3.327,
+   "dir": "in",
+   "frame": {
+    "jsonrpc": "2.0",
+    "method": "event",
+    "params": {
+     "type": "projects.changed",
+     "session_id": "",
+     "payload": {}
+    }
+   }
+  },
+  {
+   "t": 7.699,
+   "dir": "in",
+   "frame": {
+    "jsonrpc": "2.0",
+    "method": "event",
+    "params": {
+     "type": "session.title",
+     "session_id": "6926afd4",
+     "payload": {
+      "session_id": "20261204_162254_86f71c",
+      "title": "Antworte nur mit: Spike OK"
+     },
+     "seq": 3
+    }
+   }
+  },
+  {
+   "t": 7.779,
+   "dir": "in",
+   "frame": {
+    "jsonrpc": "2.0",
+    "method": "event",
+    "params": {
+     "type": "thinking.delta",
+     "session_id": "6926afd4",
+     "payload": {
+      "text": "(◔_◔) processing..."
+     },
+     "seq": 4
+    }
+   }
+  },
+  {
+   "t": 7.9,
+   "dir": "in",
+   "frame": {
+    "jsonrpc": "2.0",
+    "method": "event",
+    "params": {
+     "type": "sessions.changed",
+     "session_id": "",
+     "payload": {}
+    }
+   }
+  },
+  {
+   "t": 9.132,
+   "dir": "in",
+   "frame": {
+    "jsonrpc": "2.0",
+    "method": "event",
+    "params": {
+     "type": "thinking.delta",
+     "session_id": "6926afd4",
+     "payload": {
+      "text": ""
+     },
+     "seq": 5
+    }
+   }
+  },
+  {
+   "t": 9.133,
+   "dir": "in",
+   "frame": {
+    "jsonrpc": "2.0",
+    "method": "event",
+    "params": {
+     "type": "message.delta",
+     "session_id": "6926afd4",
+     "payload": {
+      "text": "Spike OK",
+      "turn_id": "7880bfa5e46b4dae95f32f8141cc74b0",
+      "segment": 0,
+      "offset": 0
+     },
+     "seq": 6
+    }
+   }
+  },
+  {
+   "t": 9.134,
+   "dir": "in",
+   "frame": {
+    "jsonrpc": "2.0",
+    "method": "event",
+    "params": {
+     "type": "thinking.delta",
+     "session_id": "6926afd4",
+     "payload": {
+      "text": ""
+     },
+     "seq": 7
+    }
+   }
+  },
+  {
+   "t": 9.32,
+   "dir": "in",
+   "frame": {
+    "jsonrpc": "2.0",
+    "method": "event",
+    "params": {
+     "type": "message.complete",
+     "session_id": "6926afd4",
+     "payload": {
+      "text": "Spike OK",
+      "usage": {
+       "model": "claude-sonnet-5-5[1m]",
+       "input": 333,
+       "output": 7,
+       "reasoning": 0,
+       "prompt": 36739,
+       "completion": 7,
+       "total": 36746,
+       "calls": 1,
+       "context_used": 36739,
+       "context_max": 1000000,
+       "context_percent": 4,
+       "context_source": "provider_usage",
+       "context_estimated": false,
+       "compressions": 0,
+       "avg_latency_s": 1.4,
+       "avg_tps": 5.1,
+       "active_subagents": 0
+      },
+      "status": "complete",
+      "persisted_turn": {
+       "row_ids": [
+        214606,
+        214607
+       ],
+       "complete": true,
+       "user_row_id": 214606,
+       "user_row_ids": [
+        214606
+       ],
+       "final_assistant_row_id": 214607
+      }
+     },
+     "seq": 8
+    }
+   }
+  },
+  {
+   "t": 9.398,
+   "dir": "in",
+   "frame": {
+    "jsonrpc": "2.0",
+    "method": "event",
+    "params": {
+     "type": "session.info",
+     "session_id": "6926afd4",
+     "payload": {
+      "model": "claude-sonnet-5-5[1m]",
+      "provider": "claude-subscription-directsdk-experimental",
+      "reasoning_effort": "high",
+      "reasoning_effort_wire": "high",
+      "service_tier": "",
+      "fast": false,
+      "yolo": true,
+      "approval_mode": "off",
+      "tools": {
+       "<toolsets>": [
+        "browser-cdp",
+        "browser-use",
+        "clarify",
+        "code_execution",
+        "delegation",
+        "file",
+        "kanban",
+        "memory",
+        "other",
+        "skills",
+        "terminal",
+        "vision",
+        "web"
+       ]
+      },
+      "skills": "<18 skill categories omitted>",
+      "cwd": "/home/gsus/kiro",
+      "branch": "",
+      "project": null,
+      "terminal_backend": "local",
+      "personality": "",
+      "running": false,
+      "turn_started_at": null,
+      "title": "kiro-app spike",
+      "stored_session_id": "20261204_162254_86f71c",
+      "desktop_contract": 8,
+      "version": "0.23.5",
+      "release_date": "2026.9.24",
+      "update_behind": -1,
+      "update_command": "hermes update",
+      "usage": {
+       "model": "claude-sonnet-5-5[1m]",
+       "input": 333,
+       "output": 7,
+       "reasoning": 0,
+       "prompt": 36739,
+       "completion": 7,
+       "total": 36746,
+       "calls": 1,
+       "context_used": 36739,
+       "context_max": 1000000,
+       "context_percent": 4,
+       "context_source": "provider_usage",
+       "context_estimated": false,
+       "compressions": 0,
+       "avg_latency_s": 1.4,
+       "avg_tps": 5.1,
+       "active_subagents": 0
+      },
+      "profile_name": "default",
+      "mcp_servers": [],
+      "system_prompt": "<system prompt omitted, 616 chars>"
+     },
+     "seq": 9
+    }
+   }
+  },
+  {
+   "t": 10.318,
+   "dir": "in",
+   "frame": {
+    "jsonrpc": "2.0",
+    "method": "event",
+    "params": {
+     "type": "sessions.changed",
+     "session_id": "",
+     "payload": {}
+    }
+   }
+  }
+ ],
+ "notes": {
+  "client_param_refused": {
+   "code": 4000,
+   "message": "invalid params for session.create: client: Extra inputs are not permitted — the client and the Hermes backend are out of sync (different versions); run `hermes update` and restart both"
+  },
+  "session": {
+   "session_id": "6926afd4",
+   "stored_session_id": "20261204_162254_86f71c"
+  },
+  "profile_name": "default",
+  "submit_ack_s": 0.05,
+  "event_sequence": [
+   "sessions.changed",
+   "session.info",
+   "message.start",
+   "projects.changed",
+   "session.title",
+   "thinking.delta",
+   "sessions.changed",
+   "thinking.delta",
+   "message.delta",
+   "thinking.delta",
+   "message.complete"
+  ],
+  "timing_s_from_submit": {
+   "first:sessions.changed": 0.17,
+   "first:session.info": 2.05,
+   "first:message.start": 2.06,
+   "first:projects.changed": 2.11,
+   "first:session.title": 6.48,
+   "first:thinking.delta": 6.56,
+   "first:message.delta": 7.91,
+   "first:message.complete": 8.1,
+   "done": 8.1,
+   "done_type": "message.complete"
+  },
+  "final_payload": {
+   "text": "Spike OK",
+   "usage": {
+    "model": "claude-sonnet-5-5[1m]",
+    "input": 333,
+    "output": 7,
+    "reasoning": 0,
+    "prompt": 36739,
+    "completion": 7,
+    "total": 36746,
+    "calls": 1,
+    "context_used": 36739,
+    "context_max": 1000000,
+    "context_percent": 4,
+    "context_source": "provider_usage",
+    "context_estimated": false,
+    "compressions": 0,
+    "avg_latency_s": 1.4,
+    "avg_tps": 5.1,
+    "active_subagents": 0
+   },
+   "status": "complete",
+   "persisted_turn": {
+    "row_ids": [
+     214606,
+     214607
+    ],
+    "complete": true,
+    "user_row_id": 214606,
+    "user_row_ids": [
+     214606
+    ],
+    "final_assistant_row_id": 214607
+   }
+  }
+ }
+}

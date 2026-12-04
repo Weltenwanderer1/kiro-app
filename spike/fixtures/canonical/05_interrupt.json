@@ -1,0 +1,1414 @@
+{
+ "scenario": "05_interrupt",
+ "hermes": "0.23.5",
+ "recorded": "2026-12-04T18:14:54+0100",
+ "notes": "",
+ "frames": [
+  {
+   "dir": "recv",
+   "frame": {
+    "jsonrpc": "2.0",
+    "method": "event",
+    "params": {
+     "type": "gateway.ready",
+     "payload": {
+      "skin": "<dropped>",
+      "change_events": true,
+      "heartbeat": true,
+      "replay_epoch": "ba8f156bbbca42d9b8029342a6c28b5f",
+      "session_authority": true
+     }
+    }
+   }
+  },
+  {
+   "dir": "send",
+   "frame": {
+    "jsonrpc": "2.0",
+    "id": 1,
+    "method": "client.capabilities",
+    "params": {
+     "server_requests": true
+    }
+   }
+  },
+  {
+   "dir": "recv",
+   "frame": {
+    "jsonrpc": "2.0",
+    "id": 1,
+    "result": {
+     "server_requests": [
+      "approval",
+      "clarify",
+      "display.install.sudo",
+      "preview.act",
+      "preview.read",
+      "secret",
+      "setup_beat",
+      "sudo",
+      "terminal.read",
+      "theme.apply",
+      "theme.pick",
+      "tour",
+      "vault.code",
+      "vault.save_login",
+      "vault.unlock_prompt",
+      "window.read"
+     ],
+     "declines_not_shown": true,
+     "canonical_clarify_batch": true,
+     "client_activity": true
+    }
+   }
+  },
+  {
+   "dir": "send",
+   "frame": {
+    "jsonrpc": "2.0",
+    "id": 2,
+    "method": "session.create",
+    "params": {
+     "profile": "default",
+     "source": "gui",
+     "client": {
+      "name": "kiro-app",
+      "version": "0.1.0",
+      "kind": "mobile"
+     },
+     "title": "Kiro-App Probe a41b44"
+    }
+   }
+  },
+  {
+   "dir": "recv",
+   "frame": {
+    "jsonrpc": "2.0",
+    "method": "event",
+    "params": {
+     "type": "sessions.changed",
+     "session_id": "",
+     "payload": {}
+    }
+   }
+  },
+  {
+   "dir": "recv",
+   "frame": {
+    "jsonrpc": "2.0",
+    "id": 2,
+    "result": {
+     "session_id": "local-bc9d3e4561d3622dd8248b18b47081fa16f5707d94b0a8601c8fa5f735b15d44",
+     "stored_session_id": "local-bc9d3e4561d3622dd8248b18b47081fa16f5707d94b0a8601c8fa5f735b15d44",
+     "messages": [],
+     "message_count": 0,
+     "todo_state": null,
+     "running": false,
+     "authority_epoch": 20,
+     "replay_epoch": "a9769635c4ba42a690785269cf707956",
+     "last_sequence": 0,
+     "subscription_id": "87a7b9bf2ade4deba3d0abd30e4bac82",
+     "revision": 0,
+     "execution_generation": 0,
+     "pending": [],
+     "prompts": [],
+     "info": {
+      "tools": "<dropped>",
+      "skills": "<dropped>",
+      "mcp_servers": "<dropped>",
+      "version": "0.23.5",
+      "release_date": "2026.9.24",
+      "update_behind": -1,
+      "update_command": "hermes update",
+      "branch": "",
+      "project": null,
+      "provider": "claude-subscription-directsdk-experimental",
+      "enabled_toolsets": "<dropped>",
+      "tool_availability": "<dropped>",
+      "source": "gui",
+      "model": "claude-sonnet-5-5[1m]",
+      "lazy": true,
+      "profile_id": "/home/gsus/.hermes",
+      "desktop_protocol": "hermes-gateway-v1",
+      "profile_name": "default",
+      "cwd": "/home/gsus/kiro",
+      "reasoning_effort": "high",
+      "reasoning_effort_wire": "high",
+      "service_tier": "",
+      "fast": false,
+      "launch_request": "<dropped>",
+      "client": {
+       "kind": "mobile",
+       "name": "kiro-app",
+       "version": "0.1.0"
+      },
+      "title": "Kiro-App Probe a41b44",
+      "started_at": 1796404487.287932,
+      "last_active_at": 1796404487.287932,
+      "yolo": false,
+      "archived": false,
+      "api_mode": "chat_completions",
+      "tool_count": 35,
+      "credential_hint": null,
+      "usage": {
+       "model": "claude-sonnet-5-5[1m]",
+       "input": 0,
+       "output": 0,
+       "reasoning": 0,
+       "prompt": 0,
+       "completion": 0,
+       "total": 0,
+       "calls": 0
+      }
+     },
+     "pending_connection": null,
+     "open_requests": []
+    }
+   }
+  },
+  {
+   "dir": "send",
+   "frame": {
+    "jsonrpc": "2.0",
+    "id": 3,
+    "method": "prompt.submit",
+    "params": {
+     "session_id": "local-bc9d3e4561d3622dd8248b18b47081fa16f5707d94b0a8601c8fa5f735b15d44",
+     "profile": "default",
+     "text": "Zähle langsam von 1 bis 150, jede Zahl in einer eigenen Zeile, ohne weiteren Text.",
+     "submission_id": "b547cef7-ed19-43da-be92-43d68238f8dd"
+    }
+   }
+  },
+  {
+   "dir": "recv",
+   "frame": {
+    "jsonrpc": "2.0",
+    "id": 3,
+    "result": {
+     "admission_id": "17dbaefd8efb4410b631f3ac23f7cbbb",
+     "ref": {
+      "profile_id": "/home/gsus/.hermes",
+      "session_id": "local-bc9d3e4561d3622dd8248b18b47081fa16f5707d94b0a8601c8fa5f735b15d44"
+     },
+     "sequence": 810,
+     "status": "queued",
+     "outcome": null,
+     "authority_epoch": 20,
+     "execution_generation": null
+    }
+   }
+  },
+  {
+   "dir": "recv",
+   "frame": {
+    "jsonrpc": "2.0",
+    "method": "event",
+    "params": {
+     "type": "session.info",
+     "session_id": "local-bc9d3e4561d3622dd8248b18b47081fa16f5707d94b0a8601c8fa5f735b15d44",
+     "payload": {
+      "stored_session_id": "local-bc9d3e4561d3622dd8248b18b47081fa16f5707d94b0a8601c8fa5f735b15d44",
+      "pending": [
+       {
+        "admission_id": "17dbaefd8efb4410b631f3ac23f7cbbb",
+        "ref": {
+         "profile_id": "/home/gsus/.hermes",
+         "session_id": "local-bc9d3e4561d3622dd8248b18b47081fa16f5707d94b0a8601c8fa5f735b15d44"
+        },
+        "sequence": 810,
+        "status": "queued",
+        "outcome": null,
+        "authority_epoch": 20,
+        "execution_generation": null,
+        "input_id": "b547cef7-ed19-43da-be92-43d68238f8dd",
+        "text": "Zähle langsam von 1 bis 150, jede Zahl in einer eigenen Zeile, ohne weiteren Text.",
+        "controls": [
+         "steer",
+         "replace"
+        ],
+        "steering": false,
+        "client": null,
+        "automation": false,
+        "display_kind": null
+       }
+      ],
+      "authority_epoch": 20,
+      "desktop_protocol": "hermes-gateway-v1",
+      "running": false,
+      "execution_generation": 0,
+      "revision": 0
+     },
+     "replay_epoch": "a9769635c4ba42a690785269cf707956",
+     "seq": 1
+    }
+   }
+  },
+  {
+   "dir": "recv",
+   "frame": {
+    "jsonrpc": "2.0",
+    "method": "event",
+    "params": {
+     "authority_epoch": 20,
+     "execution_generation": 1,
+     "admission_id": "17dbaefd8efb4410b631f3ac23f7cbbb",
+     "type": "message.start",
+     "session_id": "local-bc9d3e4561d3622dd8248b18b47081fa16f5707d94b0a8601c8fa5f735b15d44",
+     "payload": {},
+     "replay_epoch": "a9769635c4ba42a690785269cf707956",
+     "seq": 2
+    }
+   }
+  },
+  {
+   "dir": "recv",
+   "frame": {
+    "jsonrpc": "2.0",
+    "method": "event",
+    "params": {
+     "authority_epoch": 20,
+     "execution_generation": 1,
+     "admission_id": "17dbaefd8efb4410b631f3ac23f7cbbb",
+     "type": "session.info",
+     "session_id": "local-bc9d3e4561d3622dd8248b18b47081fa16f5707d94b0a8601c8fa5f735b15d44",
+     "payload": {
+      "stored_session_id": "local-bc9d3e4561d3622dd8248b18b47081fa16f5707d94b0a8601c8fa5f735b15d44",
+      "pending": [
+       {
+        "admission_id": "17dbaefd8efb4410b631f3ac23f7cbbb",
+        "ref": {
+         "profile_id": "/home/gsus/.hermes",
+         "session_id": "local-bc9d3e4561d3622dd8248b18b47081fa16f5707d94b0a8601c8fa5f735b15d44"
+        },
+        "sequence": 810,
+        "status": "started",
+        "outcome": null,
+        "authority_epoch": 20,
+        "execution_generation": 1,
+        "input_id": "b547cef7-ed19-43da-be92-43d68238f8dd",
+        "text": "Zähle langsam von 1 bis 150, jede Zahl in einer eigenen Zeile, ohne weiteren Text.",
+        "controls": [],
+        "steering": false,
+        "client": null,
+        "automation": false,
+        "display_kind": null
+       }
+      ],
+      "authority_epoch": 20,
+      "desktop_protocol": "hermes-gateway-v1",
+      "running": true,
+      "execution_generation": 1,
+      "revision": 0
+     },
+     "replay_epoch": "a9769635c4ba42a690785269cf707956",
+     "seq": 3
+    }
+   }
+  },
+  {
+   "dir": "recv",
+   "frame": {
+    "jsonrpc": "2.0",
+    "method": "event",
+    "params": {
+     "type": "sessions.changed",
+     "session_id": "",
+     "payload": {}
+    }
+   }
+  },
+  {
+   "dir": "recv",
+   "frame": {
+    "jsonrpc": "2.0",
+    "method": "event",
+    "params": {
+     "authority_epoch": 20,
+     "execution_generation": 1,
+     "admission_id": "17dbaefd8efb4410b631f3ac23f7cbbb",
+     "type": "agent.step",
+     "session_id": "local-bc9d3e4561d3622dd8248b18b47081fa16f5707d94b0a8601c8fa5f735b15d44",
+     "payload": {
+      "iteration": 1
+     },
+     "replay_epoch": "a9769635c4ba42a690785269cf707956",
+     "seq": 4
+    }
+   }
+  },
+  {
+   "dir": "recv",
+   "frame": {
+    "jsonrpc": "2.0",
+    "method": "event",
+    "params": {
+     "authority_epoch": 20,
+     "execution_generation": 1,
+     "admission_id": "17dbaefd8efb4410b631f3ac23f7cbbb",
+     "type": "thinking.delta",
+     "session_id": "local-bc9d3e4561d3622dd8248b18b47081fa16f5707d94b0a8601c8fa5f735b15d44",
+     "payload": {
+      "text": "(⌐■_■) ruminating..."
+     },
+     "replay_epoch": "a9769635c4ba42a690785269cf707956",
+     "seq": 5
+    }
+   }
+  },
+  {
+   "dir": "recv",
+   "frame": {
+    "jsonrpc": "2.0",
+    "method": "event",
+    "params": {
+     "type": "platforms.changed",
+     "session_id": "",
+     "payload": {}
+    }
+   }
+  },
+  {
+   "dir": "recv",
+   "frame": {
+    "jsonrpc": "2.0",
+    "method": "event",
+    "params": {
+     "authority_epoch": 20,
+     "execution_generation": 1,
+     "admission_id": "17dbaefd8efb4410b631f3ac23f7cbbb",
+     "type": "thinking.delta",
+     "session_id": "local-bc9d3e4561d3622dd8248b18b47081fa16f5707d94b0a8601c8fa5f735b15d44",
+     "payload": {
+      "text": ""
+     },
+     "replay_epoch": "a9769635c4ba42a690785269cf707956",
+     "seq": 6
+    }
+   }
+  },
+  {
+   "dir": "recv",
+   "frame": {
+    "jsonrpc": "2.0",
+    "method": "event",
+    "params": {
+     "authority_epoch": 20,
+     "execution_generation": 1,
+     "admission_id": "17dbaefd8efb4410b631f3ac23f7cbbb",
+     "type": "message.delta",
+     "session_id": "local-bc9d3e4561d3622dd8248b18b47081fa16f5707d94b0a8601c8fa5f735b15d44",
+     "payload": {
+      "text": "1",
+      "turn_id": "af11770bc9f84959b81363c4774a6e7d",
+      "segment": 0,
+      "offset": 0
+     },
+     "replay_epoch": "a9769635c4ba42a690785269cf707956",
+     "seq": 7
+    }
+   }
+  },
+  {
+   "dir": "recv",
+   "frame": {
+    "jsonrpc": "2.0",
+    "method": "event",
+    "params": {
+     "authority_epoch": 20,
+     "execution_generation": 1,
+     "admission_id": "17dbaefd8efb4410b631f3ac23f7cbbb",
+     "type": "message.delta",
+     "session_id": "local-bc9d3e4561d3622dd8248b18b47081fa16f5707d94b0a8601c8fa5f735b15d44",
+     "payload": {
+      "text": "\n2\n3\n4\n5",
+      "turn_id": "af11770bc9f84959b81363c4774a6e7d",
+      "segment": 0,
+      "offset": 1
+     },
+     "replay_epoch": "a9769635c4ba42a690785269cf707956",
+     "seq": 8
+    }
+   }
+  },
+  {
+   "dir": "recv",
+   "frame": {
+    "jsonrpc": "2.0",
+    "method": "event",
+    "params": {
+     "authority_epoch": 20,
+     "execution_generation": 1,
+     "admission_id": "17dbaefd8efb4410b631f3ac23f7cbbb",
+     "type": "message.delta",
+     "session_id": "local-bc9d3e4561d3622dd8248b18b47081fa16f5707d94b0a8601c8fa5f735b15d44",
+     "payload": {
+      "text": "\n6\n7\n8\n9",
+      "turn_id": "af11770bc9f84959b81363c4774a6e7d",
+      "segment": 0,
+      "offset": 9
+     },
+     "replay_epoch": "a9769635c4ba42a690785269cf707956",
+     "seq": 9
+    }
+   }
+  },
+  {
+   "dir": "recv",
+   "frame": {
+    "jsonrpc": "2.0",
+    "method": "event",
+    "params": {
+     "authority_epoch": 20,
+     "execution_generation": 1,
+     "admission_id": "17dbaefd8efb4410b631f3ac23f7cbbb",
+     "type": "message.delta",
+     "session_id": "local-bc9d3e4561d3622dd8248b18b47081fa16f5707d94b0a8601c8fa5f735b15d44",
+     "payload": {
+      "text": "\n10\n11\n12\n13",
+      "turn_id": "af11770bc9f84959b81363c4774a6e7d",
+      "segment": 0,
+      "offset": 17
+     },
+     "replay_epoch": "a9769635c4ba42a690785269cf707956",
+     "seq": 10
+    }
+   }
+  },
+  {
+   "dir": "recv",
+   "frame": {
+    "jsonrpc": "2.0",
+    "method": "event",
+    "params": {
+     "authority_epoch": 20,
+     "execution_generation": 1,
+     "admission_id": "17dbaefd8efb4410b631f3ac23f7cbbb",
+     "type": "message.delta",
+     "session_id": "local-bc9d3e4561d3622dd8248b18b47081fa16f5707d94b0a8601c8fa5f735b15d44",
+     "payload": {
+      "text": "\n14\n15\n16\n17",
+      "turn_id": "af11770bc9f84959b81363c4774a6e7d",
+      "segment": 0,
+      "offset": 29
+     },
+     "replay_epoch": "a9769635c4ba42a690785269cf707956",
+     "seq": 11
+    }
+   }
+  },
+  {
+   "dir": "recv",
+   "frame": {
+    "jsonrpc": "2.0",
+    "method": "event",
+    "params": {
+     "authority_epoch": 20,
+     "execution_generation": 1,
+     "admission_id": "17dbaefd8efb4410b631f3ac23f7cbbb",
+     "type": "message.delta",
+     "session_id": "local-bc9d3e4561d3622dd8248b18b47081fa16f5707d94b0a8601c8fa5f735b15d44",
+     "payload": {
+      "text": "\n18\n19\n20\n21",
+      "turn_id": "af11770bc9f84959b81363c4774a6e7d",
+      "segment": 0,
+      "offset": 41
+     },
+     "replay_epoch": "a9769635c4ba42a690785269cf707956",
+     "seq": 12
+    }
+   }
+  },
+  {
+   "dir": "recv",
+   "frame": {
+    "jsonrpc": "2.0",
+    "method": "event",
+    "params": {
+     "authority_epoch": 20,
+     "execution_generation": 1,
+     "admission_id": "17dbaefd8efb4410b631f3ac23f7cbbb",
+     "type": "message.delta",
+     "session_id": "local-bc9d3e4561d3622dd8248b18b47081fa16f5707d94b0a8601c8fa5f735b15d44",
+     "payload": {
+      "text": "\n22\n23\n24\n25",
+      "turn_id": "af11770bc9f84959b81363c4774a6e7d",
+      "segment": 0,
+      "offset": 53
+     },
+     "replay_epoch": "a9769635c4ba42a690785269cf707956",
+     "seq": 13
+    }
+   }
+  },
+  {
+   "dir": "recv",
+   "frame": {
+    "jsonrpc": "2.0",
+    "method": "event",
+    "params": {
+     "authority_epoch": 20,
+     "execution_generation": 1,
+     "admission_id": "17dbaefd8efb4410b631f3ac23f7cbbb",
+     "type": "message.delta",
+     "session_id": "local-bc9d3e4561d3622dd8248b18b47081fa16f5707d94b0a8601c8fa5f735b15d44",
+     "payload": {
+      "text": "\n26\n27\n28\n29",
+      "turn_id": "af11770bc9f84959b81363c4774a6e7d",
+      "segment": 0,
+      "offset": 65
+     },
+     "replay_epoch": "a9769635c4ba42a690785269cf707956",
+     "seq": 14
+    }
+   }
+  },
+  {
+   "dir": "recv",
+   "frame": {
+    "jsonrpc": "2.0",
+    "method": "event",
+    "params": {
+     "authority_epoch": 20,
+     "execution_generation": 1,
+     "admission_id": "17dbaefd8efb4410b631f3ac23f7cbbb",
+     "type": "message.delta",
+     "session_id": "local-bc9d3e4561d3622dd8248b18b47081fa16f5707d94b0a8601c8fa5f735b15d44",
+     "payload": {
+      "text": "\n30\n31\n32\n33",
+      "turn_id": "af11770bc9f84959b81363c4774a6e7d",
+      "segment": 0,
+      "offset": 77
+     },
+     "replay_epoch": "a9769635c4ba42a690785269cf707956",
+     "seq": 15
+    }
+   }
+  },
+  {
+   "dir": "recv",
+   "frame": {
+    "jsonrpc": "2.0",
+    "method": "event",
+    "params": {
+     "authority_epoch": 20,
+     "execution_generation": 1,
+     "admission_id": "17dbaefd8efb4410b631f3ac23f7cbbb",
+     "type": "message.delta",
+     "session_id": "local-bc9d3e4561d3622dd8248b18b47081fa16f5707d94b0a8601c8fa5f735b15d44",
+     "payload": {
+      "text": "\n34\n35\n36\n37",
+      "turn_id": "af11770bc9f84959b81363c4774a6e7d",
+      "segment": 0,
+      "offset": 89
+     },
+     "replay_epoch": "a9769635c4ba42a690785269cf707956",
+     "seq": 16
+    }
+   }
+  },
+  {
+   "dir": "recv",
+   "frame": {
+    "jsonrpc": "2.0",
+    "method": "event",
+    "params": {
+     "authority_epoch": 20,
+     "execution_generation": 1,
+     "admission_id": "17dbaefd8efb4410b631f3ac23f7cbbb",
+     "type": "message.delta",
+     "session_id": "local-bc9d3e4561d3622dd8248b18b47081fa16f5707d94b0a8601c8fa5f735b15d44",
+     "payload": {
+      "text": "\n38\n39\n40\n41",
+      "turn_id": "af11770bc9f84959b81363c4774a6e7d",
+      "segment": 0,
+      "offset": 101
+     },
+     "replay_epoch": "a9769635c4ba42a690785269cf707956",
+     "seq": 17
+    }
+   }
+  },
+  {
+   "dir": "recv",
+   "frame": {
+    "jsonrpc": "2.0",
+    "method": "event",
+    "params": {
+     "authority_epoch": 20,
+     "execution_generation": 1,
+     "admission_id": "17dbaefd8efb4410b631f3ac23f7cbbb",
+     "type": "message.delta",
+     "session_id": "local-bc9d3e4561d3622dd8248b18b47081fa16f5707d94b0a8601c8fa5f735b15d44",
+     "payload": {
+      "text": "\n42\n43\n44\n45",
+      "turn_id": "af11770bc9f84959b81363c4774a6e7d",
+      "segment": 0,
+      "offset": 113
+     },
+     "replay_epoch": "a9769635c4ba42a690785269cf707956",
+     "seq": 18
+    }
+   }
+  },
+  {
+   "dir": "recv",
+   "frame": {
+    "jsonrpc": "2.0",
+    "method": "event",
+    "params": {
+     "authority_epoch": 20,
+     "execution_generation": 1,
+     "admission_id": "17dbaefd8efb4410b631f3ac23f7cbbb",
+     "type": "message.delta",
+     "session_id": "local-bc9d3e4561d3622dd8248b18b47081fa16f5707d94b0a8601c8fa5f735b15d44",
+     "payload": {
+      "text": "\n46\n47\n48\n49",
+      "turn_id": "af11770bc9f84959b81363c4774a6e7d",
+      "segment": 0,
+      "offset": 125
+     },
+     "replay_epoch": "a9769635c4ba42a690785269cf707956",
+     "seq": 19
+    }
+   }
+  },
+  {
+   "dir": "recv",
+   "frame": {
+    "jsonrpc": "2.0",
+    "method": "event",
+    "params": {
+     "authority_epoch": 20,
+     "execution_generation": 1,
+     "admission_id": "17dbaefd8efb4410b631f3ac23f7cbbb",
+     "type": "message.delta",
+     "session_id": "local-bc9d3e4561d3622dd8248b18b47081fa16f5707d94b0a8601c8fa5f735b15d44",
+     "payload": {
+      "text": "\n50\n51\n52\n53",
+      "turn_id": "af11770bc9f84959b81363c4774a6e7d",
+      "segment": 0,
+      "offset": 137
+     },
+     "replay_epoch": "a9769635c4ba42a690785269cf707956",
+     "seq": 20
+    }
+   }
+  },
+  {
+   "dir": "recv",
+   "frame": {
+    "jsonrpc": "2.0",
+    "method": "event",
+    "params": {
+     "authority_epoch": 20,
+     "execution_generation": 1,
+     "admission_id": "17dbaefd8efb4410b631f3ac23f7cbbb",
+     "type": "message.delta",
+     "session_id": "local-bc9d3e4561d3622dd8248b18b47081fa16f5707d94b0a8601c8fa5f735b15d44",
+     "payload": {
+      "text": "\n54\n55\n56\n57",
+      "turn_id": "af11770bc9f84959b81363c4774a6e7d",
+      "segment": 0,
+      "offset": 149
+     },
+     "replay_epoch": "a9769635c4ba42a690785269cf707956",
+     "seq": 21
+    }
+   }
+  },
+  {
+   "dir": "recv",
+   "frame": {
+    "jsonrpc": "2.0",
+    "method": "event",
+    "params": {
+     "authority_epoch": 20,
+     "execution_generation": 1,
+     "admission_id": "17dbaefd8efb4410b631f3ac23f7cbbb",
+     "type": "message.delta",
+     "session_id": "local-bc9d3e4561d3622dd8248b18b47081fa16f5707d94b0a8601c8fa5f735b15d44",
+     "payload": {
+      "text": "\n58\n59\n60\n61",
+      "turn_id": "af11770bc9f84959b81363c4774a6e7d",
+      "segment": 0,
+      "offset": 161
+     },
+     "replay_epoch": "a9769635c4ba42a690785269cf707956",
+     "seq": 22
+    }
+   }
+  },
+  {
+   "dir": "recv",
+   "frame": {
+    "jsonrpc": "2.0",
+    "method": "event",
+    "params": {
+     "authority_epoch": 20,
+     "execution_generation": 1,
+     "admission_id": "17dbaefd8efb4410b631f3ac23f7cbbb",
+     "type": "message.delta",
+     "session_id": "local-bc9d3e4561d3622dd8248b18b47081fa16f5707d94b0a8601c8fa5f735b15d44",
+     "payload": {
+      "text": "\n62\n63\n64\n65",
+      "turn_id": "af11770bc9f84959b81363c4774a6e7d",
+      "segment": 0,
+      "offset": 173
+     },
+     "replay_epoch": "a9769635c4ba42a690785269cf707956",
+     "seq": 23
+    }
+   }
+  },
+  {
+   "dir": "recv",
+   "frame": {
+    "jsonrpc": "2.0",
+    "method": "event",
+    "params": {
+     "authority_epoch": 20,
+     "execution_generation": 1,
+     "admission_id": "17dbaefd8efb4410b631f3ac23f7cbbb",
+     "type": "message.delta",
+     "session_id": "local-bc9d3e4561d3622dd8248b18b47081fa16f5707d94b0a8601c8fa5f735b15d44",
+     "payload": {
+      "text": "\n66\n67\n68\n69",
+      "turn_id": "af11770bc9f84959b81363c4774a6e7d",
+      "segment": 0,
+      "offset": 185
+     },
+     "replay_epoch": "a9769635c4ba42a690785269cf707956",
+     "seq": 24
+    }
+   }
+  },
+  {
+   "dir": "recv",
+   "frame": {
+    "jsonrpc": "2.0",
+    "method": "event",
+    "params": {
+     "authority_epoch": 20,
+     "execution_generation": 1,
+     "admission_id": "17dbaefd8efb4410b631f3ac23f7cbbb",
+     "type": "message.delta",
+     "session_id": "local-bc9d3e4561d3622dd8248b18b47081fa16f5707d94b0a8601c8fa5f735b15d44",
+     "payload": {
+      "text": "\n70\n71\n72\n73",
+      "turn_id": "af11770bc9f84959b81363c4774a6e7d",
+      "segment": 0,
+      "offset": 197
+     },
+     "replay_epoch": "a9769635c4ba42a690785269cf707956",
+     "seq": 25
+    }
+   }
+  },
+  {
+   "dir": "recv",
+   "frame": {
+    "jsonrpc": "2.0",
+    "method": "event",
+    "params": {
+     "authority_epoch": 20,
+     "execution_generation": 1,
+     "admission_id": "17dbaefd8efb4410b631f3ac23f7cbbb",
+     "type": "message.delta",
+     "session_id": "local-bc9d3e4561d3622dd8248b18b47081fa16f5707d94b0a8601c8fa5f735b15d44",
+     "payload": {
+      "text": "\n74\n75\n76\n77",
+      "turn_id": "af11770bc9f84959b81363c4774a6e7d",
+      "segment": 0,
+      "offset": 209
+     },
+     "replay_epoch": "a9769635c4ba42a690785269cf707956",
+     "seq": 26
+    }
+   }
+  },
+  {
+   "dir": "recv",
+   "frame": {
+    "jsonrpc": "2.0",
+    "method": "event",
+    "params": {
+     "authority_epoch": 20,
+     "execution_generation": 1,
+     "admission_id": "17dbaefd8efb4410b631f3ac23f7cbbb",
+     "type": "message.delta",
+     "session_id": "local-bc9d3e4561d3622dd8248b18b47081fa16f5707d94b0a8601c8fa5f735b15d44",
+     "payload": {
+      "text": "\n78\n79\n80\n81",
+      "turn_id": "af11770bc9f84959b81363c4774a6e7d",
+      "segment": 0,
+      "offset": 221
+     },
+     "replay_epoch": "a9769635c4ba42a690785269cf707956",
+     "seq": 27
+    }
+   }
+  },
+  {
+   "dir": "recv",
+   "frame": {
+    "jsonrpc": "2.0",
+    "method": "event",
+    "params": {
+     "authority_epoch": 20,
+     "execution_generation": 1,
+     "admission_id": "17dbaefd8efb4410b631f3ac23f7cbbb",
+     "type": "message.delta",
+     "session_id": "local-bc9d3e4561d3622dd8248b18b47081fa16f5707d94b0a8601c8fa5f735b15d44",
+     "payload": {
+      "text": "\n82\n83\n84\n85",
+      "turn_id": "af11770bc9f84959b81363c4774a6e7d",
+      "segment": 0,
+      "offset": 233
+     },
+     "replay_epoch": "a9769635c4ba42a690785269cf707956",
+     "seq": 28
+    }
+   }
+  },
+  {
+   "dir": "recv",
+   "frame": {
+    "jsonrpc": "2.0",
+    "method": "event",
+    "params": {
+     "authority_epoch": 20,
+     "execution_generation": 1,
+     "admission_id": "17dbaefd8efb4410b631f3ac23f7cbbb",
+     "type": "message.delta",
+     "session_id": "local-bc9d3e4561d3622dd8248b18b47081fa16f5707d94b0a8601c8fa5f735b15d44",
+     "payload": {
+      "text": "\n86\n87\n88\n89",
+      "turn_id": "af11770bc9f84959b81363c4774a6e7d",
+      "segment": 0,
+      "offset": 245
+     },
+     "replay_epoch": "a9769635c4ba42a690785269cf707956",
+     "seq": 29
+    }
+   }
+  },
+  {
+   "dir": "recv",
+   "frame": {
+    "jsonrpc": "2.0",
+    "method": "event",
+    "params": {
+     "authority_epoch": 20,
+     "execution_generation": 1,
+     "admission_id": "17dbaefd8efb4410b631f3ac23f7cbbb",
+     "type": "message.delta",
+     "session_id": "local-bc9d3e4561d3622dd8248b18b47081fa16f5707d94b0a8601c8fa5f735b15d44",
+     "payload": {
+      "text": "\n90\n91\n92\n93",
+      "turn_id": "af11770bc9f84959b81363c4774a6e7d",
+      "segment": 0,
+      "offset": 257
+     },
+     "replay_epoch": "a9769635c4ba42a690785269cf707956",
+     "seq": 30
+    }
+   }
+  },
+  {
+   "dir": "recv",
+   "frame": {
+    "jsonrpc": "2.0",
+    "method": "event",
+    "params": {
+     "authority_epoch": 20,
+     "execution_generation": 1,
+     "admission_id": "17dbaefd8efb4410b631f3ac23f7cbbb",
+     "type": "message.delta",
+     "session_id": "local-bc9d3e4561d3622dd8248b18b47081fa16f5707d94b0a8601c8fa5f735b15d44",
+     "payload": {
+      "text": "\n94\n95\n96\n97",
+      "turn_id": "af11770bc9f84959b81363c4774a6e7d",
+      "segment": 0,
+      "offset": 269
+     },
+     "replay_epoch": "a9769635c4ba42a690785269cf707956",
+     "seq": 31
+    }
+   }
+  },
+  {
+   "dir": "recv",
+   "frame": {
+    "jsonrpc": "2.0",
+    "method": "event",
+    "params": {
+     "authority_epoch": 20,
+     "execution_generation": 1,
+     "admission_id": "17dbaefd8efb4410b631f3ac23f7cbbb",
+     "type": "message.delta",
+     "session_id": "local-bc9d3e4561d3622dd8248b18b47081fa16f5707d94b0a8601c8fa5f735b15d44",
+     "payload": {
+      "text": "\n98\n99\n100\n101",
+      "turn_id": "af11770bc9f84959b81363c4774a6e7d",
+      "segment": 0,
+      "offset": 281
+     },
+     "replay_epoch": "a9769635c4ba42a690785269cf707956",
+     "seq": 32
+    }
+   }
+  },
+  {
+   "dir": "recv",
+   "frame": {
+    "jsonrpc": "2.0",
+    "method": "event",
+    "params": {
+     "authority_epoch": 20,
+     "execution_generation": 1,
+     "admission_id": "17dbaefd8efb4410b631f3ac23f7cbbb",
+     "type": "message.delta",
+     "session_id": "local-bc9d3e4561d3622dd8248b18b47081fa16f5707d94b0a8601c8fa5f735b15d44",
+     "payload": {
+      "text": "\n102\n103\n104\n105",
+      "turn_id": "af11770bc9f84959b81363c4774a6e7d",
+      "segment": 0,
+      "offset": 295
+     },
+     "replay_epoch": "a9769635c4ba42a690785269cf707956",
+     "seq": 33
+    }
+   }
+  },
+  {
+   "dir": "recv",
+   "frame": {
+    "jsonrpc": "2.0",
+    "method": "event",
+    "params": {
+     "type": "sessions.changed",
+     "session_id": "",
+     "payload": {}
+    }
+   }
+  },
+  {
+   "dir": "recv",
+   "frame": {
+    "jsonrpc": "2.0",
+    "method": "event",
+    "params": {
+     "authority_epoch": 20,
+     "execution_generation": 1,
+     "admission_id": "17dbaefd8efb4410b631f3ac23f7cbbb",
+     "type": "message.delta",
+     "session_id": "local-bc9d3e4561d3622dd8248b18b47081fa16f5707d94b0a8601c8fa5f735b15d44",
+     "payload": {
+      "text": "\n106\n107\n108\n109",
+      "turn_id": "af11770bc9f84959b81363c4774a6e7d",
+      "segment": 0,
+      "offset": 311
+     },
+     "replay_epoch": "a9769635c4ba42a690785269cf707956",
+     "seq": 34
+    }
+   }
+  },
+  {
+   "dir": "recv",
+   "frame": {
+    "jsonrpc": "2.0",
+    "method": "event",
+    "params": {
+     "authority_epoch": 20,
+     "execution_generation": 1,
+     "admission_id": "17dbaefd8efb4410b631f3ac23f7cbbb",
+     "type": "message.delta",
+     "session_id": "local-bc9d3e4561d3622dd8248b18b47081fa16f5707d94b0a8601c8fa5f735b15d44",
+     "payload": {
+      "text": "\n110\n111\n112\n113",
+      "turn_id": "af11770bc9f84959b81363c4774a6e7d",
+      "segment": 0,
+      "offset": 327
+     },
+     "replay_epoch": "a9769635c4ba42a690785269cf707956",
+     "seq": 35
+    }
+   }
+  },
+  {
+   "dir": "recv",
+   "frame": {
+    "jsonrpc": "2.0",
+    "method": "event",
+    "params": {
+     "authority_epoch": 20,
+     "execution_generation": 1,
+     "admission_id": "17dbaefd8efb4410b631f3ac23f7cbbb",
+     "type": "message.delta",
+     "session_id": "local-bc9d3e4561d3622dd8248b18b47081fa16f5707d94b0a8601c8fa5f735b15d44",
+     "payload": {
+      "text": "\n114\n115\n116\n117",
+      "turn_id": "af11770bc9f84959b81363c4774a6e7d",
+      "segment": 0,
+      "offset": 343
+     },
+     "replay_epoch": "a9769635c4ba42a690785269cf707956",
+     "seq": 36
+    }
+   }
+  },
+  {
+   "dir": "recv",
+   "frame": {
+    "jsonrpc": "2.0",
+    "method": "event",
+    "params": {
+     "authority_epoch": 20,
+     "execution_generation": 1,
+     "admission_id": "17dbaefd8efb4410b631f3ac23f7cbbb",
+     "type": "message.delta",
+     "session_id": "local-bc9d3e4561d3622dd8248b18b47081fa16f5707d94b0a8601c8fa5f735b15d44",
+     "payload": {
+      "text": "\n118\n119\n120\n121",
+      "turn_id": "af11770bc9f84959b81363c4774a6e7d",
+      "segment": 0,
+      "offset": 359
+     },
+     "replay_epoch": "a9769635c4ba42a690785269cf707956",
+     "seq": 37
+    }
+   }
+  },
+  {
+   "dir": "recv",
+   "frame": {
+    "jsonrpc": "2.0",
+    "method": "event",
+    "params": {
+     "authority_epoch": 20,
+     "execution_generation": 1,
+     "admission_id": "17dbaefd8efb4410b631f3ac23f7cbbb",
+     "type": "message.delta",
+     "session_id": "local-bc9d3e4561d3622dd8248b18b47081fa16f5707d94b0a8601c8fa5f735b15d44",
+     "payload": {
+      "text": "\n122\n123\n124\n125",
+      "turn_id": "af11770bc9f84959b81363c4774a6e7d",
+      "segment": 0,
+      "offset": 375
+     },
+     "replay_epoch": "a9769635c4ba42a690785269cf707956",
+     "seq": 38
+    }
+   }
+  },
+  {
+   "dir": "recv",
+   "frame": {
+    "jsonrpc": "2.0",
+    "method": "event",
+    "params": {
+     "authority_epoch": 20,
+     "execution_generation": 1,
+     "admission_id": "17dbaefd8efb4410b631f3ac23f7cbbb",
+     "type": "message.delta",
+     "session_id": "local-bc9d3e4561d3622dd8248b18b47081fa16f5707d94b0a8601c8fa5f735b15d44",
+     "payload": {
+      "text": "\n126\n127\n128\n129",
+      "turn_id": "af11770bc9f84959b81363c4774a6e7d",
+      "segment": 0,
+      "offset": 391
+     },
+     "replay_epoch": "a9769635c4ba42a690785269cf707956",
+     "seq": 39
+    }
+   }
+  },
+  {
+   "dir": "recv",
+   "frame": {
+    "jsonrpc": "2.0",
+    "method": "event",
+    "params": {
+     "authority_epoch": 20,
+     "execution_generation": 1,
+     "admission_id": "17dbaefd8efb4410b631f3ac23f7cbbb",
+     "type": "message.delta",
+     "session_id": "local-bc9d3e4561d3622dd8248b18b47081fa16f5707d94b0a8601c8fa5f735b15d44",
+     "payload": {
+      "text": "\n130\n131\n132\n133",
+      "turn_id": "af11770bc9f84959b81363c4774a6e7d",
+      "segment": 0,
+      "offset": 407
+     },
+     "replay_epoch": "a9769635c4ba42a690785269cf707956",
+     "seq": 40
+    }
+   }
+  },
+  {
+   "dir": "recv",
+   "frame": {
+    "jsonrpc": "2.0",
+    "method": "event",
+    "params": {
+     "authority_epoch": 20,
+     "execution_generation": 1,
+     "admission_id": "17dbaefd8efb4410b631f3ac23f7cbbb",
+     "type": "message.delta",
+     "session_id": "local-bc9d3e4561d3622dd8248b18b47081fa16f5707d94b0a8601c8fa5f735b15d44",
+     "payload": {
+      "text": "\n134\n135\n136\n137",
+      "turn_id": "af11770bc9f84959b81363c4774a6e7d",
+      "segment": 0,
+      "offset": 423
+     },
+     "replay_epoch": "a9769635c4ba42a690785269cf707956",
+     "seq": 41
+    }
+   }
+  },
+  {
+   "dir": "send",
+   "frame": {
+    "jsonrpc": "2.0",
+    "id": 4,
+    "method": "session.interrupt",
+    "params": {
+     "session_id": "local-bc9d3e4561d3622dd8248b18b47081fa16f5707d94b0a8601c8fa5f735b15d44",
+     "profile": "default",
+     "execution_generation": 1
+    }
+   }
+  },
+  {
+   "dir": "recv",
+   "frame": {
+    "jsonrpc": "2.0",
+    "id": 4,
+    "result": {
+     "ref": {
+      "profile_id": "/home/gsus/.hermes",
+      "session_id": "local-bc9d3e4561d3622dd8248b18b47081fa16f5707d94b0a8601c8fa5f735b15d44"
+     },
+     "instance_id": "ed5373abd2fc4ef686b92dfeedcb3383",
+     "authority_epoch": 20,
+     "revision": 0,
+     "execution_generation": 1,
+     "execution_state": "running"
+    }
+   }
+  },
+  {
+   "dir": "recv",
+   "frame": {
+    "jsonrpc": "2.0",
+    "method": "event",
+    "params": {
+     "authority_epoch": 20,
+     "execution_generation": 1,
+     "admission_id": "17dbaefd8efb4410b631f3ac23f7cbbb",
+     "type": "thinking.delta",
+     "session_id": "local-bc9d3e4561d3622dd8248b18b47081fa16f5707d94b0a8601c8fa5f735b15d44",
+     "payload": {
+      "text": ""
+     },
+     "replay_epoch": "a9769635c4ba42a690785269cf707956",
+     "seq": 42
+    }
+   }
+  },
+  {
+   "dir": "recv",
+   "frame": {
+    "jsonrpc": "2.0",
+    "method": "event",
+    "params": {
+     "authority_epoch": 20,
+     "execution_generation": 1,
+     "admission_id": "17dbaefd8efb4410b631f3ac23f7cbbb",
+     "type": "agent.print",
+     "session_id": "local-bc9d3e4561d3622dd8248b18b47081fa16f5707d94b0a8601c8fa5f735b15d44",
+     "payload": {
+      "text": "⚡ Interrupted during API call."
+     },
+     "replay_epoch": "a9769635c4ba42a690785269cf707956",
+     "seq": 43
+    }
+   }
+  },
+  {
+   "dir": "recv",
+   "frame": {
+    "jsonrpc": "2.0",
+    "method": "event",
+    "params": {
+     "authority_epoch": 20,
+     "execution_generation": 1,
+     "admission_id": "17dbaefd8efb4410b631f3ac23f7cbbb",
+     "type": "session.usage",
+     "session_id": "local-bc9d3e4561d3622dd8248b18b47081fa16f5707d94b0a8601c8fa5f735b15d44",
+     "payload": {
+      "usage": {
+       "model": "claude-sonnet-5-5[1m]",
+       "input": 0,
+       "output": 0,
+       "reasoning": 0,
+       "prompt": 0,
+       "completion": 0,
+       "total": 0,
+       "calls": 0,
+       "compressions": 0,
+       "active_subagents": 0
+      },
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "cache_read_tokens": 0,
+      "cache_write_tokens": 0,
+      "prompt_tokens": 0,
+      "completion_tokens": 0,
+      "total_tokens": 0,
+      "reasoning_tokens": 0,
+      "api_calls": 0,
+      "last_prompt_tokens": 0,
+      "context_tokens": 0,
+      "context_length": 1000000,
+      "config_context_length": null,
+      "context_source": "provider_usage",
+      "compression_count": 0,
+      "avg_latency_s": null,
+      "tokens_per_s": null,
+      "last_turn_tokens": 0,
+      "rate_limit": null,
+      "active_subagents": 0,
+      "model": "claude-sonnet-5-5[1m]",
+      "provider": "claude-subscription-directsdk-experimental",
+      "fallback_model": null
+     },
+     "replay_epoch": "a9769635c4ba42a690785269cf707956",
+     "seq": 44
+    }
+   }
+  },
+  {
+   "dir": "recv",
+   "frame": {
+    "jsonrpc": "2.0",
+    "method": "event",
+    "params": {
+     "authority_epoch": 20,
+     "execution_generation": 1,
+     "admission_id": "17dbaefd8efb4410b631f3ac23f7cbbb",
+     "type": "session.info",
+     "session_id": "local-bc9d3e4561d3622dd8248b18b47081fa16f5707d94b0a8601c8fa5f735b15d44",
+     "payload": {
+      "provider": "claude-subscription-directsdk-experimental",
+      "tools": "<dropped>",
+      "system_prompt": "<dropped>",
+      "context_length": 1000000,
+      "source": "gui",
+      "model": "claude-sonnet-5-5[1m]",
+      "lazy": false,
+      "profile_id": "/home/gsus/.hermes",
+      "desktop_protocol": "hermes-gateway-v1",
+      "profile_name": "default",
+      "cwd": "/home/gsus/kiro",
+      "reasoning_effort": "high",
+      "reasoning_effort_wire": "high",
+      "service_tier": "",
+      "fast": false,
+      "launch_request": "<dropped>",
+      "client": {
+       "kind": "mobile",
+       "name": "kiro-app",
+       "version": "0.1.0"
+      },
+      "title": "Kiro-App Probe a41b44",
+      "started_at": 1796404487.287932,
+      "last_active_at": 1796404487.700752,
+      "yolo": false,
+      "archived": false,
+      "api_mode": "chat_completions",
+      "tool_count": 40,
+      "credential_hint": "clau...ntal"
+     },
+     "replay_epoch": "a9769635c4ba42a690785269cf707956",
+     "seq": 45
+    }
+   }
+  },
+  {
+   "dir": "recv",
+   "frame": {
+    "jsonrpc": "2.0",
+    "method": "event",
+    "params": {
+     "authority_epoch": 20,
+     "execution_generation": 1,
+     "admission_id": "17dbaefd8efb4410b631f3ac23f7cbbb",
+     "type": "message.complete",
+     "session_id": "local-bc9d3e4561d3622dd8248b18b47081fa16f5707d94b0a8601c8fa5f735b15d44",
+     "payload": {
+      "text": "1\n2\n3\n4\n5\n6\n7\n8\n9\n10\n11\n12\n13\n14\n15\n16\n17\n18\n19\n20\n21\n22\n23\n24\n25\n26\n27\n28\n29\n30\n31\n32\n33\n34\n35\n36\n37\n38\n39\n40\n41\n42\n43\n44\n45\n46\n47\n48\n49\n50\n51\n52\n53\n54\n55\n56\n57\n58\n59\n60\n61\n62\n63\n64\n65\n66\n67\n68\n69\n70\n71\n72\n73\n74\n75\n76\n77\n78\n79\n80\n81\n82\n83\n84\n85\n86\n87\n88\n89\n90\n91\n92\n93\n94\n95\n96\n97\n98\n99\n100\n101\n102\n103\n104\n105\n106\n107\n108\n109\n110\n111\n112\n113\n114\n115\n116\n117\n118\n119\n120\n121\n122\n123\n124\n125\n126\n127\n128\n129\n130\n131\n132\n133\n134\n135\n136\n137",
+      "content": "1\n2\n3\n4\n5\n6\n7\n8\n9\n10\n11\n12\n13\n14\n15\n16\n17\n18\n19\n20\n21\n22\n23\n24\n25\n26\n27\n28\n29\n30\n31\n32\n33\n34\n35\n36\n37\n38\n39\n40\n41\n42\n43\n44\n45\n46\n47\n48\n49\n50\n51\n52\n53\n54\n55\n56\n57\n58\n59\n60\n61\n62\n63\n64\n65\n66\n67\n68\n69\n70\n71\n72\n73\n74\n75\n76\n77\n78\n79\n80\n81\n82\n83\n84\n85\n86\n87\n88\n89\n90\n91\n92\n93\n94\n95\n96\n97\n98\n99\n100\n101\n102\n103\n104\n105\n106\n107\n108\n109\n110\n111\n112\n113\n114\n115\n116\n117\n118\n119\n120\n121\n122\n123\n124\n125\n126\n127\n128\n129\n130\n131\n132\n133\n134\n135\n136\n137",
+      "admission_id": "17dbaefd8efb4410b631f3ac23f7cbbb",
+      "outcome": "cancelled",
+      "status": "interrupted",
+      "usage": {
+       "model": "claude-sonnet-5-5[1m]",
+       "input": 0,
+       "output": 0,
+       "reasoning": 0,
+       "prompt": 0,
+       "completion": 0,
+       "total": 0,
+       "calls": 0,
+       "compressions": 0,
+       "active_subagents": 0
+      },
+      "persisted_turn": {
+       "row_ids": [
+        214969,
+        214970
+       ],
+       "complete": false,
+       "user_row_id": 214969,
+       "user_row_ids": [
+        214969
+       ],
+       "submission_id": "b547cef7-ed19-43da-be92-43d68238f8dd"
+      }
+     },
+     "replay_epoch": "a9769635c4ba42a690785269cf707956",
+     "seq": 46
+    }
+   }
+  },
+  {
+   "dir": "recv",
+   "frame": {
+    "jsonrpc": "2.0",
+    "method": "event",
+    "params": {
+     "authority_epoch": 20,
+     "execution_generation": 1,
+     "admission_id": "17dbaefd8efb4410b631f3ac23f7cbbb",
+     "type": "session.info",
+     "session_id": "local-bc9d3e4561d3622dd8248b18b47081fa16f5707d94b0a8601c8fa5f735b15d44",
+     "payload": {
+      "stored_session_id": "local-bc9d3e4561d3622dd8248b18b47081fa16f5707d94b0a8601c8fa5f735b15d44",
+      "pending": [],
+      "authority_epoch": 20,
+      "desktop_protocol": "hermes-gateway-v1",
+      "running": false,
+      "execution_generation": 1,
+      "revision": 1
+     },
+     "replay_epoch": "a9769635c4ba42a690785269cf707956",
+     "seq": 47
+    }
+   }
+  }
+ ]
+}

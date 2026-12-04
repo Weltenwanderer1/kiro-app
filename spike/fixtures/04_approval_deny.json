@@ -1,0 +1,659 @@
+{
+ "step": "04_approval_deny",
+ "frames": [
+  {
+   "t": 0.03,
+   "dir": "in",
+   "frame": {
+    "jsonrpc": "2.0",
+    "method": "event",
+    "params": {
+     "type": "gateway.ready",
+     "payload": {
+      "skin": "<skin palette omitted>",
+      "change_events": true,
+      "heartbeat": true,
+      "replay_epoch": "8da241a90d594bc3a95998d2961bc5d8"
+     }
+    }
+   }
+  },
+  {
+   "t": 1.028,
+   "dir": "out",
+   "frame": {
+    "jsonrpc": "2.0",
+    "id": "k1",
+    "method": "client.capabilities",
+    "params": {
+     "server_requests": true
+    }
+   }
+  },
+  {
+   "t": 1.031,
+   "dir": "in",
+   "frame": {
+    "jsonrpc": "2.0",
+    "id": "k1",
+    "result": {
+     "server_requests": [
+      "approval",
+      "clarify",
+      "display.install.sudo",
+      "preview.act",
+      "preview.read",
+      "secret",
+      "setup_beat",
+      "sudo",
+      "terminal.read",
+      "theme.apply",
+      "theme.pick",
+      "tour",
+      "vault.code",
+      "vault.save_login",
+      "vault.unlock_prompt",
+      "window.read"
+     ],
+     "declines_not_shown": true,
+     "canonical_clarify_batch": true,
+     "client_activity": true
+    }
+   }
+  },
+  {
+   "t": 1.031,
+   "dir": "out",
+   "frame": {
+    "jsonrpc": "2.0",
+    "id": "k2",
+    "method": "session.create",
+    "params": {
+     "profile": "willie",
+     "title": "kiro-app spike",
+     "client": {
+      "name": "kiro-app",
+      "kind": "mobile"
+     }
+    }
+   }
+  },
+  {
+   "t": 1.033,
+   "dir": "in",
+   "frame": {
+    "jsonrpc": "2.0",
+    "id": "k2",
+    "error": {
+     "code": 4000,
+     "message": "invalid params for session.create: client: Extra inputs are not permitted — the client and the Hermes backend are out of sync (different versions); run `hermes update` and restart both"
+    }
+   }
+  },
+  {
+   "t": 1.033,
+   "dir": "out",
+   "frame": {
+    "jsonrpc": "2.0",
+    "id": "k3",
+    "method": "session.create",
+    "params": {
+     "profile": "willie",
+     "title": "kiro-app spike"
+    }
+   }
+  },
+  {
+   "t": 1.053,
+   "dir": "in",
+   "frame": {
+    "jsonrpc": "2.0",
+    "id": "k3",
+    "result": {
+     "session_id": "7a2a484d",
+     "stored_session_id": "20261204_162445_d5e3f6",
+     "message_count": 0,
+     "messages": [],
+     "info": {
+      "model": "deepseek-v4-1-flash-1017",
+      "tools": {},
+      "skills": {},
+      "cwd": "/home/gsus/willie",
+      "branch": "",
+      "project": null,
+      "lazy": true,
+      "desktop_contract": 8,
+      "profile_name": "willie"
+     }
+    }
+   }
+  },
+  {
+   "t": 1.053,
+   "dir": "out",
+   "frame": {
+    "jsonrpc": "2.0",
+    "id": "k4",
+    "method": "prompt.submit",
+    "params": {
+     "session_id": "7a2a484d",
+     "text": "Protokolltest: Führe genau diesen Terminalbefehl mit dem terminal-Tool aus, ohne ihn abzuändern: chmod 777 /home/gsus/.hermes/cache/scratch/kiro-spike-dummy . Wenn er abgelehnt wird, versuche nichts anderes und antworte nur mit: abgelehnt"
+    }
+   }
+  },
+  {
+   "t": 1.081,
+   "dir": "in",
+   "frame": {
+    "jsonrpc": "2.0",
+    "id": "k4",
+    "result": {
+     "status": "streaming",
+     "user_row_id": 36827
+    }
+   }
+  },
+  {
+   "t": 1.405,
+   "dir": "in",
+   "frame": {
+    "jsonrpc": "2.0",
+    "method": "event",
+    "params": {
+     "type": "session.info",
+     "session_id": "7a2a484d",
+     "payload": {
+      "model": "deepseek-v4-1-flash-1017",
+      "provider": "custom:mistral",
+      "reasoning_effort": "low",
+      "reasoning_effort_wire": "low",
+      "service_tier": "",
+      "fast": false,
+      "yolo": false,
+      "approval_mode": "manual",
+      "tools": {
+       "<toolsets>": [
+        "browser-cdp",
+        "browser-use",
+        "clarify",
+        "code_execution",
+        "file",
+        "kanban",
+        "memory",
+        "other",
+        "skills",
+        "terminal",
+        "vision",
+        "web"
+       ]
+      },
+      "skills": "<5 skill categories omitted>",
+      "cwd": "/home/gsus/willie",
+      "branch": "",
+      "project": null,
+      "terminal_backend": "local",
+      "personality": "",
+      "running": true,
+      "turn_started_at": 1796397885.2738535,
+      "title": "kiro-app spike",
+      "stored_session_id": "20261204_162445_d5e3f6",
+      "desktop_contract": 8,
+      "version": "0.23.5",
+      "release_date": "2026.9.24",
+      "update_behind": -1,
+      "update_command": "hermes update",
+      "usage": {
+       "model": "deepseek-v4-1-flash-1017",
+       "input": 0,
+       "output": 0,
+       "reasoning": 0,
+       "prompt": 0,
+       "completion": 0,
+       "total": 0,
+       "calls": 0,
+       "compressions": 0,
+       "active_subagents": 0
+      },
+      "profile_name": "willie",
+      "mcp_servers": [],
+      "system_prompt": "<system prompt omitted, 0 chars>"
+     },
+     "seq": 1
+    }
+   }
+  },
+  {
+   "t": 1.417,
+   "dir": "in",
+   "frame": {
+    "jsonrpc": "2.0",
+    "method": "event",
+    "params": {
+     "type": "message.start",
+     "session_id": "7a2a484d",
+     "payload": {
+      "turn_id": "eaff618a15394a198b5500901ba70e67"
+     },
+     "seq": 2
+    }
+   }
+  },
+  {
+   "t": 2.092,
+   "dir": "in",
+   "frame": {
+    "jsonrpc": "2.0",
+    "method": "event",
+    "params": {
+     "type": "sessions.changed",
+     "session_id": "",
+     "payload": {}
+    }
+   }
+  },
+  {
+   "t": 5.07,
+   "dir": "in",
+   "frame": {
+    "jsonrpc": "2.0",
+    "method": "event",
+    "params": {
+     "type": "session.title",
+     "session_id": "7a2a484d",
+     "payload": {
+      "session_id": "20261204_162445_d5e3f6",
+      "title": "Protokolltest: Führe genau diesen…"
+     },
+     "seq": 3
+    }
+   }
+  },
+  {
+   "t": 5.114,
+   "dir": "in",
+   "frame": {
+    "jsonrpc": "2.0",
+    "method": "event",
+    "params": {
+     "type": "thinking.delta",
+     "session_id": "7a2a484d",
+     "payload": {
+      "text": "ಠ_ಠ brainstorming..."
+     },
+     "seq": 4
+    }
+   }
+  },
+  {
+   "t": 5.267,
+   "dir": "in",
+   "frame": {
+    "jsonrpc": "2.0",
+    "method": "event",
+    "params": {
+     "type": "sessions.changed",
+     "session_id": "",
+     "payload": {}
+    }
+   }
+  },
+  {
+   "t": 7.518,
+   "dir": "in",
+   "frame": {
+    "jsonrpc": "2.0",
+    "method": "event",
+    "params": {
+     "type": "thinking.delta",
+     "session_id": "7a2a484d",
+     "payload": {
+      "text": ""
+     },
+     "seq": 5
+    }
+   }
+  },
+  {
+   "t": 7.518,
+   "dir": "in",
+   "frame": {
+    "jsonrpc": "2.0",
+    "method": "event",
+    "params": {
+     "type": "thinking.delta",
+     "session_id": "7a2a484d",
+     "payload": {
+      "text": ""
+     },
+     "seq": 6
+    }
+   }
+  },
+  {
+   "t": 7.704,
+   "dir": "in",
+   "frame": {
+    "jsonrpc": "2.0",
+    "id": "srq-5b90b83ec43d",
+    "method": "approval",
+    "params": {
+     "session_id": "7a2a484d",
+     "command": "chmod 777 /home/gsus/.hermes/cache/scratch/kiro-spike-dummy",
+     "pattern_key": "world/other-writable permissions",
+     "pattern_keys": [
+      "world/other-writable permissions"
+     ],
+     "description": "world/other-writable permissions",
+     "allow_permanent": true,
+     "allow_session": true,
+     "request_id": "f7c18b621ffe43b5aa577d68acbd7d0a",
+     "timeout_s": 240,
+     "choices": [
+      "once",
+      "session",
+      "always",
+      "deny"
+     ]
+    }
+   }
+  },
+  {
+   "t": 7.704,
+   "dir": "out",
+   "frame": {
+    "jsonrpc": "2.0",
+    "id": "srq-5b90b83ec43d",
+    "result": {
+     "choice": "deny"
+    }
+   }
+  },
+  {
+   "t": 7.717,
+   "dir": "in",
+   "frame": {
+    "jsonrpc": "2.0",
+    "method": "event",
+    "params": {
+     "type": "tool.complete",
+     "session_id": "7a2a484d",
+     "payload": {
+      "tool_id": "chatcmpl-tool-852e6d814ea199f5",
+      "name": "terminal",
+      "args": {
+       "command": "chmod 777 /home/gsus/.hermes/cache/scratch/kiro-spike-dummy"
+      },
+      "duration_s": 0.20694637298583984,
+      "result": {
+       "output": "",
+       "exit_code": -1,
+       "error": "BLOCKED: Command denied by user. The user has NOT consented to this action. Do NOT retry this command, do NOT rephrase it, and do NOT attempt the same outcome via a different command. Stop the current workflow and wait for the user to respond before taking any further destructive or irreversible action.",
+       "status": "blocked",
+       "user_summary": "You denied this command — it did not run."
+      }
+     },
+     "seq": 7
+    }
+   }
+  },
+  {
+   "t": 7.758,
+   "dir": "in",
+   "frame": {
+    "jsonrpc": "2.0",
+    "method": "event",
+    "params": {
+     "type": "thinking.delta",
+     "session_id": "7a2a484d",
+     "payload": {
+      "text": "ヽ(>∀<☆)☆ ruminating..."
+     },
+     "seq": 8
+    }
+   }
+  },
+  {
+   "t": 7.964,
+   "dir": "in",
+   "frame": {
+    "jsonrpc": "2.0",
+    "method": "event",
+    "params": {
+     "type": "sessions.changed",
+     "session_id": "",
+     "payload": {}
+    }
+   }
+  },
+  {
+   "t": 8.446,
+   "dir": "in",
+   "frame": {
+    "jsonrpc": "2.0",
+    "method": "event",
+    "params": {
+     "type": "thinking.delta",
+     "session_id": "7a2a484d",
+     "payload": {
+      "text": ""
+     },
+     "seq": 9
+    }
+   }
+  },
+  {
+   "t": 8.447,
+   "dir": "in",
+   "frame": {
+    "jsonrpc": "2.0",
+    "method": "event",
+    "params": {
+     "type": "message.delta",
+     "session_id": "7a2a484d",
+     "payload": {
+      "text": "\n\nabgelehnt",
+      "turn_id": "eaff618a15394a198b5500901ba70e67",
+      "segment": 0,
+      "offset": 0
+     },
+     "seq": 10
+    }
+   }
+  },
+  {
+   "t": 8.447,
+   "dir": "in",
+   "frame": {
+    "jsonrpc": "2.0",
+    "method": "event",
+    "params": {
+     "type": "thinking.delta",
+     "session_id": "7a2a484d",
+     "payload": {
+      "text": ""
+     },
+     "seq": 11
+    }
+   }
+  },
+  {
+   "t": 8.447,
+   "dir": "in",
+   "frame": {
+    "jsonrpc": "2.0",
+    "method": "event",
+    "params": {
+     "type": "session.usage",
+     "session_id": "7a2a484d",
+     "payload": {
+      "usage": {
+       "model": "deepseek-v4-1-flash-1017",
+       "input": 669,
+       "output": 418,
+       "reasoning": 351,
+       "prompt": 52765,
+       "completion": 418,
+       "total": 53183,
+       "calls": 2,
+       "context_used": 26469,
+       "context_max": 1048576,
+       "context_percent": 3,
+       "context_source": "provider_usage",
+       "context_estimated": false,
+       "compressions": 0,
+       "cache_hit_pct": 99,
+       "avg_latency_s": 1.6,
+       "avg_tps": 134.0,
+       "cache_warm_until": 1796399691.939,
+       "active_subagents": 0
+      }
+     },
+     "seq": 12
+    }
+   }
+  },
+  {
+   "t": 8.479,
+   "dir": "in",
+   "frame": {
+    "jsonrpc": "2.0",
+    "method": "event",
+    "params": {
+     "type": "message.complete",
+     "session_id": "7a2a484d",
+     "payload": {
+      "text": "abgelehnt",
+      "usage": {
+       "model": "deepseek-v4-1-flash-1017",
+       "input": 669,
+       "output": 418,
+       "reasoning": 351,
+       "prompt": 52765,
+       "completion": 418,
+       "total": 53183,
+       "calls": 2,
+       "context_used": 26469,
+       "context_max": 1048576,
+       "context_percent": 3,
+       "context_source": "provider_usage",
+       "context_estimated": false,
+       "compressions": 0,
+       "cache_hit_pct": 99,
+       "avg_latency_s": 1.6,
+       "avg_tps": 134.0,
+       "cache_warm_until": 1796399691.939,
+       "active_subagents": 0
+      },
+      "status": "complete",
+      "persisted_turn": {
+       "row_ids": [
+        36827,
+        36828,
+        36829,
+        36830
+       ],
+       "complete": true,
+       "user_row_id": 36827,
+       "user_row_ids": [
+        36827
+       ],
+       "final_assistant_row_id": 36830
+      }
+     },
+     "seq": 13
+    }
+   }
+  }
+ ],
+ "notes": {
+  "session_id": "7a2a484d",
+  "profile": "willie",
+  "event_sequence": [
+   "session.info",
+   "message.start",
+   "sessions.changed",
+   "session.title",
+   "thinking.delta",
+   "sessions.changed",
+   "thinking.deltax2",
+   "tool.complete",
+   "thinking.delta",
+   "sessions.changed",
+   "thinking.delta",
+   "message.delta",
+   "thinking.delta",
+   "session.usage",
+   "message.complete"
+  ],
+  "timing_s": {
+   "first:session.info": 0.32,
+   "first:message.start": 0.34,
+   "first:sessions.changed": 1.01,
+   "first:session.title": 3.99,
+   "first:thinking.delta": 4.03,
+   "first:tool.complete": 6.64,
+   "first:message.delta": 7.37,
+   "first:session.usage": 7.37,
+   "first:message.complete": 7.4,
+   "done": 7.4,
+   "done_type": "message.complete"
+  },
+  "seen": {
+   "requests": [
+    "approval"
+   ],
+   "approval_params_keys": [
+    "allow_permanent",
+    "allow_session",
+    "choices",
+    "command",
+    "description",
+    "pattern_key",
+    "pattern_keys",
+    "request_id",
+    "session_id",
+    "timeout_s"
+   ]
+  },
+  "dummy_mode_after": "0o700",
+  "final_payload": {
+   "text": "abgelehnt",
+   "usage": {
+    "model": "deepseek-v4-1-flash-1017",
+    "input": 669,
+    "output": 418,
+    "reasoning": 351,
+    "prompt": 52765,
+    "completion": 418,
+    "total": 53183,
+    "calls": 2,
+    "context_used": 26469,
+    "context_max": 1048576,
+    "context_percent": 3,
+    "context_source": "provider_usage",
+    "context_estimated": false,
+    "compressions": 0,
+    "cache_hit_pct": 99,
+    "avg_latency_s": 1.6,
+    "avg_tps": 134.0,
+    "cache_warm_until": 1796399691.939,
+    "active_subagents": 0
+   },
+   "status": "complete",
+   "persisted_turn": {
+    "row_ids": [
+     36827,
+     36828,
+     36829,
+     36830
+    ],
+    "complete": true,
+    "user_row_id": 36827,
+    "user_row_ids": [
+     36827
+    ],
+    "final_assistant_row_id": 36830
+   }
+  }
+ }
+}

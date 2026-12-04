@@ -1,0 +1,1345 @@
+{
+ "step": "10_profilecheck",
+ "frames": [
+  {
+   "t": 0.032,
+   "dir": "in",
+   "frame": {
+    "jsonrpc": "2.0",
+    "method": "event",
+    "params": {
+     "type": "gateway.ready",
+     "payload": {
+      "skin": "<skin palette omitted>",
+      "change_events": true,
+      "heartbeat": true,
+      "replay_epoch": "8da241a90d594bc3a95998d2961bc5d8"
+     }
+    }
+   }
+  },
+  {
+   "t": 0.111,
+   "dir": "in",
+   "frame": {
+    "jsonrpc": "2.0",
+    "method": "event",
+    "params": {
+     "type": "sessions.changed",
+     "session_id": "",
+     "payload": {}
+    }
+   }
+  },
+  {
+   "t": 1.031,
+   "dir": "out",
+   "frame": {
+    "jsonrpc": "2.0",
+    "id": "k1",
+    "method": "client.capabilities",
+    "params": {
+     "server_requests": true
+    }
+   }
+  },
+  {
+   "t": 1.033,
+   "dir": "in",
+   "frame": {
+    "jsonrpc": "2.0",
+    "id": "k1",
+    "result": {
+     "server_requests": [
+      "approval",
+      "clarify",
+      "display.install.sudo",
+      "preview.act",
+      "preview.read",
+      "secret",
+      "setup_beat",
+      "sudo",
+      "terminal.read",
+      "theme.apply",
+      "theme.pick",
+      "tour",
+      "vault.code",
+      "vault.save_login",
+      "vault.unlock_prompt",
+      "window.read"
+     ],
+     "declines_not_shown": true,
+     "canonical_clarify_batch": true,
+     "client_activity": true
+    }
+   }
+  },
+  {
+   "t": 1.033,
+   "dir": "out",
+   "frame": {
+    "jsonrpc": "2.0",
+    "id": "k2",
+    "method": "session.create",
+    "params": {
+     "profile": "default",
+     "title": "kiro-app spike",
+     "client": {
+      "name": "kiro-app",
+      "kind": "mobile"
+     }
+    }
+   }
+  },
+  {
+   "t": 1.034,
+   "dir": "in",
+   "frame": {
+    "jsonrpc": "2.0",
+    "id": "k2",
+    "error": {
+     "code": 4000,
+     "message": "invalid params for session.create: client: Extra inputs are not permitted — the client and the Hermes backend are out of sync (different versions); run `hermes update` and restart both"
+    }
+   }
+  },
+  {
+   "t": 1.034,
+   "dir": "out",
+   "frame": {
+    "jsonrpc": "2.0",
+    "id": "k3",
+    "method": "session.create",
+    "params": {
+     "profile": "default",
+     "title": "kiro-app spike"
+    }
+   }
+  },
+  {
+   "t": 1.059,
+   "dir": "in",
+   "frame": {
+    "jsonrpc": "2.0",
+    "id": "k3",
+    "result": {
+     "session_id": "78d45e32",
+     "stored_session_id": "20261204_162845_319b7e",
+     "message_count": 0,
+     "messages": [],
+     "info": {
+      "model": "claude-sonnet-5-5[1m]",
+      "tools": {},
+      "skills": {},
+      "cwd": "/home/gsus/kiro",
+      "branch": "",
+      "project": null,
+      "lazy": true,
+      "desktop_contract": 8,
+      "profile_name": "default"
+     }
+    }
+   }
+  },
+  {
+   "t": 1.059,
+   "dir": "out",
+   "frame": {
+    "jsonrpc": "2.0",
+    "id": "k4",
+    "method": "prompt.submit",
+    "params": {
+     "session_id": "78d45e32",
+     "text": "Ohne Werkzeuge: Wie lautet der Vorname deines Nutzers laut deinem Gedächtnis/Nutzerprofil? Antworte nur mit dem Vornamen oder 'unbekannt'."
+    }
+   }
+  },
+  {
+   "t": 1.095,
+   "dir": "in",
+   "frame": {
+    "jsonrpc": "2.0",
+    "id": "k4",
+    "result": {
+     "status": "streaming",
+     "user_row_id": 214690
+    }
+   }
+  },
+  {
+   "t": 1.435,
+   "dir": "in",
+   "frame": {
+    "jsonrpc": "2.0",
+    "method": "event",
+    "params": {
+     "type": "session.info",
+     "session_id": "78d45e32",
+     "payload": {
+      "model": "claude-sonnet-5-5[1m]",
+      "provider": "claude-subscription-directsdk-experimental",
+      "reasoning_effort": "high",
+      "reasoning_effort_wire": "high",
+      "service_tier": "",
+      "fast": false,
+      "yolo": true,
+      "approval_mode": "off",
+      "tools": {
+       "<toolsets>": [
+        "browser-cdp",
+        "browser-use",
+        "clarify",
+        "code_execution",
+        "delegation",
+        "file",
+        "kanban",
+        "memory",
+        "other",
+        "skills",
+        "terminal",
+        "vision",
+        "web"
+       ]
+      },
+      "skills": "<18 skill categories omitted>",
+      "cwd": "/home/gsus/kiro",
+      "branch": "",
+      "project": null,
+      "terminal_backend": "local",
+      "personality": "",
+      "running": true,
+      "turn_started_at": 1796398125.226977,
+      "title": "kiro-app spike",
+      "stored_session_id": "20261204_162845_319b7e",
+      "desktop_contract": 8,
+      "version": "0.23.5",
+      "release_date": "2026.9.24",
+      "update_behind": -1,
+      "update_command": "hermes update",
+      "usage": {
+       "model": "claude-sonnet-5-5[1m]",
+       "input": 0,
+       "output": 0,
+       "reasoning": 0,
+       "prompt": 0,
+       "completion": 0,
+       "total": 0,
+       "calls": 0,
+       "compressions": 0,
+       "active_subagents": 0
+      },
+      "profile_name": "default",
+      "mcp_servers": [],
+      "system_prompt": "<system prompt omitted, 32 chars>"
+     },
+     "seq": 1
+    }
+   }
+  },
+  {
+   "t": 1.445,
+   "dir": "in",
+   "frame": {
+    "jsonrpc": "2.0",
+    "method": "event",
+    "params": {
+     "type": "message.start",
+     "session_id": "78d45e32",
+     "payload": {
+      "turn_id": "c6a936f0cd734688958d9857676c7263"
+     },
+     "seq": 2
+    }
+   }
+  },
+  {
+   "t": 2.178,
+   "dir": "in",
+   "frame": {
+    "jsonrpc": "2.0",
+    "method": "event",
+    "params": {
+     "type": "sessions.changed",
+     "session_id": "",
+     "payload": {}
+    }
+   }
+  },
+  {
+   "t": 4.025,
+   "dir": "in",
+   "frame": {
+    "jsonrpc": "2.0",
+    "method": "event",
+    "params": {
+     "type": "session.title",
+     "session_id": "78d45e32",
+     "payload": {
+      "session_id": "20261204_162845_319b7e",
+      "title": "Ohne Werkzeuge: Wie lautet der Vorname deines…"
+     },
+     "seq": 3
+    }
+   }
+  },
+  {
+   "t": 4.077,
+   "dir": "in",
+   "frame": {
+    "jsonrpc": "2.0",
+    "method": "event",
+    "params": {
+     "type": "thinking.delta",
+     "session_id": "78d45e32",
+     "payload": {
+      "text": "◉_◉ pondering..."
+     },
+     "seq": 4
+    }
+   }
+  },
+  {
+   "t": 4.223,
+   "dir": "in",
+   "frame": {
+    "jsonrpc": "2.0",
+    "method": "event",
+    "params": {
+     "type": "sessions.changed",
+     "session_id": "",
+     "payload": {}
+    }
+   }
+  },
+  {
+   "t": 5.331,
+   "dir": "in",
+   "frame": {
+    "jsonrpc": "2.0",
+    "method": "event",
+    "params": {
+     "type": "thinking.delta",
+     "session_id": "78d45e32",
+     "payload": {
+      "text": ""
+     },
+     "seq": 5
+    }
+   }
+  },
+  {
+   "t": 5.331,
+   "dir": "in",
+   "frame": {
+    "jsonrpc": "2.0",
+    "method": "event",
+    "params": {
+     "type": "message.delta",
+     "session_id": "78d45e32",
+     "payload": {
+      "text": "Günther",
+      "turn_id": "c6a936f0cd734688958d9857676c7263",
+      "segment": 0,
+      "offset": 0
+     },
+     "seq": 6
+    }
+   }
+  },
+  {
+   "t": 5.331,
+   "dir": "in",
+   "frame": {
+    "jsonrpc": "2.0",
+    "method": "event",
+    "params": {
+     "type": "thinking.delta",
+     "session_id": "78d45e32",
+     "payload": {
+      "text": ""
+     },
+     "seq": 7
+    }
+   }
+  },
+  {
+   "t": 5.452,
+   "dir": "in",
+   "frame": {
+    "jsonrpc": "2.0",
+    "method": "event",
+    "params": {
+     "type": "message.complete",
+     "session_id": "78d45e32",
+     "payload": {
+      "text": "Günther",
+      "usage": {
+       "model": "claude-sonnet-5-5[1m]",
+       "input": 333,
+       "output": 5,
+       "reasoning": 0,
+       "prompt": 46304,
+       "completion": 5,
+       "total": 46309,
+       "calls": 1,
+       "context_used": 46304,
+       "context_max": 1000000,
+       "context_percent": 5,
+       "context_source": "provider_usage",
+       "context_estimated": false,
+       "compressions": 0,
+       "cache_hit_pct": 78,
+       "avg_latency_s": 1.3,
+       "avg_tps": 3.9,
+       "active_subagents": 0
+      },
+      "status": "complete",
+      "persisted_turn": {
+       "row_ids": [
+        214690,
+        214691
+       ],
+       "complete": true,
+       "user_row_id": 214690,
+       "user_row_ids": [
+        214690
+       ],
+       "final_assistant_row_id": 214691
+      }
+     },
+     "seq": 8
+    }
+   }
+  },
+  {
+   "t": 5.452,
+   "dir": "out",
+   "frame": {
+    "jsonrpc": "2.0",
+    "id": "k5",
+    "method": "session.create",
+    "params": {
+     "profile": "willie",
+     "title": "kiro-app spike",
+     "client": {
+      "name": "kiro-app",
+      "kind": "mobile"
+     }
+    }
+   }
+  },
+  {
+   "t": 5.455,
+   "dir": "in",
+   "frame": {
+    "jsonrpc": "2.0",
+    "id": "k5",
+    "error": {
+     "code": 4000,
+     "message": "invalid params for session.create: client: Extra inputs are not permitted — the client and the Hermes backend are out of sync (different versions); run `hermes update` and restart both"
+    }
+   }
+  },
+  {
+   "t": 5.455,
+   "dir": "out",
+   "frame": {
+    "jsonrpc": "2.0",
+    "id": "k6",
+    "method": "session.create",
+    "params": {
+     "profile": "willie",
+     "title": "kiro-app spike"
+    }
+   }
+  },
+  {
+   "t": 5.524,
+   "dir": "in",
+   "frame": {
+    "jsonrpc": "2.0",
+    "method": "event",
+    "params": {
+     "type": "session.info",
+     "session_id": "78d45e32",
+     "payload": {
+      "model": "claude-sonnet-5-5[1m]",
+      "provider": "claude-subscription-directsdk-experimental",
+      "reasoning_effort": "high",
+      "reasoning_effort_wire": "high",
+      "service_tier": "",
+      "fast": false,
+      "yolo": true,
+      "approval_mode": "off",
+      "tools": {
+       "<toolsets>": [
+        "browser-cdp",
+        "browser-use",
+        "clarify",
+        "code_execution",
+        "delegation",
+        "file",
+        "kanban",
+        "memory",
+        "other",
+        "skills",
+        "terminal",
+        "vision",
+        "web"
+       ]
+      },
+      "skills": "<18 skill categories omitted>",
+      "cwd": "/home/gsus/kiro",
+      "branch": "",
+      "project": null,
+      "terminal_backend": "local",
+      "personality": "",
+      "running": false,
+      "turn_started_at": null,
+      "title": "Ohne Werkzeuge: Wie lautet der Vorname deines…",
+      "stored_session_id": "20261204_162845_319b7e",
+      "desktop_contract": 8,
+      "version": "0.23.5",
+      "release_date": "2026.9.24",
+      "update_behind": -1,
+      "update_command": "hermes update",
+      "usage": {
+       "model": "claude-sonnet-5-5[1m]",
+       "input": 333,
+       "output": 5,
+       "reasoning": 0,
+       "prompt": 46304,
+       "completion": 5,
+       "total": 46309,
+       "calls": 1,
+       "context_used": 46304,
+       "context_max": 1000000,
+       "context_percent": 5,
+       "context_source": "provider_usage",
+       "context_estimated": false,
+       "compressions": 0,
+       "cache_hit_pct": 78,
+       "avg_latency_s": 1.3,
+       "avg_tps": 3.9,
+       "active_subagents": 0
+      },
+      "profile_name": "default",
+      "mcp_servers": [],
+      "system_prompt": "<system prompt omitted, 36 chars>"
+     },
+     "seq": 9
+    }
+   }
+  },
+  {
+   "t": 5.524,
+   "dir": "in",
+   "frame": {
+    "jsonrpc": "2.0",
+    "id": "k6",
+    "result": {
+     "session_id": "38dc3d22",
+     "stored_session_id": "20261204_162849_2c0d50",
+     "message_count": 0,
+     "messages": [],
+     "info": {
+      "model": "deepseek-v4-1-flash-1017",
+      "tools": {},
+      "skills": {},
+      "cwd": "/home/gsus/willie",
+      "branch": "",
+      "project": null,
+      "lazy": true,
+      "desktop_contract": 8,
+      "profile_name": "willie"
+     }
+    }
+   }
+  },
+  {
+   "t": 5.524,
+   "dir": "out",
+   "frame": {
+    "jsonrpc": "2.0",
+    "id": "k7",
+    "method": "prompt.submit",
+    "params": {
+     "session_id": "38dc3d22",
+     "text": "Ohne Werkzeuge: Wie lautet der Vorname deines Nutzers laut deinem Gedächtnis/Nutzerprofil? Antworte nur mit dem Vornamen oder 'unbekannt'."
+    }
+   }
+  },
+  {
+   "t": 5.562,
+   "dir": "in",
+   "frame": {
+    "jsonrpc": "2.0",
+    "id": "k7",
+    "result": {
+     "status": "streaming",
+     "user_row_id": 36831
+    }
+   }
+  },
+  {
+   "t": 5.809,
+   "dir": "in",
+   "frame": {
+    "jsonrpc": "2.0",
+    "method": "event",
+    "params": {
+     "type": "session.title",
+     "session_id": "78d45e32",
+     "payload": {
+      "session_id": "20261204_162845_319b7e",
+      "title": "Vorname des Nutzers aus Profil abfragen"
+     },
+     "seq": 10
+    }
+   }
+  },
+  {
+   "t": 6.169,
+   "dir": "in",
+   "frame": {
+    "jsonrpc": "2.0",
+    "method": "event",
+    "params": {
+     "type": "session.info",
+     "session_id": "38dc3d22",
+     "payload": {
+      "model": "deepseek-v4-1-flash-1017",
+      "provider": "custom:mistral",
+      "reasoning_effort": "low",
+      "reasoning_effort_wire": "low",
+      "service_tier": "",
+      "fast": false,
+      "yolo": false,
+      "approval_mode": "manual",
+      "tools": {
+       "<toolsets>": [
+        "browser-cdp",
+        "browser-use",
+        "clarify",
+        "code_execution",
+        "file",
+        "kanban",
+        "memory",
+        "other",
+        "skills",
+        "terminal",
+        "vision",
+        "web"
+       ]
+      },
+      "skills": "<5 skill categories omitted>",
+      "cwd": "/home/gsus/willie",
+      "branch": "",
+      "project": null,
+      "terminal_backend": "local",
+      "personality": "",
+      "running": true,
+      "turn_started_at": 1796398129.6960618,
+      "title": "kiro-app spike",
+      "stored_session_id": "20261204_162849_2c0d50",
+      "desktop_contract": 8,
+      "version": "0.23.5",
+      "release_date": "2026.9.24",
+      "update_behind": -1,
+      "update_command": "hermes update",
+      "usage": {
+       "model": "deepseek-v4-1-flash-1017",
+       "input": 0,
+       "output": 0,
+       "reasoning": 0,
+       "prompt": 0,
+       "completion": 0,
+       "total": 0,
+       "calls": 0,
+       "compressions": 0,
+       "active_subagents": 0
+      },
+      "profile_name": "willie",
+      "mcp_servers": [],
+      "system_prompt": "<system prompt omitted, 32 chars>"
+     },
+     "seq": 1
+    }
+   }
+  },
+  {
+   "t": 6.18,
+   "dir": "in",
+   "frame": {
+    "jsonrpc": "2.0",
+    "method": "event",
+    "params": {
+     "type": "message.start",
+     "session_id": "38dc3d22",
+     "payload": {
+      "turn_id": "20e29a083f234aea871f428d306c39d2"
+     },
+     "seq": 2
+    }
+   }
+  },
+  {
+   "t": 6.316,
+   "dir": "in",
+   "frame": {
+    "jsonrpc": "2.0",
+    "method": "event",
+    "params": {
+     "type": "sessions.changed",
+     "session_id": "",
+     "payload": {}
+    }
+   }
+  },
+  {
+   "t": 8.818,
+   "dir": "in",
+   "frame": {
+    "jsonrpc": "2.0",
+    "method": "event",
+    "params": {
+     "type": "session.title",
+     "session_id": "38dc3d22",
+     "payload": {
+      "session_id": "20261204_162849_2c0d50",
+      "title": "Ohne Werkzeuge: Wie lautet der Vorname deines…"
+     },
+     "seq": 3
+    }
+   }
+  },
+  {
+   "t": 8.857,
+   "dir": "in",
+   "frame": {
+    "jsonrpc": "2.0",
+    "method": "event",
+    "params": {
+     "type": "thinking.delta",
+     "session_id": "38dc3d22",
+     "payload": {
+      "text": "(◔_◔) cogitating..."
+     },
+     "seq": 4
+    }
+   }
+  },
+  {
+   "t": 8.999,
+   "dir": "in",
+   "frame": {
+    "jsonrpc": "2.0",
+    "method": "event",
+    "params": {
+     "type": "sessions.changed",
+     "session_id": "",
+     "payload": {}
+    }
+   }
+  },
+  {
+   "t": 10.167,
+   "dir": "in",
+   "frame": {
+    "jsonrpc": "2.0",
+    "method": "event",
+    "params": {
+     "type": "thinking.delta",
+     "session_id": "38dc3d22",
+     "payload": {
+      "text": ""
+     },
+     "seq": 5
+    }
+   }
+  },
+  {
+   "t": 10.168,
+   "dir": "in",
+   "frame": {
+    "jsonrpc": "2.0",
+    "method": "event",
+    "params": {
+     "type": "message.delta",
+     "session_id": "38dc3d22",
+     "payload": {
+      "text": "Günther",
+      "turn_id": "20e29a083f234aea871f428d306c39d2",
+      "segment": 0,
+      "offset": 0
+     },
+     "seq": 6
+    }
+   }
+  },
+  {
+   "t": 10.169,
+   "dir": "in",
+   "frame": {
+    "jsonrpc": "2.0",
+    "method": "event",
+    "params": {
+     "type": "thinking.delta",
+     "session_id": "38dc3d22",
+     "payload": {
+      "text": ""
+     },
+     "seq": 7
+    }
+   }
+  },
+  {
+   "t": 10.184,
+   "dir": "in",
+   "frame": {
+    "jsonrpc": "2.0",
+    "method": "event",
+    "params": {
+     "type": "message.complete",
+     "session_id": "38dc3d22",
+     "payload": {
+      "text": "Günther",
+      "usage": {
+       "model": "deepseek-v4-1-flash-1017",
+       "input": 535,
+       "output": 6,
+       "reasoning": 0,
+       "prompt": 26263,
+       "completion": 6,
+       "total": 26269,
+       "calls": 1,
+       "context_used": 26263,
+       "context_max": 1048576,
+       "context_percent": 3,
+       "context_source": "provider_usage",
+       "context_estimated": false,
+       "compressions": 0,
+       "cache_hit_pct": 98,
+       "avg_latency_s": 1.3,
+       "avg_tps": 4.6,
+       "cache_warm_until": 1796399932.988,
+       "active_subagents": 0
+      },
+      "status": "complete",
+      "persisted_turn": {
+       "row_ids": [
+        36831,
+        36832
+       ],
+       "complete": true,
+       "user_row_id": 36831,
+       "user_row_ids": [
+        36831
+       ],
+       "final_assistant_row_id": 36832
+      }
+     },
+     "seq": 8
+    }
+   }
+  },
+  {
+   "t": 10.185,
+   "dir": "out",
+   "frame": {
+    "jsonrpc": "2.0",
+    "id": "k8",
+    "method": "session.create",
+    "params": {
+     "profile": "batman",
+     "title": "kiro-app spike",
+     "client": {
+      "name": "kiro-app",
+      "kind": "mobile"
+     }
+    }
+   }
+  },
+  {
+   "t": 10.205,
+   "dir": "in",
+   "frame": {
+    "jsonrpc": "2.0",
+    "id": "k8",
+    "error": {
+     "code": 4000,
+     "message": "invalid params for session.create: client: Extra inputs are not permitted — the client and the Hermes backend are out of sync (different versions); run `hermes update` and restart both"
+    }
+   }
+  },
+  {
+   "t": 10.205,
+   "dir": "out",
+   "frame": {
+    "jsonrpc": "2.0",
+    "id": "k9",
+    "method": "session.create",
+    "params": {
+     "profile": "batman",
+     "title": "kiro-app spike"
+    }
+   }
+  },
+  {
+   "t": 10.239,
+   "dir": "in",
+   "frame": {
+    "jsonrpc": "2.0",
+    "id": "k9",
+    "result": {
+     "session_id": "7b9798ed",
+     "stored_session_id": "20261204_162854_8fce08",
+     "message_count": 0,
+     "messages": [],
+     "info": {
+      "model": "deepseek-v4-1-flash-1017",
+      "tools": {},
+      "skills": {},
+      "cwd": "/home/gsus/batman",
+      "branch": "",
+      "project": null,
+      "lazy": true,
+      "desktop_contract": 8,
+      "profile_name": "batman"
+     }
+    }
+   }
+  },
+  {
+   "t": 10.239,
+   "dir": "out",
+   "frame": {
+    "jsonrpc": "2.0",
+    "id": "k10",
+    "method": "prompt.submit",
+    "params": {
+     "session_id": "7b9798ed",
+     "text": "Ohne Werkzeuge: Wie lautet der Vorname deines Nutzers laut deinem Gedächtnis/Nutzerprofil? Antworte nur mit dem Vornamen oder 'unbekannt'."
+    }
+   }
+  },
+  {
+   "t": 10.242,
+   "dir": "in",
+   "frame": {
+    "jsonrpc": "2.0",
+    "method": "event",
+    "params": {
+     "type": "session.info",
+     "session_id": "38dc3d22",
+     "payload": {
+      "model": "deepseek-v4-1-flash-1017",
+      "provider": "custom:mistral",
+      "reasoning_effort": "low",
+      "reasoning_effort_wire": "low",
+      "service_tier": "",
+      "fast": false,
+      "yolo": false,
+      "approval_mode": "manual",
+      "tools": {
+       "<toolsets>": [
+        "browser-cdp",
+        "browser-use",
+        "clarify",
+        "code_execution",
+        "file",
+        "kanban",
+        "memory",
+        "other",
+        "skills",
+        "terminal",
+        "vision",
+        "web"
+       ]
+      },
+      "skills": "<5 skill categories omitted>",
+      "cwd": "/home/gsus/willie",
+      "branch": "",
+      "project": null,
+      "terminal_backend": "local",
+      "personality": "",
+      "running": false,
+      "turn_started_at": null,
+      "title": "Ohne Werkzeuge: Wie lautet der Vorname deines…",
+      "stored_session_id": "20261204_162849_2c0d50",
+      "desktop_contract": 8,
+      "version": "0.23.5",
+      "release_date": "2026.9.24",
+      "update_behind": -1,
+      "update_command": "hermes update",
+      "usage": {
+       "model": "deepseek-v4-1-flash-1017",
+       "input": 535,
+       "output": 6,
+       "reasoning": 0,
+       "prompt": 26263,
+       "completion": 6,
+       "total": 26269,
+       "calls": 1,
+       "context_used": 26263,
+       "context_max": 1048576,
+       "context_percent": 3,
+       "context_source": "provider_usage",
+       "context_estimated": false,
+       "compressions": 0,
+       "cache_hit_pct": 98,
+       "avg_latency_s": 1.3,
+       "avg_tps": 4.6,
+       "cache_warm_until": 1796399932.988,
+       "active_subagents": 0
+      },
+      "profile_name": "willie",
+      "mcp_servers": [],
+      "system_prompt": "<system prompt omitted, 36 chars>"
+     },
+     "seq": 9
+    }
+   }
+  },
+  {
+   "t": 10.266,
+   "dir": "in",
+   "frame": {
+    "jsonrpc": "2.0",
+    "id": "k10",
+    "result": {
+     "status": "streaming",
+     "user_row_id": 823
+    }
+   }
+  },
+  {
+   "t": 10.491,
+   "dir": "in",
+   "frame": {
+    "jsonrpc": "2.0",
+    "method": "event",
+    "params": {
+     "type": "session.title",
+     "session_id": "38dc3d22",
+     "payload": {
+      "session_id": "20261204_162849_2c0d50",
+      "title": "Vorname des Nutzers ohne Werkzeuge abrufen"
+     },
+     "seq": 10
+    }
+   }
+  },
+  {
+   "t": 10.571,
+   "dir": "in",
+   "frame": {
+    "jsonrpc": "2.0",
+    "method": "event",
+    "params": {
+     "type": "session.info",
+     "session_id": "7b9798ed",
+     "payload": {
+      "model": "deepseek-v4-1-flash-1017",
+      "provider": "mistral",
+      "reasoning_effort": "low",
+      "reasoning_effort_wire": "low",
+      "service_tier": "",
+      "fast": false,
+      "yolo": false,
+      "approval_mode": "manual",
+      "tools": {
+       "<toolsets>": [
+        "browser-cdp",
+        "browser-use",
+        "clarify",
+        "delegation",
+        "file",
+        "kanban",
+        "memory",
+        "other",
+        "skills",
+        "terminal",
+        "vision",
+        "web"
+       ]
+      },
+      "skills": "<5 skill categories omitted>",
+      "cwd": "/home/gsus/batman",
+      "branch": "",
+      "project": null,
+      "terminal_backend": "local",
+      "personality": "",
+      "running": true,
+      "turn_started_at": 1796398134.411274,
+      "title": "kiro-app spike",
+      "stored_session_id": "20261204_162854_8fce08",
+      "desktop_contract": 8,
+      "version": "0.23.5",
+      "release_date": "2026.9.24",
+      "update_behind": -1,
+      "update_command": "hermes update",
+      "usage": {
+       "model": "deepseek-v4-1-flash-1017",
+       "input": 0,
+       "output": 0,
+       "reasoning": 0,
+       "prompt": 0,
+       "completion": 0,
+       "total": 0,
+       "calls": 0,
+       "compressions": 0,
+       "active_subagents": 0
+      },
+      "profile_name": "batman",
+      "mcp_servers": [],
+      "system_prompt": "<system prompt omitted, 32 chars>"
+     },
+     "seq": 1
+    }
+   }
+  },
+  {
+   "t": 10.581,
+   "dir": "in",
+   "frame": {
+    "jsonrpc": "2.0",
+    "method": "event",
+    "params": {
+     "type": "message.start",
+     "session_id": "7b9798ed",
+     "payload": {
+      "turn_id": "b57eec7008c54488ac611a0e00c545df"
+     },
+     "seq": 2
+    }
+   }
+  },
+  {
+   "t": 11.228,
+   "dir": "in",
+   "frame": {
+    "jsonrpc": "2.0",
+    "method": "event",
+    "params": {
+     "type": "sessions.changed",
+     "session_id": "",
+     "payload": {}
+    }
+   }
+  },
+  {
+   "t": 13.085,
+   "dir": "in",
+   "frame": {
+    "jsonrpc": "2.0",
+    "method": "event",
+    "params": {
+     "type": "session.title",
+     "session_id": "7b9798ed",
+     "payload": {
+      "session_id": "20261204_162854_8fce08",
+      "title": "Ohne Werkzeuge: Wie lautet der Vorname deines…"
+     },
+     "seq": 3
+    }
+   }
+  },
+  {
+   "t": 13.135,
+   "dir": "in",
+   "frame": {
+    "jsonrpc": "2.0",
+    "method": "event",
+    "params": {
+     "type": "thinking.delta",
+     "session_id": "7b9798ed",
+     "payload": {
+      "text": "(⊙_⊙) processing..."
+     },
+     "seq": 4
+    }
+   }
+  },
+  {
+   "t": 13.502,
+   "dir": "in",
+   "frame": {
+    "jsonrpc": "2.0",
+    "method": "event",
+    "params": {
+     "type": "sessions.changed",
+     "session_id": "",
+     "payload": {}
+    }
+   }
+  },
+  {
+   "t": 14.37,
+   "dir": "in",
+   "frame": {
+    "jsonrpc": "2.0",
+    "method": "event",
+    "params": {
+     "type": "thinking.delta",
+     "session_id": "7b9798ed",
+     "payload": {
+      "text": ""
+     },
+     "seq": 5
+    }
+   }
+  },
+  {
+   "t": 14.37,
+   "dir": "in",
+   "frame": {
+    "jsonrpc": "2.0",
+    "method": "event",
+    "params": {
+     "type": "message.delta",
+     "session_id": "7b9798ed",
+     "payload": {
+      "text": "Günther",
+      "turn_id": "b57eec7008c54488ac611a0e00c545df",
+      "segment": 0,
+      "offset": 0
+     },
+     "seq": 6
+    }
+   }
+  },
+  {
+   "t": 14.37,
+   "dir": "in",
+   "frame": {
+    "jsonrpc": "2.0",
+    "method": "event",
+    "params": {
+     "type": "thinking.delta",
+     "session_id": "7b9798ed",
+     "payload": {
+      "text": ""
+     },
+     "seq": 7
+    }
+   }
+  },
+  {
+   "t": 14.396,
+   "dir": "in",
+   "frame": {
+    "jsonrpc": "2.0",
+    "method": "event",
+    "params": {
+     "type": "message.complete",
+     "session_id": "7b9798ed",
+     "payload": {
+      "text": "Günther",
+      "usage": {
+       "model": "deepseek-v4-1-flash-1017",
+       "input": 1668,
+       "output": 6,
+       "reasoning": 0,
+       "prompt": 25732,
+       "completion": 6,
+       "total": 25738,
+       "calls": 1,
+       "context_used": 25732,
+       "context_max": 1048576,
+       "context_percent": 2,
+       "context_source": "provider_usage",
+       "context_estimated": false,
+       "compressions": 0,
+       "cache_hit_pct": 94,
+       "avg_latency_s": 1.2,
+       "avg_tps": 4.9,
+       "cache_warm_until": 1796399937.259,
+       "active_subagents": 0
+      },
+      "status": "complete",
+      "persisted_turn": {
+       "row_ids": [
+        823,
+        824
+       ],
+       "complete": true,
+       "user_row_id": 823,
+       "user_row_ids": [
+        823
+       ],
+       "final_assistant_row_id": 824
+      }
+     },
+     "seq": 8
+    }
+   }
+  }
+ ],
+ "notes": {
+  "default": {
+   "model": "claude-sonnet-5-5[1m]",
+   "provider": "claude-subscription-directsdk-experimental",
+   "approval_mode": "off",
+   "cwd": "/home/gsus/kiro",
+   "toolsets": [
+    "browser-cdp",
+    "browser-use",
+    "clarify",
+    "code_execution",
+    "delegation",
+    "file",
+    "kanban",
+    "memory",
+    "other",
+    "skills",
+    "terminal",
+    "vision",
+    "web"
+   ],
+   "answer_without_tools": "Günther"
+  },
+  "willie": {
+   "model": "deepseek-v4-1-flash-1017",
+   "provider": "custom:mistral",
+   "approval_mode": "manual",
+   "cwd": "/home/gsus/willie",
+   "toolsets": [
+    "browser-cdp",
+    "browser-use",
+    "clarify",
+    "code_execution",
+    "file",
+    "kanban",
+    "memory",
+    "other",
+    "skills",
+    "terminal",
+    "vision",
+    "web"
+   ],
+   "answer_without_tools": "Günther"
+  },
+  "batman": {
+   "model": "deepseek-v4-1-flash-1017",
+   "provider": "mistral",
+   "approval_mode": "manual",
+   "cwd": "/home/gsus/batman",
+   "toolsets": [
+    "browser-cdp",
+    "browser-use",
+    "clarify",
+    "delegation",
+    "file",
+    "kanban",
+    "memory",
+    "other",
+    "skills",
+    "terminal",
+    "vision",
+    "web"
+   ],
+   "answer_without_tools": "Günther"
+  }
+ }
+}

@@ -1,0 +1,605 @@
+{
+ "step": "02_turn_batman",
+ "frames": [
+  {
+   "t": 0.008,
+   "dir": "in",
+   "frame": {
+    "jsonrpc": "2.0",
+    "method": "event",
+    "params": {
+     "type": "gateway.ready",
+     "payload": {
+      "skin": "<skin palette omitted>",
+      "change_events": true,
+      "heartbeat": true,
+      "replay_epoch": "8da241a90d594bc3a95998d2961bc5d8"
+     }
+    }
+   }
+  },
+  {
+   "t": 0.252,
+   "dir": "in",
+   "frame": {
+    "jsonrpc": "2.0",
+    "method": "event",
+    "params": {
+     "type": "sessions.changed",
+     "session_id": "",
+     "payload": {}
+    }
+   }
+  },
+  {
+   "t": 1.007,
+   "dir": "out",
+   "frame": {
+    "jsonrpc": "2.0",
+    "id": "k1",
+    "method": "client.capabilities",
+    "params": {
+     "server_requests": true
+    }
+   }
+  },
+  {
+   "t": 1.009,
+   "dir": "in",
+   "frame": {
+    "jsonrpc": "2.0",
+    "id": "k1",
+    "result": {
+     "server_requests": [
+      "approval",
+      "clarify",
+      "display.install.sudo",
+      "preview.act",
+      "preview.read",
+      "secret",
+      "setup_beat",
+      "sudo",
+      "terminal.read",
+      "theme.apply",
+      "theme.pick",
+      "tour",
+      "vault.code",
+      "vault.save_login",
+      "vault.unlock_prompt",
+      "window.read"
+     ],
+     "declines_not_shown": true,
+     "canonical_clarify_batch": true,
+     "client_activity": true
+    }
+   }
+  },
+  {
+   "t": 1.01,
+   "dir": "out",
+   "frame": {
+    "jsonrpc": "2.0",
+    "id": "k2",
+    "method": "session.create",
+    "params": {
+     "profile": "batman",
+     "title": "kiro-app spike",
+     "client": {
+      "name": "kiro-app",
+      "kind": "mobile"
+     }
+    }
+   }
+  },
+  {
+   "t": 1.011,
+   "dir": "in",
+   "frame": {
+    "jsonrpc": "2.0",
+    "id": "k2",
+    "error": {
+     "code": 4000,
+     "message": "invalid params for session.create: client: Extra inputs are not permitted — the client and the Hermes backend are out of sync (different versions); run `hermes update` and restart both"
+    }
+   }
+  },
+  {
+   "t": 1.011,
+   "dir": "out",
+   "frame": {
+    "jsonrpc": "2.0",
+    "id": "k3",
+    "method": "session.create",
+    "params": {
+     "profile": "batman",
+     "title": "kiro-app spike"
+    }
+   }
+  },
+  {
+   "t": 1.042,
+   "dir": "in",
+   "frame": {
+    "jsonrpc": "2.0",
+    "id": "k3",
+    "result": {
+     "session_id": "32796b13",
+     "stored_session_id": "20261204_162318_105f38",
+     "message_count": 0,
+     "messages": [],
+     "info": {
+      "model": "deepseek-v4-1-flash-1017",
+      "tools": {},
+      "skills": {},
+      "cwd": "/home/gsus/batman",
+      "branch": "",
+      "project": null,
+      "lazy": true,
+      "desktop_contract": 8,
+      "profile_name": "batman"
+     }
+    }
+   }
+  },
+  {
+   "t": 1.043,
+   "dir": "out",
+   "frame": {
+    "jsonrpc": "2.0",
+    "id": "k4",
+    "method": "prompt.submit",
+    "params": {
+     "session_id": "32796b13",
+     "text": "Antworte nur mit: Spike OK"
+    }
+   }
+  },
+  {
+   "t": 1.143,
+   "dir": "in",
+   "frame": {
+    "jsonrpc": "2.0",
+    "id": "k4",
+    "result": {
+     "status": "streaming",
+     "user_row_id": 821
+    }
+   }
+  },
+  {
+   "t": 2.485,
+   "dir": "in",
+   "frame": {
+    "jsonrpc": "2.0",
+    "method": "event",
+    "params": {
+     "type": "sessions.changed",
+     "session_id": "",
+     "payload": {}
+    }
+   }
+  },
+  {
+   "t": 3.264,
+   "dir": "in",
+   "frame": {
+    "jsonrpc": "2.0",
+    "method": "event",
+    "params": {
+     "type": "session.info",
+     "session_id": "32796b13",
+     "payload": {
+      "model": "deepseek-v4-1-flash-1017",
+      "provider": "mistral",
+      "reasoning_effort": "low",
+      "reasoning_effort_wire": "low",
+      "service_tier": "",
+      "fast": false,
+      "yolo": false,
+      "approval_mode": "manual",
+      "tools": {
+       "<toolsets>": [
+        "browser-cdp",
+        "browser-use",
+        "clarify",
+        "delegation",
+        "file",
+        "kanban",
+        "memory",
+        "other",
+        "skills",
+        "terminal",
+        "vision",
+        "web"
+       ]
+      },
+      "skills": "<5 skill categories omitted>",
+      "cwd": "/home/gsus/batman",
+      "branch": "",
+      "project": null,
+      "terminal_backend": "local",
+      "personality": "",
+      "running": true,
+      "turn_started_at": 1796397798.9073882,
+      "title": "kiro-app spike",
+      "stored_session_id": "20261204_162318_105f38",
+      "desktop_contract": 8,
+      "version": "0.23.5",
+      "release_date": "2026.9.24",
+      "update_behind": -1,
+      "update_command": "hermes update",
+      "usage": {
+       "model": "deepseek-v4-1-flash-1017",
+       "input": 0,
+       "output": 0,
+       "reasoning": 0,
+       "prompt": 0,
+       "completion": 0,
+       "total": 0,
+       "calls": 0,
+       "compressions": 0,
+       "active_subagents": 0
+      },
+      "profile_name": "batman",
+      "mcp_servers": [],
+      "system_prompt": "<system prompt omitted, 0 chars>"
+     },
+     "seq": 1
+    }
+   }
+  },
+  {
+   "t": 3.267,
+   "dir": "in",
+   "frame": {
+    "jsonrpc": "2.0",
+    "method": "event",
+    "params": {
+     "type": "projects.changed",
+     "session_id": "",
+     "payload": {}
+    }
+   }
+  },
+  {
+   "t": 3.325,
+   "dir": "in",
+   "frame": {
+    "jsonrpc": "2.0",
+    "method": "event",
+    "params": {
+     "type": "message.start",
+     "session_id": "32796b13",
+     "payload": {
+      "turn_id": "f81633f90ab845f9a99f9930a214f7b8"
+     },
+     "seq": 2
+    }
+   }
+  },
+  {
+   "t": 6.433,
+   "dir": "in",
+   "frame": {
+    "jsonrpc": "2.0",
+    "method": "event",
+    "params": {
+     "type": "session.reclaimed",
+     "session_id": "",
+     "payload": {
+      "session_id": "6926afd4",
+      "stored_session_id": "20261204_162254_86f71c",
+      "reason": "ws_orphan_reap"
+     }
+    }
+   }
+  },
+  {
+   "t": 6.491,
+   "dir": "in",
+   "frame": {
+    "jsonrpc": "2.0",
+    "method": "event",
+    "params": {
+     "type": "sessions.changed",
+     "session_id": "",
+     "payload": {}
+    }
+   }
+  },
+  {
+   "t": 6.982,
+   "dir": "in",
+   "frame": {
+    "jsonrpc": "2.0",
+    "method": "event",
+    "params": {
+     "type": "session.title",
+     "session_id": "32796b13",
+     "payload": {
+      "session_id": "20261204_162318_105f38",
+      "title": "Antworte nur mit: Spike OK"
+     },
+     "seq": 3
+    }
+   }
+  },
+  {
+   "t": 7.082,
+   "dir": "in",
+   "frame": {
+    "jsonrpc": "2.0",
+    "method": "event",
+    "params": {
+     "type": "thinking.delta",
+     "session_id": "32796b13",
+     "payload": {
+      "text": "(◔_◔) pondering..."
+     },
+     "seq": 4
+    }
+   }
+  },
+  {
+   "t": 8.085,
+   "dir": "in",
+   "frame": {
+    "jsonrpc": "2.0",
+    "method": "event",
+    "params": {
+     "type": "thinking.delta",
+     "session_id": "32796b13",
+     "payload": {
+      "text": ""
+     },
+     "seq": 5
+    }
+   }
+  },
+  {
+   "t": 8.085,
+   "dir": "in",
+   "frame": {
+    "jsonrpc": "2.0",
+    "method": "event",
+    "params": {
+     "type": "message.delta",
+     "session_id": "32796b13",
+     "payload": {
+      "text": "Spike OK",
+      "turn_id": "f81633f90ab845f9a99f9930a214f7b8",
+      "segment": 0,
+      "offset": 0
+     },
+     "seq": 6
+    }
+   }
+  },
+  {
+   "t": 8.085,
+   "dir": "in",
+   "frame": {
+    "jsonrpc": "2.0",
+    "method": "event",
+    "params": {
+     "type": "thinking.delta",
+     "session_id": "32796b13",
+     "payload": {
+      "text": ""
+     },
+     "seq": 7
+    }
+   }
+  },
+  {
+   "t": 8.098,
+   "dir": "in",
+   "frame": {
+    "jsonrpc": "2.0",
+    "method": "event",
+    "params": {
+     "type": "message.complete",
+     "session_id": "32796b13",
+     "payload": {
+      "text": "Spike OK",
+      "usage": {
+       "model": "deepseek-v4-1-flash-1017",
+       "input": 25697,
+       "output": 5,
+       "reasoning": 0,
+       "prompt": 25697,
+       "completion": 5,
+       "total": 25702,
+       "calls": 1,
+       "context_used": 25697,
+       "context_max": 1048576,
+       "context_percent": 2,
+       "context_source": "provider_usage",
+       "context_estimated": false,
+       "compressions": 0,
+       "avg_latency_s": 1.0,
+       "avg_tps": 5.0,
+       "active_subagents": 0
+      },
+      "status": "complete",
+      "persisted_turn": {
+       "row_ids": [
+        821,
+        822
+       ],
+       "complete": true,
+       "user_row_id": 821,
+       "user_row_ids": [
+        821
+       ],
+       "final_assistant_row_id": 822
+      }
+     },
+     "seq": 8
+    }
+   }
+  },
+  {
+   "t": 8.144,
+   "dir": "in",
+   "frame": {
+    "jsonrpc": "2.0",
+    "method": "event",
+    "params": {
+     "type": "session.info",
+     "session_id": "32796b13",
+     "payload": {
+      "model": "deepseek-v4-1-flash-1017",
+      "provider": "mistral",
+      "reasoning_effort": "low",
+      "reasoning_effort_wire": "low",
+      "service_tier": "",
+      "fast": false,
+      "yolo": false,
+      "approval_mode": "manual",
+      "tools": {
+       "<toolsets>": [
+        "browser-cdp",
+        "browser-use",
+        "clarify",
+        "delegation",
+        "file",
+        "kanban",
+        "memory",
+        "other",
+        "skills",
+        "terminal",
+        "vision",
+        "web"
+       ]
+      },
+      "skills": "<5 skill categories omitted>",
+      "cwd": "/home/gsus/batman",
+      "branch": "",
+      "project": null,
+      "terminal_backend": "local",
+      "personality": "",
+      "running": false,
+      "turn_started_at": null,
+      "title": "kiro-app spike",
+      "stored_session_id": "20261204_162318_105f38",
+      "desktop_contract": 8,
+      "version": "0.23.5",
+      "release_date": "2026.9.24",
+      "update_behind": -1,
+      "update_command": "hermes update",
+      "usage": {
+       "model": "deepseek-v4-1-flash-1017",
+       "input": 25697,
+       "output": 5,
+       "reasoning": 0,
+       "prompt": 25697,
+       "completion": 5,
+       "total": 25702,
+       "calls": 1,
+       "context_used": 25697,
+       "context_max": 1048576,
+       "context_percent": 2,
+       "context_source": "provider_usage",
+       "context_estimated": false,
+       "compressions": 0,
+       "avg_latency_s": 1.0,
+       "avg_tps": 5.0,
+       "active_subagents": 0
+      },
+      "profile_name": "batman",
+      "mcp_servers": [],
+      "system_prompt": "<system prompt omitted, 616 chars>"
+     },
+     "seq": 9
+    }
+   }
+  },
+  {
+   "t": 8.709,
+   "dir": "in",
+   "frame": {
+    "jsonrpc": "2.0",
+    "method": "event",
+    "params": {
+     "type": "sessions.changed",
+     "session_id": "",
+     "payload": {}
+    }
+   }
+  }
+ ],
+ "notes": {
+  "client_param_refused": {
+   "code": 4000,
+   "message": "invalid params for session.create: client: Extra inputs are not permitted — the client and the Hermes backend are out of sync (different versions); run `hermes update` and restart both"
+  },
+  "session": {
+   "session_id": "32796b13",
+   "stored_session_id": "20261204_162318_105f38"
+  },
+  "profile_name": "batman",
+  "submit_ack_s": 0.1,
+  "event_sequence": [
+   "sessions.changed",
+   "session.info",
+   "projects.changed",
+   "message.start",
+   "session.reclaimed",
+   "sessions.changed",
+   "session.title",
+   "thinking.deltax2",
+   "message.delta",
+   "thinking.delta",
+   "message.complete"
+  ],
+  "timing_s_from_submit": {
+   "first:sessions.changed": 1.34,
+   "first:session.info": 2.12,
+   "first:projects.changed": 2.12,
+   "first:message.start": 2.18,
+   "first:session.reclaimed": 5.29,
+   "first:session.title": 5.84,
+   "first:thinking.delta": 5.94,
+   "first:message.delta": 6.94,
+   "first:message.complete": 6.95,
+   "done": 6.95,
+   "done_type": "message.complete"
+  },
+  "final_payload": {
+   "text": "Spike OK",
+   "usage": {
+    "model": "deepseek-v4-1-flash-1017",
+    "input": 25697,
+    "output": 5,
+    "reasoning": 0,
+    "prompt": 25697,
+    "completion": 5,
+    "total": 25702,
+    "calls": 1,
+    "context_used": 25697,
+    "context_max": 1048576,
+    "context_percent": 2,
+    "context_source": "provider_usage",
+    "context_estimated": false,
+    "compressions": 0,
+    "avg_latency_s": 1.0,
+    "avg_tps": 5.0,
+    "active_subagents": 0
+   },
+   "status": "complete",
+   "persisted_turn": {
+    "row_ids": [
+     821,
+     822
+    ],
+    "complete": true,
+    "user_row_id": 821,
+    "user_row_ids": [
+     821
+    ],
+    "final_assistant_row_id": 822
+   }
+  }
+ }
+}

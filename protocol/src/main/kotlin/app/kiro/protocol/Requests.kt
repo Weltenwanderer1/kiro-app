@@ -1,0 +1,164 @@
+package app.kiro.protocol
+
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.buildJsonArray
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.put
+
+/**
+ * Parameter builders for the canonical `hermes-gateway-v1` calls this client makes. Pure functions, so the
+ * contract tests can compare them with the frames recorded from the real gateway.
+ *
+ * Verified against Hermes 0.23.5 (spike/fixtures/canonical):
+ *  - `session.create` takes `client:{name,version,kind:"mobile"}`; `title` must NOT be sent (it is a
+ *    get-or-create key: a repeated title returns the old session).
+ *  - the session id is stable (`local-…`); `session.resume` works at any time, there is no 20 s reap.
+ *  - clarify/approval arrive as events and are answered with `*.respond` carrying the prompt's own
+ *    `execution_generation` and `prompt_id`.
+ */
+object Rpc {
+    const val CLIENT_NAME = "kiro-app"
+    const val CLIENT_KIND = "mobile"
+
+    object Method {
+        const val CAPABILITIES = "client.capabilities"
+        const val DESCRIBE = "runtime.describe"
+        const val PING = "gateway.ping"
+        const val SESSION_CREATE = "session.create"
+        const val SESSION_RESUME = "session.resume"
+        const val SESSION_LIST = "session.list"
+        const val SESSION_TRANSCRIPT = "session.transcript"
+        const val SESSION_DETACH = "session.detach"
+        const val SESSION_INTERRUPT = "session.interrupt"
+        const val SESSION_STEER = "session.steer"
+        const val EVENTS_SINCE = "session.events.since"
+        const val PROMPT_SUBMIT = "prompt.submit"
+        const val CLARIFY_RESPOND = "clarify.respond"
+        const val APPROVAL_RESPOND = "approval.respond"
+        const val IMAGE_ATTACH_BYTES = "image.attach_bytes"
+        const val FILE_ATTACH = "file.attach"
+    }
+
+    fun capabilities(): JsonObject = buildJsonObject { put("server_requests", true) }
+
+    fun sessionCreate(profile: String, appVersion: String): JsonObject = buildJsonObject {
+        put("profile", profile)
+        put("source", "gui")
+        put(
+            "client",
+            buildJsonObject {
+                put("name", CLIENT_NAME)
+                put("version", appVersion)
+                put("kind", CLIENT_KIND)
+            },
+        )
+    }
+
+    fun sessionResume(profile: String, sessionId: String): JsonObject = buildJsonObject {
+        put("session_id", sessionId)
+        put("profile", profile)
+    }
+
+    fun sessionList(profile: String, limit: Int): JsonObject = buildJsonObject {
+        put("profile", profile)
+        put("scope", "stored")
+        put("picker", true)
+        put("limit", limit)
+    }
+
+    fun transcript(profile: String, sessionId: String, limit: Int, cursor: String?): JsonObject = buildJsonObject {
+        put("session_id", sessionId)
+        put("profile", profile)
+        put("limit", limit)
+        put("order", "latest")
+        if (cursor != null) put("cursor", cursor)
+    }
+
+    fun detach(sessionId: String, subscriptionId: String): JsonObject = buildJsonObject {
+        put("session_id", sessionId)
+        put("subscription_id", subscriptionId)
+    }
+
+    fun promptSubmit(
+        profile: String,
+        sessionId: String,
+        text: String,
+        submissionId: String,
+        images: List<StagedImage> = emptyList(),
+    ): JsonObject = buildJsonObject {
+        put("session_id", sessionId)
+        put("profile", profile)
+        put("text", text)
+        put("submission_id", submissionId)
+        if (images.isNotEmpty()) {
+            put(
+                "attachments",
+                buildJsonArray {
+                    images.forEach {
+                        add(
+                            buildJsonObject {
+                                put("path", it.path)
+                                put("mime", it.mime)
+                            },
+                        )
+                    }
+                },
+            )
+        }
+    }
+
+    fun interrupt(profile: String, sessionId: String, generation: Long): JsonObject = buildJsonObject {
+        put("session_id", sessionId)
+        put("profile", profile)
+        put("execution_generation", generation)
+    }
+
+    fun steer(profile: String, sessionId: String, generation: Long, text: String): JsonObject = buildJsonObject {
+        put("session_id", sessionId)
+        put("profile", profile)
+        put("execution_generation", generation)
+        put("text", text)
+    }
+
+    fun clarifyRespond(profile: String, sessionId: String, generation: Long, promptId: String, answer: String): JsonObject =
+        buildJsonObject {
+            put("session_id", sessionId)
+            put("profile", profile)
+            put("execution_generation", generation)
+            put("prompt_id", promptId)
+            put("answer", answer)
+        }
+
+    fun approvalRespond(profile: String, sessionId: String, generation: Long, promptId: String, choice: String): JsonObject =
+        buildJsonObject {
+            put("session_id", sessionId)
+            put("profile", profile)
+            put("execution_generation", generation)
+            put("prompt_id", promptId)
+            put("choice", choice)
+        }
+
+    fun imageAttachBytes(profile: String, sessionId: String, base64: String, filename: String): JsonObject = buildJsonObject {
+        put("session_id", sessionId)
+        put("profile", profile)
+        put("content_base64", base64)
+        put("filename", filename)
+    }
+
+    fun fileAttach(profile: String, sessionId: String, dataUrl: String, name: String): JsonObject = buildJsonObject {
+        put("session_id", sessionId)
+        put("profile", profile)
+        put("data_url", dataUrl)
+        put("name", name)
+    }
+
+    fun eventsSince(profile: String, sessionId: String, lastSequence: Long, replayEpoch: String?): JsonObject = buildJsonObject {
+        put("session_id", sessionId)
+        put("profile", profile)
+        put("last_sequence", lastSequence)
+        if (replayEpoch != null) put("replay_epoch", replayEpoch)
+    }
+
+    fun emptyArray(): JsonArray = JsonArray(emptyList())
+}

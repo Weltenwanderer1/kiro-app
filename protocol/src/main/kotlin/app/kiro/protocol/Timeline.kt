@@ -1,0 +1,297 @@
+package app.kiro.protocol
+
+/** Delivery state of something the user sent from this device. */
+enum class SendState { SENDING, QUEUED, SENT, FAILED }
+
+enum class ToolState { RUNNING, DONE, ERROR }
+
+enum class PromptState { OPEN, ANSWERED, SETTLED }
+
+/** One row of the conversation. Ids are stable so Compose can key on them. */
+sealed interface ChatItem {
+    val id: String
+
+    data class User(
+        override val id: String,
+        val text: String,
+        val attachmentNames: List<String> = emptyList(),
+        val sendState: SendState = SendState.SENT,
+        val error: String? = null,
+    ) : ChatItem
+
+    data class Assistant(
+        override val id: String,
+        val text: String,
+        val streaming: Boolean,
+        /** `interrupted` / `error` / null. */
+        val status: String? = null,
+    ) : ChatItem
+
+    data class Tool(
+        override val id: String,
+        val name: String,
+        val context: String?,
+        val state: ToolState,
+        val durationSeconds: Double? = null,
+    ) : ChatItem
+
+    /** A `clarify` question or an `approval` request waiting for the user. */
+    data class Prompt(
+        override val id: String,
+        val kind: String,
+        val generation: Long,
+        val title: String,
+        val detail: String?,
+        val choices: List<String>,
+        val multiSelect: Boolean,
+        val state: PromptState,
+        val answer: String? = null,
+    ) : ChatItem {
+        val isApproval: Boolean get() = kind == "approval"
+    }
+
+    data class Notice(override val id: String, val text: String) : ChatItem
+}
+
+data class UsageInfo(val contextUsed: Long, val contextMax: Long, val model: String?)
+
+/** Everything the chat screen needs about one session. Immutable; [ChatReducer] produces the next value. */
+data class ChatState(
+    val items: List<ChatItem> = emptyList(),
+    val running: Boolean = false,
+    val executionGeneration: Long = 0,
+    val lastSeq: Long = 0,
+    val replayEpoch: String? = null,
+    val usage: UsageInfo? = null,
+) {
+    val hasOpenPrompt: Boolean get() = items.any { it is ChatItem.Prompt && it.state == PromptState.OPEN }
+}
+
+/**
+ * Folds the gateway's event stream into [ChatState]. Pure and deterministic, so the contract tests run it over
+ * recorded frames.
+ *
+ * Rules learned from the recordings (Hermes 0.23.5):
+ *  - A turn can contain several assistant bubbles (`turn_id` changes after a tool round or a steer); each
+ *    bubble streams via `message.delta {text, turn_id, segment, offset}`. `offset` makes replays idempotent.
+ *  - `message.complete.text` is only the *last* bubble after a steer, but the whole text after an interrupt:
+ *    it replaces the last bubble's text only when it extends it.
+ *  - A queued prompt becomes its own admission with a new `execution_generation`.
+ *  - `clarify.request`/`approval.request` are events; `*.settled` closes them (also after an answer).
+ */
+object ChatReducer {
+    fun reduce(state: ChatState, ev: IncomingFrame.Event): ChatState {
+        // Replay hygiene: only session-scoped events carry seq; drop anything we already folded in.
+        var s = state
+        if (ev.seq != null) {
+            if (s.replayEpoch != null && ev.replayEpoch != null && ev.replayEpoch != s.replayEpoch) {
+                s = s.copy(replayEpoch = ev.replayEpoch, lastSeq = 0)
+            } else if (s.replayEpoch == null && ev.replayEpoch != null) {
+                s = s.copy(replayEpoch = ev.replayEpoch)
+            }
+            if (ev.seq <= s.lastSeq) return s
+            s = s.copy(lastSeq = ev.seq)
+        }
+        val gen = ev.executionGeneration ?: s.executionGeneration
+        return when (ev.type) {
+            "message.start" -> s.copy(running = true, executionGeneration = gen)
+            "session.info" -> ev.payload.bool("running")?.let { r ->
+                s.copy(running = r, executionGeneration = gen)
+            } ?: s.copy(executionGeneration = gen)
+            "message.delta" -> onDelta(s.copy(executionGeneration = gen), ev)
+            "tool.start" -> onToolStart(s, ev)
+            "tool.complete" -> onToolComplete(s, ev)
+            "clarify.request", "approval.request" -> onPromptRequest(s, ev)
+            "clarify.settled", "approval.settled" -> onPromptSettled(s, ev)
+            "message.complete" -> onComplete(s, ev)
+            "session.usage" -> onUsage(s, ev)
+            else -> s
+        }
+    }
+
+    fun reduceAll(state: ChatState, events: Iterable<IncomingFrame.Event>): ChatState =
+        events.fold(state) { acc, e -> reduce(acc, e) }
+
+    private fun bubbleId(turnId: String) = "a:$turnId"
+
+    private fun onDelta(s: ChatState, ev: IncomingFrame.Event): ChatState {
+        val text = ev.payload.str("text") ?: return s
+        val turn = ev.payload.str("turn_id") ?: return s
+        val offset = ev.payload.long("offset")?.toInt()
+        val id = bubbleId(turn)
+        val idx = s.items.indexOfFirst { it.id == id }
+        val items = s.items.toMutableList()
+        if (idx < 0) {
+            // A new turn_id starts a new bubble; the previous one is final.
+            for (i in items.indices) {
+                val prev = items[i]
+                if (prev is ChatItem.Assistant && prev.streaming) items[i] = prev.copy(streaming = false)
+            }
+            items += ChatItem.Assistant(id, text, streaming = true)
+        } else {
+            val cur = items[idx] as ChatItem.Assistant
+            val merged = when {
+                offset == null -> cur.text + text
+                offset >= cur.text.length -> cur.text + text // in order (or a gap: better than dropping)
+                offset + text.length <= cur.text.length -> cur.text // already have it (replay)
+                else -> cur.text.substring(0, offset) + text // overlap: the delta is authoritative
+            }
+            items[idx] = cur.copy(text = merged, streaming = true)
+        }
+        return s.copy(items = items, running = true)
+    }
+
+    private fun onToolStart(s: ChatState, ev: IncomingFrame.Event): ChatState {
+        val toolId = ev.payload.str("tool_id") ?: ev.payload.str("tool_call_id") ?: return s
+        val id = "t:$toolId"
+        val tool = ChatItem.Tool(
+            id = id,
+            name = ev.payload.str("name") ?: ev.payload.str("tool_name") ?: "Werkzeug",
+            context = ev.payload.str("context"),
+            state = ToolState.RUNNING,
+        )
+        val idx = s.items.indexOfFirst { it.id == id }
+        return if (idx >= 0) s else s.copy(items = s.items + tool)
+    }
+
+    private fun onToolComplete(s: ChatState, ev: IncomingFrame.Event): ChatState {
+        val toolId = ev.payload.str("tool_id") ?: ev.payload.str("tool_call_id") ?: return s
+        val id = "t:$toolId"
+        val failed = ev.payload.bool("is_error") == true
+        val dur = ev.payload.double("duration_s")
+        val idx = s.items.indexOfFirst { it.id == id }
+        val items = s.items.toMutableList()
+        if (idx >= 0) {
+            val cur = items[idx] as ChatItem.Tool
+            items[idx] = cur.copy(state = if (failed) ToolState.ERROR else ToolState.DONE, durationSeconds = dur)
+        } else {
+            items += ChatItem.Tool(
+                id, ev.payload.str("name") ?: "Werkzeug", ev.payload.str("context"),
+                if (failed) ToolState.ERROR else ToolState.DONE, dur,
+            )
+        }
+        return s.copy(items = items)
+    }
+
+    private fun onPromptRequest(s: ChatState, ev: IncomingFrame.Event): ChatState {
+        val p = PendingPrompt.parse(ev.payload)
+        return upsertPrompt(s, p)
+    }
+
+    fun upsertPrompt(s: ChatState, p: PendingPrompt): ChatState {
+        if (p.promptId.isBlank()) return s
+        val id = "p:${p.promptId}"
+        if (s.items.any { it.id == id }) return s
+        val item = if (p.kind == "approval") {
+            ChatItem.Prompt(
+                id = id, kind = "approval", generation = p.executionGeneration,
+                title = "Freigabe nötig", detail = listOfNotNull(p.command, p.description).joinToString("\n").ifBlank { null },
+                choices = p.choices, multiSelect = false, state = PromptState.OPEN,
+            )
+        } else {
+            ChatItem.Prompt(
+                id = id, kind = "clarify", generation = p.executionGeneration,
+                title = p.question ?: "Rückfrage", detail = null,
+                choices = p.choices, multiSelect = p.multiSelect, state = PromptState.OPEN,
+            )
+        }
+        return s.copy(items = s.items + item)
+    }
+
+    private fun onPromptSettled(s: ChatState, ev: IncomingFrame.Event): ChatState {
+        val pid = ev.payload.str("prompt_id") ?: return s
+        return settlePrompt(s, pid, null)
+    }
+
+    /** Marks a prompt as answered locally ([answer] set) or closed by the server. */
+    fun settlePrompt(s: ChatState, promptId: String, answer: String?): ChatState {
+        val id = "p:$promptId"
+        val idx = s.items.indexOfFirst { it.id == id }
+        if (idx < 0) return s
+        val cur = s.items[idx] as ChatItem.Prompt
+        val next = when {
+            answer != null -> cur.copy(state = PromptState.ANSWERED, answer = answer)
+            cur.state == PromptState.OPEN -> cur.copy(state = PromptState.SETTLED)
+            else -> cur
+        }
+        return s.copy(items = s.items.toMutableList().also { it[idx] = next })
+    }
+
+    private fun onComplete(s: ChatState, ev: IncomingFrame.Event): ChatState {
+        val status = ev.payload.str("status")
+        val outcome = ev.payload.str("outcome")
+        val finalText = ev.payload.str("text") ?: ev.payload.str("content") ?: ""
+        val items = s.items.toMutableList()
+        val lastIdx = items.indexOfLast { it is ChatItem.Assistant }
+        val tail = if (lastIdx >= 0) items[lastIdx] as ChatItem.Assistant else null
+        val abnormal = when {
+            outcome == "interrupted" || status == "interrupted" -> "interrupted"
+            status == "error" || outcome == "failed" || outcome == "error" -> "error"
+            else -> null
+        }
+        // Only touch the last bubble if it belongs to this turn (still streaming); otherwise this completes
+        // a turn we never saw deltas for (replay after reconnect) and the text is the whole answer.
+        if (tail != null && tail.streaming) {
+            val text = if (finalText.length >= tail.text.length && finalText.startsWith(tail.text)) finalText else tail.text
+            items[lastIdx] = tail.copy(text = text, streaming = false, status = abnormal)
+        } else if (finalText.isNotBlank()) {
+            val id = bubbleId(ev.admissionId ?: "c${ev.seq ?: items.size}")
+            if (items.none { it.id == id }) items += ChatItem.Assistant(id, finalText, streaming = false, status = abnormal)
+        }
+        // Any other bubble of this admission that was left streaming is final now.
+        for (i in items.indices) {
+            val it = items[i]
+            if (it is ChatItem.Assistant && it.streaming) items[i] = it.copy(streaming = false)
+            if (it is ChatItem.Tool && it.state == ToolState.RUNNING) items[i] = it.copy(state = ToolState.DONE)
+        }
+        if (abnormal == "interrupted") items += ChatItem.Notice("n:int:${ev.seq ?: items.size}", "Abgebrochen")
+        val usage = ev.payload.obj("usage")?.let(::usageOf) ?: s.usage
+        return s.copy(items = items, usage = usage)
+    }
+
+    private fun onUsage(s: ChatState, ev: IncomingFrame.Event): ChatState =
+        ev.payload.obj("usage")?.let { s.copy(usage = usageOf(it)) } ?: s
+
+    private fun usageOf(u: kotlinx.serialization.json.JsonObject): UsageInfo? {
+        val used = u.long("context_used") ?: return null
+        val max = u.long("context_max") ?: return null
+        return UsageInfo(used, max, u.str("model"))
+    }
+
+    /** Fold a `session.resume` snapshot in: open prompts and the running flag. History comes from the transcript. */
+    fun applySnapshot(state: ChatState, snap: SessionSnapshot): ChatState {
+        var s = state.copy(
+            running = snap.running,
+            executionGeneration = snap.executionGeneration,
+            replayEpoch = snap.replayEpoch ?: state.replayEpoch,
+        )
+        // Anything we show as open but the server no longer lists was answered elsewhere.
+        val live = snap.prompts.map { "p:${it.promptId}" }.toSet()
+        s = s.copy(
+            items = s.items.map {
+                if (it is ChatItem.Prompt && it.state == PromptState.OPEN && it.id !in live) it.copy(state = PromptState.SETTLED) else it
+            },
+        )
+        snap.prompts.forEach { s = upsertPrompt(s, it) }
+        return s
+    }
+
+    /** History rows (oldest first) as chat items, used when a session is opened. */
+    fun fromTranscript(rows: List<TranscriptRow>): List<ChatItem> {
+        val out = mutableListOf<ChatItem>()
+        rows.forEachIndexed { i, r ->
+            val key = r.rowId?.toString() ?: "i$i"
+            when (r.role) {
+                "user" -> if (r.text.isNotBlank()) out += ChatItem.User("h:u:$key", r.text)
+                "assistant" -> if (r.text.isNotBlank()) out += ChatItem.Assistant("h:a:$key", r.text, streaming = false)
+                "tool" -> out += ChatItem.Tool(
+                    id = "h:t:${r.toolCallId ?: key}",
+                    name = r.name ?: "Werkzeug",
+                    context = r.context,
+                    state = ToolState.DONE,
+                )
+            }
+        }
+        return out
+    }
+}

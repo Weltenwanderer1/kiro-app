@@ -1,0 +1,1149 @@
+{
+ "step": "08_media_out",
+ "frames": [
+  {
+   "t": 0.025,
+   "dir": "in",
+   "frame": {
+    "jsonrpc": "2.0",
+    "method": "event",
+    "params": {
+     "type": "gateway.ready",
+     "payload": {
+      "skin": "<skin palette omitted>",
+      "change_events": true,
+      "heartbeat": true,
+      "replay_epoch": "8da241a90d594bc3a95998d2961bc5d8"
+     }
+    }
+   }
+  },
+  {
+   "t": 0.187,
+   "dir": "in",
+   "frame": {
+    "jsonrpc": "2.0",
+    "method": "event",
+    "params": {
+     "type": "sessions.changed",
+     "session_id": "",
+     "payload": {}
+    }
+   }
+  },
+  {
+   "t": 1.021,
+   "dir": "out",
+   "frame": {
+    "jsonrpc": "2.0",
+    "id": "k1",
+    "method": "client.capabilities",
+    "params": {
+     "server_requests": true
+    }
+   }
+  },
+  {
+   "t": 1.023,
+   "dir": "in",
+   "frame": {
+    "jsonrpc": "2.0",
+    "id": "k1",
+    "result": {
+     "server_requests": [
+      "approval",
+      "clarify",
+      "display.install.sudo",
+      "preview.act",
+      "preview.read",
+      "secret",
+      "setup_beat",
+      "sudo",
+      "terminal.read",
+      "theme.apply",
+      "theme.pick",
+      "tour",
+      "vault.code",
+      "vault.save_login",
+      "vault.unlock_prompt",
+      "window.read"
+     ],
+     "declines_not_shown": true,
+     "canonical_clarify_batch": true,
+     "client_activity": true
+    }
+   }
+  },
+  {
+   "t": 1.024,
+   "dir": "out",
+   "frame": {
+    "jsonrpc": "2.0",
+    "id": "k2",
+    "method": "session.create",
+    "params": {
+     "profile": "default",
+     "title": "kiro-app spike",
+     "client": {
+      "name": "kiro-app",
+      "kind": "mobile"
+     }
+    }
+   }
+  },
+  {
+   "t": 1.025,
+   "dir": "in",
+   "frame": {
+    "jsonrpc": "2.0",
+    "id": "k2",
+    "error": {
+     "code": 4000,
+     "message": "invalid params for session.create: client: Extra inputs are not permitted — the client and the Hermes backend are out of sync (different versions); run `hermes update` and restart both"
+    }
+   }
+  },
+  {
+   "t": 1.025,
+   "dir": "out",
+   "frame": {
+    "jsonrpc": "2.0",
+    "id": "k3",
+    "method": "session.create",
+    "params": {
+     "profile": "default",
+     "title": "kiro-app spike"
+    }
+   }
+  },
+  {
+   "t": 1.043,
+   "dir": "in",
+   "frame": {
+    "jsonrpc": "2.0",
+    "id": "k3",
+    "result": {
+     "session_id": "d590af94",
+     "stored_session_id": "20261204_162508_42f75c",
+     "message_count": 0,
+     "messages": [],
+     "info": {
+      "model": "claude-sonnet-5-5[1m]",
+      "tools": {},
+      "skills": {},
+      "cwd": "/home/gsus/kiro",
+      "branch": "",
+      "project": null,
+      "lazy": true,
+      "desktop_contract": 8,
+      "profile_name": "default"
+     }
+    }
+   }
+  },
+  {
+   "t": 1.044,
+   "dir": "out",
+   "frame": {
+    "jsonrpc": "2.0",
+    "id": "k4",
+    "method": "prompt.submit",
+    "params": {
+     "session_id": "d590af94",
+     "text": "Schreibe die Datei /home/gsus/.hermes/cache/scratch/kiro-spike-out-9e1d77.txt mit dem Inhalt 'Hallo von Hermes' (write_file-Tool) und sende sie mir, indem du in deiner Antwort eine eigene Zeile MEDIA:/home/gsus/.hermes/cache/scratch/kiro-spike-out-9e1d77.txt ausgibst."
+    }
+   }
+  },
+  {
+   "t": 1.073,
+   "dir": "in",
+   "frame": {
+    "jsonrpc": "2.0",
+    "id": "k4",
+    "result": {
+     "status": "streaming",
+     "user_row_id": 214641
+    }
+   }
+  },
+  {
+   "t": 1.303,
+   "dir": "in",
+   "frame": {
+    "jsonrpc": "2.0",
+    "method": "event",
+    "params": {
+     "type": "session.info",
+     "session_id": "d590af94",
+     "payload": {
+      "model": "claude-sonnet-5-5[1m]",
+      "provider": "claude-subscription-directsdk-experimental",
+      "reasoning_effort": "high",
+      "reasoning_effort_wire": "high",
+      "service_tier": "",
+      "fast": false,
+      "yolo": true,
+      "approval_mode": "off",
+      "tools": {
+       "<toolsets>": [
+        "browser-cdp",
+        "browser-use",
+        "clarify",
+        "code_execution",
+        "delegation",
+        "file",
+        "kanban",
+        "memory",
+        "other",
+        "skills",
+        "terminal",
+        "vision",
+        "web"
+       ]
+      },
+      "skills": "<18 skill categories omitted>",
+      "cwd": "/home/gsus/kiro",
+      "branch": "",
+      "project": null,
+      "terminal_backend": "local",
+      "personality": "",
+      "running": true,
+      "turn_started_at": 1796397908.7657683,
+      "title": "kiro-app spike",
+      "stored_session_id": "20261204_162508_42f75c",
+      "desktop_contract": 8,
+      "version": "0.23.5",
+      "release_date": "2026.9.24",
+      "update_behind": -1,
+      "update_command": "hermes update",
+      "usage": {
+       "model": "claude-sonnet-5-5[1m]",
+       "input": 0,
+       "output": 0,
+       "reasoning": 0,
+       "prompt": 0,
+       "completion": 0,
+       "total": 0,
+       "calls": 0,
+       "compressions": 0,
+       "active_subagents": 0
+      },
+      "profile_name": "default",
+      "mcp_servers": [],
+      "system_prompt": "<system prompt omitted, 0 chars>"
+     },
+     "seq": 1
+    }
+   }
+  },
+  {
+   "t": 1.313,
+   "dir": "in",
+   "frame": {
+    "jsonrpc": "2.0",
+    "method": "event",
+    "params": {
+     "type": "message.start",
+     "session_id": "d590af94",
+     "payload": {
+      "turn_id": "d3a7731dd9514982840f58baecbfd32b"
+     },
+     "seq": 2
+    }
+   }
+  },
+  {
+   "t": 2.23,
+   "dir": "in",
+   "frame": {
+    "jsonrpc": "2.0",
+    "method": "event",
+    "params": {
+     "type": "sessions.changed",
+     "session_id": "",
+     "payload": {}
+    }
+   }
+  },
+  {
+   "t": 5.093,
+   "dir": "in",
+   "frame": {
+    "jsonrpc": "2.0",
+    "method": "event",
+    "params": {
+     "type": "session.title",
+     "session_id": "d590af94",
+     "payload": {
+      "session_id": "20261204_162508_42f75c",
+      "title": "Schreibe die Datei /home/gsus/.hermes/cache/scra…"
+     },
+     "seq": 3
+    }
+   }
+  },
+  {
+   "t": 5.099,
+   "dir": "in",
+   "frame": {
+    "jsonrpc": "2.0",
+    "method": "event",
+    "params": {
+     "type": "session.reclaimed",
+     "session_id": "",
+     "payload": {
+      "session_id": "7a2a484d",
+      "stored_session_id": "20261204_162445_d5e3f6",
+      "reason": "ws_orphan_reap"
+     }
+    }
+   }
+  },
+  {
+   "t": 5.171,
+   "dir": "in",
+   "frame": {
+    "jsonrpc": "2.0",
+    "method": "event",
+    "params": {
+     "type": "thinking.delta",
+     "session_id": "d590af94",
+     "payload": {
+      "text": "( ͡° ͜ʖ ͡°) formulating..."
+     },
+     "seq": 4
+    }
+   }
+  },
+  {
+   "t": 5.321,
+   "dir": "in",
+   "frame": {
+    "jsonrpc": "2.0",
+    "method": "event",
+    "params": {
+     "type": "sessions.changed",
+     "session_id": "",
+     "payload": {}
+    }
+   }
+  },
+  {
+   "t": 6.577,
+   "dir": "in",
+   "frame": {
+    "jsonrpc": "2.0",
+    "method": "event",
+    "params": {
+     "type": "thinking.delta",
+     "session_id": "d590af94",
+     "payload": {
+      "text": ""
+     },
+     "seq": 5
+    }
+   }
+  },
+  {
+   "t": 7.019,
+   "dir": "in",
+   "frame": {
+    "jsonrpc": "2.0",
+    "method": "event",
+    "params": {
+     "type": "thinking.delta",
+     "session_id": "d590af94",
+     "payload": {
+      "text": ""
+     },
+     "seq": 6
+    }
+   }
+  },
+  {
+   "t": 7.019,
+   "dir": "in",
+   "frame": {
+    "jsonrpc": "2.0",
+    "method": "event",
+    "params": {
+     "type": "tool.start",
+     "session_id": "d590af94",
+     "payload": {
+      "tool_id": "toolu_01CweHgRcPpn6iuFxo6P5t7N",
+      "name": "write_file",
+      "context": "/home/gsus/.hermes/cache/scratch/kiro-spike-out-9e1d77.txt",
+      "args": {
+       "path": "/home/gsus/.hermes/cache/scratch/kiro-spike-out-9e1d77.txt",
+       "content": "Hallo von Hermes"
+      }
+     },
+     "seq": 7
+    }
+   }
+  },
+  {
+   "t": 7.172,
+   "dir": "in",
+   "frame": {
+    "jsonrpc": "2.0",
+    "method": "event",
+    "params": {
+     "type": "session.title",
+     "session_id": "d590af94",
+     "payload": {
+      "session_id": "20261204_162508_42f75c",
+      "title": "Datei schreiben und per MEDIA senden"
+     },
+     "seq": 8
+    }
+   }
+  },
+  {
+   "t": 7.337,
+   "dir": "in",
+   "frame": {
+    "jsonrpc": "2.0",
+    "method": "event",
+    "params": {
+     "type": "session.usage",
+     "session_id": "d590af94",
+     "payload": {
+      "usage": {
+       "model": "claude-sonnet-5-5[1m]",
+       "input": 333,
+       "output": 119,
+       "reasoning": 0,
+       "prompt": 44505,
+       "completion": 119,
+       "total": 44624,
+       "calls": 1,
+       "context_used": 44505,
+       "context_max": 1000000,
+       "context_percent": 4,
+       "context_source": "provider_usage",
+       "context_estimated": false,
+       "compressions": 0,
+       "cache_hit_pct": 81,
+       "avg_latency_s": 1.8,
+       "avg_tps": 64.6,
+       "active_subagents": 0
+      }
+     },
+     "seq": 9
+    }
+   }
+  },
+  {
+   "t": 7.92,
+   "dir": "in",
+   "frame": {
+    "jsonrpc": "2.0",
+    "method": "event",
+    "params": {
+     "type": "sessions.changed",
+     "session_id": "",
+     "payload": {}
+    }
+   }
+  },
+  {
+   "t": 8.389,
+   "dir": "in",
+   "frame": {
+    "jsonrpc": "2.0",
+    "method": "event",
+    "params": {
+     "type": "tool.complete",
+     "session_id": "d590af94",
+     "payload": {
+      "tool_id": "toolu_01CweHgRcPpn6iuFxo6P5t7N",
+      "name": "write_file",
+      "args": {
+       "path": "/home/gsus/.hermes/cache/scratch/kiro-spike-out-9e1d77.txt",
+       "content": "Hallo von Hermes"
+      },
+      "inline_diff": "  ┊ review diff\n\u001b[38;2;218;165;32ma//home/gsus/.hermes/cache/scratch/kiro-spike-out-9e1d77.txt → b//home/gsus/.hermes/cache/scratch/kiro-spike-out-9e1d77.txt\u001b[0m\n\u001b[38;2;139;134;130m@@ -0,0 +1 @@\u001b[0m\n\u001b[38;2;255;255;255;48;2;19;87;20m+Hallo von Hermes\u001b[0m",
+      "duration_s": 1.3703465461730957,
+      "result": {
+       "bytes_written": 16,
+       "dirs_created": true,
+       "verified": true,
+       "lint": {
+        "status": "skipped",
+        "message": "No linter for .txt files"
+       },
+       "resolved_path": "/home/gsus/.hermes/cache/scratch/kiro-spike-out-9e1d77.txt",
+       "files_modified": [
+        "/home/gsus/.hermes/cache/scratch/kiro-spike-out-9e1d77.txt"
+       ]
+      }
+     },
+     "seq": 10
+    }
+   }
+  },
+  {
+   "t": 8.436,
+   "dir": "in",
+   "frame": {
+    "jsonrpc": "2.0",
+    "method": "event",
+    "params": {
+     "type": "thinking.delta",
+     "session_id": "d590af94",
+     "payload": {
+      "text": "( ˘⌣˘)♡ ruminating..."
+     },
+     "seq": 11
+    }
+   }
+  },
+  {
+   "t": 10.149,
+   "dir": "in",
+   "frame": {
+    "jsonrpc": "2.0",
+    "method": "event",
+    "params": {
+     "type": "sessions.changed",
+     "session_id": "",
+     "payload": {}
+    }
+   }
+  },
+  {
+   "t": 10.486,
+   "dir": "in",
+   "frame": {
+    "jsonrpc": "2.0",
+    "method": "event",
+    "params": {
+     "type": "thinking.delta",
+     "session_id": "d590af94",
+     "payload": {
+      "text": ""
+     },
+     "seq": 12
+    }
+   }
+  },
+  {
+   "t": 10.486,
+   "dir": "in",
+   "frame": {
+    "jsonrpc": "2.0",
+    "method": "event",
+    "params": {
+     "type": "message.delta",
+     "session_id": "d590af94",
+     "payload": {
+      "text": "\n\nDie",
+      "turn_id": "d3a7731dd9514982840f58baecbfd32b",
+      "segment": 0,
+      "offset": 0
+     },
+     "seq": 13
+    }
+   }
+  },
+  {
+   "t": 10.486,
+   "dir": "in",
+   "frame": {
+    "jsonrpc": "2.0",
+    "method": "event",
+    "params": {
+     "type": "message.delta",
+     "session_id": "d590af94",
+     "payload": {
+      "text": " Datei ist geschr",
+      "turn_id": "d3a7731dd9514982840f58baecbfd32b",
+      "segment": 0,
+      "offset": 5
+     },
+     "seq": 14
+    }
+   }
+  },
+  {
+   "t": 10.486,
+   "dir": "in",
+   "frame": {
+    "jsonrpc": "2.0",
+    "method": "event",
+    "params": {
+     "type": "message.delta",
+     "session_id": "d590af94",
+     "payload": {
+      "text": "ieben (16 Byt",
+      "turn_id": "d3a7731dd9514982840f58baecbfd32b",
+      "segment": 0,
+      "offset": 22
+     },
+     "seq": 15
+    }
+   }
+  },
+  {
+   "t": 10.486,
+   "dir": "in",
+   "frame": {
+    "jsonrpc": "2.0",
+    "method": "event",
+    "params": {
+     "type": "message.delta",
+     "session_id": "d590af94",
+     "payload": {
+      "text": "es, verifiziert).",
+      "turn_id": "d3a7731dd9514982840f58baecbfd32b",
+      "segment": 0,
+      "offset": 35
+     },
+     "seq": 16
+    }
+   }
+  },
+  {
+   "t": 10.486,
+   "dir": "in",
+   "frame": {
+    "jsonrpc": "2.0",
+    "method": "event",
+    "params": {
+     "type": "message.delta",
+     "session_id": "d590af94",
+     "payload": {
+      "text": "\n\nMEDIA:/",
+      "turn_id": "d3a7731dd9514982840f58baecbfd32b",
+      "segment": 0,
+      "offset": 52
+     },
+     "seq": 17
+    }
+   }
+  },
+  {
+   "t": 10.486,
+   "dir": "in",
+   "frame": {
+    "jsonrpc": "2.0",
+    "method": "event",
+    "params": {
+     "type": "message.delta",
+     "session_id": "d590af94",
+     "payload": {
+      "text": "home/gsus/.h",
+      "turn_id": "d3a7731dd9514982840f58baecbfd32b",
+      "segment": 0,
+      "offset": 61
+     },
+     "seq": 18
+    }
+   }
+  },
+  {
+   "t": 10.486,
+   "dir": "in",
+   "frame": {
+    "jsonrpc": "2.0",
+    "method": "event",
+    "params": {
+     "type": "message.delta",
+     "session_id": "d590af94",
+     "payload": {
+      "text": "ermes/cache/scrat",
+      "turn_id": "d3a7731dd9514982840f58baecbfd32b",
+      "segment": 0,
+      "offset": 73
+     },
+     "seq": 19
+    }
+   }
+  },
+  {
+   "t": 10.486,
+   "dir": "in",
+   "frame": {
+    "jsonrpc": "2.0",
+    "method": "event",
+    "params": {
+     "type": "message.delta",
+     "session_id": "d590af94",
+     "payload": {
+      "text": "ch/kiro-spike",
+      "turn_id": "d3a7731dd9514982840f58baecbfd32b",
+      "segment": 0,
+      "offset": 90
+     },
+     "seq": 20
+    }
+   }
+  },
+  {
+   "t": 10.486,
+   "dir": "in",
+   "frame": {
+    "jsonrpc": "2.0",
+    "method": "event",
+    "params": {
+     "type": "message.delta",
+     "session_id": "d590af94",
+     "payload": {
+      "text": "-out-9e1d77",
+      "turn_id": "d3a7731dd9514982840f58baecbfd32b",
+      "segment": 0,
+      "offset": 103
+     },
+     "seq": 21
+    }
+   }
+  },
+  {
+   "t": 10.486,
+   "dir": "in",
+   "frame": {
+    "jsonrpc": "2.0",
+    "method": "event",
+    "params": {
+     "type": "message.delta",
+     "session_id": "d590af94",
+     "payload": {
+      "text": ".txt\n\nHinwe",
+      "turn_id": "d3a7731dd9514982840f58baecbfd32b",
+      "segment": 0,
+      "offset": 114
+     },
+     "seq": 22
+    }
+   }
+  },
+  {
+   "t": 10.487,
+   "dir": "in",
+   "frame": {
+    "jsonrpc": "2.0",
+    "method": "event",
+    "params": {
+     "type": "message.delta",
+     "session_id": "d590af94",
+     "payload": {
+      "text": "is:",
+      "turn_id": "d3a7731dd9514982840f58baecbfd32b",
+      "segment": 0,
+      "offset": 125
+     },
+     "seq": 23
+    }
+   }
+  },
+  {
+   "t": 10.487,
+   "dir": "in",
+   "frame": {
+    "jsonrpc": "2.0",
+    "method": "event",
+    "params": {
+     "type": "message.delta",
+     "session_id": "d590af94",
+     "payload": {
+      "text": " Im TUI w",
+      "turn_id": "d3a7731dd9514982840f58baecbfd32b",
+      "segment": 0,
+      "offset": 128
+     },
+     "seq": 24
+    }
+   }
+  },
+  {
+   "t": 10.487,
+   "dir": "in",
+   "frame": {
+    "jsonrpc": "2.0",
+    "method": "event",
+    "params": {
+     "type": "message.delta",
+     "session_id": "d590af94",
+     "payload": {
+      "text": "ird das MEDIA-",
+      "turn_id": "d3a7731dd9514982840f58baecbfd32b",
+      "segment": 0,
+      "offset": 137
+     },
+     "seq": 25
+    }
+   }
+  },
+  {
+   "t": 10.487,
+   "dir": "in",
+   "frame": {
+    "jsonrpc": "2.0",
+    "method": "event",
+    "params": {
+     "type": "message.delta",
+     "session_id": "d590af94",
+     "payload": {
+      "text": "Tag n",
+      "turn_id": "d3a7731dd9514982840f58baecbfd32b",
+      "segment": 0,
+      "offset": 151
+     },
+     "seq": 26
+    }
+   }
+  },
+  {
+   "t": 10.487,
+   "dir": "in",
+   "frame": {
+    "jsonrpc": "2.0",
+    "method": "event",
+    "params": {
+     "type": "message.delta",
+     "session_id": "d590af94",
+     "payload": {
+      "text": "icht um",
+      "turn_id": "d3a7731dd9514982840f58baecbfd32b",
+      "segment": 0,
+      "offset": 156
+     },
+     "seq": 27
+    }
+   }
+  },
+  {
+   "t": 10.487,
+   "dir": "in",
+   "frame": {
+    "jsonrpc": "2.0",
+    "method": "event",
+    "params": {
+     "type": "message.delta",
+     "session_id": "d590af94",
+     "payload": {
+      "text": "gewandelt, es",
+      "turn_id": "d3a7731dd9514982840f58baecbfd32b",
+      "segment": 0,
+      "offset": 163
+     },
+     "seq": 28
+    }
+   }
+  },
+  {
+   "t": 10.489,
+   "dir": "in",
+   "frame": {
+    "jsonrpc": "2.0",
+    "method": "event",
+    "params": {
+     "type": "message.delta",
+     "session_id": "d590af94",
+     "payload": {
+      "text": " er",
+      "turn_id": "d3a7731dd9514982840f58baecbfd32b",
+      "segment": 0,
+      "offset": 176
+     },
+     "seq": 29
+    }
+   }
+  },
+  {
+   "t": 10.489,
+   "dir": "in",
+   "frame": {
+    "jsonrpc": "2.0",
+    "method": "event",
+    "params": {
+     "type": "message.delta",
+     "session_id": "d590af94",
+     "payload": {
+      "text": "scheint als",
+      "turn_id": "d3a7731dd9514982840f58baecbfd32b",
+      "segment": 0,
+      "offset": 179
+     },
+     "seq": 30
+    }
+   }
+  },
+  {
+   "t": 10.489,
+   "dir": "in",
+   "frame": {
+    "jsonrpc": "2.0",
+    "method": "event",
+    "params": {
+     "type": "message.delta",
+     "session_id": "d590af94",
+     "payload": {
+      "text": " Text. Der Pfad",
+      "turn_id": "d3a7731dd9514982840f58baecbfd32b",
+      "segment": 0,
+      "offset": 190
+     },
+     "seq": 31
+    }
+   }
+  },
+  {
+   "t": 10.489,
+   "dir": "in",
+   "frame": {
+    "jsonrpc": "2.0",
+    "method": "event",
+    "params": {
+     "type": "message.delta",
+     "session_id": "d590af94",
+     "payload": {
+      "text": " o",
+      "turn_id": "d3a7731dd9514982840f58baecbfd32b",
+      "segment": 0,
+      "offset": 205
+     },
+     "seq": 32
+    }
+   }
+  },
+  {
+   "t": 10.489,
+   "dir": "in",
+   "frame": {
+    "jsonrpc": "2.0",
+    "method": "event",
+    "params": {
+     "type": "message.delta",
+     "session_id": "d590af94",
+     "payload": {
+      "text": "ben ist die",
+      "turn_id": "d3a7731dd9514982840f58baecbfd32b",
+      "segment": 0,
+      "offset": 207
+     },
+     "seq": 33
+    }
+   }
+  },
+  {
+   "t": 10.489,
+   "dir": "in",
+   "frame": {
+    "jsonrpc": "2.0",
+    "method": "event",
+    "params": {
+     "type": "message.delta",
+     "session_id": "d590af94",
+     "payload": {
+      "text": " Dat",
+      "turn_id": "d3a7731dd9514982840f58baecbfd32b",
+      "segment": 0,
+      "offset": 218
+     },
+     "seq": 34
+    }
+   }
+  },
+  {
+   "t": 10.489,
+   "dir": "in",
+   "frame": {
+    "jsonrpc": "2.0",
+    "method": "event",
+    "params": {
+     "type": "message.delta",
+     "session_id": "d590af94",
+     "payload": {
+      "text": "ei sel",
+      "turn_id": "d3a7731dd9514982840f58baecbfd32b",
+      "segment": 0,
+      "offset": 222
+     },
+     "seq": 35
+    }
+   }
+  },
+  {
+   "t": 10.489,
+   "dir": "in",
+   "frame": {
+    "jsonrpc": "2.0",
+    "method": "event",
+    "params": {
+     "type": "message.delta",
+     "session_id": "d590af94",
+     "payload": {
+      "text": "bst.",
+      "turn_id": "d3a7731dd9514982840f58baecbfd32b",
+      "segment": 0,
+      "offset": 228
+     },
+     "seq": 36
+    }
+   }
+  },
+  {
+   "t": 10.489,
+   "dir": "in",
+   "frame": {
+    "jsonrpc": "2.0",
+    "method": "event",
+    "params": {
+     "type": "thinking.delta",
+     "session_id": "d590af94",
+     "payload": {
+      "text": ""
+     },
+     "seq": 37
+    }
+   }
+  },
+  {
+   "t": 10.577,
+   "dir": "in",
+   "frame": {
+    "jsonrpc": "2.0",
+    "method": "event",
+    "params": {
+     "type": "message.complete",
+     "session_id": "d590af94",
+     "payload": {
+      "text": "Die Datei ist geschrieben (16 Bytes, verifiziert).\n\nMEDIA:/home/gsus/.hermes/cache/scratch/kiro-spike-out-9e1d77.txt\n\nHinweis: Im TUI wird das MEDIA-Tag nicht umgewandelt, es erscheint als Text. Der Pfad oben ist die Datei selbst.",
+      "usage": {
+       "model": "claude-sonnet-5-5[1m]",
+       "input": 335,
+       "output": 251,
+       "reasoning": 0,
+       "prompt": 89280,
+       "completion": 251,
+       "total": 89531,
+       "calls": 2,
+       "context_used": 44775,
+       "context_max": 1000000,
+       "context_percent": 4,
+       "context_source": "provider_usage",
+       "context_estimated": false,
+       "compressions": 0,
+       "cache_hit_pct": 90,
+       "avg_latency_s": 2.0,
+       "avg_tps": 64.1,
+       "active_subagents": 0
+      },
+      "status": "complete",
+      "persisted_turn": {
+       "row_ids": [
+        214641,
+        214642,
+        214643,
+        214644
+       ],
+       "complete": true,
+       "user_row_id": 214641,
+       "user_row_ids": [
+        214641
+       ],
+       "final_assistant_row_id": 214644
+      }
+     },
+     "seq": 38
+    }
+   }
+  }
+ ],
+ "notes": {
+  "session_id": "d590af94",
+  "event_sequence": [
+   "session.info",
+   "message.start",
+   "sessions.changed",
+   "session.title",
+   "session.reclaimed",
+   "thinking.delta",
+   "sessions.changed",
+   "thinking.deltax2",
+   "tool.start",
+   "session.title",
+   "session.usage",
+   "sessions.changed",
+   "tool.complete",
+   "thinking.delta",
+   "sessions.changed",
+   "thinking.delta",
+   "message.deltax24",
+   "thinking.delta",
+   "message.complete"
+  ],
+  "final_payload": {
+   "text": "Die Datei ist geschrieben (16 Bytes, verifiziert).\n\nMEDIA:/home/gsus/.hermes/cache/scratch/kiro-spike-out-9e1d77.txt\n\nHinweis: Im TUI wird das MEDIA-Tag nicht umgewandelt, es erscheint als Text. Der Pfad oben ist die Datei selbst.",
+   "usage": {
+    "model": "claude-sonnet-5-5[1m]",
+    "input": 335,
+    "output": 251,
+    "reasoning": 0,
+    "prompt": 89280,
+    "completion": 251,
+    "total": 89531,
+    "calls": 2,
+    "context_used": 44775,
+    "context_max": 1000000,
+    "context_percent": 4,
+    "context_source": "provider_usage",
+    "context_estimated": false,
+    "compressions": 0,
+    "cache_hit_pct": 90,
+    "avg_latency_s": 2.0,
+    "avg_tps": 64.1,
+    "active_subagents": 0
+   },
+   "status": "complete",
+   "persisted_turn": {
+    "row_ids": [
+     214641,
+     214642,
+     214643,
+     214644
+    ],
+    "complete": true,
+    "user_row_id": 214641,
+    "user_row_ids": [
+     214641
+    ],
+    "final_assistant_row_id": 214644
+   }
+  },
+  "timing_s": {
+   "first:session.info": 0.23,
+   "first:message.start": 0.24,
+   "first:sessions.changed": 1.16,
+   "first:session.title": 4.02,
+   "first:session.reclaimed": 4.03,
+   "first:thinking.delta": 4.1,
+   "first:tool.start": 5.95,
+   "first:session.usage": 6.26,
+   "first:tool.complete": 7.32,
+   "first:message.delta": 9.41,
+   "first:message.complete": 9.5,
+   "done": 9.5,
+   "done_type": "message.complete"
+  },
+  "file_exists": true,
+  "fs_download": {
+   "status": 200,
+   "body": "Hallo von Hermes"
+  },
+  "api_media_png": {
+   "status": 200,
+   "body": {
+    "data_url": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAC...<154 chars>"
+   }
+  },
+  "api_media_txt": {
+   "status": 415,
+   "body": {
+    "detail": "Unsupported media type"
+   }
+  }
+ }
+}

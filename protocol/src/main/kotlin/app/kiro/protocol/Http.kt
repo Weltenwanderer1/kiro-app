@@ -1,0 +1,154 @@
+package app.kiro.protocol
+
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.suspendCancellableCoroutine
+import kotlinx.coroutines.withContext
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.put
+import okhttp3.Call
+import okhttp3.Callback
+import okhttp3.HttpUrl
+import okhttp3.HttpUrl.Companion.toHttpUrl
+import okhttp3.MediaType.Companion.toMediaType
+import okhttp3.OkHttpClient
+import okhttp3.Request
+import okhttp3.RequestBody.Companion.toRequestBody
+import okhttp3.Response
+import java.io.IOException
+import java.io.InputStream
+import kotlin.coroutines.resume
+import kotlin.coroutines.resumeWithException
+
+/** The session is gone or the credentials are wrong: the user has to sign in again. */
+class AuthException(message: String, val rateLimited: Boolean = false) : Exception(message)
+
+/** The server did not answer in a usable way (network, timeout, 5xx). Retrying later may help. */
+class ServerUnreachableException(message: String, cause: Throwable? = null) : Exception(message, cause)
+
+class FileTransfer(val mime: String?, val length: Long, val stream: InputStream, private val response: Response) : AutoCloseable {
+    override fun close() = response.close()
+}
+
+/**
+ * REST side of the gateway Webapp listener: dashboard login (username/password), identity probe, the 30 s
+ * single-use WebSocket ticket, file download. Authentication rides on the [OkHttpClient]'s cookie jar
+ * (`hermes_session_at/_rt`, the gate refreshes the access cookie from the refresh cookie itself); tests may
+ * add an interceptor instead.
+ */
+class GatewayHttp(val baseUrl: HttpUrl, val client: OkHttpClient) {
+    constructor(baseUrl: String, client: OkHttpClient) : this(baseUrl.trimEnd('/').plus("/").toHttpUrl(), client)
+
+    private val json = "application/json".toMediaType()
+
+    fun url(path: String): HttpUrl = baseUrl.resolve(path.trimStart('/'))
+        ?: throw IllegalArgumentException("bad path $path")
+
+    /** `ws://host:port/api/ws` for an `http://` base (and `wss` for `https`). */
+    fun wsUrl(): HttpUrl = url("api/ws")
+
+    /** Signs in; the session cookies land in the client's cookie jar. Throws [AuthException] on bad credentials. */
+    suspend fun login(username: String, password: String): Unit {
+        val provider = passwordProvider()
+        val body = buildJsonObject {
+            put("provider", provider)
+            put("username", username)
+            put("password", password)
+            put("next", "")
+        }.toString().toRequestBody(json)
+        execute(Request.Builder().url(url("auth/password-login")).post(body).build()).use { r ->
+            when (r.code) {
+                200 -> Unit
+                401 -> throw AuthException("Benutzername oder Passwort falsch")
+                429 -> throw AuthException("Zu viele Versuche – kurz warten", rateLimited = true)
+                404 -> throw AuthException("Server kennt keine Passwort-Anmeldung")
+                else -> throw ServerUnreachableException("Anmeldung fehlgeschlagen (HTTP ${r.code})")
+            }
+        }
+    }
+
+    /** The first provider that accepts a password (the Webapp lists `basic`). */
+    suspend fun passwordProvider(): String {
+        val body = getJson("api/auth/providers")
+        val list = body.arr("providers") ?: throw ServerUnreachableException("Server liefert keine Anmelde-Anbieter")
+        return list.mapNotNull { it as? JsonObject }
+            .firstOrNull { it.bool("supports_password") == true }?.str("name")
+            ?: throw AuthException("Server bietet keine Passwort-Anmeldung an")
+    }
+
+    /** Identity probe: true while the cookies/session are valid. */
+    suspend fun isSignedIn(): Boolean = execute(Request.Builder().url(url("api/auth/me")).get().build()).use { r ->
+        when {
+            r.code == 200 -> true
+            r.code == 401 || r.code == 403 -> false
+            else -> throw ServerUnreachableException("Server antwortet mit HTTP ${r.code}")
+        }
+    }
+
+    suspend fun mintTicket(): String {
+        val req = Request.Builder().url(url("api/auth/ws-ticket")).post("".toRequestBody(json)).build()
+        execute(req).use { r ->
+            when (r.code) {
+                200 -> {
+                    val o = GatewayJson.parseToJsonElement(r.body.string()) as? JsonObject
+                    return o?.str("ticket") ?: throw ServerUnreachableException("Ticket fehlt in der Antwort")
+                }
+                401, 403 -> throw AuthException("Anmeldung abgelaufen")
+                else -> throw ServerUnreachableException("Ticket-Anfrage fehlgeschlagen (HTTP ${r.code})")
+            }
+        }
+    }
+
+    suspend fun logout() {
+        runCatching { execute(Request.Builder().url(url("auth/logout")).post("".toRequestBody(json)).build()).close() }
+    }
+
+    /** `GET /api/fs/download?path=` – the way a `MEDIA:/path` line of the agent becomes bytes. */
+    suspend fun download(path: String): FileTransfer {
+        val u = url("api/fs/download").newBuilder().addQueryParameter("path", path).build()
+        val r = execute(Request.Builder().url(u).get().build())
+        if (r.code == 401 || r.code == 403) {
+            r.close()
+            throw AuthException("Anmeldung abgelaufen")
+        }
+        if (!r.isSuccessful) {
+            val code = r.code
+            r.close()
+            throw ServerUnreachableException(if (code == 404) "Datei nicht gefunden" else "Download fehlgeschlagen (HTTP $code)")
+        }
+        val body = r.body
+        return FileTransfer(body.contentType()?.toString(), body.contentLength(), body.byteStream(), r)
+    }
+
+    private suspend fun getJson(path: String): JsonObject =
+        execute(Request.Builder().url(url(path)).get().build()).use { r ->
+            if (r.code == 401 || r.code == 403) throw AuthException("Anmeldung abgelaufen")
+            if (!r.isSuccessful) throw ServerUnreachableException("HTTP ${r.code}")
+            GatewayJson.parseToJsonElement(r.body.string()) as? JsonObject
+                ?: throw ServerUnreachableException("Antwort ist kein JSON-Objekt")
+        }
+
+    /** Runs the call on OkHttp's dispatcher (non-blocking) and maps transport failures to a typed error. */
+    private suspend fun execute(request: Request): Response = withContext(Dispatchers.IO) {
+        suspendCancellableCoroutine { cont ->
+            val call = client.newCall(request)
+            cont.invokeOnCancellation { call.cancel() }
+            call.enqueue(object : Callback {
+                override fun onFailure(call: Call, e: IOException) {
+                    cont.resumeWithException(ServerUnreachableException(describe(e), e))
+                }
+
+                override fun onResponse(call: Call, response: Response) {
+                    cont.resume(response)
+                }
+            })
+        }
+    }
+
+    private fun describe(e: IOException) = when (e) {
+        is java.net.SocketTimeoutException -> "Server antwortet nicht (Zeitüberschreitung)"
+        is java.net.UnknownHostException -> "Server nicht gefunden"
+        is java.net.ConnectException -> "Verbindung abgelehnt – läuft Tailscale?"
+        else -> "Verbindungsfehler: ${e.javaClass.simpleName}"
+    }
+}
