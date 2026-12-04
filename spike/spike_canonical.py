@@ -588,9 +588,55 @@ async def sc_title(base, rest):
     await c.close()
 
 
+async def sc_model(base, rest):
+    """Per-chat model pick: model.options (catalog) and the revision-fenced session.mutate model /
+    reasoning (never a config write). Records: pick, a turn on the new model, a pick mid-turn
+    (busy refusal), a stale revision (conflict carries fresh fences), reasoning pick."""
+    import hashlib
+    cfg = Path.home() / ".hermes" / "config.yaml"
+    before = hashlib.md5(cfg.read_bytes()).hexdigest()
+    c = await new_conn(base, rest)
+    r = await c.call("model.options", {"profile": "default"})
+    cat = r.get("result") or {}
+    print("  options: current", cat.get("provider"), cat.get("model"))
+    snap = await create(c, "default")
+    sid, rev, gen = snap["session_id"], snap["revision"], snap["execution_generation"]
+
+    async def mutate(op, payload, rev, gen):
+        return await c.call("session.mutate", {"session_id": sid, "profile": "default", "request_id": str(uuid.uuid4()),
+                                               "expected_revision": rev, "expected_generation": gen,
+                                               "operation": op, "payload": payload}, timeout=120)
+
+    r = await mutate("model", {"model": "deepseek-v4-1-flash-1017", "provider": "mistral"}, rev, gen)
+    print("  mutate model ->", json.dumps(r)[:500])
+    rev = (r.get("result") or {}).get("revision", rev)
+    await submit(c, sid, "default", "Antworte nur mit: OK")
+    await c.wait(complete_for(sid), 120)
+    done = [ev(f["frame"], "message.complete") for f in c.frames if f["dir"] == "recv" and complete_for(sid)(f["frame"])][-1]
+    print("  turn usage.model:", (done.get("payload") or {}).get("usage", {}).get("model"))
+    await submit(c, sid, "default", "Zähl langsam von eins bis zwanzig, jede Zahl in eine eigene Zeile.")
+    await asyncio.sleep(1.0)
+    r2 = await mutate("model", {"model": "mistral-small-latest", "provider": "mistral"}, rev, gen)
+    print("  mutate mid-turn ->", json.dumps(r2)[:500])
+    await c.wait(lambda f: len([1 for fr in c.frames if fr["dir"] == "recv" and complete_for(sid)(fr["frame"])]) >= 2, 150)
+    r3 = await mutate("model", {"model": "mistral-small-latest", "provider": "mistral"}, 0, 0)
+    print("  mutate stale fences ->", json.dumps(r3)[:500])
+    d3 = ((r3.get("error") or {}).get("data") or {})
+    rev2, gen2 = d3.get("revision", rev), d3.get("execution_generation", gen)
+    r4 = await mutate("reasoning", {"effort": "low"}, rev2, gen2)
+    print("  mutate reasoning ->", json.dumps(r4)[:400])
+    r5 = await c.call("session.resume", {"session_id": sid, "profile": "default"})
+    info = ((r5.get("result") or {}).get("info") or {})
+    print("  resume info:", info.get("provider"), info.get("model"), info.get("reasoning_effort"))
+    await c.settle(1.0)
+    after = hashlib.md5(cfg.read_bytes()).hexdigest()
+    print("  config.yaml unchanged:", before == after)
+    save("13_model", c.frames, notes="per-chat model/reasoning pick via session.mutate; config.yaml unchanged=" + str(before == after))
+    await c.close()
+
 SCENARIOS = {"connect": sc_connect, "ticket": sc_ticket, "turn": sc_turn, "clarify": sc_clarify, "approval": sc_approval,
              "interrupt": sc_interrupt, "steer": sc_steer, "sessions": sc_sessions, "attach": sc_attach,
-             "media": sc_media, "reconnect": sc_reconnect, "midturn": sc_midturn, "title": sc_title}
+             "media": sc_media, "reconnect": sc_reconnect, "midturn": sc_midturn, "title": sc_title, "model": sc_model}
 
 
 async def main():

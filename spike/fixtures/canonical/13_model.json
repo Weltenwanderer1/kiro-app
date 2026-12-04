@@ -1,0 +1,4264 @@
+{
+ "scenario": "13_model",
+ "hermes": "0.23.5",
+ "recorded": "2026-12-04T23:25:49+0100",
+ "notes": "per-chat model/reasoning pick via session.mutate; config.yaml unchanged=True",
+ "frames": [
+  {
+   "dir": "recv",
+   "frame": {
+    "jsonrpc": "2.0",
+    "method": "event",
+    "params": {
+     "type": "gateway.ready",
+     "payload": {
+      "skin": "<dropped>",
+      "change_events": true,
+      "heartbeat": true,
+      "replay_epoch": "ba8f156bbbca42d9b8029342a6c28b5f",
+      "session_authority": true
+     }
+    }
+   }
+  },
+  {
+   "dir": "send",
+   "frame": {
+    "jsonrpc": "2.0",
+    "id": 1,
+    "method": "client.capabilities",
+    "params": {
+     "server_requests": true
+    }
+   }
+  },
+  {
+   "dir": "recv",
+   "frame": {
+    "jsonrpc": "2.0",
+    "id": 1,
+    "result": {
+     "server_requests": [
+      "approval",
+      "clarify",
+      "display.install.sudo",
+      "preview.act",
+      "preview.read",
+      "secret",
+      "setup_beat",
+      "sudo",
+      "terminal.read",
+      "theme.apply",
+      "theme.pick",
+      "tour",
+      "vault.code",
+      "vault.save_login",
+      "vault.unlock_prompt",
+      "window.read"
+     ],
+     "declines_not_shown": true,
+     "canonical_clarify_batch": true,
+     "client_activity": true
+    }
+   }
+  },
+  {
+   "dir": "send",
+   "frame": {
+    "jsonrpc": "2.0",
+    "id": 2,
+    "method": "model.options",
+    "params": {
+     "profile": "default"
+    }
+   }
+  },
+  {
+   "dir": "recv",
+   "frame": {
+    "jsonrpc": "2.0",
+    "id": 2,
+    "result": {
+     "providers": [
+      {
+       "slug": "openrouter",
+       "name": "OpenRouter",
+       "is_current": false,
+       "is_user_defined": false,
+       "models": [
+        "anthropic/claude-opus-5-fast",
+        "anthropic/claude-opus-4.8-fast",
+        "xiaomi/mimo-v2.5-pro",
+        "meta/muse-spark-1.2-contributor",
+        "meta/muse-spark-1.3-contributor",
+        "upstage/solar-mini4",
+        "openrouter/pareto-code",
+        "thinkingmachines/inkling:free",
+        "thinkingmachines/inkling-small:free",
+        "minimax/minimax-m3:free",
+        "z-ai/glm-5.2:free",
+        "poolside/laguna-s-2.1:free",
+        "poolside/laguna-xs-2.1:free",
+        "nvidia/nemotron-3-super-120b-a12b:free",
+        "nvidia/nemotron-3-ultra-550b-a55b:free",
+        "inclusionai/ling-3.0-flash:free",
+        "nvidia/nemotron-3.5-lightning:free",
+        "stealth/union-alpha",
+        "stealth/space-bunny-alpha"
+       ],
+       "total_models": 19,
+       "source": "built-in",
+       "authenticated": true,
+       "capabilities": {
+        "anthropic/claude-opus-5-fast": {
+         "fast": false,
+         "reasoning": true
+        },
+        "anthropic/claude-opus-4.8-fast": {
+         "fast": false,
+         "reasoning": true
+        },
+        "xiaomi/mimo-v2.5-pro": {
+         "fast": false,
+         "reasoning": true
+        },
+        "meta/muse-spark-1.2-contributor": {
+         "fast": false,
+         "reasoning": true,
+         "can_disable_reasoning": false
+        },
+        "meta/muse-spark-1.3-contributor": {
+         "fast": false,
+         "reasoning": true,
+         "can_disable_reasoning": false
+        },
+        "upstage/solar-mini4": {
+         "fast": false,
+         "reasoning": true
+        },
+        "openrouter/pareto-code": {
+         "fast": false,
+         "reasoning": false
+        },
+        "thinkingmachines/inkling:free": {
+         "fast": false,
+         "reasoning": true
+        },
+        "thinkingmachines/inkling-small:free": {
+         "fast": false,
+         "reasoning": true
+        },
+        "minimax/minimax-m3:free": {
+         "fast": false,
+         "reasoning": true
+        },
+        "z-ai/glm-5.2:free": {
+         "fast": false,
+         "reasoning": true
+        },
+        "poolside/laguna-s-2.1:free": {
+         "fast": false,
+         "reasoning": true
+        },
+        "poolside/laguna-xs-2.1:free": {
+         "fast": false,
+         "reasoning": true
+        },
+        "nvidia/nemotron-3-super-120b-a12b:free": {
+         "fast": false,
+         "reasoning": true
+        },
+        "nvidia/nemotron-3-ultra-550b-a55b:free": {
+         "fast": false,
+         "reasoning": true,
+         "can_disable_reasoning": true
+        },
+        "inclusionai/ling-3.0-flash:free": {
+         "fast": false,
+         "reasoning": true
+        },
+        "nvidia/nemotron-3.5-lightning:free": {
+         "fast": false,
+         "reasoning": true,
+         "can_disable_reasoning": true
+        },
+        "stealth/union-alpha": {
+         "fast": false,
+         "reasoning": true
+        },
+        "stealth/space-bunny-alpha": {
+         "fast": false,
+         "reasoning": true
+        }
+       },
+       "featured_models": [
+        "anthropic/claude-opus-5-fast",
+        "anthropic/claude-opus-4.8-fast",
+        "xiaomi/mimo-v2.5-pro",
+        "meta/muse-spark-1.2-contributor",
+        "meta/muse-spark-1.3-contributor",
+        "upstage/solar-mini4",
+        "openrouter/pareto-code",
+        "thinkingmachines/inkling:free",
+        "thinkingmachines/inkling-small:free",
+        "minimax/minimax-m3:free",
+        "z-ai/glm-5.2:free",
+        "poolside/laguna-s-2.1:free",
+        "poolside/laguna-xs-2.1:free",
+        "nvidia/nemotron-3-super-120b-a12b:free",
+        "nvidia/nemotron-3-ultra-550b-a55b:free",
+        "inclusionai/ling-3.0-flash:free",
+        "nvidia/nemotron-3.5-lightning:free",
+        "stealth/union-alpha",
+        "stealth/space-bunny-alpha"
+       ],
+       "usage": {
+        "windows": [
+         {
+          "label": "API key quota",
+          "used_percent": 0.03833320000000029,
+          "resets_at": null,
+          "scope": "account"
+         }
+        ]
+       }
+      },
+      {
+       "slug": "openai-codex",
+       "name": "ChatGPT or Codex Subscription",
+       "is_current": false,
+       "is_user_defined": false,
+       "models": [
+        "gpt-6-sol",
+        "gpt-6-sol-900k",
+        "gpt-6-luna",
+        "gpt-6-luna-900k",
+        "gpt-5.6-sol",
+        "gpt-5.6-sol-900k",
+        "gpt-5.6-terra",
+        "gpt-5.6-terra-900k",
+        "gpt-5.6-luna",
+        "gpt-5.6-luna-900k"
+       ],
+       "total_models": 10,
+       "source": "hermes",
+       "authenticated": true,
+       "capabilities": {
+        "gpt-6-sol": {
+         "fast": true,
+         "reasoning": true
+        },
+        "gpt-6-sol-900k": {
+         "fast": true,
+         "reasoning": true
+        },
+        "gpt-6-luna": {
+         "fast": true,
+         "reasoning": true
+        },
+        "gpt-6-luna-900k": {
+         "fast": true,
+         "reasoning": true
+        },
+        "gpt-5.6-sol": {
+         "fast": true,
+         "reasoning": true
+        },
+        "gpt-5.6-sol-900k": {
+         "fast": true,
+         "reasoning": true
+        },
+        "gpt-5.6-terra": {
+         "fast": true,
+         "reasoning": true
+        },
+        "gpt-5.6-terra-900k": {
+         "fast": true,
+         "reasoning": true
+        },
+        "gpt-5.6-luna": {
+         "fast": true,
+         "reasoning": true
+        },
+        "gpt-5.6-luna-900k": {
+         "fast": true,
+         "reasoning": true
+        }
+       },
+       "featured_models": [],
+       "usage": {
+        "accounts": [
+         {
+          "id": "codex:355ac630-5245-42d0-99b6-253341daed58:user-04FXrw55b111OJXhT0JohmvF",
+          "label": "openai-codex-oauth-1",
+          "windows": [],
+          "state": "unknown",
+          "resets_at": null
+         }
+        ]
+       }
+      },
+      {
+       "slug": "ollama-cloud",
+       "name": "Ollama Cloud",
+       "is_current": false,
+       "is_user_defined": false,
+       "models": [
+        "hy4",
+        "deepseek-v4-pro:0813",
+        "beam",
+        "glm-5.2",
+        "mimo-v2.6-pro",
+        "glm-5.3-flash",
+        "kimi-k2.7-code",
+        "minimax-m3",
+        "nemotron-3-ultra",
+        "mimo-v2.6-flash",
+        "ergo",
+        "kimi-k3",
+        "muse-spark-open",
+        "minimax-m3.1-flash",
+        "inkling-2-small",
+        "gpt-oss:120b",
+        "deepseek-v4.1-flash:1017",
+        "clef:27b",
+        "deepseek-v4.1-flash",
+        "glm-5.4",
+        "kimi-k2.6",
+        "kimi-k3.1-pro",
+        "gpt-oss:20b",
+        "gemma4:31b",
+        "nemotron-3-super",
+        "glm-5.3",
+        "mistral-large-4",
+        "mistral-large-3:675b",
+        "minimax-m2.7",
+        "deepseek-v4-pro",
+        "...<1 more>"
+       ],
+       "total_models": 31,
+       "source": "built-in",
+       "authenticated": true,
+       "capabilities": {
+        "hy4": {
+         "fast": false,
+         "reasoning": true
+        },
+        "deepseek-v4-pro:0813": {
+         "fast": false,
+         "reasoning": true
+        },
+        "beam": {
+         "fast": false,
+         "reasoning": true
+        },
+        "glm-5.2": {
+         "fast": false,
+         "reasoning": true
+        },
+        "mimo-v2.6-pro": {
+         "fast": false,
+         "reasoning": true
+        },
+        "glm-5.3-flash": {
+         "fast": false,
+         "reasoning": true
+        },
+        "kimi-k2.7-code": {
+         "fast": false,
+         "reasoning": true
+        },
+        "minimax-m3": {
+         "fast": false,
+         "reasoning": true
+        },
+        "nemotron-3-ultra": {
+         "fast": false,
+         "reasoning": true
+        },
+        "mimo-v2.6-flash": {
+         "fast": false,
+         "reasoning": true
+        },
+        "ergo": {
+         "fast": false,
+         "reasoning": true
+        },
+        "kimi-k3": {
+         "fast": false,
+         "reasoning": true
+        },
+        "muse-spark-open": {
+         "fast": false,
+         "reasoning": true
+        },
+        "minimax-m3.1-flash": {
+         "fast": false,
+         "reasoning": true
+        },
+        "inkling-2-small": {
+         "fast": false,
+         "reasoning": true
+        },
+        "gpt-oss:120b": {
+         "fast": false,
+         "reasoning": true
+        },
+        "deepseek-v4.1-flash:1017": {
+         "fast": false,
+         "reasoning": true
+        },
+        "clef:27b": {
+         "fast": false,
+         "reasoning": true
+        },
+        "deepseek-v4.1-flash": {
+         "fast": false,
+         "reasoning": true
+        },
+        "glm-5.4": {
+         "fast": false,
+         "reasoning": true
+        },
+        "kimi-k2.6": {
+         "fast": false,
+         "reasoning": true
+        },
+        "kimi-k3.1-pro": {
+         "fast": false,
+         "reasoning": true
+        },
+        "gpt-oss:20b": {
+         "fast": false,
+         "reasoning": true
+        },
+        "gemma4:31b": {
+         "fast": false,
+         "reasoning": true
+        },
+        "nemotron-3-super": {
+         "fast": false,
+         "reasoning": true
+        },
+        "glm-5.3": {
+         "fast": false,
+         "reasoning": true
+        },
+        "mistral-large-4": {
+         "fast": false,
+         "reasoning": true
+        },
+        "mistral-large-3:675b": {
+         "fast": false,
+         "reasoning": false
+        },
+        "minimax-m2.7": {
+         "fast": false,
+         "reasoning": true
+        },
+        "deepseek-v4-pro": {
+         "fast": false,
+         "reasoning": true
+        },
+        "nemotron-3-nano:30b": {
+         "fast": false,
+         "reasoning": true
+        }
+       },
+       "featured_models": []
+      },
+      {
+       "slug": "opencode-go",
+       "name": "OpenCode Go",
+       "is_current": false,
+       "is_user_defined": false,
+       "models": [
+        "mimo-v2.5-pro",
+        "crouton-alpha-free",
+        "mimo-v2.5",
+        "glm-5.3",
+        "cat-jam-free",
+        "step-5-preview",
+        "mimo-v2.6-pro",
+        "deepseek-v4.1-flash",
+        "kimi-k3",
+        "longcat-2.5-free",
+        "minimax-m2.7",
+        "glm-5.2",
+        "qwen3.8-flash",
+        "step-5",
+        "minimax-m3.1-flash-free",
+        "longcat-2.5-preview-free",
+        "gemini-4-argon-contributor",
+        "muse-spark-1.2-contributor",
+        "step-5-preview-free",
+        "gpt-5.6-luna",
+        "space-bunny",
+        "beam-free",
+        "minimax-m3.1-flash",
+        "claude-haiku-5-5",
+        "qwen4-max",
+        "muse-spark-1.3-contributor",
+        "qwen3.8-max",
+        "grok-4.7",
+        "mimo-v2.6-flash",
+        "hy3",
+        "...<31 more>"
+       ],
+       "total_models": 61,
+       "source": "built-in",
+       "authenticated": true,
+       "capabilities": {
+        "mimo-v2.5-pro": {
+         "fast": false,
+         "reasoning": true
+        },
+        "crouton-alpha-free": {
+         "fast": false,
+         "reasoning": true
+        },
+        "mimo-v2.5": {
+         "fast": false,
+         "reasoning": true
+        },
+        "glm-5.3": {
+         "fast": false,
+         "reasoning": true
+        },
+        "cat-jam-free": {
+         "fast": false,
+         "reasoning": true
+        },
+        "step-5-preview": {
+         "fast": false,
+         "reasoning": true
+        },
+        "mimo-v2.6-pro": {
+         "fast": false,
+         "reasoning": true
+        },
+        "deepseek-v4.1-flash": {
+         "fast": false,
+         "reasoning": true
+        },
+        "kimi-k3": {
+         "fast": false,
+         "reasoning": true
+        },
+        "longcat-2.5-free": {
+         "fast": false,
+         "reasoning": true
+        },
+        "minimax-m2.7": {
+         "fast": false,
+         "reasoning": true
+        },
+        "glm-5.2": {
+         "fast": false,
+         "reasoning": true
+        },
+        "qwen3.8-flash": {
+         "fast": false,
+         "reasoning": true
+        },
+        "step-5": {
+         "fast": false,
+         "reasoning": true
+        },
+        "minimax-m3.1-flash-free": {
+         "fast": false,
+         "reasoning": true
+        },
+        "longcat-2.5-preview-free": {
+         "fast": false,
+         "reasoning": true
+        },
+        "gemini-4-argon-contributor": {
+         "fast": false,
+         "reasoning": true
+        },
+        "muse-spark-1.2-contributor": {
+         "fast": false,
+         "reasoning": true
+        },
+        "step-5-preview-free": {
+         "fast": false,
+         "reasoning": true
+        },
+        "gpt-5.6-luna": {
+         "fast": false,
+         "reasoning": true
+        },
+        "space-bunny": {
+         "fast": false,
+         "reasoning": true
+        },
+        "beam-free": {
+         "fast": false,
+         "reasoning": true
+        },
+        "minimax-m3.1-flash": {
+         "fast": false,
+         "reasoning": true
+        },
+        "claude-haiku-5-5": {
+         "fast": false,
+         "reasoning": true
+        },
+        "qwen4-max": {
+         "fast": false,
+         "reasoning": true
+        },
+        "muse-spark-1.3-contributor": {
+         "fast": false,
+         "reasoning": true
+        },
+        "qwen3.8-max": {
+         "fast": false,
+         "reasoning": true
+        },
+        "grok-4.7": {
+         "fast": false,
+         "reasoning": true
+        },
+        "mimo-v2.6-flash": {
+         "fast": false,
+         "reasoning": true
+        },
+        "hy3": {
+         "fast": false,
+         "reasoning": true
+        },
+        "glm-5.4": {
+         "fast": false,
+         "reasoning": true
+        },
+        "longcat-2.5": {
+         "fast": false,
+         "reasoning": true
+        },
+        "minimax-m3": {
+         "fast": false,
+         "reasoning": true
+        },
+        "beam-contributor": {
+         "fast": false,
+         "reasoning": true
+        },
+        "minimax-m4": {
+         "fast": false,
+         "reasoning": true
+        },
+        "gemini-4-argon": {
+         "fast": false,
+         "reasoning": true
+        },
+        "hy4": {
+         "fast": false,
+         "reasoning": true
+        },
+        "hy4-flash": {
+         "fast": false,
+         "reasoning": true
+        },
+        "hungerg-free": {
+         "fast": false,
+         "reasoning": true
+        },
+        "deepseek-v4-pro": {
+         "fast": false,
+         "reasoning": true
+        },
+        "gpt-6-luna": {
+         "fast": false,
+         "reasoning": true
+        },
+        "kimi-k3.1-pro": {
+         "fast": false,
+         "reasoning": true
+        },
+        "iceman-contributor-free": {
+         "fast": false,
+         "reasoning": true
+        },
+        "hy4-preview": {
+         "fast": false,
+         "reasoning": true
+        },
+        "glm-5.3-flash": {
+         "fast": false,
+         "reasoning": true
+        },
+        "longcat-2.0": {
+         "fast": false,
+         "reasoning": true
+        },
+        "qwen3.7-plus": {
+         "fast": false,
+         "reasoning": true
+        },
+        "kimi-k2.7-code": {
+         "fast": false,
+         "reasoning": true
+        },
+        "kimi-k2.6": {
+         "fast": false,
+         "reasoning": true
+        },
+        "kimi-k2.5": {
+         "fast": false,
+         "reasoning": true
+        },
+        "grok-4.5": {
+         "fast": false,
+         "reasoning": true
+        },
+        "glm-5.1": {
+         "fast": false,
+         "reasoning": true
+        },
+        "glm-5": {
+         "fast": false,
+         "reasoning": true
+        },
+        "mimo-v2-pro": {
+         "fast": false,
+         "reasoning": true
+        },
+        "mimo-v2-omni": {
+         "fast": false,
+         "reasoning": true
+        },
+        "minimax-m2.5": {
+         "fast": false,
+         "reasoning": true
+        },
+        "deepseek-v4-flash": {
+         "fast": false,
+         "reasoning": true
+        },
+        "qwen3.7-max": {
+         "fast": false,
+         "reasoning": true
+        },
+        "qwen3.6-plus": {
+         "fast": false,
+         "reasoning": true
+        },
+        "qwen3.5-plus": {
+         "fast": false,
+         "reasoning": true
+        },
+        "hy3-preview": {
+         "fast": false,
+         "reasoning": true
+        }
+       },
+       "featured_models": []
+      },
+      {
+       "slug": "claude-subscription-directsdk-experimental",
+       "name": "Claude Subscription DirectSDK (Experimental)",
+       "is_current": true,
+       "is_user_defined": false,
+       "models": [
+        "claude-sonnet-5-5[1m]",
+        "claude-sonnet-5[1m]",
+        "claude-haiku-5-5[1m]",
+        "claude-haiku-4-5-20251001",
+        "claude-opus-5-5[1m]",
+        "claude-opus-5[1m]",
+        "claude-opus-4-8[1m]",
+        "claude-fable-5-2[1m]",
+        "claude-fable-5-1[1m]",
+        "claude-fable-5",
+        "claude-opus-4-7",
+        "claude-opus-4-6",
+        "claude-sonnet-4-6"
+       ],
+       "total_models": 13,
+       "source": "canonical",
+       "authenticated": true,
+       "capabilities": {
+        "claude-sonnet-5-5[1m]": {
+         "fast": false,
+         "reasoning": true
+        },
+        "claude-sonnet-5[1m]": {
+         "fast": false,
+         "reasoning": true
+        },
+        "claude-haiku-5-5[1m]": {
+         "fast": false,
+         "reasoning": true
+        },
+        "claude-haiku-4-5-20251001": {
+         "fast": false,
+         "reasoning": true
+        },
+        "claude-opus-5-5[1m]": {
+         "fast": false,
+         "reasoning": true
+        },
+        "claude-opus-5[1m]": {
+         "fast": false,
+         "reasoning": true
+        },
+        "claude-opus-4-8[1m]": {
+         "fast": false,
+         "reasoning": true
+        },
+        "claude-fable-5-2[1m]": {
+         "fast": false,
+         "reasoning": true
+        },
+        "claude-fable-5-1[1m]": {
+         "fast": false,
+         "reasoning": true
+        },
+        "claude-fable-5": {
+         "fast": false,
+         "reasoning": true
+        },
+        "claude-opus-4-7": {
+         "fast": false,
+         "reasoning": true
+        },
+        "claude-opus-4-6": {
+         "fast": false,
+         "reasoning": true
+        },
+        "claude-sonnet-4-6": {
+         "fast": false,
+         "reasoning": true
+        }
+       },
+       "featured_models": [],
+       "usage": {
+        "windows": [
+         {
+          "label": "Current session",
+          "used_percent": 40.0,
+          "resets_at": "2026-12-05T00:29:59.657605+00:00",
+          "scope": "account"
+         },
+         {
+          "label": "Current week",
+          "used_percent": 29.0,
+          "resets_at": "2026-12-07T07:59:59.657625+00:00",
+          "scope": "account"
+         }
+        ]
+       }
+      },
+      {
+       "slug": "nous-api",
+       "name": "nous-api",
+       "is_current": false,
+       "is_user_defined": true,
+       "models": [
+        "qwen/qwen4-35b-a3b",
+        "cohere/embed-multilingual-v3.0",
+        "cohere/embed-english-v3.0",
+        "z-ai/glm-5.4",
+        "amazon/ergo-1.0",
+        "~google/gemini-hydrogen-latest",
+        "~google/gemini-carbon-latest",
+        "~google/gemini-neon-latest",
+        "~moonshotai/kimi-pro-latest",
+        "stepfun/step-5",
+        "inclusionai/lingsante-3.1-air-vl",
+        "inclusionai/ling-3.2-air",
+        "upstage/solar-mini-4-5",
+        "upstage/solar-pro-4-contributor",
+        "xiaomi/mimo-v2.6-flash-mopd",
+        "thinkingmachines/inkling-2-mini",
+        "radixark/daisyrose-27b",
+        "perplexity/pplx-embed-v2-context-0.6b",
+        "perplexity/pplx-embed-v2-context-9b",
+        "google/gemini-4-neon",
+        "google/gemini-4-neon:batch",
+        "openai/gpt-6.2-astra-pro:batch",
+        "openai/gpt-6.2-astra:batch",
+        "openai/gpt-6.2-sol-pro:batch",
+        "openai/gpt-6.2-sol:batch",
+        "tencent/hy4-flash",
+        "qwen/qwen4-max",
+        "google/gemini-4-hydrogen",
+        "google/gemini-4-hydrogen:batch",
+        "baidu/ernie-light-dt-1.0-intl",
+        "...<380 more>"
+       ],
+       "total_models": 410,
+       "source": "user-config",
+       "api_url": "https://inference-api.nousresearch.com/v1",
+       "native_catalog_empty": false,
+       "authenticated": true,
+       "capabilities": {
+        "qwen/qwen4-35b-a3b": {
+         "fast": false,
+         "reasoning": true
+        },
+        "cohere/embed-multilingual-v3.0": {
+         "fast": false,
+         "reasoning": true
+        },
+        "cohere/embed-english-v3.0": {
+         "fast": false,
+         "reasoning": true
+        },
+        "z-ai/glm-5.4": {
+         "fast": false,
+         "reasoning": true
+        },
+        "amazon/ergo-1.0": {
+         "fast": false,
+         "reasoning": true
+        },
+        "~google/gemini-hydrogen-latest": {
+         "fast": false,
+         "reasoning": true
+        },
+        "~google/gemini-carbon-latest": {
+         "fast": false,
+         "reasoning": true
+        },
+        "~google/gemini-neon-latest": {
+         "fast": false,
+         "reasoning": true
+        },
+        "~moonshotai/kimi-pro-latest": {
+         "fast": false,
+         "reasoning": true
+        },
+        "stepfun/step-5": {
+         "fast": false,
+         "reasoning": true
+        },
+        "inclusionai/lingsante-3.1-air-vl": {
+         "fast": false,
+         "reasoning": true
+        },
+        "inclusionai/ling-3.2-air": {
+         "fast": false,
+         "reasoning": true
+        },
+        "upstage/solar-mini-4-5": {
+         "fast": false,
+         "reasoning": true
+        },
+        "upstage/solar-pro-4-contributor": {
+         "fast": false,
+         "reasoning": true
+        },
+        "xiaomi/mimo-v2.6-flash-mopd": {
+         "fast": false,
+         "reasoning": true
+        },
+        "thinkingmachines/inkling-2-mini": {
+         "fast": false,
+         "reasoning": true
+        },
+        "radixark/daisyrose-27b": {
+         "fast": false,
+         "reasoning": true
+        },
+        "perplexity/pplx-embed-v2-context-0.6b": {
+         "fast": false,
+         "reasoning": true
+        },
+        "perplexity/pplx-embed-v2-context-9b": {
+         "fast": false,
+         "reasoning": true
+        },
+        "google/gemini-4-neon": {
+         "fast": false,
+         "reasoning": true
+        },
+        "google/gemini-4-neon:batch": {
+         "fast": false,
+         "reasoning": true
+        },
+        "openai/gpt-6.2-astra-pro:batch": {
+         "fast": false,
+         "reasoning": true
+        },
+        "openai/gpt-6.2-astra:batch": {
+         "fast": false,
+         "reasoning": true
+        },
+        "openai/gpt-6.2-sol-pro:batch": {
+         "fast": false,
+         "reasoning": true
+        },
+        "openai/gpt-6.2-sol:batch": {
+         "fast": false,
+         "reasoning": true
+        },
+        "tencent/hy4-flash": {
+         "fast": false,
+         "reasoning": true
+        },
+        "qwen/qwen4-max": {
+         "fast": false,
+         "reasoning": true
+        },
+        "google/gemini-4-hydrogen": {
+         "fast": false,
+         "reasoning": true
+        },
+        "google/gemini-4-hydrogen:batch": {
+         "fast": false,
+         "reasoning": true
+        },
+        "baidu/ernie-light-dt-1.0-intl": {
+         "fast": false,
+         "reasoning": true
+        },
+        "google/gemini-4-carbon": {
+         "fast": false,
+         "reasoning": true
+        },
+        "google/gemini-4-carbon:batch": {
+         "fast": false,
+         "reasoning": true
+        },
+        "thinkingmachines/inkling-2-small": {
+         "fast": false,
+         "reasoning": true
+        },
+        "anthropic/claude-fable-5.2:batch": {
+         "fast": false,
+         "reasoning": true
+        },
+        "meta/muse-ember": {
+         "fast": false,
+         "reasoning": true
+        },
+        "liquid/lfm-3-1.7b": {
+         "fast": false,
+         "reasoning": true
+        },
+        "kt/midm-k-3.0-pro": {
+         "fast": false,
+         "reasoning": true
+        },
+        "tencent/hy4": {
+         "fast": false,
+         "reasoning": true
+        },
+        "cohere/embed-5-fast": {
+         "fast": false,
+         "reasoning": true
+        },
+        "cohere/embed-5-pro": {
+         "fast": false,
+         "reasoning": true
+        },
+        "motif-technologies/motif-3": {
+         "fast": false,
+         "reasoning": true
+        },
+        "z-ai/glm-5.3-flashx-legal": {
+         "fast": false,
+         "reasoning": true
+        },
+        "particle-ai/particle-1": {
+         "fast": false,
+         "reasoning": true
+        },
+        "amazon/titan-embed-text-v1": {
+         "fast": false,
+         "reasoning": true
+        },
+        "amazon/titan-embed-text-v2": {
+         "fast": false,
+         "reasoning": true
+        },
+        "openai/gpt-6.1-terra-pro:batch": {
+         "fast": false,
+         "reasoning": true
+        },
+        "openai/gpt-6.1-terra:batch": {
+         "fast": false,
+         "reasoning": true
+        },
+        "moonshotai/kimi-k3.1-pro:batch": {
+         "fast": false,
+         "reasoning": true
+        },
+        "minimax/minimax-m3.1-flash": {
+         "fast": false,
+         "reasoning": true
+        },
+        "deepseek/deepseek-v4.1-flash-1017:batch": {
+         "fast": false,
+         "reasoning": true
+        },
+        "deepseek/deepseek-v4.1-flash-1017:tee": {
+         "fast": false,
+         "reasoning": true
+        },
+        "elorian/glimpse": {
+         "fast": false,
+         "reasoning": true
+        },
+        "reflection/beam-1.0-501b-a23b": {
+         "fast": false,
+         "reasoning": true
+        },
+        "prism-ml/ternary-bonsai-2-9b": {
+         "fast": false,
+         "reasoning": true
+        },
+        "meta/muse-spark-open": {
+         "fast": false,
+         "reasoning": true
+        },
+        "nvidia/nemotron-3.5-super-vl": {
+         "fast": false,
+         "reasoning": true
+        },
+        "liquid/lfm-2.5-24b-a2b": {
+         "fast": false,
+         "reasoning": true
+        },
+        "google/gemini-4-argon": {
+         "fast": false,
+         "reasoning": true
+        },
+        "google/gemini-4-argon:batch": {
+         "fast": false,
+         "reasoning": true
+        },
+        "meta/muse-wonder": {
+         "fast": false,
+         "reasoning": true
+        },
+        "anthropic/claude-haiku-5.5:batch": {
+         "fast": false,
+         "reasoning": true
+        },
+        "google/gemini-nano-banana-2.1": {
+         "fast": false,
+         "reasoning": true
+        },
+        "mistralai/mistral-large-4-0": {
+         "fast": false,
+         "reasoning": true
+        },
+        "inclusionai/ling-3.1-flash": {
+         "fast": false,
+         "reasoning": true
+        },
+        "openai/gpt-6.1-sol-pro:batch": {
+         "fast": false,
+         "reasoning": true
+        },
+        "openai/gpt-6.1-sol:batch": {
+         "fast": false,
+         "reasoning": true
+        },
+        "anthropic/claude-sonnet-5.5:batch": {
+         "fast": false,
+         "reasoning": true
+        },
+        "perceptron/perceptron-mk1.5": {
+         "fast": false,
+         "reasoning": true
+        },
+        "fireworks/ember-1": {
+         "fast": false,
+         "reasoning": true
+        },
+        "z-ai/glm-5.3-prime": {
+         "fast": false,
+         "reasoning": true
+        },
+        "qwen/qwen3.8-max-prime": {
+         "fast": false,
+         "reasoning": true
+        },
+        "aion-labs/aion-3.5-mini": {
+         "fast": false,
+         "reasoning": true
+        },
+        "aion-labs/aion-3.5": {
+         "fast": false,
+         "reasoning": true
+        },
+        "cohere/command-a-plus": {
+         "fast": false,
+         "reasoning": true
+        },
+        "openai/gpt-6-luna-pro:batch": {
+         "fast": false,
+         "reasoning": true
+        },
+        "openai/gpt-6-luna:batch": {
+         "fast": false,
+         "reasoning": true
+        },
+        "openai/gpt-6-sol-pro:batch": {
+         "fast": false,
+         "reasoning": true
+        },
+        "openai/gpt-6-sol:batch": {
+         "fast": false,
+         "reasoning": true
+        },
+        "anthropic/claude-opus-5.5:batch": {
+         "fast": false,
+         "reasoning": true
+        },
+        "xiaomi/mimo-v2.6-pro-ultraspeed": {
+         "fast": false,
+         "reasoning": true
+        },
+        "xiaomi/mimo-v2.6-flash": {
+         "fast": false,
+         "reasoning": true
+        },
+        "xiaomi/mimo-v2.6-pro": {
+         "fast": false,
+         "reasoning": true
+        },
+        "x-ai/grok-4.7:batch": {
+         "fast": false,
+         "reasoning": true
+        },
+        "qwen/qwen3.8-omni-flash": {
+         "fast": false,
+         "reasoning": true
+        },
+        "prism-ml/ternary-bonsai-2-27b": {
+         "fast": false,
+         "reasoning": true
+        },
+        "z-ai/glm-5.3-flashx": {
+         "fast": false,
+         "reasoning": true
+        },
+        "~deepseek/deepseek-pro-latest": {
+         "fast": false,
+         "reasoning": true
+        },
+        "~deepseek/deepseek-flash-latest": {
+         "fast": false,
+         "reasoning": true
+        },
+        "~deepseek/deepseek-flash-latest:tee": {
+         "fast": false,
+         "reasoning": true
+        },
+        "~openai/gpt-astra-latest": {
+         "fast": false,
+         "reasoning": true
+        },
+        "~openai/gpt-sol-latest": {
+         "fast": false,
+         "reasoning": true
+        },
+        "~openai/gpt-terra-latest": {
+         "fast": false,
+         "reasoning": true
+        },
+        "~openai/gpt-luna-latest": {
+         "fast": false,
+         "reasoning": true
+        },
+        "sakana/fugu-ultra-v2": {
+         "fast": false,
+         "reasoning": true
+        },
+        "sakana/fugu-max": {
+         "fast": false,
+         "reasoning": true
+        },
+        "inclusionai/ling-3.0-flash-vl": {
+         "fast": false,
+         "reasoning": true
+        },
+        "deepseek/deepseek-v4.1-flash:batch": {
+         "fast": false,
+         "reasoning": true
+        },
+        "openai/gpt-6-astra:batch": {
+         "fast": false,
+         "reasoning": true
+        },
+        "openai/gpt-6-astra-pro:batch": {
+         "fast": false,
+         "reasoning": true
+        },
+        "qwen/qwen3.8-max-0902": {
+         "fast": false,
+         "reasoning": true
+        },
+        "qwen/qwen3.8-max-0902:batch": {
+         "fast": false,
+         "reasoning": true
+        },
+        "meta/muse-spark-1.3": {
+         "fast": false,
+         "reasoning": true
+        },
+        "google/gemini-3.8-flash": {
+         "fast": false,
+         "reasoning": true
+        },
+        "google/gemini-3.8-flash:batch": {
+         "fast": false,
+         "reasoning": true
+        },
+        "anthropic/claude-fable-5.1:batch": {
+         "fast": false,
+         "reasoning": true
+        },
+        "ibm-granite/granite-4.2-8b": {
+         "fast": false,
+         "reasoning": true
+        },
+        "tencent/hy4-preview": {
+         "fast": false,
+         "reasoning": true
+        },
+        "~z-ai/glm-flash-latest": {
+         "fast": false,
+         "reasoning": true
+        },
+        "~z-ai/glm-flash-latest:tee": {
+         "fast": false,
+         "reasoning": true
+        },
+        "qwen/qwen3.8-flash": {
+         "fast": false,
+         "reasoning": true
+        },
+        "z-ai/glm-5.3-flash:batch": {
+         "fast": false,
+         "reasoning": true
+        },
+        "z-ai/glm-5.3-flash:tee": {
+         "fast": false,
+         "reasoning": true
+        },
+        "deepseek/deepseek-v4-flash-vision-exp": {
+         "fast": false,
+         "reasoning": true
+        },
+        "~z-ai/glm-latest": {
+         "fast": false,
+         "reasoning": true
+        },
+        "z-ai/glm-5.3:batch": {
+         "fast": false,
+         "reasoning": true
+        },
+        "qwen/qwen3.8-27b": {
+         "fast": false,
+         "reasoning": true
+        },
+        "qwen/qwen3.8-27b:batch": {
+         "fast": false,
+         "reasoning": true
+        },
+        "google/gemini-3.7-flash": {
+         "fast": false,
+         "reasoning": true
+        },
+        "google/gemini-3.7-flash:batch": {
+         "fast": false,
+         "reasoning": true
+        },
+        "mongodb/voyage-code-4": {
+         "fast": false,
+         "reasoning": true
+        },
+        "bytedance-seed/seed-2-1-turbo": {
+         "fast": false,
+         "reasoning": true
+        },
+        "qwen/qwen3.8-2.4t-a95b": {
+         "fast": false,
+         "reasoning": true
+        },
+        "deepseek/deepseek-v4-pro-0813": {
+         "fast": false,
+         "reasoning": true
+        },
+        "x-ai/grok-4.6:batch": {
+         "fast": false,
+         "reasoning": true
+        },
+        "nvidia/nemotron-3.5-lightning": {
+         "fast": false,
+         "reasoning": true
+        },
+        "upstage/solar-pro4": {
+         "fast": false,
+         "reasoning": true
+        },
+        "meta/muse-glimmer-30b": {
+         "fast": false,
+         "reasoning": true
+        },
+        "meta/muse-glimmer-30b:batch": {
+         "fast": false,
+         "reasoning": true
+        },
+        "meta/muse-spark-1.2": {
+         "fast": false,
+         "reasoning": true
+        },
+        "~deepseek/deepseek-v4-flash-latest": {
+         "fast": false,
+         "reasoning": true
+        },
+        "deepseek/deepseek-v4-flash-0731:batch": {
+         "fast": false,
+         "reasoning": true
+        },
+        "thinkingmachines/inkling-small": {
+         "fast": false,
+         "reasoning": true
+        },
+        "thinkingmachines/inkling-small:batch": {
+         "fast": false,
+         "reasoning": true
+        },
+        "qwen/qwen3.7-flash": {
+         "fast": false,
+         "reasoning": true
+        },
+        "mongodb/voyage-multimodal-3.5": {
+         "fast": false,
+         "reasoning": true
+        },
+        "mongodb/voyage-4-lite": {
+         "fast": false,
+         "reasoning": true
+        },
+        "mongodb/voyage-4": {
+         "fast": false,
+         "reasoning": true
+        },
+        "mongodb/voyage-4-large": {
+         "fast": false,
+         "reasoning": true
+        },
+        "anthropic/claude-opus-5:batch": {
+         "fast": false,
+         "reasoning": true
+        },
+        "inclusionai/ling-3.0-flash": {
+         "fast": false,
+         "reasoning": true
+        },
+        "google/gemini-3.6-flash": {
+         "fast": false,
+         "reasoning": true
+        },
+        "google/gemini-3.6-flash:batch": {
+         "fast": false,
+         "reasoning": true
+        },
+        "google/gemini-3.5-flash-lite": {
+         "fast": false,
+         "reasoning": true
+        },
+        "google/gemini-3.5-flash-lite:batch": {
+         "fast": false,
+         "reasoning": true
+        },
+        "thinkingmachines/inkling": {
+         "fast": false,
+         "reasoning": true
+        },
+        "moonshotai/kimi-k3:batch": {
+         "fast": false,
+         "reasoning": true
+        },
+        "openai/gpt-5.6-luna-pro:batch": {
+         "fast": false,
+         "reasoning": true
+        },
+        "openai/gpt-5.6-luna:batch": {
+         "fast": false,
+         "reasoning": true
+        },
+        "openai/gpt-5.6-terra-pro:batch": {
+         "fast": false,
+         "reasoning": true
+        },
+        "openai/gpt-5.6-terra:batch": {
+         "fast": false,
+         "reasoning": true
+        },
+        "openai/gpt-5.6-sol-pro:batch": {
+         "fast": false,
+         "reasoning": true
+        },
+        "openai/gpt-5.6-sol:batch": {
+         "fast": false,
+         "reasoning": true
+        },
+        "~x-ai/grok-latest": {
+         "fast": false,
+         "reasoning": true
+        },
+        "aion-labs/aion-3.0-mini": {
+         "fast": false,
+         "reasoning": true
+        },
+        "aion-labs/aion-3.0": {
+         "fast": false,
+         "reasoning": true
+        },
+        "tencent/hy3": {
+         "fast": false,
+         "reasoning": true
+        },
+        "sakana/fugu-ultra": {
+         "fast": false,
+         "reasoning": true
+        },
+        "moonshotai/kimi-k2.7-code": {
+         "fast": false,
+         "reasoning": true
+        },
+        "~anthropic/claude-fable-latest": {
+         "fast": false,
+         "reasoning": true
+        },
+        "nvidia/nemotron-3-ultra-550b-a55b": {
+         "fast": false,
+         "reasoning": true
+        },
+        "qwen/qwen3.7-plus": {
+         "fast": false,
+         "reasoning": true
+        },
+        "qwen/qwen3.7-plus:batch": {
+         "fast": false,
+         "reasoning": true
+        },
+        "minimax/minimax-m3": {
+         "fast": false,
+         "reasoning": true
+        },
+        "minimax/minimax-m3:batch": {
+         "fast": false,
+         "reasoning": true
+        },
+        "stepfun/step-3.7-flash": {
+         "fast": false,
+         "reasoning": true
+        },
+        "qwen/qwen3.7-max": {
+         "fast": false,
+         "reasoning": true
+        },
+        "google/gemini-embedding-2": {
+         "fast": false,
+         "reasoning": true
+        },
+        "google/gemini-embedding-2:batch": {
+         "fast": false,
+         "reasoning": true
+        },
+        "google/gemini-3.5-flash": {
+         "fast": false,
+         "reasoning": true
+        },
+        "google/gemini-3.5-flash:batch": {
+         "fast": false,
+         "reasoning": true
+        },
+        "google/gemini-3.1-flash-lite": {
+         "fast": false,
+         "reasoning": true
+        },
+        "google/gemini-3.1-flash-lite:batch": {
+         "fast": false,
+         "reasoning": true
+        },
+        "openai/gpt-chat-latest": {
+         "fast": false,
+         "reasoning": true
+        },
+        "x-ai/grok-4.3": {
+         "fast": false,
+         "reasoning": true
+        },
+        "x-ai/grok-4.3:batch": {
+         "fast": false,
+         "reasoning": true
+        },
+        "mistralai/mistral-medium-3-5": {
+         "fast": false,
+         "reasoning": true
+        },
+        "mistralai/mistral-medium-3-5:batch": {
+         "fast": false,
+         "reasoning": true
+        },
+        "~anthropic/claude-haiku-latest": {
+         "fast": false,
+         "reasoning": true
+        },
+        "~openai/gpt-mini-latest": {
+         "fast": false,
+         "reasoning": true
+        },
+        "~google/gemini-pro-latest": {
+         "fast": false,
+         "reasoning": true
+        },
+        "~moonshotai/kimi-latest": {
+         "fast": false,
+         "reasoning": true
+        },
+        "~google/gemini-flash-latest": {
+         "fast": false,
+         "reasoning": true
+        },
+        "~anthropic/claude-sonnet-latest": {
+         "fast": false,
+         "reasoning": true
+        },
+        "qwen/qwen3.5-plus-20260420": {
+         "fast": false,
+         "reasoning": true
+        },
+        "qwen/qwen3.6-flash": {
+         "fast": false,
+         "reasoning": true
+        },
+        "qwen/qwen3.6-35b-a3b": {
+         "fast": false,
+         "reasoning": true
+        },
+        "qwen/qwen3.6-27b": {
+         "fast": false,
+         "reasoning": true
+        },
+        "openai/gpt-5.5-pro": {
+         "fast": false,
+         "reasoning": true
+        },
+        "deepseek/deepseek-v4-flash": {
+         "fast": false,
+         "reasoning": true
+        },
+        "~anthropic/claude-opus-latest": {
+         "fast": false,
+         "reasoning": true
+        },
+        "moonshotai/kimi-k2.6": {
+         "fast": false,
+         "reasoning": true
+        },
+        "google/gemini-embedding-2-preview": {
+         "fast": false,
+         "reasoning": true
+        },
+        "anthropic/claude-opus-4.7": {
+         "fast": false,
+         "reasoning": true
+        },
+        "z-ai/glm-5.1": {
+         "fast": false,
+         "reasoning": true
+        },
+        "google/gemma-4-26b-a4b-it": {
+         "fast": false,
+         "reasoning": true
+        },
+        "google/gemma-4-31b-it": {
+         "fast": false,
+         "reasoning": true
+        },
+        "qwen/qwen3.6-plus": {
+         "fast": false,
+         "reasoning": true
+        },
+        "z-ai/glm-5v-turbo": {
+         "fast": false,
+         "reasoning": true
+        },
+        "x-ai/grok-4.20": {
+         "fast": false,
+         "reasoning": true
+        },
+        "rekaai/reka-edge": {
+         "fast": false,
+         "reasoning": true
+        },
+        "minimax/minimax-m2.7": {
+         "fast": false,
+         "reasoning": true
+        },
+        "openai/gpt-5.4-nano": {
+         "fast": false,
+         "reasoning": true
+        },
+        "openai/gpt-5.4-mini": {
+         "fast": false,
+         "reasoning": true
+        },
+        "mistralai/mistral-small-2603": {
+         "fast": false,
+         "reasoning": true
+        },
+        "mistralai/mistral-small-2603:batch": {
+         "fast": false,
+         "reasoning": true
+        },
+        "perplexity/pplx-embed-v1-4b": {
+         "fast": false,
+         "reasoning": true
+        },
+        "perplexity/pplx-embed-v1-0.6b": {
+         "fast": false,
+         "reasoning": true
+        },
+        "z-ai/glm-5-turbo": {
+         "fast": false,
+         "reasoning": true
+        },
+        "nvidia/nemotron-3-super-120b-a12b": {
+         "fast": false,
+         "reasoning": true
+        },
+        "bytedance-seed/seed-2.0-lite": {
+         "fast": false,
+         "reasoning": true
+        },
+        "qwen/qwen3.5-9b": {
+         "fast": false,
+         "reasoning": true
+        },
+        "openai/gpt-5.4-pro": {
+         "fast": false,
+         "reasoning": true
+        },
+        "openai/gpt-5.4": {
+         "fast": false,
+         "reasoning": true
+        },
+        "google/gemini-3.1-flash-lite-preview": {
+         "fast": false,
+         "reasoning": true
+        },
+        "bytedance-seed/seed-2.0-mini": {
+         "fast": false,
+         "reasoning": true
+        },
+        "qwen/qwen3.5-35b-a3b": {
+         "fast": false,
+         "reasoning": true
+        },
+        "qwen/qwen3.5-27b": {
+         "fast": false,
+         "reasoning": true
+        },
+        "qwen/qwen3.5-122b-a10b": {
+         "fast": false,
+         "reasoning": true
+        },
+        "qwen/qwen3.5-flash-02-23": {
+         "fast": false,
+         "reasoning": true
+        },
+        "google/gemini-3.1-pro-preview-customtools": {
+         "fast": false,
+         "reasoning": true
+        },
+        "openai/gpt-5.3-codex": {
+         "fast": false,
+         "reasoning": true
+        },
+        "aion-labs/aion-2.0": {
+         "fast": false,
+         "reasoning": true
+        },
+        "google/gemini-3.1-pro-preview": {
+         "fast": false,
+         "reasoning": true
+        },
+        "google/gemini-3.1-pro-preview:batch": {
+         "fast": false,
+         "reasoning": true
+        },
+        "anthropic/claude-sonnet-4.6": {
+         "fast": false,
+         "reasoning": true
+        },
+        "qwen/qwen3.5-plus-02-15": {
+         "fast": false,
+         "reasoning": true
+        },
+        "qwen/qwen3.5-397b-a17b": {
+         "fast": false,
+         "reasoning": true
+        },
+        "minimax/minimax-m2.5": {
+         "fast": false,
+         "reasoning": true
+        },
+        "z-ai/glm-5": {
+         "fast": false,
+         "reasoning": true
+        },
+        "anthropic/claude-opus-4.6": {
+         "fast": false,
+         "reasoning": true
+        },
+        "qwen/qwen3-coder-next": {
+         "fast": false,
+         "reasoning": true
+        },
+        "moonshotai/kimi-k2.5": {
+         "fast": false,
+         "reasoning": true
+        },
+        "openai/gpt-audio": {
+         "fast": false,
+         "reasoning": true
+        },
+        "openai/gpt-audio-mini": {
+         "fast": false,
+         "reasoning": true
+        },
+        "z-ai/glm-4.7-flash": {
+         "fast": false,
+         "reasoning": true
+        },
+        "openai/gpt-5.2-codex": {
+         "fast": false,
+         "reasoning": true
+        },
+        "z-ai/glm-4.7": {
+         "fast": false,
+         "reasoning": true
+        },
+        "google/gemini-3-flash-preview": {
+         "fast": false,
+         "reasoning": true
+        },
+        "google/gemini-3-flash-preview:batch": {
+         "fast": false,
+         "reasoning": true
+        },
+        "nvidia/nemotron-3-nano-30b-a3b": {
+         "fast": false,
+         "reasoning": true
+        },
+        "openai/gpt-5.2-pro": {
+         "fast": false,
+         "reasoning": true
+        },
+        "openai/gpt-5.2": {
+         "fast": false,
+         "reasoning": true
+        },
+        "mistralai/devstral-2512": {
+         "fast": false,
+         "reasoning": true
+        },
+        "relace/relace-search": {
+         "fast": false,
+         "reasoning": true
+        },
+        "z-ai/glm-4.6v": {
+         "fast": false,
+         "reasoning": true
+        },
+        "openai/gpt-5.1-codex-max": {
+         "fast": false,
+         "reasoning": true
+        },
+        "amazon/nova-2-lite-v1": {
+         "fast": false,
+         "reasoning": true
+        },
+        "mistralai/ministral-14b-2512": {
+         "fast": false,
+         "reasoning": true
+        },
+        "mistralai/ministral-8b-2512": {
+         "fast": false,
+         "reasoning": true
+        },
+        "mistralai/ministral-8b-2512:batch": {
+         "fast": false,
+         "reasoning": true
+        },
+        "mistralai/ministral-3b-2512": {
+         "fast": false,
+         "reasoning": true
+        },
+        "mistralai/mistral-large-2512": {
+         "fast": false,
+         "reasoning": true
+        },
+        "mistralai/mistral-large-2512:batch": {
+         "fast": false,
+         "reasoning": true
+        },
+        "deepseek/deepseek-v3.2": {
+         "fast": false,
+         "reasoning": true
+        },
+        "anthropic/claude-opus-4.5": {
+         "fast": false,
+         "reasoning": true
+        },
+        "thenlper/gte-base": {
+         "fast": false,
+         "reasoning": true
+        },
+        "thenlper/gte-large": {
+         "fast": false,
+         "reasoning": true
+        },
+        "intfloat/e5-large-v2": {
+         "fast": false,
+         "reasoning": true
+        },
+        "intfloat/e5-base-v2": {
+         "fast": false,
+         "reasoning": true
+        },
+        "intfloat/multilingual-e5-large": {
+         "fast": false,
+         "reasoning": true
+        },
+        "sentence-transformers/paraphrase-minilm-l6-v2": {
+         "fast": false,
+         "reasoning": true
+        },
+        "sentence-transformers/all-minilm-l12-v2": {
+         "fast": false,
+         "reasoning": true
+        },
+        "baai/bge-base-en-v1.5": {
+         "fast": false,
+         "reasoning": true
+        },
+        "sentence-transformers/multi-qa-mpnet-base-dot-v1": {
+         "fast": false,
+         "reasoning": true
+        },
+        "baai/bge-large-en-v1.5": {
+         "fast": false,
+         "reasoning": true
+        },
+        "baai/bge-m3": {
+         "fast": false,
+         "reasoning": true
+        },
+        "sentence-transformers/all-mpnet-base-v2": {
+         "fast": false,
+         "reasoning": true
+        },
+        "sentence-transformers/all-minilm-l6-v2": {
+         "fast": false,
+         "reasoning": true
+        },
+        "cohere/embed-v4": {
+         "fast": false,
+         "reasoning": true
+        },
+        "openai/gpt-5.1": {
+         "fast": false,
+         "reasoning": true
+        },
+        "openai/gpt-5.1-codex": {
+         "fast": false,
+         "reasoning": true
+        },
+        "openai/gpt-5.1-codex-mini": {
+         "fast": false,
+         "reasoning": true
+        },
+        "amazon/nova-premier-v1": {
+         "fast": false,
+         "reasoning": true
+        },
+        "mistralai/mistral-embed-2312": {
+         "fast": false,
+         "reasoning": true
+        },
+        "google/gemini-embedding-001": {
+         "fast": false,
+         "reasoning": true
+        },
+        "google/gemini-embedding-001:batch": {
+         "fast": false,
+         "reasoning": true
+        },
+        "openai/text-embedding-ada-002": {
+         "fast": false,
+         "reasoning": true
+        },
+        "mistralai/codestral-embed-2505": {
+         "fast": false,
+         "reasoning": true
+        },
+        "openai/text-embedding-3-large": {
+         "fast": false,
+         "reasoning": true
+        },
+        "openai/text-embedding-3-small": {
+         "fast": false,
+         "reasoning": true
+        },
+        "mistralai/voxtral-small-24b-2507": {
+         "fast": false,
+         "reasoning": true
+        },
+        "openai/gpt-oss-safeguard-20b": {
+         "fast": false,
+         "reasoning": true
+        },
+        "qwen/qwen3-embedding-8b": {
+         "fast": false,
+         "reasoning": true
+        },
+        "qwen/qwen3-embedding-4b": {
+         "fast": false,
+         "reasoning": true
+        },
+        "anthropic/claude-haiku-4.5": {
+         "fast": false,
+         "reasoning": true
+        },
+        "qwen/qwen3-vl-8b-instruct": {
+         "fast": false,
+         "reasoning": true
+        },
+        "qwen/qwen3-vl-30b-a3b-instruct": {
+         "fast": false,
+         "reasoning": true
+        },
+        "openai/gpt-5-pro": {
+         "fast": false,
+         "reasoning": true
+        },
+        "z-ai/glm-4.6": {
+         "fast": false,
+         "reasoning": true
+        },
+        "anthropic/claude-sonnet-4.5": {
+         "fast": false,
+         "reasoning": true
+        },
+        "qwen/qwen3-vl-235b-a22b-instruct": {
+         "fast": false,
+         "reasoning": true
+        },
+        "qwen/qwen3-coder-flash": {
+         "fast": false,
+         "reasoning": true
+        },
+        "qwen/qwen3-next-80b-a3b-instruct": {
+         "fast": false,
+         "reasoning": true
+        },
+        "deepseek/deepseek-chat-v3.1": {
+         "fast": false,
+         "reasoning": true
+        },
+        "z-ai/glm-4.5v": {
+         "fast": false,
+         "reasoning": true
+        },
+        "openai/gpt-5": {
+         "fast": false,
+         "reasoning": true
+        },
+        "openai/gpt-5-mini": {
+         "fast": false,
+         "reasoning": true
+        },
+        "openai/gpt-5-nano": {
+         "fast": false,
+         "reasoning": true
+        },
+        "openai/gpt-5-nano:batch": {
+         "fast": false,
+         "reasoning": true
+        },
+        "openai/gpt-oss-120b": {
+         "fast": false,
+         "reasoning": true
+        },
+        "openai/gpt-oss-120b:batch": {
+         "fast": false,
+         "reasoning": true
+        },
+        "openai/gpt-oss-20b": {
+         "fast": false,
+         "reasoning": true
+        },
+        "openai/gpt-oss-20b:batch": {
+         "fast": false,
+         "reasoning": true
+        },
+        "anthropic/claude-opus-4.1": {
+         "fast": false,
+         "reasoning": true
+        },
+        "mistralai/codestral-2508": {
+         "fast": false,
+         "reasoning": true
+        },
+        "mistralai/codestral-2508:batch": {
+         "fast": false,
+         "reasoning": true
+        },
+        "qwen/qwen3-coder-30b-a3b-instruct": {
+         "fast": false,
+         "reasoning": true
+        },
+        "qwen/qwen3-30b-a3b-instruct-2507": {
+         "fast": false,
+         "reasoning": true
+        },
+        "z-ai/glm-4.5": {
+         "fast": false,
+         "reasoning": true
+        },
+        "z-ai/glm-4.5-air": {
+         "fast": false,
+         "reasoning": true
+        },
+        "qwen/qwen3-coder": {
+         "fast": false,
+         "reasoning": true
+        },
+        "google/gemini-2.5-flash-lite": {
+         "fast": false,
+         "reasoning": true
+        },
+        "qwen/qwen3-235b-a22b-2507": {
+         "fast": false,
+         "reasoning": true
+        },
+        "mistralai/mistral-small-3.2-24b-instruct": {
+         "fast": false,
+         "reasoning": true
+        },
+        "openai/o3-pro": {
+         "fast": false,
+         "reasoning": true
+        },
+        "google/gemini-2.5-pro-preview": {
+         "fast": false,
+         "reasoning": true
+        },
+        "qwen/qwen3-30b-a3b": {
+         "fast": false,
+         "reasoning": true
+        },
+        "qwen/qwen3-14b": {
+         "fast": false,
+         "reasoning": true
+        },
+        "qwen/qwen3-32b": {
+         "fast": false,
+         "reasoning": true
+        },
+        "openai/o3": {
+         "fast": false,
+         "reasoning": true
+        },
+        "openai/gpt-4.1": {
+         "fast": false,
+         "reasoning": true
+        },
+        "openai/gpt-4.1-mini": {
+         "fast": false,
+         "reasoning": true
+        },
+        "openai/gpt-4.1-nano": {
+         "fast": false,
+         "reasoning": true
+        },
+        "meta-llama/llama-4-maverick": {
+         "fast": false,
+         "reasoning": true
+        },
+        "meta-llama/llama-4-scout": {
+         "fast": false,
+         "reasoning": true
+        },
+        "mistralai/mistral-small-3.1-24b-instruct": {
+         "fast": false,
+         "reasoning": true
+        },
+        "google/gemma-3-12b-it": {
+         "fast": false,
+         "reasoning": true
+        },
+        "cohere/command-a": {
+         "fast": false,
+         "reasoning": true
+        },
+        "google/gemma-3-27b-it": {
+         "fast": false,
+         "reasoning": true
+        },
+        "mistralai/mistral-saba": {
+         "fast": false,
+         "reasoning": true
+        },
+        "qwen/qwen-plus": {
+         "fast": false,
+         "reasoning": true
+        },
+        "deepseek/deepseek-chat": {
+         "fast": false,
+         "reasoning": true
+        },
+        "cohere/command-r7b-12-2024": {
+         "fast": false,
+         "reasoning": true
+        },
+        "meta-llama/llama-3.3-70b-instruct": {
+         "fast": false,
+         "reasoning": true
+        },
+        "amazon/nova-lite-v1": {
+         "fast": false,
+         "reasoning": true
+        },
+        "amazon/nova-micro-v1": {
+         "fast": false,
+         "reasoning": true
+        },
+        "amazon/nova-pro-v1": {
+         "fast": false,
+         "reasoning": true
+        },
+        "openai/gpt-4o-2024-11-20": {
+         "fast": false,
+         "reasoning": true
+        },
+        "mistralai/mistral-large-2407": {
+         "fast": false,
+         "reasoning": true
+        },
+        "qwen/qwen-2.5-72b-instruct": {
+         "fast": false,
+         "reasoning": true
+        },
+        "cohere/command-r-08-2024": {
+         "fast": false,
+         "reasoning": true
+        },
+        "cohere/command-r-plus-08-2024": {
+         "fast": false,
+         "reasoning": true
+        },
+        "openai/gpt-4o-2024-08-06": {
+         "fast": false,
+         "reasoning": true
+        },
+        "meta-llama/llama-3.1-70b-instruct": {
+         "fast": false,
+         "reasoning": true
+        },
+        "meta-llama/llama-3.1-8b-instruct": {
+         "fast": false,
+         "reasoning": true
+        },
+        "mistralai/mistral-nemo": {
+         "fast": false,
+         "reasoning": true
+        },
+        "openai/gpt-4o-mini": {
+         "fast": false,
+         "reasoning": true
+        },
+        "openai/gpt-4o-mini-2024-07-18": {
+         "fast": false,
+         "reasoning": true
+        },
+        "openai/gpt-4o": {
+         "fast": false,
+         "reasoning": true
+        },
+        "openai/gpt-4o-2024-05-13": {
+         "fast": false,
+         "reasoning": true
+        },
+        "mistralai/mixtral-8x22b-instruct": {
+         "fast": false,
+         "reasoning": true
+        },
+        "mistralai/mistral-large": {
+         "fast": false,
+         "reasoning": true
+        },
+        "openai/gpt-3.5-turbo-0613": {
+         "fast": false,
+         "reasoning": true
+        },
+        "openai/gpt-3.5-turbo-16k": {
+         "fast": false,
+         "reasoning": true
+        },
+        "openai/gpt-4": {
+         "fast": false,
+         "reasoning": true
+        },
+        "upstage/solar-mini-4-5:free": {
+         "fast": false,
+         "reasoning": true
+        },
+        "stepfun/step-3.7-flash:free": {
+         "fast": false,
+         "reasoning": true
+        },
+        "openai/gpt-6-astra-fast": {
+         "fast": false,
+         "reasoning": true
+        },
+        "openai/gpt-6-astra-flex": {
+         "fast": false,
+         "reasoning": true
+        },
+        "openai/gpt-6-astra-pro-fast": {
+         "fast": false,
+         "reasoning": true
+        },
+        "openai/gpt-6-astra-pro-flex": {
+         "fast": false,
+         "reasoning": true
+        },
+        "amazon/ergo-1.0:US": {
+         "fast": false,
+         "reasoning": true
+        },
+        "z-ai/glm-5.2": {
+         "fast": false,
+         "reasoning": true
+        },
+        "deepseek/deepseek-v4.1-flash-1017": {
+         "fast": false,
+         "reasoning": true
+        },
+        "x-ai/grok-4.5": {
+         "fast": false,
+         "reasoning": true
+        },
+        "x-ai/grok-4.6": {
+         "fast": false,
+         "reasoning": true
+        },
+        "x-ai/grok-4.7": {
+         "fast": false,
+         "reasoning": true
+        },
+        "moonshotai/kimi-k3:US": {
+         "fast": false,
+         "reasoning": true
+        },
+        "deepseek/deepseek-v4-flash-0731:US": {
+         "fast": false,
+         "reasoning": true
+        },
+        "deepseek/deepseek-v4.1-flash:US": {
+         "fast": false,
+         "reasoning": true
+        },
+        "z-ai/glm-5.3-flash:US": {
+         "fast": false,
+         "reasoning": true
+        },
+        "z-ai/glm-5.3:US": {
+         "fast": false,
+         "reasoning": true
+        },
+        "deepseek/deepseek-v4-flash-0731": {
+         "fast": false,
+         "reasoning": true
+        },
+        "deepseek/deepseek-v4.1-flash": {
+         "fast": false,
+         "reasoning": true
+        },
+        "moonshotai/kimi-k3": {
+         "fast": false,
+         "reasoning": true
+        },
+        "moonshotai/kimi-k3.1-pro": {
+         "fast": false,
+         "reasoning": true
+        },
+        "deepseek/deepseek-v4-pro": {
+         "fast": false,
+         "reasoning": true
+        },
+        "z-ai/glm-5.3-flash": {
+         "fast": false,
+         "reasoning": true
+        },
+        "z-ai/glm-5.3": {
+         "fast": false,
+         "reasoning": true
+        },
+        "ornith/ornith-1.5-122b": {
+         "fast": false,
+         "reasoning": true
+        },
+        "openai/gpt-6-luna": {
+         "fast": false,
+         "reasoning": true
+        },
+        "openai/gpt-6-astra": {
+         "fast": false,
+         "reasoning": true
+        },
+        "anthropic/claude-haiku-5.5": {
+         "fast": false,
+         "reasoning": true
+        },
+        "anthropic/claude-sonnet-5.5": {
+         "fast": false,
+         "reasoning": true
+        },
+        "openai/gpt-6.1-sol": {
+         "fast": false,
+         "reasoning": true
+        },
+        "openai/gpt-6.1-terra": {
+         "fast": false,
+         "reasoning": true
+        },
+        "openai/gpt-6.2-astra": {
+         "fast": false,
+         "reasoning": true
+        },
+        "openai/gpt-6.2-sol": {
+         "fast": false,
+         "reasoning": true
+        },
+        "openai/gpt-6-sol": {
+         "fast": false,
+         "reasoning": true
+        },
+        "openai/gpt-5.6-sol": {
+         "fast": false,
+         "reasoning": true
+        },
+        "openai/gpt-5.6-terra": {
+         "fast": false,
+         "reasoning": true
+        },
+        "openai/gpt-5.6-luna": {
+         "fast": false,
+         "reasoning": true
+        },
+        "openai/gpt-5.5": {
+         "fast": false,
+         "reasoning": true
+        },
+        "openai/gpt-6-luna-pro": {
+         "fast": false,
+         "reasoning": true
+        },
+        "openai/gpt-6-sol-pro": {
+         "fast": false,
+         "reasoning": true
+        },
+        "openai/gpt-6-astra-pro": {
+         "fast": false,
+         "reasoning": true
+        },
+        "openai/gpt-6.1-sol-pro": {
+         "fast": false,
+         "reasoning": true
+        },
+        "openai/gpt-6.1-terra-pro": {
+         "fast": false,
+         "reasoning": true
+        },
+        "openai/gpt-6.2-astra-pro": {
+         "fast": false,
+         "reasoning": true
+        },
+        "openai/gpt-6.2-sol-pro": {
+         "fast": false,
+         "reasoning": true
+        },
+        "openai/gpt-5.6-luna-pro": {
+         "fast": false,
+         "reasoning": true
+        },
+        "openai/gpt-5.6-terra-pro": {
+         "fast": false,
+         "reasoning": true
+        },
+        "openai/gpt-5.6-sol-pro": {
+         "fast": false,
+         "reasoning": true
+        },
+        "anthropic/claude-fable-5.2": {
+         "fast": false,
+         "reasoning": true
+        },
+        "anthropic/claude-fable-5.1": {
+         "fast": false,
+         "reasoning": true
+        },
+        "anthropic/claude-fable-5": {
+         "fast": false,
+         "reasoning": true
+        },
+        "anthropic/claude-opus-5.5": {
+         "fast": false,
+         "reasoning": true
+        },
+        "anthropic/claude-opus-5": {
+         "fast": false,
+         "reasoning": true
+        },
+        "anthropic/claude-opus-4.8": {
+         "fast": false,
+         "reasoning": true
+        },
+        "anthropic/claude-sonnet-5": {
+         "fast": false,
+         "reasoning": true
+        }
+       },
+       "featured_models": [],
+       "aliases": [
+        "custom:nous-api",
+        "nous-api"
+       ]
+      },
+      {
+       "slug": "mistral",
+       "name": "mistral",
+       "is_current": false,
+       "is_user_defined": true,
+       "models": [
+        "deepseek-v4-1-flash-1017",
+        "mistral-large-4",
+        "mistral-medium-latest",
+        "mistral-small-latest"
+       ],
+       "total_models": 4,
+       "source": "user-config",
+       "api_url": "https://api.mistral.ai/v1",
+       "native_catalog_empty": false,
+       "authenticated": true,
+       "capabilities": {
+        "deepseek-v4-1-flash-1017": {
+         "fast": false,
+         "reasoning": true
+        },
+        "mistral-large-4": {
+         "fast": false,
+         "reasoning": true
+        },
+        "mistral-medium-latest": {
+         "fast": false,
+         "reasoning": true
+        },
+        "mistral-small-latest": {
+         "fast": false,
+         "reasoning": true
+        }
+       },
+       "featured_models": [],
+       "aliases": [
+        "custom:mistral",
+        "mistral"
+       ]
+      }
+     ],
+     "model": "claude-sonnet-5-5[1m]",
+     "provider": "claude-subscription-directsdk-experimental"
+    }
+   }
+  },
+  {
+   "dir": "send",
+   "frame": {
+    "jsonrpc": "2.0",
+    "id": 3,
+    "method": "session.create",
+    "params": {
+     "profile": "default",
+     "source": "gui",
+     "client": {
+      "name": "kiro-app",
+      "version": "0.1.0",
+      "kind": "mobile"
+     },
+     "title": "Kiro-App Probe 603266"
+    }
+   }
+  },
+  {
+   "dir": "recv",
+   "frame": {
+    "jsonrpc": "2.0",
+    "id": 3,
+    "result": {
+     "session_id": "local-04ea47a78272780da7426c3d1c229d3c1b7c388df41b80b96eb88743c42ce140",
+     "stored_session_id": "local-04ea47a78272780da7426c3d1c229d3c1b7c388df41b80b96eb88743c42ce140",
+     "messages": [],
+     "message_count": 0,
+     "todo_state": null,
+     "running": false,
+     "authority_epoch": 20,
+     "replay_epoch": "ecbc8dd308764c27869d73f931c266ad",
+     "last_sequence": 0,
+     "subscription_id": "79069a0e62604dbd829f089ce3fb1bb1",
+     "revision": 0,
+     "execution_generation": 0,
+     "pending": [],
+     "prompts": [],
+     "info": {
+      "tools": "<dropped>",
+      "skills": "<dropped>",
+      "mcp_servers": "<dropped>",
+      "version": "0.23.5",
+      "release_date": "2026.9.24",
+      "update_behind": -1,
+      "update_command": "hermes update",
+      "branch": "",
+      "project": null,
+      "provider": "claude-subscription-directsdk-experimental",
+      "enabled_toolsets": "<dropped>",
+      "tool_availability": "<dropped>",
+      "source": "gui",
+      "model": "claude-sonnet-5-5[1m]",
+      "lazy": true,
+      "profile_id": "/home/gsus/.hermes",
+      "desktop_protocol": "hermes-gateway-v1",
+      "profile_name": "default",
+      "cwd": "/home/gsus/kiro",
+      "reasoning_effort": "high",
+      "reasoning_effort_wire": "high",
+      "service_tier": "",
+      "fast": false,
+      "launch_request": "<dropped>",
+      "client": {
+       "kind": "mobile",
+       "name": "kiro-app",
+       "version": "0.1.0"
+      },
+      "title": "Kiro-App Probe 603266",
+      "started_at": 1796423128.118997,
+      "last_active_at": 1796423128.118997,
+      "yolo": false,
+      "archived": false,
+      "api_mode": "chat_completions",
+      "tool_count": 35,
+      "credential_hint": null,
+      "usage": {
+       "model": "claude-sonnet-5-5[1m]",
+       "input": 0,
+       "output": 0,
+       "reasoning": 0,
+       "prompt": 0,
+       "completion": 0,
+       "total": 0,
+       "calls": 0
+      }
+     },
+     "pending_connection": null,
+     "open_requests": []
+    }
+   }
+  },
+  {
+   "dir": "send",
+   "frame": {
+    "jsonrpc": "2.0",
+    "id": 4,
+    "method": "session.mutate",
+    "params": {
+     "session_id": "local-04ea47a78272780da7426c3d1c229d3c1b7c388df41b80b96eb88743c42ce140",
+     "profile": "default",
+     "request_id": "02935039-d209-4f04-b398-faab92048069",
+     "expected_revision": 0,
+     "expected_generation": 0,
+     "operation": "model",
+     "payload": {
+      "model": "deepseek-v4-1-flash-1017",
+      "provider": "mistral"
+     }
+    }
+   }
+  },
+  {
+   "dir": "recv",
+   "frame": {
+    "jsonrpc": "2.0",
+    "id": 4,
+    "result": {
+     "session_id": "local-04ea47a78272780da7426c3d1c229d3c1b7c388df41b80b96eb88743c42ce140",
+     "revision": 1,
+     "execution_generation": 1,
+     "operation": "model",
+     "model": "deepseek-v4-1-flash-1017",
+     "provider": "mistral"
+    }
+   }
+  },
+  {
+   "dir": "send",
+   "frame": {
+    "jsonrpc": "2.0",
+    "id": 5,
+    "method": "prompt.submit",
+    "params": {
+     "session_id": "local-04ea47a78272780da7426c3d1c229d3c1b7c388df41b80b96eb88743c42ce140",
+     "profile": "default",
+     "text": "Antworte nur mit: OK",
+     "submission_id": "8deae4eb-3ea4-4746-9b5e-33ee7882f42d"
+    }
+   }
+  },
+  {
+   "dir": "recv",
+   "frame": {
+    "jsonrpc": "2.0",
+    "method": "event",
+    "params": {
+     "type": "session.info",
+     "session_id": "local-04ea47a78272780da7426c3d1c229d3c1b7c388df41b80b96eb88743c42ce140",
+     "payload": {
+      "source": "gui",
+      "model": "deepseek-v4-1-flash-1017",
+      "provider": "mistral",
+      "lazy": true,
+      "profile_id": "/home/gsus/.hermes",
+      "desktop_protocol": "hermes-gateway-v1",
+      "profile_name": "default",
+      "cwd": "/home/gsus/kiro",
+      "reasoning_effort": "high",
+      "reasoning_effort_wire": "high",
+      "service_tier": "",
+      "fast": false,
+      "launch_request": "<dropped>",
+      "client": {
+       "kind": "mobile",
+       "name": "kiro-app",
+       "version": "0.1.0"
+      },
+      "title": "Kiro-App Probe 603266",
+      "started_at": 1796423128.118997,
+      "last_active_at": 1796423128.118997,
+      "yolo": false,
+      "archived": false,
+      "api_mode": "chat_completions",
+      "tool_count": null,
+      "credential_hint": null,
+      "execution_generation": 1,
+      "revision": 1
+     },
+     "replay_epoch": "ecbc8dd308764c27869d73f931c266ad",
+     "seq": 1
+    }
+   }
+  },
+  {
+   "dir": "recv",
+   "frame": {
+    "jsonrpc": "2.0",
+    "method": "event",
+    "params": {
+     "type": "session.usage",
+     "session_id": "local-04ea47a78272780da7426c3d1c229d3c1b7c388df41b80b96eb88743c42ce140",
+     "payload": {
+      "prompt_cache_warm_until": 0.0
+     },
+     "replay_epoch": "ecbc8dd308764c27869d73f931c266ad",
+     "seq": 2
+    }
+   }
+  },
+  {
+   "dir": "recv",
+   "frame": {
+    "jsonrpc": "2.0",
+    "method": "event",
+    "params": {
+     "type": "session.updated",
+     "session_id": "local-04ea47a78272780da7426c3d1c229d3c1b7c388df41b80b96eb88743c42ce140",
+     "payload": {
+      "session_id": "local-04ea47a78272780da7426c3d1c229d3c1b7c388df41b80b96eb88743c42ce140",
+      "revision": 1,
+      "execution_generation": 1,
+      "operation": "model",
+      "model": "deepseek-v4-1-flash-1017",
+      "provider": "mistral"
+     },
+     "replay_epoch": "ecbc8dd308764c27869d73f931c266ad",
+     "seq": 3
+    }
+   }
+  },
+  {
+   "dir": "recv",
+   "frame": {
+    "jsonrpc": "2.0",
+    "id": 5,
+    "result": {
+     "admission_id": "df9481a3d2604724880b9991356c45a7",
+     "ref": {
+      "profile_id": "/home/gsus/.hermes",
+      "session_id": "local-04ea47a78272780da7426c3d1c229d3c1b7c388df41b80b96eb88743c42ce140"
+     },
+     "sequence": 842,
+     "status": "queued",
+     "outcome": null,
+     "authority_epoch": 20,
+     "execution_generation": null
+    }
+   }
+  },
+  {
+   "dir": "recv",
+   "frame": {
+    "jsonrpc": "2.0",
+    "method": "event",
+    "params": {
+     "type": "session.info",
+     "session_id": "local-04ea47a78272780da7426c3d1c229d3c1b7c388df41b80b96eb88743c42ce140",
+     "payload": {
+      "stored_session_id": "local-04ea47a78272780da7426c3d1c229d3c1b7c388df41b80b96eb88743c42ce140",
+      "pending": [
+       {
+        "admission_id": "df9481a3d2604724880b9991356c45a7",
+        "ref": {
+         "profile_id": "/home/gsus/.hermes",
+         "session_id": "local-04ea47a78272780da7426c3d1c229d3c1b7c388df41b80b96eb88743c42ce140"
+        },
+        "sequence": 842,
+        "status": "queued",
+        "outcome": null,
+        "authority_epoch": 20,
+        "execution_generation": null,
+        "input_id": "8deae4eb-3ea4-4746-9b5e-33ee7882f42d",
+        "text": "Antworte nur mit: OK",
+        "controls": [
+         "steer",
+         "replace"
+        ],
+        "steering": false,
+        "client": null,
+        "automation": false,
+        "display_kind": null
+       }
+      ],
+      "authority_epoch": 20,
+      "desktop_protocol": "hermes-gateway-v1",
+      "running": false,
+      "execution_generation": 1,
+      "revision": 1
+     },
+     "replay_epoch": "ecbc8dd308764c27869d73f931c266ad",
+     "seq": 4
+    }
+   }
+  },
+  {
+   "dir": "recv",
+   "frame": {
+    "jsonrpc": "2.0",
+    "method": "event",
+    "params": {
+     "authority_epoch": 20,
+     "execution_generation": 2,
+     "admission_id": "df9481a3d2604724880b9991356c45a7",
+     "type": "message.start",
+     "session_id": "local-04ea47a78272780da7426c3d1c229d3c1b7c388df41b80b96eb88743c42ce140",
+     "payload": {},
+     "replay_epoch": "ecbc8dd308764c27869d73f931c266ad",
+     "seq": 5
+    }
+   }
+  },
+  {
+   "dir": "recv",
+   "frame": {
+    "jsonrpc": "2.0",
+    "method": "event",
+    "params": {
+     "authority_epoch": 20,
+     "execution_generation": 2,
+     "admission_id": "df9481a3d2604724880b9991356c45a7",
+     "type": "session.info",
+     "session_id": "local-04ea47a78272780da7426c3d1c229d3c1b7c388df41b80b96eb88743c42ce140",
+     "payload": {
+      "stored_session_id": "local-04ea47a78272780da7426c3d1c229d3c1b7c388df41b80b96eb88743c42ce140",
+      "pending": [
+       {
+        "admission_id": "df9481a3d2604724880b9991356c45a7",
+        "ref": {
+         "profile_id": "/home/gsus/.hermes",
+         "session_id": "local-04ea47a78272780da7426c3d1c229d3c1b7c388df41b80b96eb88743c42ce140"
+        },
+        "sequence": 842,
+        "status": "started",
+        "outcome": null,
+        "authority_epoch": 20,
+        "execution_generation": 2,
+        "input_id": "8deae4eb-3ea4-4746-9b5e-33ee7882f42d",
+        "text": "Antworte nur mit: OK",
+        "controls": [],
+        "steering": false,
+        "client": null,
+        "automation": false,
+        "display_kind": null
+       }
+      ],
+      "authority_epoch": 20,
+      "desktop_protocol": "hermes-gateway-v1",
+      "running": true,
+      "execution_generation": 2,
+      "revision": 1
+     },
+     "replay_epoch": "ecbc8dd308764c27869d73f931c266ad",
+     "seq": 6
+    }
+   }
+  },
+  {
+   "dir": "recv",
+   "frame": {
+    "jsonrpc": "2.0",
+    "method": "event",
+    "params": {
+     "type": "sessions.changed",
+     "session_id": "",
+     "payload": {}
+    }
+   }
+  },
+  {
+   "dir": "recv",
+   "frame": {
+    "jsonrpc": "2.0",
+    "method": "event",
+    "params": {
+     "type": "platforms.changed",
+     "session_id": "",
+     "payload": {}
+    }
+   }
+  },
+  {
+   "dir": "recv",
+   "frame": {
+    "jsonrpc": "2.0",
+    "method": "event",
+    "params": {
+     "authority_epoch": 20,
+     "execution_generation": 2,
+     "admission_id": "df9481a3d2604724880b9991356c45a7",
+     "type": "agent.step",
+     "session_id": "local-04ea47a78272780da7426c3d1c229d3c1b7c388df41b80b96eb88743c42ce140",
+     "payload": {
+      "iteration": 1
+     },
+     "replay_epoch": "ecbc8dd308764c27869d73f931c266ad",
+     "seq": 7
+    }
+   }
+  },
+  {
+   "dir": "recv",
+   "frame": {
+    "jsonrpc": "2.0",
+    "method": "event",
+    "params": {
+     "authority_epoch": 20,
+     "execution_generation": 2,
+     "admission_id": "df9481a3d2604724880b9991356c45a7",
+     "type": "thinking.delta",
+     "session_id": "local-04ea47a78272780da7426c3d1c229d3c1b7c388df41b80b96eb88743c42ce140",
+     "payload": {
+      "text": "( •_•)>⌐■-■ computing..."
+     },
+     "replay_epoch": "ecbc8dd308764c27869d73f931c266ad",
+     "seq": 8
+    }
+   }
+  },
+  {
+   "dir": "recv",
+   "frame": {
+    "jsonrpc": "2.0",
+    "method": "event",
+    "params": {
+     "type": "sessions.changed",
+     "session_id": "",
+     "payload": {}
+    }
+   }
+  },
+  {
+   "dir": "recv",
+   "frame": {
+    "jsonrpc": "2.0",
+    "method": "event",
+    "params": {
+     "type": "platforms.changed",
+     "session_id": "",
+     "payload": {}
+    }
+   }
+  },
+  {
+   "dir": "recv",
+   "frame": {
+    "jsonrpc": "2.0",
+    "method": "event",
+    "params": {
+     "authority_epoch": 20,
+     "execution_generation": 2,
+     "admission_id": "df9481a3d2604724880b9991356c45a7",
+     "type": "thinking.delta",
+     "session_id": "local-04ea47a78272780da7426c3d1c229d3c1b7c388df41b80b96eb88743c42ce140",
+     "payload": {
+      "text": ""
+     },
+     "replay_epoch": "ecbc8dd308764c27869d73f931c266ad",
+     "seq": 9
+    }
+   }
+  },
+  {
+   "dir": "recv",
+   "frame": {
+    "jsonrpc": "2.0",
+    "method": "event",
+    "params": {
+     "authority_epoch": 20,
+     "execution_generation": 2,
+     "admission_id": "df9481a3d2604724880b9991356c45a7",
+     "type": "message.delta",
+     "session_id": "local-04ea47a78272780da7426c3d1c229d3c1b7c388df41b80b96eb88743c42ce140",
+     "payload": {
+      "text": "OK",
+      "turn_id": "99744851f1554132bd27874e6d989feb",
+      "segment": 0,
+      "offset": 0
+     },
+     "replay_epoch": "ecbc8dd308764c27869d73f931c266ad",
+     "seq": 10
+    }
+   }
+  },
+  {
+   "dir": "recv",
+   "frame": {
+    "jsonrpc": "2.0",
+    "method": "event",
+    "params": {
+     "authority_epoch": 20,
+     "execution_generation": 2,
+     "admission_id": "df9481a3d2604724880b9991356c45a7",
+     "type": "thinking.delta",
+     "session_id": "local-04ea47a78272780da7426c3d1c229d3c1b7c388df41b80b96eb88743c42ce140",
+     "payload": {
+      "text": ""
+     },
+     "replay_epoch": "ecbc8dd308764c27869d73f931c266ad",
+     "seq": 11
+    }
+   }
+  },
+  {
+   "dir": "recv",
+   "frame": {
+    "jsonrpc": "2.0",
+    "method": "event",
+    "params": {
+     "type": "sessions.changed",
+     "session_id": "",
+     "payload": {}
+    }
+   }
+  },
+  {
+   "dir": "recv",
+   "frame": {
+    "jsonrpc": "2.0",
+    "method": "event",
+    "params": {
+     "authority_epoch": 20,
+     "execution_generation": 2,
+     "admission_id": "df9481a3d2604724880b9991356c45a7",
+     "type": "session.usage",
+     "session_id": "local-04ea47a78272780da7426c3d1c229d3c1b7c388df41b80b96eb88743c42ce140",
+     "payload": {
+      "usage": {
+       "model": "deepseek-v4-1-flash-1017",
+       "input": 32316,
+       "output": 3,
+       "reasoning": 0,
+       "prompt": 32316,
+       "completion": 3,
+       "total": 32319,
+       "calls": 1,
+       "context_used": 32316,
+       "context_max": 1048576,
+       "context_percent": 3,
+       "context_source": "provider_usage",
+       "context_estimated": false,
+       "compressions": 0,
+       "avg_latency_s": 8.9,
+       "avg_tps": 0.3,
+       "active_subagents": 0
+      },
+      "input_tokens": 32316,
+      "output_tokens": 3,
+      "cache_read_tokens": 0,
+      "cache_write_tokens": 0,
+      "prompt_tokens": 32316,
+      "completion_tokens": 3,
+      "total_tokens": 32319,
+      "reasoning_tokens": 0,
+      "api_calls": 1,
+      "last_prompt_tokens": 32316,
+      "context_tokens": 32319,
+      "context_length": 1048576,
+      "config_context_length": null,
+      "context_source": "provider_usage",
+      "compression_count": 0,
+      "avg_latency_s": 8.89,
+      "tokens_per_s": 0.34,
+      "last_turn_tokens": 3,
+      "rate_limit": {
+       "requests_min": {
+        "limit": 0,
+        "remaining": 0,
+        "reset_seconds": 0.0,
+        "captured_at": 1796423140.7196774
+       },
+       "requests_hour": {
+        "limit": 0,
+        "remaining": 0,
+        "reset_seconds": 0.0,
+        "captured_at": 1796423140.7196774
+       },
+       "tokens_min": {
+        "limit": 0,
+        "remaining": 0,
+        "reset_seconds": 0.0,
+        "captured_at": 1796423140.7196774
+       },
+       "tokens_hour": {
+        "limit": 0,
+        "remaining": 0,
+        "reset_seconds": 0.0,
+        "captured_at": 1796423140.7196774
+       },
+       "captured_at": 1796423140.7196774,
+       "provider": "custom"
+      },
+      "active_subagents": 0,
+      "model": "deepseek-v4-1-flash-1017",
+      "provider": "custom",
+      "fallback_model": null
+     },
+     "replay_epoch": "ecbc8dd308764c27869d73f931c266ad",
+     "seq": 12
+    }
+   }
+  },
+  {
+   "dir": "recv",
+   "frame": {
+    "jsonrpc": "2.0",
+    "method": "event",
+    "params": {
+     "authority_epoch": 20,
+     "execution_generation": 2,
+     "admission_id": "df9481a3d2604724880b9991356c45a7",
+     "type": "session.info",
+     "session_id": "local-04ea47a78272780da7426c3d1c229d3c1b7c388df41b80b96eb88743c42ce140",
+     "payload": {
+      "provider": "custom:mistral",
+      "tools": "<dropped>",
+      "system_prompt": "<dropped>",
+      "context_length": 1048576,
+      "source": "gui",
+      "model": "deepseek-v4-1-flash-1017",
+      "lazy": false,
+      "profile_id": "/home/gsus/.hermes",
+      "desktop_protocol": "hermes-gateway-v1",
+      "profile_name": "default",
+      "cwd": "/home/gsus/kiro",
+      "reasoning_effort": "high",
+      "reasoning_effort_wire": "high",
+      "service_tier": "",
+      "fast": false,
+      "launch_request": "<dropped>",
+      "client": {
+       "kind": "mobile",
+       "name": "kiro-app",
+       "version": "0.1.0"
+      },
+      "title": "Kiro-App Probe 603266",
+      "started_at": 1796423128.118997,
+      "last_active_at": 1796423129.291226,
+      "yolo": false,
+      "archived": false,
+      "api_mode": "chat_completions",
+      "tool_count": 40,
+      "credential_hint": "mstr...YIbl"
+     },
+     "replay_epoch": "ecbc8dd308764c27869d73f931c266ad",
+     "seq": 13
+    }
+   }
+  },
+  {
+   "dir": "recv",
+   "frame": {
+    "jsonrpc": "2.0",
+    "method": "event",
+    "params": {
+     "authority_epoch": 20,
+     "execution_generation": 2,
+     "admission_id": "df9481a3d2604724880b9991356c45a7",
+     "type": "message.complete",
+     "session_id": "local-04ea47a78272780da7426c3d1c229d3c1b7c388df41b80b96eb88743c42ce140",
+     "payload": {
+      "text": "OK",
+      "content": "OK",
+      "admission_id": "df9481a3d2604724880b9991356c45a7",
+      "outcome": "completed",
+      "status": "complete",
+      "usage": {
+       "model": "deepseek-v4-1-flash-1017",
+       "input": 32316,
+       "output": 3,
+       "reasoning": 0,
+       "prompt": 32316,
+       "completion": 3,
+       "total": 32319,
+       "calls": 1,
+       "context_used": 32316,
+       "context_max": 1048576,
+       "context_percent": 3,
+       "context_source": "provider_usage",
+       "context_estimated": false,
+       "compressions": 0,
+       "avg_latency_s": 8.9,
+       "avg_tps": 0.3,
+       "active_subagents": 0
+      },
+      "persisted_turn": {
+       "row_ids": [
+        215519,
+        215520
+       ],
+       "complete": true,
+       "user_row_id": 215519,
+       "user_row_ids": [
+        215519
+       ],
+       "final_assistant_row_id": 215520,
+       "submission_id": "8deae4eb-3ea4-4746-9b5e-33ee7882f42d"
+      }
+     },
+     "replay_epoch": "ecbc8dd308764c27869d73f931c266ad",
+     "seq": 14
+    }
+   }
+  },
+  {
+   "dir": "send",
+   "frame": {
+    "jsonrpc": "2.0",
+    "id": 6,
+    "method": "prompt.submit",
+    "params": {
+     "session_id": "local-04ea47a78272780da7426c3d1c229d3c1b7c388df41b80b96eb88743c42ce140",
+     "profile": "default",
+     "text": "Zähl langsam von eins bis zwanzig, jede Zahl in eine eigene Zeile.",
+     "submission_id": "9a0c0001-4f3b-4298-ae04-7c948634e095"
+    }
+   }
+  },
+  {
+   "dir": "recv",
+   "frame": {
+    "jsonrpc": "2.0",
+    "method": "event",
+    "params": {
+     "authority_epoch": 20,
+     "execution_generation": 2,
+     "admission_id": "df9481a3d2604724880b9991356c45a7",
+     "type": "session.info",
+     "session_id": "local-04ea47a78272780da7426c3d1c229d3c1b7c388df41b80b96eb88743c42ce140",
+     "payload": {
+      "stored_session_id": "local-04ea47a78272780da7426c3d1c229d3c1b7c388df41b80b96eb88743c42ce140",
+      "pending": [],
+      "authority_epoch": 20,
+      "desktop_protocol": "hermes-gateway-v1",
+      "running": false,
+      "execution_generation": 2,
+      "revision": 2
+     },
+     "replay_epoch": "ecbc8dd308764c27869d73f931c266ad",
+     "seq": 15
+    }
+   }
+  },
+  {
+   "dir": "recv",
+   "frame": {
+    "jsonrpc": "2.0",
+    "id": 6,
+    "result": {
+     "admission_id": "475ad1585ba74d419b0b1b9db85aa56c",
+     "ref": {
+      "profile_id": "/home/gsus/.hermes",
+      "session_id": "local-04ea47a78272780da7426c3d1c229d3c1b7c388df41b80b96eb88743c42ce140"
+     },
+     "sequence": 843,
+     "status": "queued",
+     "outcome": null,
+     "authority_epoch": 20,
+     "execution_generation": null
+    }
+   }
+  },
+  {
+   "dir": "recv",
+   "frame": {
+    "jsonrpc": "2.0",
+    "method": "event",
+    "params": {
+     "type": "session.info",
+     "session_id": "local-04ea47a78272780da7426c3d1c229d3c1b7c388df41b80b96eb88743c42ce140",
+     "payload": {
+      "stored_session_id": "local-04ea47a78272780da7426c3d1c229d3c1b7c388df41b80b96eb88743c42ce140",
+      "pending": [
+       {
+        "admission_id": "475ad1585ba74d419b0b1b9db85aa56c",
+        "ref": {
+         "profile_id": "/home/gsus/.hermes",
+         "session_id": "local-04ea47a78272780da7426c3d1c229d3c1b7c388df41b80b96eb88743c42ce140"
+        },
+        "sequence": 843,
+        "status": "queued",
+        "outcome": null,
+        "authority_epoch": 20,
+        "execution_generation": null,
+        "input_id": "9a0c0001-4f3b-4298-ae04-7c948634e095",
+        "text": "Zähl langsam von eins bis zwanzig, jede Zahl in eine eigene Zeile.",
+        "controls": [
+         "steer",
+         "replace"
+        ],
+        "steering": false,
+        "client": null,
+        "automation": false,
+        "display_kind": null
+       }
+      ],
+      "authority_epoch": 20,
+      "desktop_protocol": "hermes-gateway-v1",
+      "running": false,
+      "execution_generation": 2,
+      "revision": 2
+     },
+     "replay_epoch": "ecbc8dd308764c27869d73f931c266ad",
+     "seq": 16
+    }
+   }
+  },
+  {
+   "dir": "recv",
+   "frame": {
+    "jsonrpc": "2.0",
+    "method": "event",
+    "params": {
+     "authority_epoch": 20,
+     "execution_generation": 3,
+     "admission_id": "475ad1585ba74d419b0b1b9db85aa56c",
+     "type": "message.start",
+     "session_id": "local-04ea47a78272780da7426c3d1c229d3c1b7c388df41b80b96eb88743c42ce140",
+     "payload": {},
+     "replay_epoch": "ecbc8dd308764c27869d73f931c266ad",
+     "seq": 17
+    }
+   }
+  },
+  {
+   "dir": "recv",
+   "frame": {
+    "jsonrpc": "2.0",
+    "method": "event",
+    "params": {
+     "authority_epoch": 20,
+     "execution_generation": 3,
+     "admission_id": "475ad1585ba74d419b0b1b9db85aa56c",
+     "type": "session.info",
+     "session_id": "local-04ea47a78272780da7426c3d1c229d3c1b7c388df41b80b96eb88743c42ce140",
+     "payload": {
+      "stored_session_id": "local-04ea47a78272780da7426c3d1c229d3c1b7c388df41b80b96eb88743c42ce140",
+      "pending": [
+       {
+        "admission_id": "475ad1585ba74d419b0b1b9db85aa56c",
+        "ref": {
+         "profile_id": "/home/gsus/.hermes",
+         "session_id": "local-04ea47a78272780da7426c3d1c229d3c1b7c388df41b80b96eb88743c42ce140"
+        },
+        "sequence": 843,
+        "status": "started",
+        "outcome": null,
+        "authority_epoch": 20,
+        "execution_generation": 3,
+        "input_id": "9a0c0001-4f3b-4298-ae04-7c948634e095",
+        "text": "Zähl langsam von eins bis zwanzig, jede Zahl in eine eigene Zeile.",
+        "controls": [],
+        "steering": false,
+        "client": null,
+        "automation": false,
+        "display_kind": null
+       }
+      ],
+      "authority_epoch": 20,
+      "desktop_protocol": "hermes-gateway-v1",
+      "running": true,
+      "execution_generation": 3,
+      "revision": 2
+     },
+     "replay_epoch": "ecbc8dd308764c27869d73f931c266ad",
+     "seq": 18
+    }
+   }
+  },
+  {
+   "dir": "recv",
+   "frame": {
+    "jsonrpc": "2.0",
+    "method": "event",
+    "params": {
+     "authority_epoch": 20,
+     "execution_generation": 3,
+     "admission_id": "475ad1585ba74d419b0b1b9db85aa56c",
+     "type": "agent.step",
+     "session_id": "local-04ea47a78272780da7426c3d1c229d3c1b7c388df41b80b96eb88743c42ce140",
+     "payload": {
+      "iteration": 1
+     },
+     "replay_epoch": "ecbc8dd308764c27869d73f931c266ad",
+     "seq": 19
+    }
+   }
+  },
+  {
+   "dir": "recv",
+   "frame": {
+    "jsonrpc": "2.0",
+    "method": "event",
+    "params": {
+     "authority_epoch": 20,
+     "execution_generation": 3,
+     "admission_id": "475ad1585ba74d419b0b1b9db85aa56c",
+     "type": "thinking.delta",
+     "session_id": "local-04ea47a78272780da7426c3d1c229d3c1b7c388df41b80b96eb88743c42ce140",
+     "payload": {
+      "text": "(¬‿¬) reflecting..."
+     },
+     "replay_epoch": "ecbc8dd308764c27869d73f931c266ad",
+     "seq": 20
+    }
+   }
+  },
+  {
+   "dir": "send",
+   "frame": {
+    "jsonrpc": "2.0",
+    "id": 7,
+    "method": "session.mutate",
+    "params": {
+     "session_id": "local-04ea47a78272780da7426c3d1c229d3c1b7c388df41b80b96eb88743c42ce140",
+     "profile": "default",
+     "request_id": "49d2bd9b-f4dd-4a70-9ad3-0b4c6135f614",
+     "expected_revision": 1,
+     "expected_generation": 0,
+     "operation": "model",
+     "payload": {
+      "model": "mistral-small-latest",
+      "provider": "mistral"
+     }
+    }
+   }
+  },
+  {
+   "dir": "recv",
+   "frame": {
+    "jsonrpc": "2.0",
+    "id": 7,
+    "error": {
+     "code": 4001,
+     "message": "revision_conflict",
+     "data": {
+      "reason": "revision_conflict",
+      "revision": 2,
+      "execution_generation": 3
+     }
+    }
+   }
+  },
+  {
+   "dir": "recv",
+   "frame": {
+    "jsonrpc": "2.0",
+    "method": "event",
+    "params": {
+     "type": "platforms.changed",
+     "session_id": "",
+     "payload": {}
+    }
+   }
+  },
+  {
+   "dir": "recv",
+   "frame": {
+    "jsonrpc": "2.0",
+    "method": "event",
+    "params": {
+     "type": "sessions.changed",
+     "session_id": "",
+     "payload": {}
+    }
+   }
+  },
+  {
+   "dir": "recv",
+   "frame": {
+    "jsonrpc": "2.0",
+    "method": "event",
+    "params": {
+     "authority_epoch": 20,
+     "execution_generation": 3,
+     "admission_id": "475ad1585ba74d419b0b1b9db85aa56c",
+     "type": "thinking.delta",
+     "session_id": "local-04ea47a78272780da7426c3d1c229d3c1b7c388df41b80b96eb88743c42ce140",
+     "payload": {
+      "text": ""
+     },
+     "replay_epoch": "ecbc8dd308764c27869d73f931c266ad",
+     "seq": 21
+    }
+   }
+  },
+  {
+   "dir": "recv",
+   "frame": {
+    "jsonrpc": "2.0",
+    "method": "event",
+    "params": {
+     "authority_epoch": 20,
+     "execution_generation": 3,
+     "admission_id": "475ad1585ba74d419b0b1b9db85aa56c",
+     "type": "message.delta",
+     "session_id": "local-04ea47a78272780da7426c3d1c229d3c1b7c388df41b80b96eb88743c42ce140",
+     "payload": {
+      "text": "1",
+      "turn_id": "dd1444711acb46b88cad59b5f35e7b5f",
+      "segment": 0,
+      "offset": 0
+     },
+     "replay_epoch": "ecbc8dd308764c27869d73f931c266ad",
+     "seq": 22
+    }
+   }
+  },
+  {
+   "dir": "recv",
+   "frame": {
+    "jsonrpc": "2.0",
+    "method": "event",
+    "params": {
+     "authority_epoch": 20,
+     "execution_generation": 3,
+     "admission_id": "475ad1585ba74d419b0b1b9db85aa56c",
+     "type": "message.delta",
+     "session_id": "local-04ea47a78272780da7426c3d1c229d3c1b7c388df41b80b96eb88743c42ce140",
+     "payload": {
+      "text": "\n2\n3\n4",
+      "turn_id": "dd1444711acb46b88cad59b5f35e7b5f",
+      "segment": 0,
+      "offset": 1
+     },
+     "replay_epoch": "ecbc8dd308764c27869d73f931c266ad",
+     "seq": 23
+    }
+   }
+  },
+  {
+   "dir": "recv",
+   "frame": {
+    "jsonrpc": "2.0",
+    "method": "event",
+    "params": {
+     "authority_epoch": 20,
+     "execution_generation": 3,
+     "admission_id": "475ad1585ba74d419b0b1b9db85aa56c",
+     "type": "message.delta",
+     "session_id": "local-04ea47a78272780da7426c3d1c229d3c1b7c388df41b80b96eb88743c42ce140",
+     "payload": {
+      "text": "\n5\n6\n7",
+      "turn_id": "dd1444711acb46b88cad59b5f35e7b5f",
+      "segment": 0,
+      "offset": 7
+     },
+     "replay_epoch": "ecbc8dd308764c27869d73f931c266ad",
+     "seq": 24
+    }
+   }
+  },
+  {
+   "dir": "recv",
+   "frame": {
+    "jsonrpc": "2.0",
+    "method": "event",
+    "params": {
+     "authority_epoch": 20,
+     "execution_generation": 3,
+     "admission_id": "475ad1585ba74d419b0b1b9db85aa56c",
+     "type": "message.delta",
+     "session_id": "local-04ea47a78272780da7426c3d1c229d3c1b7c388df41b80b96eb88743c42ce140",
+     "payload": {
+      "text": "\n8\n9\n10",
+      "turn_id": "dd1444711acb46b88cad59b5f35e7b5f",
+      "segment": 0,
+      "offset": 13
+     },
+     "replay_epoch": "ecbc8dd308764c27869d73f931c266ad",
+     "seq": 25
+    }
+   }
+  },
+  {
+   "dir": "recv",
+   "frame": {
+    "jsonrpc": "2.0",
+    "method": "event",
+    "params": {
+     "authority_epoch": 20,
+     "execution_generation": 3,
+     "admission_id": "475ad1585ba74d419b0b1b9db85aa56c",
+     "type": "message.delta",
+     "session_id": "local-04ea47a78272780da7426c3d1c229d3c1b7c388df41b80b96eb88743c42ce140",
+     "payload": {
+      "text": "\n11\n12\n13",
+      "turn_id": "dd1444711acb46b88cad59b5f35e7b5f",
+      "segment": 0,
+      "offset": 20
+     },
+     "replay_epoch": "ecbc8dd308764c27869d73f931c266ad",
+     "seq": 26
+    }
+   }
+  },
+  {
+   "dir": "recv",
+   "frame": {
+    "jsonrpc": "2.0",
+    "method": "event",
+    "params": {
+     "authority_epoch": 20,
+     "execution_generation": 3,
+     "admission_id": "475ad1585ba74d419b0b1b9db85aa56c",
+     "type": "message.delta",
+     "session_id": "local-04ea47a78272780da7426c3d1c229d3c1b7c388df41b80b96eb88743c42ce140",
+     "payload": {
+      "text": "\n14\n15\n16",
+      "turn_id": "dd1444711acb46b88cad59b5f35e7b5f",
+      "segment": 0,
+      "offset": 29
+     },
+     "replay_epoch": "ecbc8dd308764c27869d73f931c266ad",
+     "seq": 27
+    }
+   }
+  },
+  {
+   "dir": "recv",
+   "frame": {
+    "jsonrpc": "2.0",
+    "method": "event",
+    "params": {
+     "authority_epoch": 20,
+     "execution_generation": 3,
+     "admission_id": "475ad1585ba74d419b0b1b9db85aa56c",
+     "type": "message.delta",
+     "session_id": "local-04ea47a78272780da7426c3d1c229d3c1b7c388df41b80b96eb88743c42ce140",
+     "payload": {
+      "text": "\n17\n18\n19",
+      "turn_id": "dd1444711acb46b88cad59b5f35e7b5f",
+      "segment": 0,
+      "offset": 38
+     },
+     "replay_epoch": "ecbc8dd308764c27869d73f931c266ad",
+     "seq": 28
+    }
+   }
+  },
+  {
+   "dir": "recv",
+   "frame": {
+    "jsonrpc": "2.0",
+    "method": "event",
+    "params": {
+     "authority_epoch": 20,
+     "execution_generation": 3,
+     "admission_id": "475ad1585ba74d419b0b1b9db85aa56c",
+     "type": "message.delta",
+     "session_id": "local-04ea47a78272780da7426c3d1c229d3c1b7c388df41b80b96eb88743c42ce140",
+     "payload": {
+      "text": "\n20",
+      "turn_id": "dd1444711acb46b88cad59b5f35e7b5f",
+      "segment": 0,
+      "offset": 47
+     },
+     "replay_epoch": "ecbc8dd308764c27869d73f931c266ad",
+     "seq": 29
+    }
+   }
+  },
+  {
+   "dir": "recv",
+   "frame": {
+    "jsonrpc": "2.0",
+    "method": "event",
+    "params": {
+     "authority_epoch": 20,
+     "execution_generation": 3,
+     "admission_id": "475ad1585ba74d419b0b1b9db85aa56c",
+     "type": "thinking.delta",
+     "session_id": "local-04ea47a78272780da7426c3d1c229d3c1b7c388df41b80b96eb88743c42ce140",
+     "payload": {
+      "text": ""
+     },
+     "replay_epoch": "ecbc8dd308764c27869d73f931c266ad",
+     "seq": 30
+    }
+   }
+  },
+  {
+   "dir": "recv",
+   "frame": {
+    "jsonrpc": "2.0",
+    "method": "event",
+    "params": {
+     "authority_epoch": 20,
+     "execution_generation": 3,
+     "admission_id": "475ad1585ba74d419b0b1b9db85aa56c",
+     "type": "session.usage",
+     "session_id": "local-04ea47a78272780da7426c3d1c229d3c1b7c388df41b80b96eb88743c42ce140",
+     "payload": {
+      "usage": {
+       "model": "deepseek-v4-1-flash-1017",
+       "input": 39539,
+       "output": 61,
+       "reasoning": 17,
+       "prompt": 71795,
+       "completion": 61,
+       "total": 71856,
+       "calls": 2,
+       "context_used": 39479,
+       "context_max": 1048576,
+       "context_percent": 4,
+       "context_source": "provider_usage",
+       "context_estimated": false,
+       "compressions": 0,
+       "cache_hit_pct": 45,
+       "avg_latency_s": 8.2,
+       "avg_tps": 3.7,
+       "active_subagents": 0,
+       "cache_warm_until": 1796424941.048
+      },
+      "input_tokens": 39539,
+      "output_tokens": 61,
+      "cache_read_tokens": 32256,
+      "cache_write_tokens": 0,
+      "prompt_tokens": 71795,
+      "completion_tokens": 61,
+      "total_tokens": 71856,
+      "reasoning_tokens": 17,
+      "api_calls": 2,
+      "last_prompt_tokens": 39479,
+      "context_tokens": 39537,
+      "context_length": 1048576,
+      "config_context_length": null,
+      "context_source": "provider_usage",
+      "compression_count": 0,
+      "avg_latency_s": 8.15,
+      "tokens_per_s": 3.74,
+      "last_turn_tokens": 58,
+      "rate_limit": {
+       "requests_min": {
+        "limit": 0,
+        "remaining": 0,
+        "reset_seconds": 0.0,
+        "captured_at": 1796423148.1983125
+       },
+       "requests_hour": {
+        "limit": 0,
+        "remaining": 0,
+        "reset_seconds": 0.0,
+        "captured_at": 1796423148.1983125
+       },
+       "tokens_min": {
+        "limit": 0,
+        "remaining": 0,
+        "reset_seconds": 0.0,
+        "captured_at": 1796423148.1983125
+       },
+       "tokens_hour": {
+        "limit": 0,
+        "remaining": 0,
+        "reset_seconds": 0.0,
+        "captured_at": 1796423148.1983125
+       },
+       "captured_at": 1796423148.1983125,
+       "provider": "custom"
+      },
+      "active_subagents": 0,
+      "model": "deepseek-v4-1-flash-1017",
+      "provider": "custom",
+      "fallback_model": null,
+      "prompt_cache_warm_until": 1796424941.048
+     },
+     "replay_epoch": "ecbc8dd308764c27869d73f931c266ad",
+     "seq": 31
+    }
+   }
+  },
+  {
+   "dir": "recv",
+   "frame": {
+    "jsonrpc": "2.0",
+    "method": "event",
+    "params": {
+     "authority_epoch": 20,
+     "execution_generation": 3,
+     "admission_id": "475ad1585ba74d419b0b1b9db85aa56c",
+     "type": "session.info",
+     "session_id": "local-04ea47a78272780da7426c3d1c229d3c1b7c388df41b80b96eb88743c42ce140",
+     "payload": {
+      "provider": "custom:mistral",
+      "tools": "<dropped>",
+      "system_prompt": "<dropped>",
+      "context_length": 1048576,
+      "source": "gui",
+      "model": "deepseek-v4-1-flash-1017",
+      "lazy": false,
+      "profile_id": "/home/gsus/.hermes",
+      "desktop_protocol": "hermes-gateway-v1",
+      "profile_name": "default",
+      "cwd": "/home/gsus/kiro",
+      "reasoning_effort": "high",
+      "reasoning_effort_wire": "high",
+      "service_tier": "",
+      "fast": false,
+      "launch_request": "<dropped>",
+      "client": {
+       "kind": "mobile",
+       "name": "kiro-app",
+       "version": "0.1.0"
+      },
+      "title": "Kiro-App Probe 603266",
+      "started_at": 1796423128.118997,
+      "last_active_at": 1796423129.291226,
+      "yolo": false,
+      "archived": false,
+      "api_mode": "chat_completions",
+      "tool_count": 40,
+      "credential_hint": "mstr...YIbl"
+     },
+     "replay_epoch": "ecbc8dd308764c27869d73f931c266ad",
+     "seq": 32
+    }
+   }
+  },
+  {
+   "dir": "recv",
+   "frame": {
+    "jsonrpc": "2.0",
+    "method": "event",
+    "params": {
+     "authority_epoch": 20,
+     "execution_generation": 3,
+     "admission_id": "475ad1585ba74d419b0b1b9db85aa56c",
+     "type": "message.complete",
+     "session_id": "local-04ea47a78272780da7426c3d1c229d3c1b7c388df41b80b96eb88743c42ce140",
+     "payload": {
+      "text": "1\n2\n3\n4\n5\n6\n7\n8\n9\n10\n11\n12\n13\n14\n15\n16\n17\n18\n19\n20",
+      "content": "1\n2\n3\n4\n5\n6\n7\n8\n9\n10\n11\n12\n13\n14\n15\n16\n17\n18\n19\n20",
+      "admission_id": "475ad1585ba74d419b0b1b9db85aa56c",
+      "outcome": "completed",
+      "status": "complete",
+      "usage": {
+       "model": "deepseek-v4-1-flash-1017",
+       "input": 39539,
+       "output": 61,
+       "reasoning": 17,
+       "prompt": 71795,
+       "completion": 61,
+       "total": 71856,
+       "calls": 2,
+       "context_used": 39479,
+       "context_max": 1048576,
+       "context_percent": 4,
+       "context_source": "provider_usage",
+       "context_estimated": false,
+       "compressions": 0,
+       "cache_hit_pct": 45,
+       "avg_latency_s": 8.2,
+       "avg_tps": 3.7,
+       "active_subagents": 0,
+       "cache_warm_until": 1796424941.048
+      },
+      "persisted_turn": {
+       "row_ids": [
+        215521,
+        215522
+       ],
+       "complete": true,
+       "user_row_id": 215521,
+       "user_row_ids": [
+        215521
+       ],
+       "final_assistant_row_id": 215522,
+       "submission_id": "9a0c0001-4f3b-4298-ae04-7c948634e095"
+      }
+     },
+     "replay_epoch": "ecbc8dd308764c27869d73f931c266ad",
+     "seq": 33
+    }
+   }
+  },
+  {
+   "dir": "send",
+   "frame": {
+    "jsonrpc": "2.0",
+    "id": 8,
+    "method": "session.mutate",
+    "params": {
+     "session_id": "local-04ea47a78272780da7426c3d1c229d3c1b7c388df41b80b96eb88743c42ce140",
+     "profile": "default",
+     "request_id": "dc6ae6b3-c8aa-4035-9d6c-379d15371f68",
+     "expected_revision": 0,
+     "expected_generation": 0,
+     "operation": "model",
+     "payload": {
+      "model": "mistral-small-latest",
+      "provider": "mistral"
+     }
+    }
+   }
+  },
+  {
+   "dir": "recv",
+   "frame": {
+    "jsonrpc": "2.0",
+    "method": "event",
+    "params": {
+     "authority_epoch": 20,
+     "execution_generation": 3,
+     "admission_id": "475ad1585ba74d419b0b1b9db85aa56c",
+     "type": "session.info",
+     "session_id": "local-04ea47a78272780da7426c3d1c229d3c1b7c388df41b80b96eb88743c42ce140",
+     "payload": {
+      "stored_session_id": "local-04ea47a78272780da7426c3d1c229d3c1b7c388df41b80b96eb88743c42ce140",
+      "pending": [],
+      "authority_epoch": 20,
+      "desktop_protocol": "hermes-gateway-v1",
+      "running": false,
+      "execution_generation": 3,
+      "revision": 3
+     },
+     "replay_epoch": "ecbc8dd308764c27869d73f931c266ad",
+     "seq": 34
+    }
+   }
+  },
+  {
+   "dir": "recv",
+   "frame": {
+    "jsonrpc": "2.0",
+    "id": 8,
+    "error": {
+     "code": 4001,
+     "message": "revision_conflict",
+     "data": {
+      "reason": "revision_conflict",
+      "revision": 3,
+      "execution_generation": 3
+     }
+    }
+   }
+  },
+  {
+   "dir": "send",
+   "frame": {
+    "jsonrpc": "2.0",
+    "id": 9,
+    "method": "session.mutate",
+    "params": {
+     "session_id": "local-04ea47a78272780da7426c3d1c229d3c1b7c388df41b80b96eb88743c42ce140",
+     "profile": "default",
+     "request_id": "d2b82221-3817-403b-b890-69210ae6e994",
+     "expected_revision": 3,
+     "expected_generation": 3,
+     "operation": "reasoning",
+     "payload": {
+      "effort": "low"
+     }
+    }
+   }
+  },
+  {
+   "dir": "recv",
+   "frame": {
+    "jsonrpc": "2.0",
+    "id": 9,
+    "result": {
+     "session_id": "local-04ea47a78272780da7426c3d1c229d3c1b7c388df41b80b96eb88743c42ce140",
+     "revision": 4,
+     "execution_generation": 4,
+     "operation": "reasoning",
+     "effort": "low"
+    }
+   }
+  },
+  {
+   "dir": "send",
+   "frame": {
+    "jsonrpc": "2.0",
+    "id": 10,
+    "method": "session.resume",
+    "params": {
+     "session_id": "local-04ea47a78272780da7426c3d1c229d3c1b7c388df41b80b96eb88743c42ce140",
+     "profile": "default"
+    }
+   }
+  },
+  {
+   "dir": "recv",
+   "frame": {
+    "jsonrpc": "2.0",
+    "method": "event",
+    "params": {
+     "type": "session.info",
+     "session_id": "local-04ea47a78272780da7426c3d1c229d3c1b7c388df41b80b96eb88743c42ce140",
+     "payload": {
+      "source": "gui",
+      "model": "deepseek-v4-1-flash-1017",
+      "provider": "mistral",
+      "lazy": true,
+      "profile_id": "/home/gsus/.hermes",
+      "desktop_protocol": "hermes-gateway-v1",
+      "profile_name": "default",
+      "cwd": "/home/gsus/kiro",
+      "reasoning_effort": "low",
+      "reasoning_effort_wire": "low",
+      "service_tier": "",
+      "fast": false,
+      "launch_request": "<dropped>",
+      "client": {
+       "kind": "mobile",
+       "name": "kiro-app",
+       "version": "0.1.0"
+      },
+      "title": "Kiro-App Probe 603266",
+      "started_at": 1796423128.118997,
+      "last_active_at": 1796423129.291226,
+      "yolo": false,
+      "archived": false,
+      "api_mode": "chat_completions",
+      "tool_count": null,
+      "credential_hint": null,
+      "execution_generation": 4,
+      "revision": 4
+     },
+     "replay_epoch": "ecbc8dd308764c27869d73f931c266ad",
+     "seq": 35
+    }
+   }
+  },
+  {
+   "dir": "recv",
+   "frame": {
+    "jsonrpc": "2.0",
+    "method": "event",
+    "params": {
+     "type": "session.updated",
+     "session_id": "local-04ea47a78272780da7426c3d1c229d3c1b7c388df41b80b96eb88743c42ce140",
+     "payload": {
+      "session_id": "local-04ea47a78272780da7426c3d1c229d3c1b7c388df41b80b96eb88743c42ce140",
+      "revision": 4,
+      "execution_generation": 4,
+      "operation": "reasoning",
+      "effort": "low"
+     },
+     "replay_epoch": "ecbc8dd308764c27869d73f931c266ad",
+     "seq": 36
+    }
+   }
+  },
+  {
+   "dir": "recv",
+   "frame": {
+    "jsonrpc": "2.0",
+    "id": 10,
+    "result": {
+     "session_id": "local-04ea47a78272780da7426c3d1c229d3c1b7c388df41b80b96eb88743c42ce140",
+     "stored_session_id": "local-04ea47a78272780da7426c3d1c229d3c1b7c388df41b80b96eb88743c42ce140",
+     "messages": [
+      {
+       "role": "user",
+       "content": "Antworte nur mit: OK",
+       "_db_persisted": true,
+       "message_uid": "5b1eb01de6bd4284b0eb66273eeba67c",
+       "api_content": "<dropped>",
+       "display_metadata": {
+        "gateway_input_owner": "42d9e8fb-0dd7-596a-a1fc-c9ba1741484e",
+        "submission_id": "8deae4eb-3ea4-4746-9b5e-33ee7882f42d"
+       },
+       "timestamp": 1796423128.86343,
+       "message_id": "df9481a3d2604724880b9991356c45a7",
+       "row_id": 215519
+      },
+      {
+       "role": "assistant",
+       "content": "OK",
+       "_db_persisted": true,
+       "message_uid": "b8353cc09e314a0d94d010c167371e83",
+       "timestamp": 1796423140.7314403,
+       "finish_reason": "stop",
+       "row_id": 215520
+      },
+      {
+       "role": "user",
+       "content": "Zähl langsam von eins bis zwanzig, jede Zahl in eine eigene Zeile.",
+       "_db_persisted": true,
+       "message_uid": "fbb5b50316884b6893642168961e47e7",
+       "api_content": "<dropped>",
+       "display_metadata": {
+        "gateway_input_owner": "d650aa81-3a5d-5f5d-9d14-8302d2a8df2e",
+        "submission_id": "9a0c0001-4f3b-4298-ae04-7c948634e095"
+       },
+       "timestamp": 1796423140.923795,
+       "message_id": "475ad1585ba74d419b0b1b9db85aa56c",
+       "row_id": 215521
+      },
+      {
+       "role": "assistant",
+       "content": "1\n2\n3\n4\n5\n6\n7\n8\n9\n10\n11\n12\n13\n14\n15\n16\n17\n18\n19\n20",
+       "_db_persisted": true,
+       "message_uid": "35148e9d14094625b37e6dd4b7e00550",
+       "display_metadata": {
+        "reasoning_tokens": 17
+       },
+       "timestamp": 1796423148.4628534,
+       "finish_reason": "stop",
+       "row_id": 215522
+      }
+     ],
+     "message_count": 4,
+     "todo_state": null,
+     "running": false,
+     "authority_epoch": 20,
+     "replay_epoch": "ecbc8dd308764c27869d73f931c266ad",
+     "last_sequence": 36,
+     "subscription_id": "79069a0e62604dbd829f089ce3fb1bb1",
+     "revision": 4,
+     "execution_generation": 4,
+     "pending": [],
+     "prompts": [],
+     "info": {
+      "tools": "<dropped>",
+      "skills": "<dropped>",
+      "mcp_servers": "<dropped>",
+      "version": "0.23.5",
+      "release_date": "2026.9.24",
+      "update_behind": -1,
+      "update_command": "hermes update",
+      "branch": "",
+      "project": null,
+      "provider": "mistral",
+      "enabled_toolsets": "<dropped>",
+      "tool_availability": "<dropped>",
+      "source": "gui",
+      "model": "deepseek-v4-1-flash-1017",
+      "lazy": true,
+      "profile_id": "/home/gsus/.hermes",
+      "desktop_protocol": "hermes-gateway-v1",
+      "profile_name": "default",
+      "cwd": "/home/gsus/kiro",
+      "reasoning_effort": "low",
+      "reasoning_effort_wire": "low",
+      "service_tier": "",
+      "fast": false,
+      "launch_request": "<dropped>",
+      "client": {
+       "kind": "mobile",
+       "name": "kiro-app",
+       "version": "0.1.0"
+      },
+      "title": "Kiro-App Probe 603266",
+      "started_at": 1796423128.118997,
+      "last_active_at": 1796423129.291226,
+      "yolo": false,
+      "archived": false,
+      "api_mode": "chat_completions",
+      "tool_count": 35,
+      "credential_hint": null,
+      "usage": {
+       "model": "deepseek-v4-1-flash-1017",
+       "input": 39539,
+       "output": 61,
+       "reasoning": 17,
+       "prompt": 71795,
+       "completion": 61,
+       "total": 39600,
+       "calls": 2,
+       "cache_hit_pct": 45,
+       "cache_warm_until": 1796424941.048
+      }
+     },
+     "pending_connection": null,
+     "open_requests": []
+    }
+   }
+  },
+  {
+   "dir": "recv",
+   "frame": {
+    "jsonrpc": "2.0",
+    "method": "event",
+    "params": {
+     "type": "sessions.changed",
+     "session_id": "",
+     "payload": {}
+    }
+   }
+  }
+ ]
+}
