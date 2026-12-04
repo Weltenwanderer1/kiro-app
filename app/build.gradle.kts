@@ -35,8 +35,10 @@ android {
 
     buildTypes {
         release {
-            isMinifyEnabled = true
-            isShrinkResources = true
+            // No R8 for this private sideload app: it cannot be device-tested from CI, and a shrinker mistake
+            // (reflection, serialization) would only show up on the phone. ~10 MB more is fine.
+            isMinifyEnabled = false
+            isShrinkResources = false
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
             if (keystorePath != null) signingConfig = signingConfigs.getByName("release")
         }

@@ -1,0 +1,67 @@
+name: build
+
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  pull_request:
+
+permissions:
+  contents: write # needed only to attach the APK to a draft release on tags
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - uses: gradle/actions/setup-gradle@v4
+
+      - name: Tests (protocol + app)
+        run: ./gradlew --no-daemon :protocol:test :app:testDebugUnitTest
+
+      - name: Debug build (every push)
+        if: ${{ !startsWith(github.ref, 'refs/tags/v') }}
+        run: ./gradlew --no-daemon :app:assembleDebug
+
+      - name: Restore signing keystore (tags only)
+        if: ${{ startsWith(github.ref, 'refs/tags/v') }}
+        env:
+          KEYSTORE_B64: ${{ secrets.KIRO_KEYSTORE_B64 }}
+        run: |
+          umask 077
+          echo "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/kiro-release.jks"
+          echo "KIRO_KEYSTORE_PATH=$RUNNER_TEMP/kiro-release.jks" >> "$GITHUB_ENV"
+
+      - name: Signed release APK (tags only)
+        if: ${{ startsWith(github.ref, 'refs/tags/v') }}
+        env:
+          KIRO_KEYSTORE_PASSWORD: ${{ secrets.KIRO_KEYSTORE_PASSWORD }}
+          KIRO_KEY_ALIAS: ${{ secrets.KIRO_KEY_ALIAS }}
+          KIRO_KEY_PASSWORD: ${{ secrets.KIRO_KEY_PASSWORD }}
+        run: ./gradlew --no-daemon :app:assembleRelease
+
+      - name: Verify the APK (tags only)
+        if: ${{ startsWith(github.ref, 'refs/tags/v') }}
+        run: |
+          BT=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
+          APK=app/build/outputs/apk/release/app-release.apk
+          "$BT/aapt2" dump badging "$APK" | grep -E "^package|targetSdk"
+          "$BT/apksigner" verify --print-certs "$APK" | grep -E "Verifies|SHA-256"
+          sha256sum "$APK"
+          mv "$APK" "kiro-${GITHUB_REF_NAME}.apk"
+
+      - name: Draft release with the APK (tags only; NOT published)
+        if: ${{ startsWith(github.ref, 'refs/tags/v') }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" "kiro-${GITHUB_REF_NAME}.apk" \
+            --repo "$GITHUB_REPOSITORY" --draft --title "Kiro ${GITHUB_REF_NAME#v}" \
+            --notes "Signierte Release-APK. Entwurf: erst nach Review veröffentlichen."
