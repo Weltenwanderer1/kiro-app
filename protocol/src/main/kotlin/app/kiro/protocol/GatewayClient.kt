@@ -24,7 +24,7 @@ sealed interface ConnectionState {
     data class Connected(val link: Int) : ConnectionState
 
     /** Connection failed; the next attempt starts after [retryInMs]. */
-    data class Waiting(val attempt: Int, val retryInMs: Long, val reason: String) : ConnectionState
+    data class Waiting(val attempt: Int, val retryInMs: Long, val reason: String, val vpnRequired: Boolean = false) : ConnectionState
 
     /** The session expired or was rejected: only a new sign-in helps. The supervisor stops. */
     data class AuthRequired(val reason: String) : ConnectionState
@@ -120,7 +120,7 @@ class GatewayClient(
                 return
             }
             val wait = backoff.delayFor(maxOf(attempt, 1))
-            _state.value = ConnectionState.Waiting(attempt, wait, outcome?.message ?: "Verbindung verloren")
+            _state.value = ConnectionState.Waiting(attempt, wait, outcome?.message ?: "Verbindung verloren", outcome?.isVpnRequired() == true)
             // Sleep out the backoff, but wake early on a nudge. Nudges that arrived meanwhile do not count.
             if (withTimeoutOrNull(wait) { nudges.receive() } != null) attempt = 0 // user-driven retry restarts the ladder
         }

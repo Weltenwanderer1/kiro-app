@@ -14,5 +14,9 @@ object Contacts {
         Contact("batman", "Batman", "Fitness", Color(0xFFFACC15)),
     )
 
+    /** Profile name from an Intent extra: null stays null (no request), anything unknown falls back to Kiro. */
+    fun sanitize(profile: String?): String? =
+        if (profile == null) null else all.firstOrNull { it.profile == profile }?.profile ?: all.first().profile
+
     fun byProfile(profile: String): Contact = all.firstOrNull { it.profile == profile } ?: all.first()
 }

@@ -7,10 +7,12 @@ on:
   pull_request:
 
 permissions:
-  contents: write # needed only to attach the APK to a draft release on tags
+  contents: read
 
 jobs:
   build:
+    # Branch and PR builds: tests + debug build, read-only token.
+    if: ${{ !startsWith(github.ref, 'refs/tags/v') }}
     runs-on: ubuntu-latest
     timeout-minutes: 40
     steps:
@@ -26,9 +28,28 @@ jobs:
       - name: Tests (protocol + app)
         run: ./gradlew --no-daemon :protocol:test :app:testDebugUnitTest
 
-      - name: Debug build (every push)
-        if: ${{ !startsWith(github.ref, 'refs/tags/v') }}
+      - name: Debug build
         run: ./gradlew --no-daemon :app:assembleDebug
+
+  release:
+    # Tags only: tests, signed APK, draft release. The only job with a write token.
+    if: ${{ startsWith(github.ref, 'refs/tags/v') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - uses: gradle/actions/setup-gradle@v4
+
+      - name: Tests (protocol + app)
+        run: ./gradlew --no-daemon :protocol:test :app:testDebugUnitTest
 
       - name: Restore signing keystore (tags only)
         if: ${{ startsWith(github.ref, 'refs/tags/v') }}

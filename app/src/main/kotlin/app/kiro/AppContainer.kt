@@ -9,6 +9,9 @@ import app.kiro.data.Settings
 import app.kiro.lock.AppLock
 import app.kiro.media.MediaCache
 import app.kiro.net.NetworkWatcher
+import app.kiro.net.SystemVpnState
+import app.kiro.net.VpnGuardInterceptor
+import app.kiro.net.VpnState
 import app.kiro.protocol.AuthException
 import app.kiro.protocol.ChatBackend
 import app.kiro.protocol.ConnectionState
@@ -16,6 +19,8 @@ import app.kiro.protocol.GatewayApi
 import app.kiro.protocol.GatewayClient
 import app.kiro.protocol.GatewayHttp
 import app.kiro.protocol.ServerUnreachableException
+import app.kiro.protocol.VpnRequiredException
+import app.kiro.protocol.isVpnRequired
 import app.kiro.protocol.WsLink
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -36,6 +41,9 @@ sealed interface AuthState {
     data object SignedIn : AuthState
 }
 
+/** Why a sign-in did not work. [vpnRequired] makes the login screen offer to open Tailscale. */
+data class LoginFailure(val message: String, val vpnRequired: Boolean = false)
+
 /** Everything that exists only while signed in to one server. */
 class AppSession(
     val baseUrl: String,
@@ -51,12 +59,19 @@ class AppSession(
  * held only while the app is visible, since a phone kills background sockets anyway and turns keep running on
  * the server.
  */
-class AppContainer(val app: Application, box: SecureBox = KeystoreSecureBox()) {
+class AppContainer(
+    val app: Application,
+    box: SecureBox = KeystoreSecureBox(),
+    val vpn: VpnState = SystemVpnState(app),
+) {
     val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     val settings = Settings(app)
     val cookieJar = PersistentCookieJar(app.getSharedPreferences("kiro_session", android.content.Context.MODE_PRIVATE), box)
     val okHttp: OkHttpClient = OkHttpClient.Builder()
         .cookieJar(cookieJar)
+        // Before the cookie jar and before any socket: no VPN, no clear-text request (see VpnGuardInterceptor).
+        .addInterceptor(VpnGuardInterceptor(vpn))
+        .addNetworkInterceptor(VpnGuardInterceptor(vpn))
         .connectTimeout(10, TimeUnit.SECONDS)
         .readTimeout(30, TimeUnit.SECONDS)
         .writeTimeout(60, TimeUnit.SECONDS)
@@ -78,7 +93,7 @@ class AppContainer(val app: Application, box: SecureBox = KeystoreSecureBox()) {
     private var stopJob: Job? = null
     private var watchJob: Job? = null
     private val network = NetworkWatcher(app) { switched ->
-        _session.value?.client?.let { if (switched) it.reconnect() else it.nudge() }
+        _session.value?.client?.let { if (switched) { it.reconnect(); it.nudge() } else it.nudge() }
     }
 
     init {
@@ -135,10 +150,12 @@ class AppContainer(val app: Application, box: SecureBox = KeystoreSecureBox()) {
         }
     }
 
-    /** Returns an error text for the login screen, or null on success. */
-    suspend fun login(urlInput: String, user: String, password: String): String? {
-        val url = Settings.normalizeServerUrl(urlInput) ?: return "Die Server-Adresse ist ungültig"
-        if (user.isBlank() || password.isEmpty()) return "Benutzername und Passwort eingeben"
+    /** Returns what the login screen should show, or null on success. */
+    suspend fun login(urlInput: String, user: String, password: String): LoginFailure? {
+        val url = Settings.normalizeServerUrl(urlInput) ?: return LoginFailure("Die Server-Adresse ist ungültig")
+        if (user.isBlank() || password.isEmpty()) return LoginFailure("Benutzername und Passwort eingeben")
+        // Clear text only over a VPN: ask before the password is even handed to the HTTP layer.
+        if (url.startsWith("http://") && !vpn.isActive()) return LoginFailure(VpnRequiredException.VPN_REQUIRED_TEXT, vpnRequired = true)
         cookieJar.clear()
         val http = GatewayHttp(url, okHttp)
         return try {
@@ -149,9 +166,9 @@ class AppContainer(val app: Application, box: SecureBox = KeystoreSecureBox()) {
             _auth.value = AuthState.SignedIn
             null
         } catch (e: AuthException) {
-            e.message ?: "Anmeldung fehlgeschlagen"
+            LoginFailure(e.message ?: "Anmeldung fehlgeschlagen")
         } catch (e: ServerUnreachableException) {
-            e.message ?: "Server nicht erreichbar"
+            LoginFailure(e.message ?: "Server nicht erreichbar", vpnRequired = e.isVpnRequired())
         }
     }
 
@@ -167,8 +184,15 @@ class AppContainer(val app: Application, box: SecureBox = KeystoreSecureBox()) {
         _session.value?.let { closeSession(it) }
         _session.value = null
         cookieJar.clear()
-        media.clear()
+        clearCaches()
         _auth.value = AuthState.SignedOut(message)
+    }
+
+    /** Downloaded media, staged outgoing files and camera shots: nothing of the old account stays behind. */
+    private fun clearCaches() {
+        media.clear()
+        attachments.clearAll()
+        java.io.File(app.cacheDir, "camera").deleteRecursively()
     }
 
     fun onForeground() {

@@ -62,6 +62,8 @@ class AttachmentReader(private val context: Context) {
 
     /** Copies a picked/shared Uri into the cache (size-checked) so it can be sent later. */
     suspend fun stage(uri: Uri, nameHint: String? = null, mimeHint: String? = null): DraftAttachment = withContext(Dispatchers.IO) {
+        // Only content:// (the picker/share grant). file:// would let another app point us at our own private files.
+        require(uri.scheme == "content") { "Nur content://-Dateien werden angenommen" }
         val resolver = context.contentResolver
         var name = nameHint
         var size = -1L
@@ -135,6 +137,11 @@ class AttachmentReader(private val context: Context) {
         bmp.compress(Bitmap.CompressFormat.JPEG, AttachmentPolicy.JPEG_QUALITY, out)
         bmp.recycle()
         return out.toByteArray()
+    }
+
+    /** Deletes every staged outgoing file (sign-out). */
+    fun clearAll() {
+        runCatching { File(context.cacheDir, "outgoing").deleteRecursively() }
     }
 
     fun cleanup(d: DraftAttachment) {

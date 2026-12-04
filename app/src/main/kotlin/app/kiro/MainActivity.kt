@@ -53,7 +53,7 @@ class MainActivity : FragmentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
-        requestedProfile = intent?.getStringExtra(EXTRA_PROFILE)
+        requestedProfile = Contacts.sanitize(intent?.getStringExtra(EXTRA_PROFILE))
         val container = (application as KiroApplication).container
         setContent {
             KiroTheme {
@@ -67,7 +67,7 @@ class MainActivity : FragmentActivity() {
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
-        requestedProfile = intent.getStringExtra(EXTRA_PROFILE)
+        requestedProfile = Contacts.sanitize(intent.getStringExtra(EXTRA_PROFILE))
     }
 
     companion object {

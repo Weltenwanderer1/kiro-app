@@ -4,6 +4,7 @@ import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import app.kiro.protocol.GatewayHttp
+import app.kiro.protocol.ServerUnreachableException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -22,7 +23,8 @@ class MediaCache(private val context: Context, private val http: () -> GatewayHt
     private fun key(path: String): String =
         MessageDigest.getInstance("SHA-1").digest(path.toByteArray()).joinToString("") { "%02x".format(it) }.take(16)
 
-    fun cached(path: String): File? = File(dir, key(path)).listFiles()?.firstOrNull()
+    /** Only finished downloads count; a leftover `.part` from an aborted transfer is never served. */
+    fun cached(path: String): File? = File(dir, key(path)).listFiles()?.firstOrNull { it.isFile && !it.name.endsWith(PART) }
 
     suspend fun fetch(path: String): File {
         cached(path)?.let { return it }
@@ -32,11 +34,16 @@ class MediaCache(private val context: Context, private val http: () -> GatewayHt
             val h = http() ?: throw IllegalStateException("Nicht angemeldet")
             val name = path.substringAfterLast('/').ifBlank { "datei" }
             val target = File(File(dir, key(path)).apply { mkdirs() }, name)
-            val part = File(target.parentFile, "$name.part")
-            h.download(path).use { t ->
-                withContext(Dispatchers.IO) { part.outputStream().use { out -> t.stream.copyTo(out) } }
+            val part = File(target.parentFile, name + PART)
+            try {
+                h.download(path).use { t ->
+                    val written = withContext(Dispatchers.IO) { part.outputStream().use { out -> t.stream.copyTo(out) } }
+                    if (t.length >= 0 && written != t.length) throw ServerUnreachableException("Download unvollständig ($written von ${t.length} Bytes)")
+                }
+                if (!part.renameTo(target)) throw ServerUnreachableException("Datei konnte nicht gespeichert werden")
+            } finally {
+                part.delete() // no-op after a successful rename; removes the fragment after any failure or cancel
             }
-            part.renameTo(target)
             target
         }
     }
@@ -53,6 +60,10 @@ class MediaCache(private val context: Context, private val http: () -> GatewayHt
         val bmp = BitmapFactory.decodeFile(file.path, BitmapFactory.Options().apply { inSampleSize = sample })
         if (bmp != null) bitmaps.put(file.path, bmp)
         bmp
+    }
+
+    companion object {
+        const val PART = ".part"
     }
 
     fun clear() {

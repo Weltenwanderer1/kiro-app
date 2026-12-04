@@ -26,6 +26,19 @@ class AuthException(message: String, val rateLimited: Boolean = false) : Excepti
 /** The server did not answer in a usable way (network, timeout, 5xx). Retrying later may help. */
 class ServerUnreachableException(message: String, cause: Throwable? = null) : Exception(message, cause)
 
+/**
+ * Thrown by the app's transport guard when a plain-HTTP request would leave the phone without a VPN (Tailscale)
+ * underneath: the request is refused before any connection, cookie or password is sent.
+ */
+class VpnRequiredException(message: String = VPN_REQUIRED_TEXT) : IOException(message) {
+    companion object {
+        const val VPN_REQUIRED_TEXT = "Tailscale ist aus – bitte einschalten"
+    }
+}
+
+/** True if this failure (or a cause) is the VPN guard refusing the request, not a network problem. */
+fun Throwable.isVpnRequired(): Boolean = generateSequence(this) { it.cause }.any { it is VpnRequiredException }
+
 class FileTransfer(val mime: String?, val length: Long, val stream: InputStream, private val response: Response) : AutoCloseable {
     override fun close() = response.close()
 }
@@ -146,6 +159,7 @@ class GatewayHttp(val baseUrl: HttpUrl, val client: OkHttpClient) {
     }
 
     private fun describe(e: IOException) = when (e) {
+        is VpnRequiredException -> e.message ?: VpnRequiredException.VPN_REQUIRED_TEXT
         is java.net.SocketTimeoutException -> "Server antwortet nicht (Zeitüberschreitung)"
         is java.net.UnknownHostException -> "Server nicht gefunden"
         is java.net.ConnectException -> "Verbindung abgelehnt – läuft Tailscale?"

@@ -49,6 +49,8 @@ import app.kiro.Contacts
 import app.kiro.protocol.ConnectionState
 import app.kiro.protocol.SessionRow
 import kotlinx.coroutines.delay
+import androidx.compose.ui.platform.LocalContext
+import app.kiro.net.Tailscale
 
 /** Top area: the three contacts as tabs with a "busy" dot, overflow menu, and the connection banner. */
 @Composable
@@ -103,7 +105,12 @@ fun ConnectionBanner(state: ConnectionState, onRetry: () -> Unit) {
                 while (ms > 0) { value = (ms + 999) / 1000; delay(500); ms -= 500 }
                 value = 0
             }
-            Banner("Keine Verbindung – ${state.reason}. Neuer Versuch in $left s", "Jetzt", Color3, onRetry)
+            if (state.vpnRequired) {
+                val context = LocalContext.current
+                Banner("Tailscale ist aus – ohne VPN verbindet sich Kiro nicht", "Tailscale", Color3) { Tailscale.open(context) }
+            } else {
+                Banner("Keine Verbindung – ${state.reason}. Neuer Versuch in $left s", "Jetzt", Color3, onRetry)
+            }
         }
         is ConnectionState.AuthRequired -> Banner("Anmeldung abgelaufen", null, Color3, onRetry)
     }

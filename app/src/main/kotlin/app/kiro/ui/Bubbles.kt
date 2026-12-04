@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Checkbox
@@ -228,6 +229,8 @@ private fun ClarifyInput(item: ChatItem.Prompt, onAnswer: (String) -> Unit) {
 
 // ---- files the agent sends ----------------------------------------------------------------------------------------------
 
+private data class ApkCheck(val file: File, val sha256: String?)
+
 private sealed interface MediaState {
     data object Idle : MediaState
     data object Loading : MediaState
@@ -240,6 +243,35 @@ fun MediaCard(ref: MediaRef, media: MediaCache) {
     val context = LocalContext.current
     var state by remember(ref.path) { mutableStateOf<MediaState>(MediaState.Idle) }
     val scope = androidx.compose.runtime.rememberCoroutineScope()
+    var apkCheck by remember(ref.path) { mutableStateOf<ApkCheck?>(null) }
+
+    apkCheck?.let { c ->
+        AlertDialog(
+            onDismissRequest = { apkCheck = null },
+            title = { Text("App installieren?") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Text(c.file.name, style = MaterialTheme.typography.bodyMedium)
+                    Text(MediaActions.formatSize(c.file.length()), style = MaterialTheme.typography.labelMedium)
+                    Text("SHA-256", style = MaterialTheme.typography.labelMedium)
+                    Text(c.sha256 ?: "wird berechnet …", fontFamily = FontFamily.Monospace, fontSize = 11.sp)
+                    Text("Nur installieren, wenn du diese Datei erwartest. Android zeigt danach noch die Paketdetails.", style = MaterialTheme.typography.labelMedium)
+                }
+            },
+            confirmButton = {
+                Button(enabled = c.sha256 != null, onClick = { apkCheck = null; MediaActions.installApk(context, c.file) }) { Text("Installieren") }
+            },
+            dismissButton = { TextButton(onClick = { apkCheck = null }) { Text("Abbrechen") } },
+        )
+    }
+
+    fun askInstall(file: File) {
+        apkCheck = ApkCheck(file, null)
+        scope.launch {
+            val hash = MediaActions.sha256(file)
+            if (apkCheck?.file == file) apkCheck = ApkCheck(file, hash)
+        }
+    }
 
     fun load() {
         state = MediaState.Loading
@@ -277,7 +309,7 @@ fun MediaCard(ref: MediaRef, media: MediaCache) {
             when (s) {
                 MediaState.Loading -> CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp)
                 is MediaState.Ready -> {
-                    if (ref.kind == MediaKind.APK) Button(onClick = { MediaActions.installApk(context, s.file) }) { Text("Installieren") }
+                    if (ref.kind == MediaKind.APK) Button(onClick = { askInstall(s.file) }) { Text("Installieren") }
                     else TextButton(onClick = { MediaActions.open(context, s.file) }) { Text("Öffnen mit") }
                     TextButton(onClick = { MediaActions.share(context, s.file) }) { Text("Teilen") }
                 }

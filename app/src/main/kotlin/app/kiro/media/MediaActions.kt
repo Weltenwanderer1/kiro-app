@@ -9,9 +9,32 @@ import android.webkit.MimeTypeMap
 import android.widget.Toast
 import androidx.core.content.FileProvider
 import java.io.File
+import java.security.MessageDigest
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
 object MediaActions {
     private const val APK_MIME = "application/vnd.android.package-archive"
+
+    /** Hex SHA-256 of a file, computed off the main thread (shown before an APK install). */
+    suspend fun sha256(file: File): String = withContext(Dispatchers.IO) {
+        val md = MessageDigest.getInstance("SHA-256")
+        file.inputStream().use { input ->
+            val buf = ByteArray(64 * 1024)
+            while (true) {
+                val n = input.read(buf)
+                if (n < 0) break
+                md.update(buf, 0, n)
+            }
+        }
+        md.digest().joinToString("") { "%02x".format(it) }
+    }
+
+    fun formatSize(bytes: Long): String = when {
+        bytes >= 1024L * 1024 -> String.format(java.util.Locale.GERMAN, "%.1f MB", bytes / 1024.0 / 1024.0)
+        bytes >= 1024 -> String.format(java.util.Locale.GERMAN, "%.0f KB", bytes / 1024.0)
+        else -> "$bytes Bytes"
+    }
 
     fun uriFor(context: Context, file: File): Uri =
         FileProvider.getUriForFile(context, "${context.packageName}.files", file)
