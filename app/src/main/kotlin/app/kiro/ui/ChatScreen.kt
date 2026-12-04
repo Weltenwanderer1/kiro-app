@@ -46,6 +46,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.res.painterResource
+import app.kiro.R
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.unit.dp
@@ -72,6 +74,8 @@ class ChatActions(
     val onLoadOlder: () -> Unit,
     val onDismissError: () -> Unit,
     val onOpenModel: () -> Unit = {},
+    /** Microphone button (empty composer): starts the talk mode for this chat. */
+    val onMic: () -> Unit = {},
 )
 
 /** One visual row: a single item, or a run of consecutive tool chips shown together. */
@@ -237,6 +241,12 @@ private fun Composer(contact: Contact, draft: Draft, running: Boolean, actions: 
                 IconButton(onClick = actions.onStop, colors = IconButtonDefaults.iconButtonColors(containerColor = KiroColors.Orange)) {
                     Box(Modifier.size(14.dp).background(KiroColors.Ground, RoundedCornerShape(2.dp)))
                 }
+            } else if (!hasContent) {
+                // Empty field: the microphone starts the talk mode (the send button would be disabled anyway).
+                IconButton(
+                    onClick = actions.onMic,
+                    colors = IconButtonDefaults.iconButtonColors(containerColor = KiroColors.Orange, contentColor = KiroColors.Ground),
+                ) { Icon(painterResource(R.drawable.ic_mic), contentDescription = "Mit ${contact.name} sprechen") }
             } else {
                 if (running && draft.text.isNotBlank()) {
                     TextButton(onClick = actions.onSteer) { Text("Umlenken") }

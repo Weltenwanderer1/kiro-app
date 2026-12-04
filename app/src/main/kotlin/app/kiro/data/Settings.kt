@@ -20,6 +20,11 @@ class Settings(val prefs: SharedPreferences) {
         get() = prefs.getBoolean("lock_enabled", true)
         set(v) = prefs.edit().putBoolean("lock_enabled", v).apply()
 
+    /** Talk mode: listen again by itself after Kiro has spoken. */
+    var talkHandsFree: Boolean
+        get() = prefs.getBoolean("talk_hands_free", true)
+        set(v) = prefs.edit().putBoolean("talk_hands_free", v).apply()
+
     var selectedContact: String
         get() = prefs.getString("selected_contact", "default") ?: "default"
         set(v) = prefs.edit().putString("selected_contact", v).apply()

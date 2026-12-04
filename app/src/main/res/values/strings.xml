@@ -2,4 +2,7 @@
 <resources>
     <string name="app_name">Kiro</string>
     <string name="share_label">An Kiro senden</string>
+    <string name="shortcut_talk_short">Sprechen</string>
+    <string name="shortcut_talk_long">Mit Kiro sprechen</string>
+    <string name="tile_label">Kiro</string>
 </resources>

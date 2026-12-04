@@ -1,7 +1,14 @@
 package app.kiro
 
+import android.Manifest
 import android.content.Context
 import android.content.Intent
+import android.content.pm.PackageManager
+import android.provider.Settings as AndroidSettings
+import androidx.compose.material3.SnackbarResult
+import androidx.core.content.ContextCompat
+import app.kiro.ui.TalkMode
+import app.kiro.voice.TalkIntent
 import android.net.Uri
 import android.os.Bundle
 import android.widget.Toast
@@ -58,15 +65,21 @@ import java.util.UUID
 class MainActivity : FragmentActivity() {
     private var requestedProfile by mutableStateOf<String?>(null)
 
+    /** Shortcut / quick-settings tile asked for the talk mode; stays pending behind the app lock until it can start. */
+    private var requestedTalk by mutableStateOf(false)
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         requestedProfile = Contacts.sanitize(intent?.getStringExtra(EXTRA_PROFILE))
+        // Only a fresh start counts: a rotation re-delivers the old intent and must not reopen the microphone.
+        if (savedInstanceState == null && TalkIntent.isTalk(intent)) requestedTalk = true
         val container = (application as KiroApplication).container
+        TalkIntent.publishShortcut(applicationContext)
         setContent {
             KiroTheme {
                 Box(Modifier.fillMaxSize().background(KiroColors.Ground)) {
-                    AppRoot(container, this@MainActivity, requestedProfile) { requestedProfile = null }
+                    AppRoot(container, this@MainActivity, requestedProfile, requestedTalk, { requestedTalk = false }) { requestedProfile = null }
                     CrashReportDialog()
                 }
             }
@@ -77,6 +90,7 @@ class MainActivity : FragmentActivity() {
         super.onNewIntent(intent)
         setIntent(intent)
         requestedProfile = Contacts.sanitize(intent.getStringExtra(EXTRA_PROFILE))
+        if (TalkIntent.isTalk(intent)) requestedTalk = true
     }
 
     companion object {
@@ -88,7 +102,14 @@ class MainActivity : FragmentActivity() {
 }
 
 @Composable
-fun AppRoot(container: AppContainer, activity: FragmentActivity, requestedProfile: String?, onRequestHandled: () -> Unit) {
+fun AppRoot(
+    container: AppContainer,
+    activity: FragmentActivity,
+    requestedProfile: String?,
+    requestedTalk: Boolean,
+    onTalkHandled: () -> Unit,
+    onRequestHandled: () -> Unit,
+) {
     val auth by container.auth.collectAsStateWithLifecycle()
     val locked by container.lock.locked.collectAsStateWithLifecycle()
     val session by container.session.collectAsStateWithLifecycle()
@@ -108,22 +129,48 @@ fun AppRoot(container: AppContainer, activity: FragmentActivity, requestedProfil
                 LaunchedEffect(Unit) { ask() }
                 LockScreen(onUnlock = { ask() }, hint = hint)
             } else {
-                session?.let { HomeRoot(container, it, requestedProfile, onRequestHandled) }
+                session?.let { HomeRoot(container, it, requestedProfile, requestedTalk, onTalkHandled, onRequestHandled) }
             }
         }
     }
 }
 
 @Composable
-private fun HomeRoot(container: AppContainer, session: AppSession, requestedProfile: String?, onRequestHandled: () -> Unit) {
+private fun HomeRoot(
+    container: AppContainer,
+    session: AppSession,
+    requestedProfile: String?,
+    requestedTalk: Boolean,
+    onTalkHandled: () -> Unit,
+    onRequestHandled: () -> Unit,
+) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val hub = session.hub
     var selected by rememberSaveable { mutableStateOf(container.settings.selectedContact) }
+    var talking by rememberSaveable { mutableStateOf(false) }
+    val snackbar = remember { SnackbarHostState() }
+
+    // Talk mode: the microphone permission is asked for at the first tap, with an explanation when it is refused.
+    val askMic = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        if (granted) talking = true else scope.launch { micRefused(context, snackbar) }
+    }
+    fun startTalk() {
+        if (ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) talking = true
+        else askMic.launch(Manifest.permission.RECORD_AUDIO)
+    }
     LaunchedEffect(requestedProfile) {
         if (requestedProfile != null) {
             selected = requestedProfile
             onRequestHandled()
+        }
+    }
+    // Shortcut / tile: always the Kiro chat, straight into the talk mode.
+    LaunchedEffect(requestedTalk) {
+        if (requestedTalk) {
+            selected = Contacts.all.first().profile
+            onTalkHandled()
+            startTalk()
         }
     }
     LaunchedEffect(selected) {
@@ -147,7 +194,6 @@ private fun HomeRoot(container: AppContainer, session: AppSession, requestedProf
     val catalogState by controller.catalog.collectAsStateWithLifecycle()
     val connected = connection is ConnectionState.Connected
     LaunchedEffect(selected, connected) { if (connected) controller.loadCatalog() }
-    val snackbar = remember { SnackbarHostState() }
     LaunchedEffect(screen.modelNotice) {
         screen.modelNotice?.let { snackbar.showSnackbar(it); controller.dismissModelNotice() }
     }
@@ -221,6 +267,7 @@ private fun HomeRoot(container: AppContainer, session: AppSession, requestedProf
         onLoadOlder = { scope.launch { controller.loadOlder() } },
         onDismissError = controller::dismissError,
         onOpenModel = { showModel = true },
+        onMic = ::startTalk,
     )
 
     Box(Modifier.fillMaxSize()) {
@@ -236,6 +283,12 @@ private fun HomeRoot(container: AppContainer, session: AppSession, requestedProf
             ChatScreen(contact, screen, draft, container.media, actions, Modifier.weight(1f), modelChip = screen.chipText(catalogState.catalog))
         }
         SnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(bottom = 76.dp))
+        if (talking) {
+            TalkMode(container, session, contact) { notice ->
+                talking = false
+                if (notice != null) scope.launch { snackbar.showSnackbar(notice) }
+            }
+        }
     }
 
     if (showModel) {
@@ -266,5 +319,23 @@ private fun HomeRoot(container: AppContainer, session: AppSession, requestedProf
             onLogout = { showSettings = false; container.logout() },
             onDismiss = { showSettings = false },
         )
+    }
+}
+
+/** The microphone permission was refused: say why it is needed, and offer the Android settings (a second refusal is silent). */
+private suspend fun micRefused(context: Context, snackbar: SnackbarHostState) {
+    val r = snackbar.showSnackbar(
+        "Zum Sprechen braucht Kiro das Mikrofon. Es ist nur offen, solange der Gesprächsmodus zu sehen ist.",
+        actionLabel = "Einstellungen",
+        duration = androidx.compose.material3.SnackbarDuration.Long,
+    )
+    if (r == SnackbarResult.ActionPerformed) {
+        try {
+            context.startActivity(
+                Intent(AndroidSettings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:${context.packageName}")).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+            )
+        } catch (e: Exception) {
+            Toast.makeText(context, "Die Einstellungen lassen sich nicht öffnen", Toast.LENGTH_LONG).show()
+        }
     }
 }

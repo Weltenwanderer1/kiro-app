@@ -12,6 +12,8 @@ import app.kiro.net.NetworkWatcher
 import app.kiro.net.SystemVpnState
 import app.kiro.net.VpnGuardInterceptor
 import app.kiro.net.VpnState
+import app.kiro.voice.AndroidVoice
+import app.kiro.voice.VoiceKit
 import app.kiro.protocol.AuthException
 import app.kiro.protocol.ChatBackend
 import app.kiro.protocol.ConnectionState
@@ -77,6 +79,10 @@ class AppContainer(
         .writeTimeout(60, TimeUnit.SECONDS)
         .pingInterval(20, TimeUnit.SECONDS) // detects a half-dead socket after a network change
         .build()
+
+    /** Microphone and speaker of the talk mode; tests swap in fakes. */
+    var voiceFactory: (AppSession, CoroutineScope) -> VoiceKit =
+        { s, sc -> AndroidVoice.kit(app, s, sc) }
 
     val attachments = AttachmentReader(app)
     val lock = AppLock(enabled = { settings.lockEnabled })
