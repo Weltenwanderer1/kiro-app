@@ -69,7 +69,7 @@ class GatewayHttp(val baseUrl: HttpUrl, val client: OkHttpClient) {
             put("password", password)
             put("next", "")
         }.toString().toRequestBody(json)
-        execute(Request.Builder().url(url("auth/password-login")).post(body).build()).use { r ->
+        exchange(Request.Builder().url(url("auth/password-login")).post(body).build()) { r ->
             when (r.code) {
                 200 -> Unit
                 401 -> throw AuthException("Benutzername oder Passwort falsch")
@@ -90,7 +90,7 @@ class GatewayHttp(val baseUrl: HttpUrl, val client: OkHttpClient) {
     }
 
     /** Identity probe: true while the cookies/session are valid. */
-    suspend fun isSignedIn(): Boolean = execute(Request.Builder().url(url("api/auth/me")).get().build()).use { r ->
+    suspend fun isSignedIn(): Boolean = exchange(Request.Builder().url(url("api/auth/me")).get().build()) { r ->
         when {
             r.code == 200 -> true
             r.code == 401 || r.code == 403 -> false
@@ -100,11 +100,11 @@ class GatewayHttp(val baseUrl: HttpUrl, val client: OkHttpClient) {
 
     suspend fun mintTicket(): String {
         val req = Request.Builder().url(url("api/auth/ws-ticket")).post("".toRequestBody(json)).build()
-        execute(req).use { r ->
+        return exchange(req) { r ->
             when (r.code) {
                 200 -> {
                     val o = GatewayJson.parseToJsonElement(r.body.string()) as? JsonObject
-                    return o?.str("ticket") ?: throw ServerUnreachableException("Ticket fehlt in der Antwort")
+                    o?.str("ticket") ?: throw ServerUnreachableException("Ticket fehlt in der Antwort")
                 }
                 401, 403 -> throw AuthException("Anmeldung abgelaufen")
                 else -> throw ServerUnreachableException("Ticket-Anfrage fehlgeschlagen (HTTP ${r.code})")
@@ -113,11 +113,11 @@ class GatewayHttp(val baseUrl: HttpUrl, val client: OkHttpClient) {
     }
 
     suspend fun logout() {
-        runCatching { execute(Request.Builder().url(url("auth/logout")).post("".toRequestBody(json)).build()).close() }
+        runCatching { exchange(Request.Builder().url(url("auth/logout")).post("".toRequestBody(json)).build()) { } }
     }
 
     /** `GET /api/fs/download?path=` – the way a `MEDIA:/path` line of the agent becomes bytes. */
-    suspend fun download(path: String): FileTransfer {
+    suspend fun download(path: String): FileTransfer = withContext(Dispatchers.IO) {
         val u = url("api/fs/download").newBuilder().addQueryParameter("path", path).build()
         val r = execute(Request.Builder().url(u).get().build())
         if (r.code == 401 || r.code == 403) {
@@ -130,16 +130,30 @@ class GatewayHttp(val baseUrl: HttpUrl, val client: OkHttpClient) {
             throw ServerUnreachableException(if (code == 404) "Datei nicht gefunden" else "Download fehlgeschlagen (HTTP $code)")
         }
         val body = r.body
-        return FileTransfer(body.contentType()?.toString(), body.contentLength(), body.byteStream(), r)
+        FileTransfer(body.contentType()?.toString(), body.contentLength(), body.byteStream(), r)
     }
 
     private suspend fun getJson(path: String): JsonObject =
-        execute(Request.Builder().url(url(path)).get().build()).use { r ->
+        exchange(Request.Builder().url(url(path)).get().build()) { r ->
             if (r.code == 401 || r.code == 403) throw AuthException("Anmeldung abgelaufen")
             if (!r.isSuccessful) throw ServerUnreachableException("HTTP ${r.code}")
             GatewayJson.parseToJsonElement(r.body.string()) as? JsonObject
                 ?: throw ServerUnreachableException("Antwort ist kein JSON-Objekt")
         }
+
+    /**
+     * Sends [request] and hands the response to [block] — all on the IO dispatcher. Reading and even closing a
+     * body touches the socket, so it must never happen on the caller's (often the main) thread; Android kills the
+     * app with NetworkOnMainThreadException. Transport errors while reading become [ServerUnreachableException].
+     */
+    private suspend fun <T> exchange(request: Request, block: (Response) -> T): T = withContext(Dispatchers.IO) {
+        val r = execute(request)
+        try {
+            r.use(block)
+        } catch (e: IOException) {
+            throw ServerUnreachableException(describe(e), e)
+        }
+    }
 
     /** Runs the call on OkHttp's dispatcher (non-blocking) and maps transport failures to a typed error. */
     private suspend fun execute(request: Request): Response = withContext(Dispatchers.IO) {

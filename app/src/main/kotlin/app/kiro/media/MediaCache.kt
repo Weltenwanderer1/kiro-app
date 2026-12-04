@@ -36,9 +36,12 @@ class MediaCache(private val context: Context, private val http: () -> GatewayHt
             val target = File(File(dir, key(path)).apply { mkdirs() }, name)
             val part = File(target.parentFile, name + PART)
             try {
-                h.download(path).use { t ->
-                    val written = withContext(Dispatchers.IO) { part.outputStream().use { out -> t.stream.copyTo(out) } }
-                    if (t.length >= 0 && written != t.length) throw ServerUnreachableException("Download unvollständig ($written von ${t.length} Bytes)")
+                // Download, copy and close all on IO: closing a half-read body touches the socket too.
+                withContext(Dispatchers.IO) {
+                    h.download(path).use { t ->
+                        val written = part.outputStream().use { out -> t.stream.copyTo(out) }
+                        if (t.length >= 0 && written != t.length) throw ServerUnreachableException("Download unvollständig ($written von ${t.length} Bytes)")
+                    }
                 }
                 if (!part.renameTo(target)) throw ServerUnreachableException("Datei konnte nicht gespeichert werden")
             } finally {
