@@ -86,6 +86,12 @@ class MainActivity : FragmentActivity() {
         }
     }
 
+    override fun onStop() {
+        super.onStop()
+        // A request that could not start (lock, login) must not open the microphone later without a fresh tap.
+        requestedTalk = false
+    }
+
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
@@ -153,7 +159,8 @@ private fun HomeRoot(
     val scope = rememberCoroutineScope()
     val hub = session.hub
     var selected by rememberSaveable { mutableStateOf(container.settings.selectedContact) }
-    var talking by rememberSaveable { mutableStateOf(false) }
+    // Not saveable on purpose: after process death or rotation the microphone never reopens without a fresh tap.
+    var talking by remember { mutableStateOf(false) }
     val snackbar = remember { SnackbarHostState() }
 
     // Talk mode: the microphone permission is asked for at the first tap, with an explanation when it is refused.

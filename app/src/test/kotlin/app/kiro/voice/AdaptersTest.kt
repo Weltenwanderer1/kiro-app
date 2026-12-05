@@ -223,7 +223,8 @@ class StreamingSpeakerTest {
         var started: Pair<Int, Int>? = null
         val written = mutableListOf<ByteArray>()
         var drained = false; var stops = 0
-        override fun start(sampleRate: Int, channels: Int) { started = sampleRate to channels }
+        var failStart: Throwable? = null
+        override fun start(sampleRate: Int, channels: Int) { started = sampleRate to channels; failStart?.let { throw it } }
         override fun write(pcm: ByteArray) { written += pcm }
         override suspend fun drain() { drained = true }
         override fun stop() { stops++ }
@@ -313,6 +314,18 @@ class StreamingSpeakerTest {
         r2.session.feed("Hallo. ")
         settle()
         assertTrue(r2.events.single() is SpeakerEvent.Failed)
+    }
+
+    @Test
+    fun aTrackThatFailsToStartIsStillReleased() = runTest {
+        val r = Rig(this)
+        r.out.failStart = IllegalStateException("play() kaputt")
+        r.session.feed("Hallo. ")
+        runCurrent()
+        r.conn.ch.send(SpeakEvent.Start(24_000, 1))
+        settle()
+        assertTrue(r.events.single() is SpeakerEvent.Failed)
+        assertTrue("track and audio focus released", r.out.stops >= 1)
     }
 
     @Test

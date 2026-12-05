@@ -111,6 +111,7 @@ class StreamingSpeaker(
         private fun newOut(rate: Int, channels: Int): AudioOut {
             val o = audio()
             o.onLost = { scope.launch { fail("Die Wiedergabe wurde unterbrochen."); cancel() } }
+            out = o // before start(): if start() throws, teardown() still releases track and audio focus
             o.start(rate, channels)
             return o
         }
