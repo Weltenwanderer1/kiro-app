@@ -141,31 +141,13 @@ class VoiceMachineTest {
     }
 
     @Test
-    fun handsFreePausesAfterFiveFollowUpTurnsWithoutATap() {
+    fun handsFreeHasNoTurnLimit() {
         val r = listening()
-        // turn 1 was started by the tap; each finished reply starts the next one by itself
-        repeat(VoiceMachine.MAX_AUTO_TURNS) { i ->
-            r.send(VoiceEvent.Heard("Satz ${i + 1}"), VoiceEvent.ReplyFinished())
+        repeat(20) { i ->
+            r.send(VoiceEvent.Heard("Satz ${i + 1}"), VoiceEvent.SpeechStarted, VoiceEvent.ReplyFinished())
             assertEquals("follow-up ${i + 1} listens", Phase.LISTENING, r.ui.phase)
+            assertTrue(StartListening in r.take())
         }
-        r.take()
-        r.send(VoiceEvent.Heard("Dauergeräusch"), VoiceEvent.ReplyFinished())
-        assertEquals(Phase.PAUSED, r.ui.phase)
-        assertTrue(r.ui.notice!!.contains("tippen"))
-        assertTrue("microphone stays closed", StartListening !in r.take())
-        // a tap is a fresh start
-        r.send(VoiceEvent.Tap)
-        assertEquals(Phase.LISTENING, r.ui.phase)
-        assertEquals(0, r.ui.autoTurns)
-    }
-
-    @Test
-    fun aTapDuringTheAnswerResetsTheFollowUpCount() {
-        val r = listening()
-        repeat(4) { r.send(VoiceEvent.Heard("x"), VoiceEvent.ReplyFinished()) }
-        r.send(VoiceEvent.Heard("y"), VoiceEvent.SpeechStarted, VoiceEvent.Tap) // interrupt
-        assertEquals(Phase.LISTENING, r.ui.phase)
-        assertEquals(0, r.ui.autoTurns)
     }
 
     @Test

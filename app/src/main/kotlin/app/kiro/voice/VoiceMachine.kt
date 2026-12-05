@@ -33,8 +33,6 @@ data class VoiceUi(
     val notice: String? = null,
     /** Listening rounds in a row in which nothing was heard. */
     val silentRounds: Int = 0,
-    /** Hands-free follow-up turns since the last tap; the mode pauses at [VoiceMachine.MAX_AUTO_TURNS]. */
-    val autoTurns: Int = 0,
     /** The user cut the last answer off: the next spoken turn tells the model. */
     val interruptedNext: Boolean = false,
     /** The last text that went out, shown while the answer is awaited. */
@@ -103,9 +101,6 @@ object VoiceMachine {
     /** Rounds of silence in a row (hands-free) before the mode pauses instead of listening forever. */
     const val MAX_SILENT_ROUNDS = 2
 
-    /** Hands-free follow-up turns without a tap before the mode pauses (noise or a TV must not feed the agent forever). */
-    const val MAX_AUTO_TURNS = 5
-
     fun reduce(s: VoiceUi, e: VoiceEvent): Step {
         if (s.phase == Phase.ENDED) return Step(s) // nothing revives a finished conversation
         return when (e) {
@@ -133,14 +128,11 @@ object VoiceMachine {
             phase = Phase.LISTENING, partial = "", recognizing = false,
             notice = if (reset) null else s.notice,
             silentRounds = if (reset) 0 else s.silentRounds,
-            autoTurns = if (reset) 0 else s.autoTurns,
         ),
         listOf(VoiceEffect.StartListening),
     )
 
-    private fun onTap(s: VoiceUi): Step = onTapPhase(s.copy(autoTurns = 0)) // a tap proves someone is there
-
-    private fun onTapPhase(s: VoiceUi): Step = when (s.phase) {
+    private fun onTap(s: VoiceUi): Step = when (s.phase) {
         // Something was heard: send it now instead of waiting for the pause. Nothing heard: the tap means "not now".
         Phase.LISTENING ->
             if (s.partial.isNotBlank() && !s.recognizing) Step(s.copy(recognizing = true), listOf(VoiceEffect.FinishListening))
@@ -195,10 +187,7 @@ object VoiceMachine {
         // A problem that came up during the turn (speech failed) stays visible unless the turn reports its own.
         val next = s.copy(notice = notice ?: s.notice, silentRounds = 0)
         if (!s.handsFree) return Step(next.copy(phase = Phase.PAUSED, partial = ""))
-        // Safety valve: after a few follow-ups without a tap, wait for the user instead of listening on and on.
-        if (s.autoTurns >= MAX_AUTO_TURNS) {
-            return Step(next.copy(phase = Phase.PAUSED, partial = "", notice = notice ?: "Kurze Pause – tippen zum Weitersprechen."))
-        }
-        return listen(next.copy(autoTurns = s.autoTurns + 1), reset = false)
+        // No turn limit (Günther's call, 0.2.1): hands-free goes on until silence, a tap or "Beenden".
+        return listen(next, reset = false)
     }
 }
