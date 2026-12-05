@@ -235,6 +235,41 @@ class PushFlowTest {
         assertTrue(posted().isEmpty())
     }
 
+    @Test
+    fun anExplicitSignOutDropsTheInboxTheCursorTheNotificationsAndStopsPush() {
+        signIn()
+        var stopped = 0
+        container.pushStopper = { stopped++ }
+        val m = message("m1")
+        container.inbox.add(m)
+        container.pushState.markSeen(m, System.currentTimeMillis())
+        compose.runOnUiThread { container.notifier.message(container.inbox.find("m1")!!) }
+        assertEquals(1, container.inbox.items.value.size)
+        assertEquals("m1", container.pushState.cursor())
+
+        compose.runOnUiThread { container.logout() }
+        waitFor("signed out") { container.auth.value is AuthState.SignedOut }
+        waitFor("push cleared") { container.pushState.cursor() == null && container.inbox.items.value.isEmpty() }
+        assertEquals(0, container.inbox.unread.value)
+        assertFalse(container.pushState.hasSeen("m1"))
+        assertTrue("notifications gone", posted().isEmpty())
+        assertEquals("push service stopped once", 1, stopped)
+        assertFalse("no push without an account", container.pushWanted)
+    }
+
+    @Test
+    fun anExpiredSessionKeepsTheInboxButPushWaitsForTheNextSignIn() {
+        signIn()
+        container.inbox.add(message("m1"))
+        assertTrue(container.pushWanted)
+        compose.runOnUiThread { container.cookieJar.clear() }
+        // The container notices an expired session through the gateway state; simulate by the same path the watcher takes.
+        val signOut = AppContainer::class.java.getDeclaredMethod("signOutLocal", String::class.java).apply { isAccessible = true }
+        compose.runOnUiThread { signOut.invoke(container, "Anmeldung abgelaufen") }
+        assertEquals("inbox stays for the same account", 1, container.inbox.items.value.size)
+        assertFalse(container.pushWanted)
+    }
+
     // ---- inbox ----
 
     private fun message(id: String, text: String = "**Wetter** morgen: Regen") =

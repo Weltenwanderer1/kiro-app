@@ -18,8 +18,8 @@ android {
         applicationId = "app.kiro"
         minSdk = 31
         targetSdk = 36
-        versionCode = 201
-        versionName = "0.2.1"
+        versionCode = 300
+        versionName = "0.3.0"
     }
 
     signingConfigs {

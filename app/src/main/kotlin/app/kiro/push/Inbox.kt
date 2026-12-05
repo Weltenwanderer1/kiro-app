@@ -139,6 +139,9 @@ class Inbox(
     fun markAllRead() = change { cur -> cur.map { if (it.read) it else it.copy(read = true) } }
     fun delete(id: String) = change { cur -> cur.filterNot { it.id == id } }
 
+    /** Sign-out: nothing of the old account stays on the phone. */
+    fun clear() = change { emptyList() }
+
     fun find(id: String): InboxItem? = _items.value.firstOrNull { it.id == id }
 
     private fun change(save: Boolean = true, transform: (List<InboxItem>) -> List<InboxItem>) {

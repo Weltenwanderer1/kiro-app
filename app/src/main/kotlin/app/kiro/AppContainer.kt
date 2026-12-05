@@ -16,6 +16,7 @@ import app.kiro.push.AndroidNotifier
 import app.kiro.push.FileInboxStorage
 import app.kiro.push.Inbox
 import app.kiro.push.PrefsPushState
+import app.kiro.push.PushChannels
 import app.kiro.push.PushController
 import app.kiro.push.PushNotifier
 import app.kiro.push.PushService
@@ -126,6 +127,12 @@ class AppContainer(
     /** Starts the push service; tests swap it out. A refusal by Android is not an error: the next app start tries again. */
     var pushStarter: () -> Unit = { PushService.start(app) }
 
+    /** Stops the push service (explicit sign-out); tests swap it out. */
+    var pushStopper: () -> Unit = { PushService.stop(app) }
+
+    /** Push runs only while signed in and switched on: after a sign-out the phone no longer shows anything from Kiro. */
+    val pushWanted: Boolean get() = settings.pushEnabled && _auth.value == AuthState.SignedIn
+
     private var foreground = false
     private var stopJob: Job? = null
     private var watchJob: Job? = null
@@ -136,6 +143,8 @@ class AppContainer(
     }
 
     init {
+        // Channels exist from the first start on, so a "fertig" notice works even if Android refused the service.
+        runCatching { PushChannels.create(app) }
         // The inbox file is read off the main thread; messages that arrive before that stay (see Inbox.load).
         scope.launch(Dispatchers.IO) { inbox.load(inboxStorage.load()) }
         // A background turn keeps the gateway connection open, then lets go again.
@@ -224,6 +233,7 @@ class AppContainer(
             settings.username = user.trim()
             openSession(url)
             _auth.value = AuthState.SignedIn
+            if (pushWanted) pushStarter()
             null
         } catch (e: AuthException) {
             LoginFailure(e.message ?: "Anmeldung fehlgeschlagen")
@@ -237,7 +247,21 @@ class AppContainer(
         scope.launch {
             runCatching { s?.http?.logout() }
             signOutLocal(null)
+            clearPush()
         }
+    }
+
+    /**
+     * Explicit sign-out only (an expired session keeps the inbox, the same account signs in again): stop the stream and
+     * the service, drop the inbox, the cursor and every notification already posted. Back on the login screen no
+     * further message shows up.
+     */
+    private fun clearPush() {
+        runCatching { push.stop() }
+        runCatching { pushStopper() }
+        runCatching { androidx.core.app.NotificationManagerCompat.from(app).cancelAll() }
+        inbox.clear()
+        scope.launch(Dispatchers.IO) { runCatching { pushState.reset() } }
     }
 
     private fun signOutLocal(message: String?) {
@@ -258,7 +282,7 @@ class AppContainer(
     fun onForeground() {
         foreground = true
         turns.setForeground(true)
-        if (settings.pushEnabled) pushStarter()
+        if (pushWanted) pushStarter()
         stopJob?.cancel()
         lock.onForegrounded()
         _session.value?.let {

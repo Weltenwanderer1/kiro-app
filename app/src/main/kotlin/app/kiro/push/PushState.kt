@@ -20,6 +20,9 @@ interface PushState {
 
     /** When the last message was handled (device clock, ms), for the status line. */
     fun lastMessageAtMs(): Long?
+
+    /** Sign-out: forget the cursor and the seen ids, so the next account starts fresh. */
+    fun reset()
 }
 
 class MemoryPushState : PushState {
@@ -42,6 +45,13 @@ class MemoryPushState : PushState {
     }
 
     override fun lastMessageAtMs() = lastAt
+
+    override fun reset() {
+        lastId = null
+        firstTime = null
+        lastAt = null
+        seen.clear()
+    }
 
     companion object {
         const val SEEN_LIMIT = 200
@@ -77,6 +87,11 @@ class PrefsPushState(private val prefs: SharedPreferences) : PushState {
     }
 
     override fun lastMessageAtMs(): Long? = prefs.getLong(KEY_LAST_AT, 0L).takeIf { it > 0 }
+
+    override fun reset() {
+        seen.clear()
+        prefs.edit().clear().commit()
+    }
 
     private companion object {
         const val KEY_LAST_ID = "last_id"

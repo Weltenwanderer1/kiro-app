@@ -4,12 +4,15 @@ import android.app.Application
 import android.content.Intent
 import android.content.pm.ServiceInfo
 import androidx.test.core.app.ApplicationProvider
+import app.kiro.AppContainer
+import app.kiro.AuthState
 import app.kiro.KiroApplication
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
 import org.junit.After
+import org.junit.Before
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
@@ -27,6 +30,16 @@ import org.robolectric.annotation.Config
 class PushServiceTest {
     private val app: KiroApplication = ApplicationProvider.getApplicationContext()
     private val container get() = app.container
+
+    /** The container is signed out in a fresh test process; push only runs with an account. */
+    @Suppress("UNCHECKED_CAST")
+    private fun signedIn(on: Boolean) {
+        val f = AppContainer::class.java.getDeclaredField("_auth").apply { isAccessible = true }
+        (f.get(container) as kotlinx.coroutines.flow.MutableStateFlow<AuthState>).value =
+            if (on) AuthState.SignedIn else AuthState.SignedOut()
+    }
+
+    @Before fun signIn() = signedIn(true)
 
     @After fun stopStream() = container.push.stop()
 
@@ -75,6 +88,20 @@ class PushServiceTest {
         assertTrue(shadowOf(c.get()).isStoppedBySelf)
         c.destroy()
         Unit
+    }
+
+    @Test fun `signed out - the service ends at once, boot and app start do not start it`() = runBlocking {
+        signedIn(false)
+        val c = service().create()
+        c.startCommand(0, 1)
+        delay(200)
+        assertEquals(PushStatus.Off, container.push.status.value)
+        assertTrue(shadowOf(c.get()).isStoppedBySelf)
+        c.destroy()
+        while (shadowOf(app as Application).nextStartedService != null) { /* drain */ }
+        PushBootReceiver().onReceive(app, Intent(Intent.ACTION_BOOT_COMPLETED))
+        container.onForeground()
+        assertNull(shadowOf(app as Application).nextStartedService)
     }
 
     @Test fun `when android refuses the foreground start the service just ends - no crash, no stream`() = runBlocking {

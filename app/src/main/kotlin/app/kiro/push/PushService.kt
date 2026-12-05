@@ -49,7 +49,7 @@ class PushService : Service() {
             stopSelf()
             return START_NOT_STICKY
         }
-        if (container == null || !container.settings.pushEnabled) {
+        if (container == null || !container.pushWanted) {
             stopForegroundAndSelf()
             return START_NOT_STICKY
         }
@@ -107,7 +107,7 @@ class PushBootReceiver : BroadcastReceiver() {
         if (action != Intent.ACTION_BOOT_COMPLETED && action != Intent.ACTION_MY_PACKAGE_REPLACED) return
         try {
             val container = (context.applicationContext as? KiroApplication)?.container ?: return
-            if (container.settings.pushEnabled) PushService.start(context.applicationContext)
+            if (container.pushWanted) PushService.start(context.applicationContext)
         } catch (e: Exception) {
             // Never let a receiver crash the app: the service starts with the next app start instead.
         }
