@@ -12,11 +12,23 @@ import app.kiro.net.NetworkWatcher
 import app.kiro.net.SystemVpnState
 import app.kiro.net.VpnGuardInterceptor
 import app.kiro.net.VpnState
+import app.kiro.push.AndroidNotifier
+import app.kiro.push.FileInboxStorage
+import app.kiro.push.Inbox
+import app.kiro.push.PrefsPushState
+import app.kiro.push.PushController
+import app.kiro.push.PushNotifier
+import app.kiro.push.PushService
+import app.kiro.push.TurnSnapshot
+import app.kiro.push.TurnTracker
 import app.kiro.voice.AndroidVoice
 import app.kiro.voice.VoiceKit
 import app.kiro.protocol.AuthException
 import app.kiro.protocol.ChatBackend
+import app.kiro.protocol.ChatItem
+import app.kiro.protocol.ChatScreenState
 import app.kiro.protocol.ConnectionState
+import app.kiro.protocol.PromptState
 import app.kiro.protocol.GatewayApi
 import app.kiro.protocol.GatewayClient
 import app.kiro.protocol.GatewayHttp
@@ -33,6 +45,9 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import okhttp3.OkHttpClient
 import java.util.concurrent.TimeUnit
@@ -95,14 +110,46 @@ class AppContainer(
 
     val media = MediaCache(app) { _session.value?.http }
 
+    // ---- push (0.3): ntfy stream, inbox, "Kiro ist fertig" ----
+    val pushState = PrefsPushState(app.getSharedPreferences("kiro_push", android.content.Context.MODE_PRIVATE))
+    private val inboxStorage = FileInboxStorage(java.io.File(app.filesDir, "inbox.json"))
+    val inbox = Inbox(inboxStorage)
+    val notifier: PushNotifier = AndroidNotifier(app)
+    val push = PushController(app, settings, pushState, inbox, notifier, vpn, CoroutineScope(SupervisorJob() + Dispatchers.IO))
+
+    /** Watches the running turns while the app is in the background; only with push switched on (the service keeps the process alive). */
+    val turns = TurnTracker(
+        onDone = notifier::turnDone, onNeedsYou = notifier::needsYou,
+        armingEnabled = { settings.pushEnabled },
+    )
+
+    /** Starts the push service; tests swap it out. A refusal by Android is not an error: the next app start tries again. */
+    var pushStarter: () -> Unit = { PushService.start(app) }
+
     private var foreground = false
     private var stopJob: Job? = null
     private var watchJob: Job? = null
+    private var turnJob: Job? = null
+    private var holdJob: Job? = null
     private val network = NetworkWatcher(app) { switched ->
         _session.value?.client?.let { if (switched) { it.reconnect(); it.nudge() } else it.nudge() }
     }
 
     init {
+        // The inbox file is read off the main thread; messages that arrive before that stay (see Inbox.load).
+        scope.launch(Dispatchers.IO) { inbox.load(inboxStorage.load()) }
+        // A background turn keeps the gateway connection open, then lets go again.
+        scope.launch {
+            turns.holding.collect { holding ->
+                holdJob?.cancel()
+                if (holding) {
+                    holdJob = scope.launch { delay(turns.maxHoldMs); turns.expire() }
+                } else if (!foreground) {
+                    stopJob?.cancel()
+                    stopJob = scope.launch { delay(HOLD_RELEASE_MS); if (!foreground && !turns.holding.value) stopGateway() }
+                }
+            }
+        }
         if (cookieJar.hasSession()) {
             _auth.value = AuthState.SignedIn
             openSession(settings.serverUrl)
@@ -123,6 +170,11 @@ class AppContainer(
         val s = AppSession(url, http, client, api, hub, sessionScope)
         _session.value = s
         hub.start()
+        turnJob?.cancel()
+        turnJob = sessionScope.launch {
+            val flows = hub.controllers.map { (profile, c) -> c.state.map { snapshotOf(profile, it) }.distinctUntilChanged() }
+            combine(flows) { it.toList() }.collect { turns.update(it) }
+        }
         // A refresh token that expired or was revoked ends in AuthRequired: go back to the login screen.
         watchJob?.cancel()
         watchJob = scope.launch {
@@ -138,6 +190,8 @@ class AppContainer(
 
     private fun closeSession(s: AppSession) {
         watchJob?.cancel()
+        turnJob?.cancel()
+        turns.update(emptyList())
         s.client.stop()
         s.hub.reset()
         s.scope.cancel()
@@ -203,6 +257,8 @@ class AppContainer(
 
     fun onForeground() {
         foreground = true
+        turns.setForeground(true)
+        if (settings.pushEnabled) pushStarter()
         stopJob?.cancel()
         lock.onForegrounded()
         _session.value?.let {
@@ -215,14 +271,30 @@ class AppContainer(
     fun onBackground() {
         foreground = false
         lock.onBackgrounded()
+        turns.setForeground(false)
         stopJob?.cancel()
         // Short app switches keep the socket; after a while a phone would kill it anyway, so close cleanly.
+        // Not while a turn is being watched for "Kiro ist fertig": then the socket stays (see [turns]).
         stopJob = scope.launch {
             delay(45_000)
-            if (!foreground) {
-                _session.value?.client?.stop()
-                network.stop()
-            }
+            if (!foreground && !turns.holding.value) stopGateway()
         }
+    }
+
+    private fun stopGateway() {
+        _session.value?.client?.stop()
+        network.stop()
+    }
+
+    private fun snapshotOf(profile: String, s: ChatScreenState): TurnSnapshot {
+        val running = s.chat.running
+        val prompts = s.chat.items.filterIsInstance<ChatItem.Prompt>().filter { it.state == PromptState.OPEN }.map { it.id }.toSet()
+        val reply = if (running) null else s.chat.items.lastOrNull { it is ChatItem.Assistant && it.text.isNotBlank() }?.let { (it as ChatItem.Assistant).text }
+        return TurnSnapshot(profile, running, prompts, reply)
+    }
+
+    private companion object {
+        /** After a watched turn is over, how long the socket stays so the last events are in. */
+        const val HOLD_RELEASE_MS = 5_000L
     }
 }

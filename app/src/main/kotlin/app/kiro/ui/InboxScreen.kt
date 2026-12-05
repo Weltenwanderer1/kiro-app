@@ -1,0 +1,126 @@
+package app.kiro.ui
+
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import app.kiro.push.InboxItem
+
+/**
+ * "Mitteilungen": what the push stream brought, newest first. A tap on a message marks it read, the bin deletes it,
+ * "Alle gelesen" clears the counter. [focusId] (a tapped notification) scrolls to that message and marks it read.
+ */
+@Composable
+fun InboxScreen(
+    items: List<InboxItem>,
+    unread: Int,
+    focusId: String?,
+    onRead: (String) -> Unit,
+    onDelete: (String) -> Unit,
+    onAllRead: () -> Unit,
+    onBack: () -> Unit,
+) {
+    BackHandler(onBack = onBack)
+    val list = rememberLazyListState()
+    // Scroll to the tapped message once; it may only be in the list a moment later (the inbox file loads in the background).
+    var pending by remember(focusId) { mutableStateOf(focusId) }
+    LaunchedEffect(pending, items.size) {
+        val id = pending ?: return@LaunchedEffect
+        val index = items.indexOfFirst { it.id == id }
+        if (index >= 0) {
+            list.scrollToItem(index)
+            onRead(id)
+            pending = null
+        }
+    }
+    Column(Modifier.fillMaxSize().background(KiroColors.Ground)) {
+        Row(
+            Modifier.fillMaxWidth().background(KiroColors.Surface).statusBarsPadding().padding(start = 4.dp, end = 8.dp, top = 4.dp, bottom = 4.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Zurück", tint = KiroColors.TextDim) }
+            Column(Modifier.weight(1f)) {
+                Text("Mitteilungen", style = MaterialTheme.typography.titleMedium)
+                Text(
+                    if (unread == 0) "Alles gelesen" else if (unread == 1) "1 ungelesen" else "$unread ungelesen",
+                    color = KiroColors.TextDim, style = MaterialTheme.typography.labelMedium,
+                )
+            }
+            TextButton(onClick = onAllRead, enabled = unread > 0) { Text("Alle gelesen") }
+        }
+        if (items.isEmpty()) {
+            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                Text("Noch keine Mitteilungen.", color = KiroColors.TextDim)
+            }
+        } else {
+            LazyColumn(
+                state = list,
+                modifier = Modifier.fillMaxSize().navigationBarsPadding(),
+                contentPadding = androidx.compose.foundation.layout.PaddingValues(12.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                items(items, key = { it.id }) { m ->
+                    MessageCard(m, highlighted = m.id == focusId, onRead = { onRead(m.id) }, onDelete = { onDelete(m.id) })
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun MessageCard(m: InboxItem, highlighted: Boolean, onRead: () -> Unit, onDelete: () -> Unit) {
+    val shape = RoundedCornerShape(14.dp)
+    Column(
+        Modifier.fillMaxWidth()
+            .background(KiroColors.Surface, shape)
+            .border(1.dp, if (highlighted) KiroColors.Orange else KiroColors.Outline, shape)
+            .clickable(onClick = onRead)
+            .padding(start = 14.dp, top = 8.dp, end = 4.dp, bottom = 12.dp),
+        verticalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            if (!m.read) Box(Modifier.padding(end = 8.dp).size(9.dp).background(KiroColors.Orange, CircleShape))
+            Text(
+                m.title, modifier = Modifier.weight(1f), maxLines = 2, overflow = TextOverflow.Ellipsis,
+                fontWeight = if (m.read) FontWeight.Normal else FontWeight.Bold, style = MaterialTheme.typography.titleSmall,
+            )
+            Text(Format.whenShort(m.time.toDouble()), color = KiroColors.TextDim, style = MaterialTheme.typography.labelMedium)
+            IconButton(onClick = onDelete) { Icon(Icons.Default.Delete, contentDescription = "Löschen", tint = KiroColors.TextDim) }
+        }
+        if (m.message.isNotBlank()) MarkdownView(m.message, Modifier.padding(end = 10.dp))
+    }
+}

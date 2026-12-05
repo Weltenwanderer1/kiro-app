@@ -10,6 +10,7 @@ import androidx.core.content.ContextCompat
 import app.kiro.ui.TalkMode
 import app.kiro.voice.TalkIntent
 import android.net.Uri
+import android.os.Build
 import android.os.Bundle
 import android.widget.Toast
 import androidx.activity.ComponentActivity
@@ -50,6 +51,12 @@ import app.kiro.protocol.chipText
 import app.kiro.ui.ChatActions
 import app.kiro.ui.ChatScreen
 import app.kiro.ui.ConnectionBanner
+import app.kiro.ui.Format
+import app.kiro.ui.InboxScreen
+import app.kiro.ui.PushSettingsUi
+import app.kiro.push.PushService
+import app.kiro.push.PushStatusText
+import androidx.core.app.NotificationManagerCompat
 import app.kiro.ui.ContactBar
 import app.kiro.ui.KiroColors
 import app.kiro.ui.KiroTheme
@@ -68,18 +75,25 @@ class MainActivity : FragmentActivity() {
     /** Shortcut / quick-settings tile asked for the talk mode; stays pending behind the app lock until it can start. */
     private var requestedTalk by mutableStateOf(false)
 
+    /** A tapped push notification: the message to show in the inbox ("" = just the inbox). Pending behind the app lock like the others. */
+    private var requestedInbox by mutableStateOf<String?>(null)
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         requestedProfile = Contacts.sanitize(intent?.getStringExtra(EXTRA_PROFILE))
         // Only a fresh start counts: a rotation re-delivers the old intent and must not reopen the microphone.
         if (savedInstanceState == null && TalkIntent.isTalk(intent)) requestedTalk = true
+        if (savedInstanceState == null) requestedInbox = intent?.getStringExtra(EXTRA_INBOX)
         val container = (application as KiroApplication).container
         TalkIntent.publishShortcut(applicationContext)
         setContent {
             KiroTheme {
                 Box(Modifier.fillMaxSize().background(KiroColors.Ground)) {
-                    AppRoot(container, this@MainActivity, requestedProfile, requestedTalk, { requestedTalk = false }) { requestedProfile = null }
+                    AppRoot(
+                        container, this@MainActivity, requestedProfile, requestedTalk, { requestedTalk = false },
+                        requestedInbox, { requestedInbox = null },
+                    ) { requestedProfile = null }
                     CrashReportDialog()
                 }
             }
@@ -102,10 +116,16 @@ class MainActivity : FragmentActivity() {
     internal fun handleIntent(intent: Intent) {
         requestedProfile = Contacts.sanitize(intent.getStringExtra(EXTRA_PROFILE))
         if (TalkIntent.isTalk(intent)) requestedTalk = true
+        intent.getStringExtra(EXTRA_INBOX)?.let { requestedInbox = it }
     }
 
     companion object {
         const val EXTRA_PROFILE = "app.kiro.PROFILE"
+        const val EXTRA_INBOX = "app.kiro.INBOX"
+
+        /** Tap on a push notification: open the app (fingerprint lock first) on that message in the inbox. */
+        fun inboxIntent(context: Context, messageId: String) =
+            Intent(context, MainActivity::class.java).putExtra(EXTRA_INBOX, messageId).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
 
         fun intentFor(context: Context, profile: String) =
             Intent(context, MainActivity::class.java).putExtra(EXTRA_PROFILE, profile).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
@@ -119,6 +139,8 @@ fun AppRoot(
     requestedProfile: String?,
     requestedTalk: Boolean,
     onTalkHandled: () -> Unit,
+    requestedInbox: String?,
+    onInboxHandled: () -> Unit,
     onRequestHandled: () -> Unit,
 ) {
     val auth by container.auth.collectAsStateWithLifecycle()
@@ -140,7 +162,7 @@ fun AppRoot(
                 LaunchedEffect(Unit) { ask() }
                 LockScreen(onUnlock = { ask() }, hint = hint)
             } else {
-                session?.let { HomeRoot(container, it, requestedProfile, requestedTalk, onTalkHandled, onRequestHandled) }
+                session?.let { HomeRoot(container, it, requestedProfile, requestedTalk, onTalkHandled, requestedInbox, onInboxHandled, onRequestHandled) }
             }
         }
     }
@@ -153,6 +175,8 @@ private fun HomeRoot(
     requestedProfile: String?,
     requestedTalk: Boolean,
     onTalkHandled: () -> Unit,
+    requestedInbox: String?,
+    onInboxHandled: () -> Unit,
     onRequestHandled: () -> Unit,
 ) {
     val context = LocalContext.current
@@ -171,6 +195,32 @@ private fun HomeRoot(
         if (ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) talking = true
         else askMic.launch(Manifest.permission.RECORD_AUDIO)
     }
+    // Push: the notification permission is asked for once (Android 13+). A refusal is explained, never fatal.
+    val askNotifications = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        if (!granted) scope.launch { snackbar.showSnackbar("Ohne Erlaubnis zeigt Kiro keine Benachrichtigungen. Nachrichten findest du trotzdem unter „Mitteilungen“.") }
+    }
+    LaunchedEffect(Unit) {
+        val needs = Build.VERSION.SDK_INT >= 33 && container.settings.pushEnabled && !container.settings.notificationPermissionAsked &&
+            ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
+        if (needs) {
+            container.settings.notificationPermissionAsked = true
+            askNotifications.launch(Manifest.permission.POST_NOTIFICATIONS)
+        }
+    }
+
+    // Inbox "Mitteilungen": opened from the bell, or by a tapped push notification (then on that message).
+    val inboxItems by container.inbox.items.collectAsStateWithLifecycle()
+    val unread by container.inbox.unread.collectAsStateWithLifecycle()
+    var showInbox by remember { mutableStateOf(false) }
+    var inboxFocus by remember { mutableStateOf<String?>(null) }
+    LaunchedEffect(requestedInbox) {
+        if (requestedInbox != null) {
+            inboxFocus = requestedInbox.takeIf { it.isNotBlank() }
+            showInbox = true
+            onInboxHandled()
+        }
+    }
+
     LaunchedEffect(requestedProfile) {
         if (requestedProfile != null) {
             selected = requestedProfile
@@ -290,11 +340,19 @@ private fun HomeRoot(
                 onNewChat = { hub.openSession(selected, null) },
                 onReload = { scope.launch { controller.reload() } },
                 onSettings = { showSettings = true },
+                unread = unread, onInbox = { inboxFocus = null; showInbox = true },
             )
             ConnectionBanner(connection) { session.client.nudge() }
             ChatScreen(contact, screen, draft, container.media, actions, Modifier.weight(1f), modelChip = screen.chipText(catalogState.catalog))
         }
         SnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(bottom = 76.dp))
+        if (showInbox) {
+            InboxScreen(
+                items = inboxItems, unread = unread, focusId = inboxFocus,
+                onRead = container.inbox::markRead, onDelete = container.inbox::delete, onAllRead = container.inbox::markAllRead,
+                onBack = { showInbox = false; inboxFocus = null },
+            )
+        }
         if (talking) {
             TalkMode(container, session, contact) { notice ->
                 talking = false
@@ -324,14 +382,66 @@ private fun HomeRoot(
     }
     if (showSettings) {
         var lockOn by remember { mutableStateOf(container.settings.lockEnabled) }
+        var pushOn by remember { mutableStateOf(container.settings.pushEnabled) }
+        var pushPort by remember { mutableStateOf(container.settings.pushPort) }
+        val pushStatus by container.push.status.collectAsStateWithLifecycle()
+        val notificationsAllowed = remember { NotificationManagerCompat.from(context).areNotificationsEnabled() }
+        val lastMessage = remember(inboxItems) { container.pushState.lastMessageAtMs()?.let { Format.whenShort(it / 1000.0) } }
         SettingsSheet(
             serverUrl = session.baseUrl, username = container.settings.username, lockEnabled = lockOn,
             lockAvailable = remember { BiometricGate.available(context) }, version = BuildConfig.VERSION_NAME,
             onLockChange = { lockOn = it; container.settings.lockEnabled = it; container.lock.settingChanged() },
             onLogout = { showSettings = false; container.logout() },
             onDismiss = { showSettings = false },
+            push = PushSettingsUi(
+                enabled = pushOn, port = pushPort,
+                statusLine = PushStatusText.settingsLine(pushStatus, pushOn, lastMessage),
+                notificationsAllowed = notificationsAllowed,
+                onEnabled = { on ->
+                    pushOn = on
+                    container.settings.pushEnabled = on
+                    if (on) PushService.start(context) else PushService.stop(context)
+                },
+                onPort = { p ->
+                    pushPort = p
+                    container.settings.pushPort = p
+                    container.push.restart()
+                },
+                onOpenBatterySettings = { openBatterySettings(context) },
+                onOpenNotificationSettings = { openNotificationSettings(context) },
+            ),
         )
     }
+}
+
+/** App info (Akku → "Nicht eingeschränkt"); the list of battery-optimised apps if the device has no such page. */
+private fun openBatterySettings(context: Context) {
+    val tries = listOf(
+        Intent(AndroidSettings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:${context.packageName}")),
+        Intent(AndroidSettings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS),
+    )
+    openFirst(context, tries, "Die Akku-Einstellungen lassen sich nicht öffnen")
+}
+
+private fun openNotificationSettings(context: Context) {
+    val tries = listOf(
+        Intent(AndroidSettings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(AndroidSettings.EXTRA_APP_PACKAGE, context.packageName),
+        Intent(AndroidSettings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:${context.packageName}")),
+    )
+    openFirst(context, tries, "Die Einstellungen lassen sich nicht öffnen")
+}
+
+/** No resolveActivity pre-check (package visibility makes it lie): try in order, report only if all fail. */
+private fun openFirst(context: Context, intents: List<Intent>, failure: String) {
+    for (i in intents) {
+        try {
+            context.startActivity(i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+            return
+        } catch (e: Exception) {
+            // next one
+        }
+    }
+    Toast.makeText(context, failure, Toast.LENGTH_LONG).show()
 }
 
 /** The microphone permission was refused: say why it is needed, and offer the Android settings (a second refusal is silent). */

@@ -19,6 +19,17 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.material.icons.filled.Notifications
+import androidx.compose.material3.Badge
+import androidx.compose.material3.BadgedBox
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.DropdownMenu
@@ -62,11 +73,18 @@ fun ContactBar(
     onNewChat: () -> Unit,
     onReload: () -> Unit,
     onSettings: () -> Unit,
+    unread: Int = 0,
+    onInbox: () -> Unit = {},
 ) {
     var menu by remember { mutableStateOf(false) }
     Row(Modifier.fillMaxWidth().background(KiroColors.Surface).statusBarsPadding().padding(start = 8.dp, end = 4.dp, top = 6.dp, bottom = 6.dp), verticalAlignment = Alignment.CenterVertically) {
         Row(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             Contacts.all.forEach { c -> ContactTab(c, c.profile == selected, c.profile in busy) { onSelect(c.profile) } }
+        }
+        IconButton(onClick = onInbox) {
+            BadgedBox(badge = { if (unread > 0) Badge { Text(if (unread > 99) "99+" else unread.toString()) } }) {
+                Icon(Icons.Default.Notifications, contentDescription = if (unread > 0) "Mitteilungen, $unread ungelesen" else "Mitteilungen", tint = KiroColors.TextDim)
+            }
         }
         Box {
             IconButton(onClick = { menu = true }) { Icon(Icons.Default.MoreVert, contentDescription = "Menü", tint = KiroColors.TextDim) }
@@ -178,10 +196,11 @@ fun SettingsSheet(
     onLockChange: (Boolean) -> Unit,
     onLogout: () -> Unit,
     onDismiss: () -> Unit,
+    push: PushSettingsUi? = null,
 ) {
     var confirm by remember { mutableStateOf(false) }
     ModalBottomSheet(onDismissRequest = onDismiss, containerColor = KiroColors.Surface) {
-        Column(Modifier.padding(horizontal = 20.dp).padding(bottom = 28.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Column(Modifier.verticalScroll(rememberScrollState()).padding(horizontal = 20.dp).padding(bottom = 28.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Text("Einstellungen", style = MaterialTheme.typography.titleMedium)
             InfoRow("Server", serverUrl)
             InfoRow("Benutzer", username.ifBlank { "–" })
@@ -195,6 +214,7 @@ fun SettingsSheet(
                 }
                 Switch(checked = lockEnabled && lockAvailable, onCheckedChange = onLockChange, enabled = lockAvailable)
             }
+            if (push != null) PushSettings(push)
             InfoRow("Version", version)
             OutlinedButton(onClick = { confirm = true }, modifier = Modifier.fillMaxWidth()) { Text("Abmelden") }
         }
@@ -216,4 +236,53 @@ private fun InfoRow(label: String, value: String) {
         Text(label, color = KiroColors.TextDim, modifier = Modifier.width(88.dp))
         Text(value, maxLines = 2, overflow = TextOverflow.Ellipsis)
     }
+}
+
+/** Everything the "Push-Nachrichten" block of the settings shows and does; the screen holds no logic of its own. */
+data class PushSettingsUi(
+    val enabled: Boolean,
+    val port: Int,
+    val statusLine: String,
+    val notificationsAllowed: Boolean,
+    val onEnabled: (Boolean) -> Unit,
+    val onPort: (Int) -> Unit,
+    val onOpenBatterySettings: () -> Unit,
+    val onOpenNotificationSettings: () -> Unit,
+)
+
+@Composable
+private fun PushSettings(p: PushSettingsUi) {
+    HorizontalDivider(color = KiroColors.Outline)
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Column(Modifier.weight(1f)) {
+            Text("Push-Nachrichten")
+            Text("Berichte von Kiro und „Kiro ist fertig“, auch wenn die App zu ist", color = KiroColors.TextDim, style = MaterialTheme.typography.labelMedium)
+        }
+        Switch(checked = p.enabled, onCheckedChange = p.onEnabled)
+    }
+    if (p.enabled) {
+        Text(p.statusLine, color = KiroColors.TextDim, style = MaterialTheme.typography.bodyMedium)
+        var text by remember(p.port) { mutableStateOf(p.port.toString()) }
+        fun apply() {
+            val v = text.toIntOrNull()
+            if (v != null && v in 1..65535) { if (v != p.port) p.onPort(v) } else text = p.port.toString()
+        }
+        OutlinedTextField(
+            value = text, onValueChange = { text = it.filter(Char::isDigit).take(5) },
+            label = { Text("Port des Push-Servers") }, singleLine = true,
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Done),
+            keyboardActions = KeyboardActions(onDone = { apply() }),
+            modifier = Modifier.fillMaxWidth().onFocusChanged { if (!it.isFocused) apply() },
+        )
+        if (!p.notificationsAllowed) {
+            Text("Benachrichtigungen sind für Kiro ausgeschaltet – Nachrichten landen nur unter „Mitteilungen“.", color = KiroColors.Danger, style = MaterialTheme.typography.labelMedium)
+            OutlinedButton(onClick = p.onOpenNotificationSettings, modifier = Modifier.fillMaxWidth()) { Text("Benachrichtigungen erlauben") }
+        }
+        Text(
+            "Damit Android den Dienst nicht einschläft: Akku auf „Nicht eingeschränkt“ stellen (Einstellungen → Akku).",
+            color = KiroColors.TextDim, style = MaterialTheme.typography.labelMedium,
+        )
+        OutlinedButton(onClick = p.onOpenBatterySettings, modifier = Modifier.fillMaxWidth()) { Text("Akku-Einstellungen öffnen") }
+    }
+    HorizontalDivider(color = KiroColors.Outline)
 }

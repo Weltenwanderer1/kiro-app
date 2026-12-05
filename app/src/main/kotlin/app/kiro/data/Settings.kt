@@ -30,6 +30,21 @@ class Settings(val prefs: SharedPreferences) {
         get() = prefs.getBoolean("talk_barge_in", true)
         set(v) = prefs.edit().putBoolean("talk_barge_in", v).apply()
 
+    /** Push messages (ntfy stream in a foreground service) and the "Kiro ist fertig" notices that ride on it. */
+    var pushEnabled: Boolean
+        get() = prefs.getBoolean("push_enabled", true)
+        set(v) = prefs.edit().putBoolean("push_enabled", v).apply()
+
+    /** Port of the ntfy server on the gateway's host. */
+    var pushPort: Int
+        get() = prefs.getInt("push_port", 2586).takeIf { it in 1..65535 } ?: 2586
+        set(v) = prefs.edit().putInt("push_port", v).apply()
+
+    /** The notification permission was asked once; after a refusal the settings explain instead of asking again. */
+    var notificationPermissionAsked: Boolean
+        get() = prefs.getBoolean("notification_permission_asked", false)
+        set(v) = prefs.edit().putBoolean("notification_permission_asked", v).apply()
+
     var selectedContact: String
         get() = prefs.getString("selected_contact", "default") ?: "default"
         set(v) = prefs.edit().putString("selected_contact", v).apply()

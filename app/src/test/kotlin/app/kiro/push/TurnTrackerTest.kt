@@ -1,0 +1,161 @@
+package app.kiro.push
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+/** "Kiro ist fertig" / "braucht dich": exactly the rules of docs/SPEC-0.3.md item 4. */
+class TurnTrackerTest {
+    private val done = mutableListOf<Pair<String, String?>>()
+    private val needs = mutableListOf<String>()
+    private var now = 0L
+    private var enabled = true
+
+    private fun tracker(maxHoldMs: Long = 30 * 60_000L) =
+        TurnTracker({ p, l -> done += p to l }, { needs += it }, clock = { now }, maxHoldMs = maxHoldMs, armingEnabled = { enabled })
+
+    private fun busy(profile: String = "default", prompts: Set<String> = emptySet()) = TurnSnapshot(profile, true, prompts)
+    private fun idle(profile: String = "default", reply: String? = null) = TurnSnapshot(profile, false, emptySet(), reply)
+
+    @Test fun `background plus end of turn gives exactly one notification`() {
+        val t = tracker()
+        t.update(listOf(busy()))
+        t.setForeground(false)
+        assertTrue(t.holding.value)
+        t.update(listOf(busy())) // more streaming: nothing
+        t.update(listOf(idle(reply = "Fertig, die Datei liegt im Ordner.\nMehr Text.")))
+        t.update(listOf(idle(reply = "Fertig, die Datei liegt im Ordner.\nMehr Text."))) // same state again
+        assertEquals(listOf("default" to "Fertig, die Datei liegt im Ordner."), done)
+        assertFalse(t.holding.value)
+    }
+
+    @Test fun `a turn that ends while the app is in front says nothing`() {
+        val t = tracker()
+        t.update(listOf(busy()))
+        t.update(listOf(idle(reply = "Antwort")))
+        assertTrue(done.isEmpty())
+        assertFalse(t.holding.value)
+    }
+
+    @Test fun `going to the background without a running turn does not hold anything`() {
+        val t = tracker()
+        t.update(listOf(idle()))
+        t.setForeground(false)
+        assertFalse(t.holding.value)
+        t.update(listOf(busy())) // a turn that starts later is not ours to announce
+        t.update(listOf(idle(reply = "x")))
+        assertTrue(done.isEmpty())
+    }
+
+    @Test fun `coming back to the front disarms silently`() {
+        val t = tracker()
+        t.update(listOf(busy()))
+        t.setForeground(false)
+        t.setForeground(true)
+        assertFalse(t.holding.value)
+        t.update(listOf(idle(reply = "Antwort")))
+        assertTrue(done.isEmpty())
+        // and a second trip to the background is a fresh start
+        t.update(listOf(busy()))
+        t.setForeground(false)
+        t.update(listOf(idle(reply = "Zweite")))
+        assertEquals(listOf("default" to "Zweite"), done)
+    }
+
+    @Test fun `each contact is announced for itself`() {
+        val t = tracker()
+        t.update(listOf(busy("default"), busy("willie"), idle("batman")))
+        t.setForeground(false)
+        t.update(listOf(busy("default"), idle("willie", "Willie ist durch"), idle("batman")))
+        assertEquals(listOf("willie" to "Willie ist durch"), done)
+        assertTrue(t.holding.value)
+        t.update(listOf(idle("default", "Kiro ist durch"), idle("willie", "Willie ist durch"), idle("batman")))
+        assertEquals(listOf("willie", "default"), done.map { it.first })
+        assertFalse(t.holding.value)
+    }
+
+    @Test fun `a question or approval while away says needs you once per prompt, the end still says done`() {
+        val t = tracker()
+        t.update(listOf(busy()))
+        t.setForeground(false)
+        t.update(listOf(busy(prompts = setOf("p:1"))))
+        t.update(listOf(busy(prompts = setOf("p:1")))) // same prompt again
+        assertEquals(listOf("default"), needs)
+        t.update(listOf(busy(prompts = setOf("p:1", "p:2"))))
+        assertEquals(listOf("default", "default"), needs)
+        t.update(listOf(idle(reply = "Erledigt")))
+        assertEquals(1, done.size)
+    }
+
+    @Test fun `a prompt that was already on screen when the user left is not announced`() {
+        val t = tracker()
+        t.update(listOf(busy(prompts = setOf("p:1"))))
+        t.setForeground(false)
+        t.update(listOf(busy(prompts = setOf("p:1"))))
+        assertTrue(needs.isEmpty())
+    }
+
+    @Test fun `thirty minutes is the limit, then nothing is announced and the hold ends`() {
+        val t = tracker()
+        t.update(listOf(busy()))
+        t.setForeground(false)
+        now += 30 * 60_000L + 1
+        t.update(listOf(busy()))
+        assertFalse(t.holding.value)
+        t.update(listOf(idle(reply = "zu spät")))
+        assertTrue(done.isEmpty())
+    }
+
+    @Test fun `expire from the timer lets go without a notification`() {
+        val t = tracker()
+        t.update(listOf(busy()))
+        t.setForeground(false)
+        t.expire()
+        assertFalse(t.holding.value)
+        t.update(listOf(idle(reply = "x")))
+        assertTrue(done.isEmpty())
+    }
+
+    @Test fun `a chat that disappears is not announced`() {
+        val t = tracker()
+        t.update(listOf(busy()))
+        t.setForeground(false)
+        t.update(emptyList())
+        assertTrue(done.isEmpty())
+        assertFalse(t.holding.value)
+    }
+
+    @Test fun `with push switched off nothing is armed`() {
+        enabled = false
+        val t = tracker()
+        t.update(listOf(busy()))
+        t.setForeground(false)
+        assertFalse(t.holding.value)
+        t.update(listOf(idle(reply = "x")))
+        assertTrue(done.isEmpty())
+    }
+
+    @Test fun `a failing callback does not break the tracker`() {
+        val t = TurnTracker({ _, _ -> error("boom") }, { }, clock = { now })
+        t.update(listOf(busy()))
+        t.setForeground(false)
+        t.update(listOf(idle(reply = "x"))) // must not throw
+        assertFalse(t.holding.value)
+    }
+
+    @Test fun `first line of a reply`() {
+        assertEquals("Hallo Günther", TurnTracker.firstLine("\n\n  Hallo Günther  \nzweite"))
+        assertEquals("Titel", TurnTracker.firstLine("# Titel\ntext"))
+        assertEquals("fett und code", TurnTracker.firstLine("**fett** und `code`"))
+        assertEquals("Punkt", TurnTracker.firstLine("- Punkt"))
+        assertEquals("nach dem Block", TurnTracker.firstLine("```\n```\nnach dem Block"))
+        assertNull(TurnTracker.firstLine(null))
+        assertNull(TurnTracker.firstLine("   \n  "))
+        assertNull(TurnTracker.firstLine("###"))
+        val long = TurnTracker.firstLine("a".repeat(500))!!
+        assertEquals(140, long.length)
+        assertTrue(long.endsWith("…"))
+    }
+}
