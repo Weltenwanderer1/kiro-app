@@ -1,0 +1,402 @@
+{
+ "scenario": "19_delete",
+ "hermes": "0.23.5",
+ "recorded": "2026-12-05T09:34:33+0100",
+ "notes": "session.mutate delete variants on own probe sessions",
+ "frames": [
+  {
+   "dir": "recv",
+   "frame": {
+    "jsonrpc": "2.0",
+    "method": "event",
+    "params": {
+     "type": "gateway.ready",
+     "payload": {
+      "skin": "<dropped>",
+      "change_events": true,
+      "heartbeat": true,
+      "replay_epoch": "bbc9e5078a974e86b32f744d5e213895",
+      "session_authority": true
+     }
+    }
+   }
+  },
+  {
+   "dir": "send",
+   "frame": {
+    "jsonrpc": "2.0",
+    "id": 1,
+    "method": "client.capabilities",
+    "params": {
+     "server_requests": true
+    }
+   }
+  },
+  {
+   "dir": "recv",
+   "frame": {
+    "jsonrpc": "2.0",
+    "id": 1,
+    "result": {
+     "server_requests": [
+      "approval",
+      "clarify",
+      "display.install.sudo",
+      "preview.act",
+      "preview.read",
+      "secret",
+      "setup_beat",
+      "sudo",
+      "terminal.read",
+      "theme.apply",
+      "theme.pick",
+      "tour",
+      "vault.code",
+      "vault.save_login",
+      "vault.unlock_prompt",
+      "window.read"
+     ],
+     "declines_not_shown": true,
+     "canonical_clarify_batch": true,
+     "client_activity": true
+    }
+   }
+  },
+  {
+   "dir": "send",
+   "frame": {
+    "jsonrpc": "2.0",
+    "id": 2,
+    "method": "session.resume",
+    "params": {
+     "session_id": "local-7bf1ac02757089f1b1b6cce64386d732c3f9d5bcf735e1cd30481264041b9ef3",
+     "profile": "default"
+    }
+   }
+  },
+  {
+   "dir": "recv",
+   "frame": {
+    "jsonrpc": "2.0",
+    "id": 2,
+    "result": {
+     "session_id": "local-7bf1ac02757089f1b1b6cce64386d732c3f9d5bcf735e1cd30481264041b9ef3",
+     "stored_session_id": "local-7bf1ac02757089f1b1b6cce64386d732c3f9d5bcf735e1cd30481264041b9ef3",
+     "messages": [
+      {
+       "role": "user",
+       "content": "[/plan — plan mode]\n\nFor this turn, you are in PLAN MODE — planning only.\n\n- Do not implement code.\n- Do not edit project files except the plan markdown file itself.\n- Do not run mutating terminal commands, commit, push, or perform external\n  actions.\n- You may inspect the repo or other context with read-only commands/tools\n  when needed.\n- Your deliverable is a markdown plan saved inside the active workspace under\n  `.hermes/plans/YYYY-MM-DD_HHMMSS-<slug>.md` (create the directory if\n  needed; Hermes file tools are backend-aware, so this relative path keeps\n  the plan with the workspace on local, docker, ssh, modal, and daytona\n  backends). If the runtime provides a specific target path, us...<2190 chars>",
+       "_db_persisted": true,
+       "message_uid": "d08be40751cc43fb81bafe95f13e6c5a",
+       "api_content": "<dropped>",
+       "display_metadata": {
+        "gateway_input_owner": "ee36e063-4cad-5c48-98f3-bac6b42cf4b7",
+        "submission_id": "0997e5fa-99e9-401c-8f61-faecc47a38c8"
+       },
+       "timestamp": 1796459616.91414,
+       "message_id": "b1de0440d2664bae8390c61b54a9b901",
+       "row_id": 216384
+      },
+      {
+       "role": "assistant",
+       "content": "OK",
+       "_db_persisted": true,
+       "message_uid": "45d7a87e3559492cbf9f4a96835a1fd0",
+       "display_metadata": {
+        "reasoning_tokens": 180
+       },
+       "timestamp": 1796459624.1138105,
+       "finish_reason": "stop",
+       "row_id": 216385
+      }
+     ],
+     "message_count": 2,
+     "todo_state": null,
+     "running": false,
+     "authority_epoch": 21,
+     "replay_epoch": "fa0753541943424fb1f447eee5367f3f",
+     "last_sequence": 16,
+     "subscription_id": "cc51989423ba4ed1851981a28ba15138",
+     "revision": 3,
+     "execution_generation": 2,
+     "pending": [],
+     "prompts": [],
+     "info": {
+      "tools": "<dropped>",
+      "skills": "<dropped>",
+      "mcp_servers": "<dropped>",
+      "version": "0.23.6",
+      "release_date": "2026.9.24",
+      "update_behind": 3,
+      "update_command": "hermes update",
+      "branch": "",
+      "project": null,
+      "provider": "mistral",
+      "system_prompt": "<dropped>",
+      "context_length": 262144,
+      "enabled_toolsets": "<dropped>",
+      "tool_availability": "<dropped>",
+      "source": "gui",
+      "model": "mistral-small-latest",
+      "lazy": false,
+      "profile_id": "/home/gsus/.hermes",
+      "desktop_protocol": "hermes-gateway-v1",
+      "profile_name": "default",
+      "cwd": "/home/gsus/kiro",
+      "reasoning_effort": "high",
+      "reasoning_effort_wire": "high",
+      "service_tier": "",
+      "fast": false,
+      "launch_request": "<dropped>",
+      "client": {
+       "kind": "mobile",
+       "name": "kiro-app",
+       "version": "0.1.0"
+      },
+      "title": "Kiro-App Probe umbenannt",
+      "started_at": 1796459615.517334,
+      "last_active_at": 1796459617.1349986,
+      "yolo": false,
+      "archived": false,
+      "api_mode": "chat_completions",
+      "tool_count": 40,
+      "credential_hint": "mstr...YIbl",
+      "usage": {
+       "model": "mistral-small-latest",
+       "input": 35438,
+       "output": 184,
+       "reasoning": 180,
+       "prompt": 35438,
+       "completion": 184,
+       "total": 35622,
+       "calls": 1,
+       "context_used": 35438,
+       "context_max": 262144,
+       "context_percent": 14,
+       "context_source": "provider_usage",
+       "context_estimated": false,
+       "compressions": 0,
+       "avg_latency_s": 3.7,
+       "avg_tps": 50.2,
+       "active_subagents": 0
+      }
+     },
+     "pending_connection": null,
+     "open_requests": []
+    }
+   }
+  },
+  {
+   "dir": "send",
+   "frame": {
+    "jsonrpc": "2.0",
+    "id": 3,
+    "method": "session.mutate",
+    "params": {
+     "session_id": "local-7bf1ac02757089f1b1b6cce64386d732c3f9d5bcf735e1cd30481264041b9ef3",
+     "profile": "default",
+     "request_id": "a0ac99c4-429b-4ad9-bb70-8aad5214d5c1",
+     "expected_revision": 3,
+     "operation": "delete",
+     "payload": {}
+    }
+   }
+  },
+  {
+   "dir": "recv",
+   "frame": {
+    "jsonrpc": "2.0",
+    "id": 3,
+    "error": {
+     "code": 4001,
+     "message": "invalid_params",
+     "data": {
+      "reason": "invalid_params"
+     }
+    }
+   }
+  },
+  {
+   "dir": "send",
+   "frame": {
+    "jsonrpc": "2.0",
+    "id": 4,
+    "method": "session.mutate",
+    "params": {
+     "session_id": "local-7bf1ac02757089f1b1b6cce64386d732c3f9d5bcf735e1cd30481264041b9ef3",
+     "profile": "default",
+     "request_id": "bbef9f72-3852-4d16-b71a-756559afc096",
+     "expected_revision": 3,
+     "operation": "delete",
+     "payload": {},
+     "expected_generation": 2
+    }
+   }
+  },
+  {
+   "dir": "recv",
+   "frame": {
+    "jsonrpc": "2.0",
+    "id": 4,
+    "result": {
+     "session_id": "local-7bf1ac02757089f1b1b6cce64386d732c3f9d5bcf735e1cd30481264041b9ef3",
+     "revision": 4,
+     "execution_generation": 2,
+     "operation": "delete",
+     "deleted_ids": [
+      "local-7bf1ac02757089f1b1b6cce64386d732c3f9d5bcf735e1cd30481264041b9ef3"
+     ]
+    }
+   }
+  },
+  {
+   "dir": "send",
+   "frame": {
+    "jsonrpc": "2.0",
+    "id": 5,
+    "method": "session.resume",
+    "params": {
+     "session_id": "local-04d6fc408a62a5c1c33c40121c68c308f4983027d95766df060c5f7f99a8ed90",
+     "profile": "default"
+    }
+   }
+  },
+  {
+   "dir": "recv",
+   "frame": {
+    "jsonrpc": "2.0",
+    "id": 5,
+    "result": {
+     "session_id": "local-04d6fc408a62a5c1c33c40121c68c308f4983027d95766df060c5f7f99a8ed90",
+     "stored_session_id": "local-04d6fc408a62a5c1c33c40121c68c308f4983027d95766df060c5f7f99a8ed90",
+     "messages": [],
+     "message_count": 0,
+     "todo_state": null,
+     "running": false,
+     "authority_epoch": 21,
+     "replay_epoch": "15a900a7397a4fd0b15f7d6d08f68acd",
+     "last_sequence": 5,
+     "subscription_id": "fa96c97725a84e94b0ff33fbf33e9e60",
+     "revision": 1,
+     "execution_generation": 1,
+     "pending": [],
+     "prompts": [],
+     "info": {
+      "tools": "<dropped>",
+      "skills": "<dropped>",
+      "mcp_servers": "<dropped>",
+      "version": "0.23.6",
+      "release_date": "2026.9.24",
+      "update_behind": 3,
+      "update_command": "hermes update",
+      "branch": "",
+      "project": null,
+      "provider": "mistral",
+      "enabled_toolsets": "<dropped>",
+      "tool_availability": "<dropped>",
+      "source": "gui",
+      "model": "mistral-small-latest",
+      "lazy": true,
+      "profile_id": "/home/gsus/.hermes",
+      "desktop_protocol": "hermes-gateway-v1",
+      "profile_name": "default",
+      "cwd": "/home/gsus/kiro",
+      "reasoning_effort": "high",
+      "reasoning_effort_wire": "high",
+      "service_tier": "",
+      "fast": false,
+      "launch_request": "<dropped>",
+      "client": {
+       "kind": "mobile",
+       "name": "kiro-app",
+       "version": "0.1.0"
+      },
+      "title": "Kiro-App Probe slash",
+      "started_at": 1796459566.758346,
+      "last_active_at": 1796459566.758346,
+      "yolo": false,
+      "archived": false,
+      "api_mode": "chat_completions",
+      "tool_count": 35,
+      "credential_hint": null,
+      "usage": {
+       "model": "mistral-small-latest",
+       "input": 0,
+       "output": 0,
+       "reasoning": 0,
+       "prompt": 0,
+       "completion": 0,
+       "total": 0,
+       "calls": 0
+      }
+     },
+     "pending_connection": null,
+     "open_requests": []
+    }
+   }
+  },
+  {
+   "dir": "send",
+   "frame": {
+    "jsonrpc": "2.0",
+    "id": 6,
+    "method": "session.mutate",
+    "params": {
+     "session_id": "local-04d6fc408a62a5c1c33c40121c68c308f4983027d95766df060c5f7f99a8ed90",
+     "profile": "default",
+     "request_id": "fc115370-cb21-4d8b-93b6-e0b77aabada1",
+     "expected_revision": 1,
+     "operation": "delete",
+     "payload": {}
+    }
+   }
+  },
+  {
+   "dir": "recv",
+   "frame": {
+    "jsonrpc": "2.0",
+    "id": 6,
+    "error": {
+     "code": 4001,
+     "message": "invalid_params",
+     "data": {
+      "reason": "invalid_params"
+     }
+    }
+   }
+  },
+  {
+   "dir": "send",
+   "frame": {
+    "jsonrpc": "2.0",
+    "id": 7,
+    "method": "session.mutate",
+    "params": {
+     "session_id": "local-04d6fc408a62a5c1c33c40121c68c308f4983027d95766df060c5f7f99a8ed90",
+     "profile": "default",
+     "request_id": "8aed2cff-f59c-4f49-9373-f756f0b8e982",
+     "expected_revision": 1,
+     "operation": "delete",
+     "payload": {},
+     "expected_generation": 1
+    }
+   }
+  },
+  {
+   "dir": "recv",
+   "frame": {
+    "jsonrpc": "2.0",
+    "id": 7,
+    "result": {
+     "session_id": "local-04d6fc408a62a5c1c33c40121c68c308f4983027d95766df060c5f7f99a8ed90",
+     "revision": 2,
+     "execution_generation": 1,
+     "operation": "delete",
+     "deleted_ids": [
+      "local-04d6fc408a62a5c1c33c40121c68c308f4983027d95766df060c5f7f99a8ed90"
+     ]
+    }
+   }
+  }
+ ]
+}

@@ -30,6 +30,8 @@ import app.kiro.protocol.ChatItem
 import app.kiro.protocol.ChatScreenState
 import app.kiro.protocol.ConnectionState
 import app.kiro.protocol.PromptState
+import app.kiro.protocol.RestartTracker
+import app.kiro.protocol.ServerRestarter
 import app.kiro.protocol.GatewayApi
 import app.kiro.protocol.GatewayClient
 import app.kiro.protocol.GatewayHttp
@@ -70,6 +72,8 @@ class AppSession(
     val api: ChatBackend,
     val hub: ChatHub,
     val scope: CoroutineScope,
+    /** `/restart`: asks the server once and follows the expected connection drop. */
+    val restart: RestartTracker,
 )
 
 /**
@@ -176,7 +180,8 @@ class AppContainer(
         val client = GatewayClient({ WsLink.open(http) }, sessionScope)
         val api = GatewayApi(client, BuildConfig.VERSION_NAME)
         val hub = ChatHub(api, client.events, client.state, sessionScope, settings)
-        val s = AppSession(url, http, client, api, hub, sessionScope)
+        val restart = RestartTracker(sessionScope, client.state, ServerRestarter { http.restartGateway() })
+        val s = AppSession(url, http, client, api, hub, sessionScope, restart)
         _session.value = s
         hub.start()
         turnJob?.cancel()

@@ -112,6 +112,23 @@ class GatewayHttp(val baseUrl: HttpUrl, val client: OkHttpClient) {
         }
     }
 
+    /**
+     * `POST /api/gateway/restart`: the dashboard's "restart the gateway, interrupting live turns" action. Only a 2xx counts;
+     * the exact words of a refusal are never shown (they may carry server paths). Never called during development: the
+     * route could be verified to exist only by calling it (see handoff).
+     */
+    suspend fun restartGateway() {
+        val req = Request.Builder().url(url("api/gateway/restart")).post("".toRequestBody(json)).build()
+        exchange(req) { r ->
+            when {
+                r.isSuccessful -> Unit
+                r.code == 401 || r.code == 403 -> throw AuthException("Anmeldung abgelaufen")
+                r.code == 404 || r.code == 405 -> throw ServerUnreachableException("Dieser Server bietet den Neustart von der App aus nicht an")
+                else -> throw ServerUnreachableException("Neustart abgelehnt (HTTP ${r.code})")
+            }
+        }
+    }
+
     suspend fun logout() {
         runCatching { exchange(Request.Builder().url(url("auth/logout")).post("".toRequestBody(json)).build()) { } }
     }

@@ -120,6 +120,23 @@ fun AssistantBubble(item: ChatItem.Assistant, media: MediaCache) {
     }
 }
 
+/**
+ * The answer to a "/" command, or a note from the app itself: a quiet, outlined block (not a chat message) so it is never
+ * mistaken for something Kiro said. Markdown, because command output is Markdown.
+ */
+@Composable
+fun SystemBubble(item: ChatItem.System) {
+    Column(
+        Modifier.fillMaxWidth().widthIn(max = 560.dp)
+            .background(KiroColors.Ground, RoundedCornerShape(12.dp))
+            .border(1.dp, if (item.isError) KiroColors.Danger.copy(alpha = 0.6f) else KiroColors.Outline, RoundedCornerShape(12.dp))
+            .padding(horizontal = 12.dp, vertical = 8.dp),
+    ) {
+        item.title?.let { Text(it, color = if (item.isError) KiroColors.Danger else KiroColors.OrangeSoft, style = MaterialTheme.typography.labelMedium, modifier = Modifier.padding(bottom = 4.dp)) }
+        if (item.isError) Text(item.text, color = KiroColors.TextDim, style = MaterialTheme.typography.bodyMedium) else MarkdownView(item.text)
+    }
+}
+
 @Composable
 fun NoticeRow(text: String) {
     Text(text, color = KiroColors.TextDim, style = MaterialTheme.typography.labelMedium, modifier = Modifier.fillMaxWidth().padding(vertical = 2.dp), textAlign = androidx.compose.ui.text.style.TextAlign.Center)

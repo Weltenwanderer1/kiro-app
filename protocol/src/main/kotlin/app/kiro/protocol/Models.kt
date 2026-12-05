@@ -110,6 +110,25 @@ data class SessionRow(
 
     val sortKey: Double get() = lastActiveAt ?: startedAt ?: 0.0
 
+    /** Automatic runs (morning brief ...): hidden from the list unless asked for. */
+    val isAutomatic: Boolean get() = source == "cron"
+
+    /** A chat that lives on Telegram. Its session is never resumed from the app: resuming would mount it on the Telegram lane. */
+    val isTelegram: Boolean get() = source == "telegram"
+
+    /** Chats the app itself (or the same person's terminal) started: the only ones the app renames or deletes. */
+    val isOwn: Boolean get() = source == null || source == "local" || source == "gui"
+
+    /** Short label of where the chat lives, for the list. */
+    val originLabel: String
+        get() = when (source) {
+            null, "", "local", "gui" -> "App"
+            "telegram" -> "Telegram"
+            "cron" -> "Automatisch"
+            "tui", "cli" -> "Terminal"
+            else -> source.replaceFirstChar { it.uppercase() }
+        }
+
     companion object {
         fun parse(o: JsonObject) = SessionRow(
             id = o.str("session_id") ?: o.str("id") ?: "",

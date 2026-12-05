@@ -1,0 +1,4446 @@
+{
+ "scenario": "15_slash",
+ "hermes": "0.23.5",
+ "recorded": "2026-12-05T09:32:48+0100",
+ "notes": "slash.exec / command.dispatch answers on an own Mistral probe session; /restart deliberately not probed",
+ "frames": [
+  {
+   "dir": "recv",
+   "frame": {
+    "jsonrpc": "2.0",
+    "method": "event",
+    "params": {
+     "type": "gateway.ready",
+     "payload": {
+      "skin": "<dropped>",
+      "change_events": true,
+      "heartbeat": true,
+      "replay_epoch": "bbc9e5078a974e86b32f744d5e213895",
+      "session_authority": true
+     }
+    }
+   }
+  },
+  {
+   "dir": "send",
+   "frame": {
+    "jsonrpc": "2.0",
+    "id": 1,
+    "method": "client.capabilities",
+    "params": {
+     "server_requests": true
+    }
+   }
+  },
+  {
+   "dir": "recv",
+   "frame": {
+    "jsonrpc": "2.0",
+    "id": 1,
+    "result": {
+     "server_requests": [
+      "approval",
+      "clarify",
+      "display.install.sudo",
+      "preview.act",
+      "preview.read",
+      "secret",
+      "setup_beat",
+      "sudo",
+      "terminal.read",
+      "theme.apply",
+      "theme.pick",
+      "tour",
+      "vault.code",
+      "vault.save_login",
+      "vault.unlock_prompt",
+      "window.read"
+     ],
+     "declines_not_shown": true,
+     "canonical_clarify_batch": true,
+     "client_activity": true
+    }
+   }
+  },
+  {
+   "dir": "send",
+   "frame": {
+    "jsonrpc": "2.0",
+    "id": 2,
+    "method": "session.create",
+    "params": {
+     "profile": "default",
+     "source": "gui",
+     "client": {
+      "name": "kiro-app",
+      "version": "0.1.0",
+      "kind": "mobile"
+     },
+     "title": "Kiro-App Probe e1dfe5"
+    }
+   }
+  },
+  {
+   "dir": "recv",
+   "frame": {
+    "jsonrpc": "2.0",
+    "id": 2,
+    "result": {
+     "session_id": "local-04d6fc408a62a5c1c33c40121c68c308f4983027d95766df060c5f7f99a8ed90",
+     "stored_session_id": "local-04d6fc408a62a5c1c33c40121c68c308f4983027d95766df060c5f7f99a8ed90",
+     "messages": [],
+     "message_count": 0,
+     "todo_state": null,
+     "running": false,
+     "authority_epoch": 21,
+     "replay_epoch": "15a900a7397a4fd0b15f7d6d08f68acd",
+     "last_sequence": 0,
+     "subscription_id": "df2dc98524a348a085c4c12511dcc733",
+     "revision": 0,
+     "execution_generation": 0,
+     "pending": [],
+     "prompts": [],
+     "info": {
+      "tools": "<dropped>",
+      "skills": "<dropped>",
+      "mcp_servers": "<dropped>",
+      "version": "0.23.6",
+      "release_date": "2026.9.24",
+      "update_behind": 3,
+      "update_command": "hermes update",
+      "branch": "",
+      "project": null,
+      "provider": "claude-subscription-directsdk-experimental",
+      "enabled_toolsets": "<dropped>",
+      "tool_availability": "<dropped>",
+      "source": "gui",
+      "model": "claude-sonnet-5-5[1m]",
+      "lazy": true,
+      "profile_id": "/home/gsus/.hermes",
+      "desktop_protocol": "hermes-gateway-v1",
+      "profile_name": "default",
+      "cwd": "/home/gsus/kiro",
+      "reasoning_effort": "high",
+      "reasoning_effort_wire": "high",
+      "service_tier": "",
+      "fast": false,
+      "launch_request": "<dropped>",
+      "client": {
+       "kind": "mobile",
+       "name": "kiro-app",
+       "version": "0.1.0"
+      },
+      "title": "Kiro-App Probe e1dfe5",
+      "started_at": 1796459566.758346,
+      "last_active_at": 1796459566.758346,
+      "yolo": false,
+      "archived": false,
+      "api_mode": "chat_completions",
+      "tool_count": 35,
+      "credential_hint": null,
+      "usage": {
+       "model": "claude-sonnet-5-5[1m]",
+       "input": 0,
+       "output": 0,
+       "reasoning": 0,
+       "prompt": 0,
+       "completion": 0,
+       "total": 0,
+       "calls": 0
+      }
+     },
+     "pending_connection": null,
+     "open_requests": []
+    }
+   }
+  },
+  {
+   "dir": "send",
+   "frame": {
+    "jsonrpc": "2.0",
+    "id": 3,
+    "method": "model.options",
+    "params": {
+     "profile": "default"
+    }
+   }
+  },
+  {
+   "dir": "recv",
+   "frame": {
+    "jsonrpc": "2.0",
+    "method": "event",
+    "params": {
+     "type": "sessions.changed",
+     "session_id": "",
+     "payload": {}
+    }
+   }
+  },
+  {
+   "dir": "recv",
+   "frame": {
+    "jsonrpc": "2.0",
+    "id": 3,
+    "result": {
+     "providers": [
+      {
+       "slug": "openrouter",
+       "name": "OpenRouter",
+       "is_current": false,
+       "is_user_defined": false,
+       "models": [
+        "meta/muse-spark-1.3-contributor",
+        "openrouter/pareto-code",
+        "nvidia/nemotron-3-ultra-550b-a55b:free",
+        "nvidia/nemotron-3.5-lightning:free"
+       ],
+       "total_models": 4,
+       "source": "built-in",
+       "authenticated": true,
+       "pricing": {
+        "openrouter/pareto-code": {
+         "input": "$-1000000",
+         "output": "$-1000000",
+         "cache": null,
+         "free": false
+        }
+       },
+       "capabilities": {
+        "meta/muse-spark-1.3-contributor": {
+         "fast": false,
+         "reasoning": true,
+         "can_disable_reasoning": false
+        },
+        "openrouter/pareto-code": {
+         "fast": false,
+         "reasoning": false
+        },
+        "nvidia/nemotron-3-ultra-550b-a55b:free": {
+         "fast": false,
+         "reasoning": true,
+         "can_disable_reasoning": true
+        },
+        "nvidia/nemotron-3.5-lightning:free": {
+         "fast": false,
+         "reasoning": true,
+         "can_disable_reasoning": true
+        }
+       },
+       "featured_models": [
+        "meta/muse-spark-1.3-contributor",
+        "openrouter/pareto-code",
+        "nvidia/nemotron-3-ultra-550b-a55b:free",
+        "nvidia/nemotron-3.5-lightning:free"
+       ],
+       "usage": {
+        "windows": [
+         {
+          "label": "API key quota",
+          "used_percent": 0.06258459999999744,
+          "resets_at": null,
+          "scope": "account"
+         }
+        ]
+       }
+      },
+      {
+       "slug": "openai-codex",
+       "name": "ChatGPT or Codex Subscription",
+       "is_current": false,
+       "is_user_defined": false,
+       "models": [
+        "gpt-6-sol",
+        "gpt-6-sol-900k",
+        "gpt-6-luna",
+        "gpt-6-luna-900k",
+        "gpt-5.6-sol",
+        "gpt-5.6-sol-900k",
+        "gpt-5.6-terra",
+        "gpt-5.6-terra-900k",
+        "gpt-5.6-luna",
+        "gpt-5.6-luna-900k"
+       ],
+       "total_models": 10,
+       "source": "hermes",
+       "authenticated": true,
+       "capabilities": {
+        "gpt-6-sol": {
+         "fast": true,
+         "reasoning": true
+        },
+        "gpt-6-sol-900k": {
+         "fast": true,
+         "reasoning": true
+        },
+        "gpt-6-luna": {
+         "fast": true,
+         "reasoning": true
+        },
+        "gpt-6-luna-900k": {
+         "fast": true,
+         "reasoning": true
+        },
+        "gpt-5.6-sol": {
+         "fast": true,
+         "reasoning": true
+        },
+        "gpt-5.6-sol-900k": {
+         "fast": true,
+         "reasoning": true
+        },
+        "gpt-5.6-terra": {
+         "fast": true,
+         "reasoning": true
+        },
+        "gpt-5.6-terra-900k": {
+         "fast": true,
+         "reasoning": true
+        },
+        "gpt-5.6-luna": {
+         "fast": true,
+         "reasoning": true
+        },
+        "gpt-5.6-luna-900k": {
+         "fast": true,
+         "reasoning": true
+        }
+       },
+       "featured_models": [],
+       "limit": {
+        "scope": "account",
+        "resets_at": "2026-12-05T08:56:10.317518+00:00"
+       },
+       "usage": {
+        "accounts": [
+         {
+          "id": "codex:355ac630-5245-42d0-99b6-253341daed58:user-04FXrw55b111OJXhT0JohmvF",
+          "label": "openai-codex-oauth-1",
+          "windows": [],
+          "state": "limited",
+          "resets_at": "2026-12-05T08:56:10.317518+00:00"
+         }
+        ]
+       }
+      },
+      {
+       "slug": "ollama-cloud",
+       "name": "Ollama Cloud",
+       "is_current": false,
+       "is_user_defined": false,
+       "models": [
+        "glm-5.2",
+        "nemotron-3-super",
+        "deepseek-v4.1-flash:1017",
+        "minimax-m3",
+        "muse-spark-open",
+        "mistral-large-4",
+        "hy4",
+        "kimi-k2.6",
+        "deepseek-v4.1-flash",
+        "gpt-oss:20b",
+        "glm-5.3-flash",
+        "deepseek-v4-pro:0813",
+        "clef:27b",
+        "kimi-k2.7-code",
+        "gpt-oss:120b",
+        "gemma4:31b",
+        "nemotron-3-ultra",
+        "inkling-2-small",
+        "glm-5.3",
+        "glm-5.4",
+        "minimax-m3.1-flash",
+        "kimi-k3",
+        "beam",
+        "ergo",
+        "kimi-k3.1-pro",
+        "mimo-v2.6-flash",
+        "mimo-v2.6-pro",
+        "mistral-large-3:675b",
+        "nemotron-3-nano:30b",
+        "minimax-m2.7",
+        "...<1 more>"
+       ],
+       "total_models": 31,
+       "source": "built-in",
+       "authenticated": true,
+       "capabilities": {
+        "glm-5.2": {
+         "fast": false,
+         "reasoning": true
+        },
+        "nemotron-3-super": {
+         "fast": false,
+         "reasoning": true
+        },
+        "deepseek-v4.1-flash:1017": {
+         "fast": false,
+         "reasoning": true
+        },
+        "minimax-m3": {
+         "fast": false,
+         "reasoning": true
+        },
+        "muse-spark-open": {
+         "fast": false,
+         "reasoning": true
+        },
+        "mistral-large-4": {
+         "fast": false,
+         "reasoning": true
+        },
+        "hy4": {
+         "fast": false,
+         "reasoning": true
+        },
+        "kimi-k2.6": {
+         "fast": false,
+         "reasoning": true
+        },
+        "deepseek-v4.1-flash": {
+         "fast": false,
+         "reasoning": true
+        },
+        "gpt-oss:20b": {
+         "fast": false,
+         "reasoning": true
+        },
+        "glm-5.3-flash": {
+         "fast": false,
+         "reasoning": true
+        },
+        "deepseek-v4-pro:0813": {
+         "fast": false,
+         "reasoning": true
+        },
+        "clef:27b": {
+         "fast": false,
+         "reasoning": true
+        },
+        "kimi-k2.7-code": {
+         "fast": false,
+         "reasoning": true
+        },
+        "gpt-oss:120b": {
+         "fast": false,
+         "reasoning": true
+        },
+        "gemma4:31b": {
+         "fast": false,
+         "reasoning": true
+        },
+        "nemotron-3-ultra": {
+         "fast": false,
+         "reasoning": true
+        },
+        "inkling-2-small": {
+         "fast": false,
+         "reasoning": true
+        },
+        "glm-5.3": {
+         "fast": false,
+         "reasoning": true
+        },
+        "glm-5.4": {
+         "fast": false,
+         "reasoning": true
+        },
+        "minimax-m3.1-flash": {
+         "fast": false,
+         "reasoning": true
+        },
+        "kimi-k3": {
+         "fast": false,
+         "reasoning": true
+        },
+        "beam": {
+         "fast": false,
+         "reasoning": true
+        },
+        "ergo": {
+         "fast": false,
+         "reasoning": true
+        },
+        "kimi-k3.1-pro": {
+         "fast": false,
+         "reasoning": true
+        },
+        "mimo-v2.6-flash": {
+         "fast": false,
+         "reasoning": true
+        },
+        "mimo-v2.6-pro": {
+         "fast": false,
+         "reasoning": true
+        },
+        "mistral-large-3:675b": {
+         "fast": false,
+         "reasoning": false
+        },
+        "nemotron-3-nano:30b": {
+         "fast": false,
+         "reasoning": true
+        },
+        "minimax-m2.7": {
+         "fast": false,
+         "reasoning": true
+        },
+        "deepseek-v4-pro": {
+         "fast": false,
+         "reasoning": true
+        }
+       },
+       "featured_models": []
+      },
+      {
+       "slug": "opencode-go",
+       "name": "OpenCode Go",
+       "is_current": false,
+       "is_user_defined": false,
+       "models": [
+        "gemini-4-argon",
+        "glm-5.4",
+        "muse-spark-1.3-contributor",
+        "step-5-preview-free",
+        "glm-5.3",
+        "minimax-m3",
+        "space-bunny",
+        "iceman-contributor-free",
+        "qwen3.7-plus",
+        "hy4",
+        "gemini-4-argon-contributor",
+        "mimo-v2.6-pro",
+        "minimax-m3.1-flash-free",
+        "step-5-preview",
+        "deepseek-v4.1-flash",
+        "mimo-v2.5",
+        "muse-spark-1.2-contributor",
+        "crouton-alpha-free",
+        "qwen3.8-flash",
+        "kimi-k3.1-pro",
+        "glm-5.2",
+        "minimax-m3.1-flash",
+        "longcat-2.5",
+        "hy4-flash",
+        "glm-5.3-flash",
+        "cat-jam-free",
+        "minimax-m4",
+        "gpt-6-luna",
+        "hungerg-free",
+        "hy4-preview",
+        "...<31 more>"
+       ],
+       "total_models": 61,
+       "source": "built-in",
+       "authenticated": true,
+       "capabilities": {
+        "gemini-4-argon": {
+         "fast": false,
+         "reasoning": true
+        },
+        "glm-5.4": {
+         "fast": false,
+         "reasoning": true
+        },
+        "muse-spark-1.3-contributor": {
+         "fast": false,
+         "reasoning": true
+        },
+        "step-5-preview-free": {
+         "fast": false,
+         "reasoning": true
+        },
+        "glm-5.3": {
+         "fast": false,
+         "reasoning": true
+        },
+        "minimax-m3": {
+         "fast": false,
+         "reasoning": true
+        },
+        "space-bunny": {
+         "fast": false,
+         "reasoning": true
+        },
+        "iceman-contributor-free": {
+         "fast": false,
+         "reasoning": true
+        },
+        "qwen3.7-plus": {
+         "fast": false,
+         "reasoning": true
+        },
+        "hy4": {
+         "fast": false,
+         "reasoning": true
+        },
+        "gemini-4-argon-contributor": {
+         "fast": false,
+         "reasoning": true
+        },
+        "mimo-v2.6-pro": {
+         "fast": false,
+         "reasoning": true
+        },
+        "minimax-m3.1-flash-free": {
+         "fast": false,
+         "reasoning": true
+        },
+        "step-5-preview": {
+         "fast": false,
+         "reasoning": true
+        },
+        "deepseek-v4.1-flash": {
+         "fast": false,
+         "reasoning": true
+        },
+        "mimo-v2.5": {
+         "fast": false,
+         "reasoning": true
+        },
+        "muse-spark-1.2-contributor": {
+         "fast": false,
+         "reasoning": true
+        },
+        "crouton-alpha-free": {
+         "fast": false,
+         "reasoning": true
+        },
+        "qwen3.8-flash": {
+         "fast": false,
+         "reasoning": true
+        },
+        "kimi-k3.1-pro": {
+         "fast": false,
+         "reasoning": true
+        },
+        "glm-5.2": {
+         "fast": false,
+         "reasoning": true
+        },
+        "minimax-m3.1-flash": {
+         "fast": false,
+         "reasoning": true
+        },
+        "longcat-2.5": {
+         "fast": false,
+         "reasoning": true
+        },
+        "hy4-flash": {
+         "fast": false,
+         "reasoning": true
+        },
+        "glm-5.3-flash": {
+         "fast": false,
+         "reasoning": true
+        },
+        "cat-jam-free": {
+         "fast": false,
+         "reasoning": true
+        },
+        "minimax-m4": {
+         "fast": false,
+         "reasoning": true
+        },
+        "gpt-6-luna": {
+         "fast": false,
+         "reasoning": true
+        },
+        "hungerg-free": {
+         "fast": false,
+         "reasoning": true
+        },
+        "hy4-preview": {
+         "fast": false,
+         "reasoning": true
+        },
+        "qwen3.8-max": {
+         "fast": false,
+         "reasoning": true
+        },
+        "claude-haiku-5-5": {
+         "fast": false,
+         "reasoning": true
+        },
+        "qwen4-max": {
+         "fast": false,
+         "reasoning": true
+        },
+        "longcat-2.5-preview-free": {
+         "fast": false,
+         "reasoning": true
+        },
+        "beam-free": {
+         "fast": false,
+         "reasoning": true
+        },
+        "step-5": {
+         "fast": false,
+         "reasoning": true
+        },
+        "mimo-v2.5-pro": {
+         "fast": false,
+         "reasoning": true
+        },
+        "kimi-k3": {
+         "fast": false,
+         "reasoning": true
+        },
+        "gpt-5.6-luna": {
+         "fast": false,
+         "reasoning": true
+        },
+        "longcat-2.5-free": {
+         "fast": false,
+         "reasoning": true
+        },
+        "beam-contributor": {
+         "fast": false,
+         "reasoning": true
+        },
+        "grok-4.7": {
+         "fast": false,
+         "reasoning": true
+        },
+        "mimo-v2.6-flash": {
+         "fast": false,
+         "reasoning": true
+        },
+        "minimax-m2.7": {
+         "fast": false,
+         "reasoning": true
+        },
+        "longcat-2.0": {
+         "fast": false,
+         "reasoning": true
+        },
+        "hy3": {
+         "fast": false,
+         "reasoning": true
+        },
+        "deepseek-v4-pro": {
+         "fast": false,
+         "reasoning": true
+        },
+        "kimi-k2.7-code": {
+         "fast": false,
+         "reasoning": true
+        },
+        "kimi-k2.6": {
+         "fast": false,
+         "reasoning": true
+        },
+        "kimi-k2.5": {
+         "fast": false,
+         "reasoning": true
+        },
+        "grok-4.5": {
+         "fast": false,
+         "reasoning": true
+        },
+        "glm-5.1": {
+         "fast": false,
+         "reasoning": true
+        },
+        "glm-5": {
+         "fast": false,
+         "reasoning": true
+        },
+        "mimo-v2-pro": {
+         "fast": false,
+         "reasoning": true
+        },
+        "mimo-v2-omni": {
+         "fast": false,
+         "reasoning": true
+        },
+        "minimax-m2.5": {
+         "fast": false,
+         "reasoning": true
+        },
+        "deepseek-v4-flash": {
+         "fast": false,
+         "reasoning": true
+        },
+        "qwen3.7-max": {
+         "fast": false,
+         "reasoning": true
+        },
+        "qwen3.6-plus": {
+         "fast": false,
+         "reasoning": true
+        },
+        "qwen3.5-plus": {
+         "fast": false,
+         "reasoning": true
+        },
+        "hy3-preview": {
+         "fast": false,
+         "reasoning": true
+        }
+       },
+       "featured_models": []
+      },
+      {
+       "slug": "claude-subscription-directsdk-experimental",
+       "name": "Claude Subscription DirectSDK (Experimental)",
+       "is_current": true,
+       "is_user_defined": false,
+       "models": [
+        "claude-sonnet-5-5[1m]",
+        "claude-sonnet-5[1m]",
+        "claude-haiku-5-5[1m]",
+        "claude-haiku-4-5-20251001",
+        "claude-opus-5-5[1m]",
+        "claude-opus-5[1m]",
+        "claude-opus-4-8[1m]",
+        "claude-fable-5-2[1m]",
+        "claude-fable-5-1[1m]",
+        "claude-fable-5",
+        "claude-opus-4-7",
+        "claude-opus-4-6",
+        "claude-sonnet-4-6"
+       ],
+       "total_models": 13,
+       "source": "canonical",
+       "authenticated": true,
+       "capabilities": {
+        "claude-sonnet-5-5[1m]": {
+         "fast": false,
+         "reasoning": true
+        },
+        "claude-sonnet-5[1m]": {
+         "fast": false,
+         "reasoning": true
+        },
+        "claude-haiku-5-5[1m]": {
+         "fast": false,
+         "reasoning": true
+        },
+        "claude-haiku-4-5-20251001": {
+         "fast": false,
+         "reasoning": true
+        },
+        "claude-opus-5-5[1m]": {
+         "fast": false,
+         "reasoning": true
+        },
+        "claude-opus-5[1m]": {
+         "fast": false,
+         "reasoning": true
+        },
+        "claude-opus-4-8[1m]": {
+         "fast": false,
+         "reasoning": true
+        },
+        "claude-fable-5-2[1m]": {
+         "fast": false,
+         "reasoning": true
+        },
+        "claude-fable-5-1[1m]": {
+         "fast": false,
+         "reasoning": true
+        },
+        "claude-fable-5": {
+         "fast": false,
+         "reasoning": true
+        },
+        "claude-opus-4-7": {
+         "fast": false,
+         "reasoning": true
+        },
+        "claude-opus-4-6": {
+         "fast": false,
+         "reasoning": true
+        },
+        "claude-sonnet-4-6": {
+         "fast": false,
+         "reasoning": true
+        }
+       },
+       "featured_models": [],
+       "usage": {
+        "windows": [
+         {
+          "label": "Current session",
+          "used_percent": 62.0,
+          "resets_at": "2026-12-05T10:29:59.681446+00:00",
+          "scope": "account"
+         },
+         {
+          "label": "Current week",
+          "used_percent": 46.0,
+          "resets_at": "2026-12-07T07:59:59.681469+00:00",
+          "scope": "account"
+         }
+        ]
+       }
+      },
+      {
+       "slug": "nous-api",
+       "name": "nous-api",
+       "is_current": false,
+       "is_user_defined": true,
+       "models": [
+        "stealth/tinsel-alpha",
+        "qwen/qwen4-35b-a3b",
+        "cohere/embed-multilingual-v3.0",
+        "cohere/embed-english-v3.0",
+        "z-ai/glm-5.4",
+        "amazon/ergo-1.0",
+        "~google/gemini-hydrogen-latest",
+        "~google/gemini-carbon-latest",
+        "~google/gemini-neon-latest",
+        "~moonshotai/kimi-pro-latest",
+        "stepfun/step-5",
+        "inclusionai/lingsante-3.1-air-vl",
+        "inclusionai/ling-3.2-air",
+        "upstage/solar-mini-4-5",
+        "upstage/solar-pro-4-contributor",
+        "xiaomi/mimo-v2.6-flash-mopd",
+        "thinkingmachines/inkling-2-mini",
+        "radixark/daisyrose-27b",
+        "perplexity/pplx-embed-v2-context-0.6b",
+        "perplexity/pplx-embed-v2-context-9b",
+        "google/gemini-4-neon",
+        "google/gemini-4-neon:batch",
+        "openai/gpt-6.2-astra-pro:batch",
+        "openai/gpt-6.2-astra:batch",
+        "openai/gpt-6.2-sol-pro:batch",
+        "openai/gpt-6.2-sol:batch",
+        "tencent/hy4-flash",
+        "qwen/qwen4-max",
+        "google/gemini-4-hydrogen",
+        "google/gemini-4-hydrogen:batch",
+        "...<381 more>"
+       ],
+       "total_models": 411,
+       "source": "user-config",
+       "api_url": "https://inference-api.nousresearch.com/v1",
+       "native_catalog_empty": false,
+       "authenticated": true,
+       "capabilities": {
+        "stealth/tinsel-alpha": {
+         "fast": false,
+         "reasoning": true
+        },
+        "qwen/qwen4-35b-a3b": {
+         "fast": false,
+         "reasoning": true
+        },
+        "cohere/embed-multilingual-v3.0": {
+         "fast": false,
+         "reasoning": true
+        },
+        "cohere/embed-english-v3.0": {
+         "fast": false,
+         "reasoning": true
+        },
+        "z-ai/glm-5.4": {
+         "fast": false,
+         "reasoning": true
+        },
+        "amazon/ergo-1.0": {
+         "fast": false,
+         "reasoning": true
+        },
+        "~google/gemini-hydrogen-latest": {
+         "fast": false,
+         "reasoning": true
+        },
+        "~google/gemini-carbon-latest": {
+         "fast": false,
+         "reasoning": true
+        },
+        "~google/gemini-neon-latest": {
+         "fast": false,
+         "reasoning": true
+        },
+        "~moonshotai/kimi-pro-latest": {
+         "fast": false,
+         "reasoning": true
+        },
+        "stepfun/step-5": {
+         "fast": false,
+         "reasoning": true
+        },
+        "inclusionai/lingsante-3.1-air-vl": {
+         "fast": false,
+         "reasoning": true
+        },
+        "inclusionai/ling-3.2-air": {
+         "fast": false,
+         "reasoning": true
+        },
+        "upstage/solar-mini-4-5": {
+         "fast": false,
+         "reasoning": true
+        },
+        "upstage/solar-pro-4-contributor": {
+         "fast": false,
+         "reasoning": true
+        },
+        "xiaomi/mimo-v2.6-flash-mopd": {
+         "fast": false,
+         "reasoning": true
+        },
+        "thinkingmachines/inkling-2-mini": {
+         "fast": false,
+         "reasoning": true
+        },
+        "radixark/daisyrose-27b": {
+         "fast": false,
+         "reasoning": true
+        },
+        "perplexity/pplx-embed-v2-context-0.6b": {
+         "fast": false,
+         "reasoning": true
+        },
+        "perplexity/pplx-embed-v2-context-9b": {
+         "fast": false,
+         "reasoning": true
+        },
+        "google/gemini-4-neon": {
+         "fast": false,
+         "reasoning": true
+        },
+        "google/gemini-4-neon:batch": {
+         "fast": false,
+         "reasoning": true
+        },
+        "openai/gpt-6.2-astra-pro:batch": {
+         "fast": false,
+         "reasoning": true
+        },
+        "openai/gpt-6.2-astra:batch": {
+         "fast": false,
+         "reasoning": true
+        },
+        "openai/gpt-6.2-sol-pro:batch": {
+         "fast": false,
+         "reasoning": true
+        },
+        "openai/gpt-6.2-sol:batch": {
+         "fast": false,
+         "reasoning": true
+        },
+        "tencent/hy4-flash": {
+         "fast": false,
+         "reasoning": true
+        },
+        "qwen/qwen4-max": {
+         "fast": false,
+         "reasoning": true
+        },
+        "google/gemini-4-hydrogen": {
+         "fast": false,
+         "reasoning": true
+        },
+        "google/gemini-4-hydrogen:batch": {
+         "fast": false,
+         "reasoning": true
+        },
+        "baidu/ernie-light-dt-1.0-intl": {
+         "fast": false,
+         "reasoning": true
+        },
+        "google/gemini-4-carbon": {
+         "fast": false,
+         "reasoning": true
+        },
+        "google/gemini-4-carbon:batch": {
+         "fast": false,
+         "reasoning": true
+        },
+        "thinkingmachines/inkling-2-small": {
+         "fast": false,
+         "reasoning": true
+        },
+        "anthropic/claude-fable-5.2:batch": {
+         "fast": false,
+         "reasoning": true
+        },
+        "meta/muse-ember": {
+         "fast": false,
+         "reasoning": true
+        },
+        "liquid/lfm-3-1.7b": {
+         "fast": false,
+         "reasoning": true
+        },
+        "kt/midm-k-3.0-pro": {
+         "fast": false,
+         "reasoning": true
+        },
+        "tencent/hy4": {
+         "fast": false,
+         "reasoning": true
+        },
+        "cohere/embed-5-fast": {
+         "fast": false,
+         "reasoning": true
+        },
+        "cohere/embed-5-pro": {
+         "fast": false,
+         "reasoning": true
+        },
+        "motif-technologies/motif-3": {
+         "fast": false,
+         "reasoning": true
+        },
+        "z-ai/glm-5.3-flashx-legal": {
+         "fast": false,
+         "reasoning": true
+        },
+        "particle-ai/particle-1": {
+         "fast": false,
+         "reasoning": true
+        },
+        "amazon/titan-embed-text-v1": {
+         "fast": false,
+         "reasoning": true
+        },
+        "amazon/titan-embed-text-v2": {
+         "fast": false,
+         "reasoning": true
+        },
+        "openai/gpt-6.1-terra-pro:batch": {
+         "fast": false,
+         "reasoning": true
+        },
+        "openai/gpt-6.1-terra:batch": {
+         "fast": false,
+         "reasoning": true
+        },
+        "moonshotai/kimi-k3.1-pro:batch": {
+         "fast": false,
+         "reasoning": true
+        },
+        "minimax/minimax-m3.1-flash": {
+         "fast": false,
+         "reasoning": true
+        },
+        "deepseek/deepseek-v4.1-flash-1017:batch": {
+         "fast": false,
+         "reasoning": true
+        },
+        "deepseek/deepseek-v4.1-flash-1017:tee": {
+         "fast": false,
+         "reasoning": true
+        },
+        "elorian/glimpse": {
+         "fast": false,
+         "reasoning": true
+        },
+        "reflection/beam-1.0-501b-a23b": {
+         "fast": false,
+         "reasoning": true
+        },
+        "prism-ml/ternary-bonsai-2-9b": {
+         "fast": false,
+         "reasoning": true
+        },
+        "meta/muse-spark-open": {
+         "fast": false,
+         "reasoning": true
+        },
+        "nvidia/nemotron-3.5-super-vl": {
+         "fast": false,
+         "reasoning": true
+        },
+        "liquid/lfm-2.5-24b-a2b": {
+         "fast": false,
+         "reasoning": true
+        },
+        "google/gemini-4-argon": {
+         "fast": false,
+         "reasoning": true
+        },
+        "google/gemini-4-argon:batch": {
+         "fast": false,
+         "reasoning": true
+        },
+        "meta/muse-wonder": {
+         "fast": false,
+         "reasoning": true
+        },
+        "anthropic/claude-haiku-5.5:batch": {
+         "fast": false,
+         "reasoning": true
+        },
+        "google/gemini-nano-banana-2.1": {
+         "fast": false,
+         "reasoning": true
+        },
+        "mistralai/mistral-large-4-0": {
+         "fast": false,
+         "reasoning": true
+        },
+        "inclusionai/ling-3.1-flash": {
+         "fast": false,
+         "reasoning": true
+        },
+        "openai/gpt-6.1-sol-pro:batch": {
+         "fast": false,
+         "reasoning": true
+        },
+        "openai/gpt-6.1-sol:batch": {
+         "fast": false,
+         "reasoning": true
+        },
+        "anthropic/claude-sonnet-5.5:batch": {
+         "fast": false,
+         "reasoning": true
+        },
+        "perceptron/perceptron-mk1.5": {
+         "fast": false,
+         "reasoning": true
+        },
+        "fireworks/ember-1": {
+         "fast": false,
+         "reasoning": true
+        },
+        "z-ai/glm-5.3-prime": {
+         "fast": false,
+         "reasoning": true
+        },
+        "qwen/qwen3.8-max-prime": {
+         "fast": false,
+         "reasoning": true
+        },
+        "aion-labs/aion-3.5-mini": {
+         "fast": false,
+         "reasoning": true
+        },
+        "aion-labs/aion-3.5": {
+         "fast": false,
+         "reasoning": true
+        },
+        "cohere/command-a-plus": {
+         "fast": false,
+         "reasoning": true
+        },
+        "openai/gpt-6-luna-pro:batch": {
+         "fast": false,
+         "reasoning": true
+        },
+        "openai/gpt-6-luna:batch": {
+         "fast": false,
+         "reasoning": true
+        },
+        "openai/gpt-6-sol-pro:batch": {
+         "fast": false,
+         "reasoning": true
+        },
+        "openai/gpt-6-sol:batch": {
+         "fast": false,
+         "reasoning": true
+        },
+        "anthropic/claude-opus-5.5:batch": {
+         "fast": false,
+         "reasoning": true
+        },
+        "xiaomi/mimo-v2.6-pro-ultraspeed": {
+         "fast": false,
+         "reasoning": true
+        },
+        "xiaomi/mimo-v2.6-flash": {
+         "fast": false,
+         "reasoning": true
+        },
+        "xiaomi/mimo-v2.6-pro": {
+         "fast": false,
+         "reasoning": true
+        },
+        "x-ai/grok-4.7:batch": {
+         "fast": false,
+         "reasoning": true
+        },
+        "qwen/qwen3.8-omni-flash": {
+         "fast": false,
+         "reasoning": true
+        },
+        "prism-ml/ternary-bonsai-2-27b": {
+         "fast": false,
+         "reasoning": true
+        },
+        "z-ai/glm-5.3-flashx": {
+         "fast": false,
+         "reasoning": true
+        },
+        "~deepseek/deepseek-pro-latest": {
+         "fast": false,
+         "reasoning": true
+        },
+        "~deepseek/deepseek-flash-latest": {
+         "fast": false,
+         "reasoning": true
+        },
+        "~deepseek/deepseek-flash-latest:tee": {
+         "fast": false,
+         "reasoning": true
+        },
+        "~openai/gpt-astra-latest": {
+         "fast": false,
+         "reasoning": true
+        },
+        "~openai/gpt-sol-latest": {
+         "fast": false,
+         "reasoning": true
+        },
+        "~openai/gpt-terra-latest": {
+         "fast": false,
+         "reasoning": true
+        },
+        "~openai/gpt-luna-latest": {
+         "fast": false,
+         "reasoning": true
+        },
+        "sakana/fugu-ultra-v2": {
+         "fast": false,
+         "reasoning": true
+        },
+        "sakana/fugu-max": {
+         "fast": false,
+         "reasoning": true
+        },
+        "inclusionai/ling-3.0-flash-vl": {
+         "fast": false,
+         "reasoning": true
+        },
+        "deepseek/deepseek-v4.1-flash:batch": {
+         "fast": false,
+         "reasoning": true
+        },
+        "openai/gpt-6-astra:batch": {
+         "fast": false,
+         "reasoning": true
+        },
+        "openai/gpt-6-astra-pro:batch": {
+         "fast": false,
+         "reasoning": true
+        },
+        "qwen/qwen3.8-max-0902": {
+         "fast": false,
+         "reasoning": true
+        },
+        "qwen/qwen3.8-max-0902:batch": {
+         "fast": false,
+         "reasoning": true
+        },
+        "meta/muse-spark-1.3": {
+         "fast": false,
+         "reasoning": true
+        },
+        "google/gemini-3.8-flash": {
+         "fast": false,
+         "reasoning": true
+        },
+        "google/gemini-3.8-flash:batch": {
+         "fast": false,
+         "reasoning": true
+        },
+        "anthropic/claude-fable-5.1:batch": {
+         "fast": false,
+         "reasoning": true
+        },
+        "ibm-granite/granite-4.2-8b": {
+         "fast": false,
+         "reasoning": true
+        },
+        "tencent/hy4-preview": {
+         "fast": false,
+         "reasoning": true
+        },
+        "~z-ai/glm-flash-latest": {
+         "fast": false,
+         "reasoning": true
+        },
+        "~z-ai/glm-flash-latest:tee": {
+         "fast": false,
+         "reasoning": true
+        },
+        "qwen/qwen3.8-flash": {
+         "fast": false,
+         "reasoning": true
+        },
+        "z-ai/glm-5.3-flash:batch": {
+         "fast": false,
+         "reasoning": true
+        },
+        "z-ai/glm-5.3-flash:tee": {
+         "fast": false,
+         "reasoning": true
+        },
+        "deepseek/deepseek-v4-flash-vision-exp": {
+         "fast": false,
+         "reasoning": true
+        },
+        "~z-ai/glm-latest": {
+         "fast": false,
+         "reasoning": true
+        },
+        "z-ai/glm-5.3:batch": {
+         "fast": false,
+         "reasoning": true
+        },
+        "qwen/qwen3.8-27b": {
+         "fast": false,
+         "reasoning": true
+        },
+        "qwen/qwen3.8-27b:batch": {
+         "fast": false,
+         "reasoning": true
+        },
+        "google/gemini-3.7-flash": {
+         "fast": false,
+         "reasoning": true
+        },
+        "google/gemini-3.7-flash:batch": {
+         "fast": false,
+         "reasoning": true
+        },
+        "mongodb/voyage-code-4": {
+         "fast": false,
+         "reasoning": true
+        },
+        "bytedance-seed/seed-2-1-turbo": {
+         "fast": false,
+         "reasoning": true
+        },
+        "qwen/qwen3.8-2.4t-a95b": {
+         "fast": false,
+         "reasoning": true
+        },
+        "deepseek/deepseek-v4-pro-0813": {
+         "fast": false,
+         "reasoning": true
+        },
+        "x-ai/grok-4.6:batch": {
+         "fast": false,
+         "reasoning": true
+        },
+        "nvidia/nemotron-3.5-lightning": {
+         "fast": false,
+         "reasoning": true
+        },
+        "upstage/solar-pro4": {
+         "fast": false,
+         "reasoning": true
+        },
+        "meta/muse-glimmer-30b": {
+         "fast": false,
+         "reasoning": true
+        },
+        "meta/muse-glimmer-30b:batch": {
+         "fast": false,
+         "reasoning": true
+        },
+        "meta/muse-spark-1.2": {
+         "fast": false,
+         "reasoning": true
+        },
+        "~deepseek/deepseek-v4-flash-latest": {
+         "fast": false,
+         "reasoning": true
+        },
+        "deepseek/deepseek-v4-flash-0731:batch": {
+         "fast": false,
+         "reasoning": true
+        },
+        "thinkingmachines/inkling-small": {
+         "fast": false,
+         "reasoning": true
+        },
+        "thinkingmachines/inkling-small:batch": {
+         "fast": false,
+         "reasoning": true
+        },
+        "qwen/qwen3.7-flash": {
+         "fast": false,
+         "reasoning": true
+        },
+        "mongodb/voyage-multimodal-3.5": {
+         "fast": false,
+         "reasoning": true
+        },
+        "mongodb/voyage-4-lite": {
+         "fast": false,
+         "reasoning": true
+        },
+        "mongodb/voyage-4": {
+         "fast": false,
+         "reasoning": true
+        },
+        "mongodb/voyage-4-large": {
+         "fast": false,
+         "reasoning": true
+        },
+        "anthropic/claude-opus-5:batch": {
+         "fast": false,
+         "reasoning": true
+        },
+        "inclusionai/ling-3.0-flash": {
+         "fast": false,
+         "reasoning": true
+        },
+        "google/gemini-3.6-flash": {
+         "fast": false,
+         "reasoning": true
+        },
+        "google/gemini-3.6-flash:batch": {
+         "fast": false,
+         "reasoning": true
+        },
+        "google/gemini-3.5-flash-lite": {
+         "fast": false,
+         "reasoning": true
+        },
+        "google/gemini-3.5-flash-lite:batch": {
+         "fast": false,
+         "reasoning": true
+        },
+        "thinkingmachines/inkling": {
+         "fast": false,
+         "reasoning": true
+        },
+        "moonshotai/kimi-k3:batch": {
+         "fast": false,
+         "reasoning": true
+        },
+        "openai/gpt-5.6-luna-pro:batch": {
+         "fast": false,
+         "reasoning": true
+        },
+        "openai/gpt-5.6-luna:batch": {
+         "fast": false,
+         "reasoning": true
+        },
+        "openai/gpt-5.6-terra-pro:batch": {
+         "fast": false,
+         "reasoning": true
+        },
+        "openai/gpt-5.6-terra:batch": {
+         "fast": false,
+         "reasoning": true
+        },
+        "openai/gpt-5.6-sol-pro:batch": {
+         "fast": false,
+         "reasoning": true
+        },
+        "openai/gpt-5.6-sol:batch": {
+         "fast": false,
+         "reasoning": true
+        },
+        "~x-ai/grok-latest": {
+         "fast": false,
+         "reasoning": true
+        },
+        "aion-labs/aion-3.0-mini": {
+         "fast": false,
+         "reasoning": true
+        },
+        "aion-labs/aion-3.0": {
+         "fast": false,
+         "reasoning": true
+        },
+        "tencent/hy3": {
+         "fast": false,
+         "reasoning": true
+        },
+        "sakana/fugu-ultra": {
+         "fast": false,
+         "reasoning": true
+        },
+        "moonshotai/kimi-k2.7-code": {
+         "fast": false,
+         "reasoning": true
+        },
+        "~anthropic/claude-fable-latest": {
+         "fast": false,
+         "reasoning": true
+        },
+        "nvidia/nemotron-3-ultra-550b-a55b": {
+         "fast": false,
+         "reasoning": true
+        },
+        "qwen/qwen3.7-plus": {
+         "fast": false,
+         "reasoning": true
+        },
+        "qwen/qwen3.7-plus:batch": {
+         "fast": false,
+         "reasoning": true
+        },
+        "minimax/minimax-m3": {
+         "fast": false,
+         "reasoning": true
+        },
+        "minimax/minimax-m3:batch": {
+         "fast": false,
+         "reasoning": true
+        },
+        "stepfun/step-3.7-flash": {
+         "fast": false,
+         "reasoning": true
+        },
+        "qwen/qwen3.7-max": {
+         "fast": false,
+         "reasoning": true
+        },
+        "google/gemini-embedding-2": {
+         "fast": false,
+         "reasoning": true
+        },
+        "google/gemini-embedding-2:batch": {
+         "fast": false,
+         "reasoning": true
+        },
+        "google/gemini-3.5-flash": {
+         "fast": false,
+         "reasoning": true
+        },
+        "google/gemini-3.5-flash:batch": {
+         "fast": false,
+         "reasoning": true
+        },
+        "google/gemini-3.1-flash-lite": {
+         "fast": false,
+         "reasoning": true
+        },
+        "google/gemini-3.1-flash-lite:batch": {
+         "fast": false,
+         "reasoning": true
+        },
+        "openai/gpt-chat-latest": {
+         "fast": false,
+         "reasoning": true
+        },
+        "x-ai/grok-4.3": {
+         "fast": false,
+         "reasoning": true
+        },
+        "x-ai/grok-4.3:batch": {
+         "fast": false,
+         "reasoning": true
+        },
+        "mistralai/mistral-medium-3-5": {
+         "fast": false,
+         "reasoning": true
+        },
+        "mistralai/mistral-medium-3-5:batch": {
+         "fast": false,
+         "reasoning": true
+        },
+        "~anthropic/claude-haiku-latest": {
+         "fast": false,
+         "reasoning": true
+        },
+        "~openai/gpt-mini-latest": {
+         "fast": false,
+         "reasoning": true
+        },
+        "~google/gemini-pro-latest": {
+         "fast": false,
+         "reasoning": true
+        },
+        "~moonshotai/kimi-latest": {
+         "fast": false,
+         "reasoning": true
+        },
+        "~google/gemini-flash-latest": {
+         "fast": false,
+         "reasoning": true
+        },
+        "~anthropic/claude-sonnet-latest": {
+         "fast": false,
+         "reasoning": true
+        },
+        "qwen/qwen3.5-plus-20260420": {
+         "fast": false,
+         "reasoning": true
+        },
+        "qwen/qwen3.6-flash": {
+         "fast": false,
+         "reasoning": true
+        },
+        "qwen/qwen3.6-35b-a3b": {
+         "fast": false,
+         "reasoning": true
+        },
+        "qwen/qwen3.6-27b": {
+         "fast": false,
+         "reasoning": true
+        },
+        "openai/gpt-5.5-pro": {
+         "fast": false,
+         "reasoning": true
+        },
+        "deepseek/deepseek-v4-flash": {
+         "fast": false,
+         "reasoning": true
+        },
+        "~anthropic/claude-opus-latest": {
+         "fast": false,
+         "reasoning": true
+        },
+        "moonshotai/kimi-k2.6": {
+         "fast": false,
+         "reasoning": true
+        },
+        "google/gemini-embedding-2-preview": {
+         "fast": false,
+         "reasoning": true
+        },
+        "anthropic/claude-opus-4.7": {
+         "fast": false,
+         "reasoning": true
+        },
+        "z-ai/glm-5.1": {
+         "fast": false,
+         "reasoning": true
+        },
+        "google/gemma-4-26b-a4b-it": {
+         "fast": false,
+         "reasoning": true
+        },
+        "google/gemma-4-31b-it": {
+         "fast": false,
+         "reasoning": true
+        },
+        "qwen/qwen3.6-plus": {
+         "fast": false,
+         "reasoning": true
+        },
+        "z-ai/glm-5v-turbo": {
+         "fast": false,
+         "reasoning": true
+        },
+        "x-ai/grok-4.20": {
+         "fast": false,
+         "reasoning": true
+        },
+        "rekaai/reka-edge": {
+         "fast": false,
+         "reasoning": true
+        },
+        "minimax/minimax-m2.7": {
+         "fast": false,
+         "reasoning": true
+        },
+        "openai/gpt-5.4-nano": {
+         "fast": false,
+         "reasoning": true
+        },
+        "openai/gpt-5.4-mini": {
+         "fast": false,
+         "reasoning": true
+        },
+        "mistralai/mistral-small-2603": {
+         "fast": false,
+         "reasoning": true
+        },
+        "mistralai/mistral-small-2603:batch": {
+         "fast": false,
+         "reasoning": true
+        },
+        "perplexity/pplx-embed-v1-4b": {
+         "fast": false,
+         "reasoning": true
+        },
+        "perplexity/pplx-embed-v1-0.6b": {
+         "fast": false,
+         "reasoning": true
+        },
+        "z-ai/glm-5-turbo": {
+         "fast": false,
+         "reasoning": true
+        },
+        "nvidia/nemotron-3-super-120b-a12b": {
+         "fast": false,
+         "reasoning": true
+        },
+        "bytedance-seed/seed-2.0-lite": {
+         "fast": false,
+         "reasoning": true
+        },
+        "qwen/qwen3.5-9b": {
+         "fast": false,
+         "reasoning": true
+        },
+        "openai/gpt-5.4-pro": {
+         "fast": false,
+         "reasoning": true
+        },
+        "openai/gpt-5.4": {
+         "fast": false,
+         "reasoning": true
+        },
+        "google/gemini-3.1-flash-lite-preview": {
+         "fast": false,
+         "reasoning": true
+        },
+        "bytedance-seed/seed-2.0-mini": {
+         "fast": false,
+         "reasoning": true
+        },
+        "qwen/qwen3.5-35b-a3b": {
+         "fast": false,
+         "reasoning": true
+        },
+        "qwen/qwen3.5-27b": {
+         "fast": false,
+         "reasoning": true
+        },
+        "qwen/qwen3.5-122b-a10b": {
+         "fast": false,
+         "reasoning": true
+        },
+        "qwen/qwen3.5-flash-02-23": {
+         "fast": false,
+         "reasoning": true
+        },
+        "google/gemini-3.1-pro-preview-customtools": {
+         "fast": false,
+         "reasoning": true
+        },
+        "openai/gpt-5.3-codex": {
+         "fast": false,
+         "reasoning": true
+        },
+        "aion-labs/aion-2.0": {
+         "fast": false,
+         "reasoning": true
+        },
+        "google/gemini-3.1-pro-preview": {
+         "fast": false,
+         "reasoning": true
+        },
+        "google/gemini-3.1-pro-preview:batch": {
+         "fast": false,
+         "reasoning": true
+        },
+        "anthropic/claude-sonnet-4.6": {
+         "fast": false,
+         "reasoning": true
+        },
+        "qwen/qwen3.5-plus-02-15": {
+         "fast": false,
+         "reasoning": true
+        },
+        "qwen/qwen3.5-397b-a17b": {
+         "fast": false,
+         "reasoning": true
+        },
+        "minimax/minimax-m2.5": {
+         "fast": false,
+         "reasoning": true
+        },
+        "z-ai/glm-5": {
+         "fast": false,
+         "reasoning": true
+        },
+        "anthropic/claude-opus-4.6": {
+         "fast": false,
+         "reasoning": true
+        },
+        "qwen/qwen3-coder-next": {
+         "fast": false,
+         "reasoning": true
+        },
+        "moonshotai/kimi-k2.5": {
+         "fast": false,
+         "reasoning": true
+        },
+        "openai/gpt-audio": {
+         "fast": false,
+         "reasoning": true
+        },
+        "openai/gpt-audio-mini": {
+         "fast": false,
+         "reasoning": true
+        },
+        "z-ai/glm-4.7-flash": {
+         "fast": false,
+         "reasoning": true
+        },
+        "openai/gpt-5.2-codex": {
+         "fast": false,
+         "reasoning": true
+        },
+        "z-ai/glm-4.7": {
+         "fast": false,
+         "reasoning": true
+        },
+        "google/gemini-3-flash-preview": {
+         "fast": false,
+         "reasoning": true
+        },
+        "google/gemini-3-flash-preview:batch": {
+         "fast": false,
+         "reasoning": true
+        },
+        "nvidia/nemotron-3-nano-30b-a3b": {
+         "fast": false,
+         "reasoning": true
+        },
+        "openai/gpt-5.2-pro": {
+         "fast": false,
+         "reasoning": true
+        },
+        "openai/gpt-5.2": {
+         "fast": false,
+         "reasoning": true
+        },
+        "mistralai/devstral-2512": {
+         "fast": false,
+         "reasoning": true
+        },
+        "relace/relace-search": {
+         "fast": false,
+         "reasoning": true
+        },
+        "z-ai/glm-4.6v": {
+         "fast": false,
+         "reasoning": true
+        },
+        "openai/gpt-5.1-codex-max": {
+         "fast": false,
+         "reasoning": true
+        },
+        "amazon/nova-2-lite-v1": {
+         "fast": false,
+         "reasoning": true
+        },
+        "mistralai/ministral-14b-2512": {
+         "fast": false,
+         "reasoning": true
+        },
+        "mistralai/ministral-8b-2512": {
+         "fast": false,
+         "reasoning": true
+        },
+        "mistralai/ministral-8b-2512:batch": {
+         "fast": false,
+         "reasoning": true
+        },
+        "mistralai/ministral-3b-2512": {
+         "fast": false,
+         "reasoning": true
+        },
+        "mistralai/mistral-large-2512": {
+         "fast": false,
+         "reasoning": true
+        },
+        "mistralai/mistral-large-2512:batch": {
+         "fast": false,
+         "reasoning": true
+        },
+        "deepseek/deepseek-v3.2": {
+         "fast": false,
+         "reasoning": true
+        },
+        "anthropic/claude-opus-4.5": {
+         "fast": false,
+         "reasoning": true
+        },
+        "thenlper/gte-base": {
+         "fast": false,
+         "reasoning": true
+        },
+        "thenlper/gte-large": {
+         "fast": false,
+         "reasoning": true
+        },
+        "intfloat/e5-large-v2": {
+         "fast": false,
+         "reasoning": true
+        },
+        "intfloat/e5-base-v2": {
+         "fast": false,
+         "reasoning": true
+        },
+        "intfloat/multilingual-e5-large": {
+         "fast": false,
+         "reasoning": true
+        },
+        "sentence-transformers/paraphrase-minilm-l6-v2": {
+         "fast": false,
+         "reasoning": true
+        },
+        "sentence-transformers/all-minilm-l12-v2": {
+         "fast": false,
+         "reasoning": true
+        },
+        "baai/bge-base-en-v1.5": {
+         "fast": false,
+         "reasoning": true
+        },
+        "sentence-transformers/multi-qa-mpnet-base-dot-v1": {
+         "fast": false,
+         "reasoning": true
+        },
+        "baai/bge-large-en-v1.5": {
+         "fast": false,
+         "reasoning": true
+        },
+        "baai/bge-m3": {
+         "fast": false,
+         "reasoning": true
+        },
+        "sentence-transformers/all-mpnet-base-v2": {
+         "fast": false,
+         "reasoning": true
+        },
+        "sentence-transformers/all-minilm-l6-v2": {
+         "fast": false,
+         "reasoning": true
+        },
+        "cohere/embed-v4": {
+         "fast": false,
+         "reasoning": true
+        },
+        "openai/gpt-5.1": {
+         "fast": false,
+         "reasoning": true
+        },
+        "openai/gpt-5.1-codex": {
+         "fast": false,
+         "reasoning": true
+        },
+        "openai/gpt-5.1-codex-mini": {
+         "fast": false,
+         "reasoning": true
+        },
+        "amazon/nova-premier-v1": {
+         "fast": false,
+         "reasoning": true
+        },
+        "mistralai/mistral-embed-2312": {
+         "fast": false,
+         "reasoning": true
+        },
+        "google/gemini-embedding-001": {
+         "fast": false,
+         "reasoning": true
+        },
+        "google/gemini-embedding-001:batch": {
+         "fast": false,
+         "reasoning": true
+        },
+        "openai/text-embedding-ada-002": {
+         "fast": false,
+         "reasoning": true
+        },
+        "mistralai/codestral-embed-2505": {
+         "fast": false,
+         "reasoning": true
+        },
+        "openai/text-embedding-3-large": {
+         "fast": false,
+         "reasoning": true
+        },
+        "openai/text-embedding-3-small": {
+         "fast": false,
+         "reasoning": true
+        },
+        "mistralai/voxtral-small-24b-2507": {
+         "fast": false,
+         "reasoning": true
+        },
+        "openai/gpt-oss-safeguard-20b": {
+         "fast": false,
+         "reasoning": true
+        },
+        "qwen/qwen3-embedding-8b": {
+         "fast": false,
+         "reasoning": true
+        },
+        "qwen/qwen3-embedding-4b": {
+         "fast": false,
+         "reasoning": true
+        },
+        "anthropic/claude-haiku-4.5": {
+         "fast": false,
+         "reasoning": true
+        },
+        "qwen/qwen3-vl-8b-instruct": {
+         "fast": false,
+         "reasoning": true
+        },
+        "qwen/qwen3-vl-30b-a3b-instruct": {
+         "fast": false,
+         "reasoning": true
+        },
+        "openai/gpt-5-pro": {
+         "fast": false,
+         "reasoning": true
+        },
+        "z-ai/glm-4.6": {
+         "fast": false,
+         "reasoning": true
+        },
+        "anthropic/claude-sonnet-4.5": {
+         "fast": false,
+         "reasoning": true
+        },
+        "qwen/qwen3-vl-235b-a22b-instruct": {
+         "fast": false,
+         "reasoning": true
+        },
+        "qwen/qwen3-coder-flash": {
+         "fast": false,
+         "reasoning": true
+        },
+        "qwen/qwen3-next-80b-a3b-instruct": {
+         "fast": false,
+         "reasoning": true
+        },
+        "deepseek/deepseek-chat-v3.1": {
+         "fast": false,
+         "reasoning": true
+        },
+        "z-ai/glm-4.5v": {
+         "fast": false,
+         "reasoning": true
+        },
+        "openai/gpt-5": {
+         "fast": false,
+         "reasoning": true
+        },
+        "openai/gpt-5-mini": {
+         "fast": false,
+         "reasoning": true
+        },
+        "openai/gpt-5-nano": {
+         "fast": false,
+         "reasoning": true
+        },
+        "openai/gpt-5-nano:batch": {
+         "fast": false,
+         "reasoning": true
+        },
+        "openai/gpt-oss-120b": {
+         "fast": false,
+         "reasoning": true
+        },
+        "openai/gpt-oss-120b:batch": {
+         "fast": false,
+         "reasoning": true
+        },
+        "openai/gpt-oss-20b": {
+         "fast": false,
+         "reasoning": true
+        },
+        "openai/gpt-oss-20b:batch": {
+         "fast": false,
+         "reasoning": true
+        },
+        "anthropic/claude-opus-4.1": {
+         "fast": false,
+         "reasoning": true
+        },
+        "mistralai/codestral-2508": {
+         "fast": false,
+         "reasoning": true
+        },
+        "mistralai/codestral-2508:batch": {
+         "fast": false,
+         "reasoning": true
+        },
+        "qwen/qwen3-coder-30b-a3b-instruct": {
+         "fast": false,
+         "reasoning": true
+        },
+        "qwen/qwen3-30b-a3b-instruct-2507": {
+         "fast": false,
+         "reasoning": true
+        },
+        "z-ai/glm-4.5": {
+         "fast": false,
+         "reasoning": true
+        },
+        "z-ai/glm-4.5-air": {
+         "fast": false,
+         "reasoning": true
+        },
+        "qwen/qwen3-coder": {
+         "fast": false,
+         "reasoning": true
+        },
+        "google/gemini-2.5-flash-lite": {
+         "fast": false,
+         "reasoning": true
+        },
+        "qwen/qwen3-235b-a22b-2507": {
+         "fast": false,
+         "reasoning": true
+        },
+        "mistralai/mistral-small-3.2-24b-instruct": {
+         "fast": false,
+         "reasoning": true
+        },
+        "openai/o3-pro": {
+         "fast": false,
+         "reasoning": true
+        },
+        "google/gemini-2.5-pro-preview": {
+         "fast": false,
+         "reasoning": true
+        },
+        "qwen/qwen3-30b-a3b": {
+         "fast": false,
+         "reasoning": true
+        },
+        "qwen/qwen3-14b": {
+         "fast": false,
+         "reasoning": true
+        },
+        "qwen/qwen3-32b": {
+         "fast": false,
+         "reasoning": true
+        },
+        "openai/o3": {
+         "fast": false,
+         "reasoning": true
+        },
+        "openai/gpt-4.1": {
+         "fast": false,
+         "reasoning": true
+        },
+        "openai/gpt-4.1-mini": {
+         "fast": false,
+         "reasoning": true
+        },
+        "openai/gpt-4.1-nano": {
+         "fast": false,
+         "reasoning": true
+        },
+        "meta-llama/llama-4-maverick": {
+         "fast": false,
+         "reasoning": true
+        },
+        "meta-llama/llama-4-scout": {
+         "fast": false,
+         "reasoning": true
+        },
+        "mistralai/mistral-small-3.1-24b-instruct": {
+         "fast": false,
+         "reasoning": true
+        },
+        "google/gemma-3-12b-it": {
+         "fast": false,
+         "reasoning": true
+        },
+        "cohere/command-a": {
+         "fast": false,
+         "reasoning": true
+        },
+        "google/gemma-3-27b-it": {
+         "fast": false,
+         "reasoning": true
+        },
+        "mistralai/mistral-saba": {
+         "fast": false,
+         "reasoning": true
+        },
+        "qwen/qwen-plus": {
+         "fast": false,
+         "reasoning": true
+        },
+        "deepseek/deepseek-chat": {
+         "fast": false,
+         "reasoning": true
+        },
+        "cohere/command-r7b-12-2024": {
+         "fast": false,
+         "reasoning": true
+        },
+        "meta-llama/llama-3.3-70b-instruct": {
+         "fast": false,
+         "reasoning": true
+        },
+        "amazon/nova-lite-v1": {
+         "fast": false,
+         "reasoning": true
+        },
+        "amazon/nova-micro-v1": {
+         "fast": false,
+         "reasoning": true
+        },
+        "amazon/nova-pro-v1": {
+         "fast": false,
+         "reasoning": true
+        },
+        "openai/gpt-4o-2024-11-20": {
+         "fast": false,
+         "reasoning": true
+        },
+        "mistralai/mistral-large-2407": {
+         "fast": false,
+         "reasoning": true
+        },
+        "qwen/qwen-2.5-72b-instruct": {
+         "fast": false,
+         "reasoning": true
+        },
+        "cohere/command-r-08-2024": {
+         "fast": false,
+         "reasoning": true
+        },
+        "cohere/command-r-plus-08-2024": {
+         "fast": false,
+         "reasoning": true
+        },
+        "openai/gpt-4o-2024-08-06": {
+         "fast": false,
+         "reasoning": true
+        },
+        "meta-llama/llama-3.1-70b-instruct": {
+         "fast": false,
+         "reasoning": true
+        },
+        "meta-llama/llama-3.1-8b-instruct": {
+         "fast": false,
+         "reasoning": true
+        },
+        "mistralai/mistral-nemo": {
+         "fast": false,
+         "reasoning": true
+        },
+        "openai/gpt-4o-mini": {
+         "fast": false,
+         "reasoning": true
+        },
+        "openai/gpt-4o-mini-2024-07-18": {
+         "fast": false,
+         "reasoning": true
+        },
+        "openai/gpt-4o": {
+         "fast": false,
+         "reasoning": true
+        },
+        "openai/gpt-4o-2024-05-13": {
+         "fast": false,
+         "reasoning": true
+        },
+        "mistralai/mixtral-8x22b-instruct": {
+         "fast": false,
+         "reasoning": true
+        },
+        "mistralai/mistral-large": {
+         "fast": false,
+         "reasoning": true
+        },
+        "openai/gpt-3.5-turbo-0613": {
+         "fast": false,
+         "reasoning": true
+        },
+        "openai/gpt-3.5-turbo-16k": {
+         "fast": false,
+         "reasoning": true
+        },
+        "openai/gpt-4": {
+         "fast": false,
+         "reasoning": true
+        },
+        "upstage/solar-mini-4-5:free": {
+         "fast": false,
+         "reasoning": true
+        },
+        "stepfun/step-3.7-flash:free": {
+         "fast": false,
+         "reasoning": true
+        },
+        "openai/gpt-6-astra-fast": {
+         "fast": false,
+         "reasoning": true
+        },
+        "openai/gpt-6-astra-flex": {
+         "fast": false,
+         "reasoning": true
+        },
+        "openai/gpt-6-astra-pro-fast": {
+         "fast": false,
+         "reasoning": true
+        },
+        "openai/gpt-6-astra-pro-flex": {
+         "fast": false,
+         "reasoning": true
+        },
+        "amazon/ergo-1.0:US": {
+         "fast": false,
+         "reasoning": true
+        },
+        "z-ai/glm-5.2": {
+         "fast": false,
+         "reasoning": true
+        },
+        "deepseek/deepseek-v4.1-flash-1017": {
+         "fast": false,
+         "reasoning": true
+        },
+        "x-ai/grok-4.5": {
+         "fast": false,
+         "reasoning": true
+        },
+        "x-ai/grok-4.6": {
+         "fast": false,
+         "reasoning": true
+        },
+        "x-ai/grok-4.7": {
+         "fast": false,
+         "reasoning": true
+        },
+        "moonshotai/kimi-k3:US": {
+         "fast": false,
+         "reasoning": true
+        },
+        "deepseek/deepseek-v4-flash-0731:US": {
+         "fast": false,
+         "reasoning": true
+        },
+        "deepseek/deepseek-v4.1-flash:US": {
+         "fast": false,
+         "reasoning": true
+        },
+        "z-ai/glm-5.3-flash:US": {
+         "fast": false,
+         "reasoning": true
+        },
+        "z-ai/glm-5.3:US": {
+         "fast": false,
+         "reasoning": true
+        },
+        "deepseek/deepseek-v4-flash-0731": {
+         "fast": false,
+         "reasoning": true
+        },
+        "deepseek/deepseek-v4.1-flash": {
+         "fast": false,
+         "reasoning": true
+        },
+        "moonshotai/kimi-k3": {
+         "fast": false,
+         "reasoning": true
+        },
+        "moonshotai/kimi-k3.1-pro": {
+         "fast": false,
+         "reasoning": true
+        },
+        "deepseek/deepseek-v4-pro": {
+         "fast": false,
+         "reasoning": true
+        },
+        "z-ai/glm-5.3-flash": {
+         "fast": false,
+         "reasoning": true
+        },
+        "z-ai/glm-5.3": {
+         "fast": false,
+         "reasoning": true
+        },
+        "ornith/ornith-1.5-122b": {
+         "fast": false,
+         "reasoning": true
+        },
+        "openai/gpt-6-luna": {
+         "fast": false,
+         "reasoning": true
+        },
+        "openai/gpt-6-astra": {
+         "fast": false,
+         "reasoning": true
+        },
+        "anthropic/claude-haiku-5.5": {
+         "fast": false,
+         "reasoning": true
+        },
+        "anthropic/claude-sonnet-5.5": {
+         "fast": false,
+         "reasoning": true
+        },
+        "openai/gpt-6.1-sol": {
+         "fast": false,
+         "reasoning": true
+        },
+        "openai/gpt-6.1-terra": {
+         "fast": false,
+         "reasoning": true
+        },
+        "openai/gpt-6.2-astra": {
+         "fast": false,
+         "reasoning": true
+        },
+        "openai/gpt-6.2-sol": {
+         "fast": false,
+         "reasoning": true
+        },
+        "openai/gpt-6-sol": {
+         "fast": false,
+         "reasoning": true
+        },
+        "openai/gpt-5.6-sol": {
+         "fast": false,
+         "reasoning": true
+        },
+        "openai/gpt-5.6-terra": {
+         "fast": false,
+         "reasoning": true
+        },
+        "openai/gpt-5.6-luna": {
+         "fast": false,
+         "reasoning": true
+        },
+        "openai/gpt-5.5": {
+         "fast": false,
+         "reasoning": true
+        },
+        "openai/gpt-6-luna-pro": {
+         "fast": false,
+         "reasoning": true
+        },
+        "openai/gpt-6-sol-pro": {
+         "fast": false,
+         "reasoning": true
+        },
+        "openai/gpt-6-astra-pro": {
+         "fast": false,
+         "reasoning": true
+        },
+        "openai/gpt-6.1-sol-pro": {
+         "fast": false,
+         "reasoning": true
+        },
+        "openai/gpt-6.1-terra-pro": {
+         "fast": false,
+         "reasoning": true
+        },
+        "openai/gpt-6.2-astra-pro": {
+         "fast": false,
+         "reasoning": true
+        },
+        "openai/gpt-6.2-sol-pro": {
+         "fast": false,
+         "reasoning": true
+        },
+        "openai/gpt-5.6-luna-pro": {
+         "fast": false,
+         "reasoning": true
+        },
+        "openai/gpt-5.6-terra-pro": {
+         "fast": false,
+         "reasoning": true
+        },
+        "openai/gpt-5.6-sol-pro": {
+         "fast": false,
+         "reasoning": true
+        },
+        "anthropic/claude-fable-5.2": {
+         "fast": false,
+         "reasoning": true
+        },
+        "anthropic/claude-fable-5.1": {
+         "fast": false,
+         "reasoning": true
+        },
+        "anthropic/claude-fable-5": {
+         "fast": false,
+         "reasoning": true
+        },
+        "anthropic/claude-opus-5.5": {
+         "fast": false,
+         "reasoning": true
+        },
+        "anthropic/claude-opus-5": {
+         "fast": false,
+         "reasoning": true
+        },
+        "anthropic/claude-opus-4.8": {
+         "fast": false,
+         "reasoning": true
+        },
+        "anthropic/claude-sonnet-5": {
+         "fast": false,
+         "reasoning": true
+        }
+       },
+       "featured_models": [],
+       "aliases": [
+        "custom:nous-api",
+        "nous-api"
+       ]
+      },
+      {
+       "slug": "mistral",
+       "name": "mistral",
+       "is_current": false,
+       "is_user_defined": true,
+       "models": [
+        "deepseek-v4-1-flash-1017",
+        "mistral-large-4",
+        "mistral-medium-latest",
+        "mistral-small-latest"
+       ],
+       "total_models": 4,
+       "source": "user-config",
+       "api_url": "https://api.mistral.ai/v1",
+       "native_catalog_empty": false,
+       "authenticated": true,
+       "capabilities": {
+        "deepseek-v4-1-flash-1017": {
+         "fast": false,
+         "reasoning": true
+        },
+        "mistral-large-4": {
+         "fast": false,
+         "reasoning": true
+        },
+        "mistral-medium-latest": {
+         "fast": false,
+         "reasoning": true
+        },
+        "mistral-small-latest": {
+         "fast": false,
+         "reasoning": true
+        }
+       },
+       "featured_models": [],
+       "aliases": [
+        "custom:mistral",
+        "mistral"
+       ]
+      }
+     ],
+     "model": "claude-sonnet-5-5[1m]",
+     "provider": "claude-subscription-directsdk-experimental"
+    }
+   }
+  },
+  {
+   "dir": "send",
+   "frame": {
+    "jsonrpc": "2.0",
+    "id": 4,
+    "method": "session.mutate",
+    "params": {
+     "session_id": "local-04d6fc408a62a5c1c33c40121c68c308f4983027d95766df060c5f7f99a8ed90",
+     "profile": "default",
+     "request_id": "probe-mut-1",
+     "expected_revision": 0,
+     "expected_generation": 0,
+     "operation": "model",
+     "payload": {
+      "model": "mistral-small-latest",
+      "provider": "mistral"
+     }
+    }
+   }
+  },
+  {
+   "dir": "recv",
+   "frame": {
+    "jsonrpc": "2.0",
+    "id": 4,
+    "result": {
+     "session_id": "local-04d6fc408a62a5c1c33c40121c68c308f4983027d95766df060c5f7f99a8ed90",
+     "revision": 1,
+     "execution_generation": 1,
+     "operation": "model",
+     "model": "mistral-small-latest",
+     "provider": "mistral"
+    }
+   }
+  },
+  {
+   "dir": "send",
+   "frame": {
+    "jsonrpc": "2.0",
+    "id": 5,
+    "method": "commands.catalog",
+    "params": {
+     "profile": "default",
+     "session_id": "local-04d6fc408a62a5c1c33c40121c68c308f4983027d95766df060c5f7f99a8ed90"
+    }
+   }
+  },
+  {
+   "dir": "recv",
+   "frame": {
+    "jsonrpc": "2.0",
+    "id": 5,
+    "result": {
+     "pairs": [
+      [
+       "/new",
+       "Start a new session (fresh session ID + history) (usage: /new [name])"
+      ],
+      [
+       "/clear",
+       "Clear screen and start a new session"
+      ],
+      [
+       "/redraw",
+       "Force a full UI repaint (recovers from terminal drift)"
+      ],
+      [
+       "/history",
+       "Show conversation history"
+      ],
+      [
+       "/save",
+       "Export the current conversation (bare /save shows usage) (usage: /save <json|md|html> [filename] [redact])"
+      ],
+      [
+       "/retry",
+       "Retry the last message (resend to agent)"
+      ],
+      [
+       "/prompt",
+       "Compose your next prompt in $EDITOR (markdown), then send it (usage: /prompt [initial text])"
+      ],
+      [
+       "/undo",
+       "Back up N user turns and re-prompt (default 1) (usage: /undo [N])"
+      ],
+      [
+       "/rewind",
+       "Rewind to an earlier prompt to edit & resend it, or fork from there (Esc Esc) (usage: /rewind [N | fork N])"
+      ],
+      [
+       "/title",
+       "Set a title for the current session (usage: /title [name])"
+      ],
+      [
+       "/handoff",
+       "Hand off this session to a messaging platform (Telegram, Discord, etc.) (usage: /handoff <platform>)"
+      ],
+      [
+       "/branch",
+       "Branch the current session (new thread on Discord/Telegram/Slack/Matrix; --here stays here) (usage: /branch [--here] [name])"
+      ],
+      [
+       "/worktree",
+       "Show, list, create, or prune isolated git worktrees (usage: /worktree [new [name]|list|prune [--dry-run]])"
+      ],
+      [
+       "/compress",
+       "Compress conversation context (add 'here [N]' to keep recent N turns; --preview shows what would happen) (usage: /compress [here [N] | focus topic | --preview|--dry-run])"
+      ],
+      [
+       "/rollback",
+       "List or restore filesystem checkpoints (restores keep your hand-edits; --all overrides) (usage: /rollback [number] [--all])"
+      ],
+      [
+       "/backup",
+       "State snapshots and shareable profile archives (snapshot, export, import) (usage: /backup [snapshot [list|create [label]|restore <id>|prune [N]] | export [profile] [-o out.tar.gz] | import <archive.tar.gz> [--name <name>]])"
+      ],
+      [
+       "/stop",
+       "Interrupt the running turn and stop this session's background subagents and processes"
+      ],
+      [
+       "/discard",
+       "Drop a turn lost when Hermes restarted so this chat's queue runs again"
+      ],
+      [
+       "/pause",
+       "Pause new work globally (emergency stop); '/pause off' resumes (usage: /pause [reason | off])"
+      ],
+      [
+       "/bg",
+       "Run a prompt in a separate background session (usage: /bg <prompt>)"
+      ],
+      [
+       "/btw",
+       "Ask a side question about the current conversation without interrupting it (usage: /btw <question>)"
+      ],
+      [
+       "/agents",
+       "Show active agents and running tasks"
+      ],
+      [
+       "/journey",
+       "Open the learning journey timeline (usage: /journey [list|delete <id>|edit <id>])"
+      ],
+      [
+       "/queue",
+       "Queue a prompt for the next turn, or list/edit/rm/move/clear queued prompts (usage: /queue [<prompt>|list|edit N <prompt>|rm N|move A B|clear])"
+      ],
+      [
+       "/steer",
+       "Inject a message after the next tool call without interrupting (usage: /steer <prompt>)"
+      ],
+      [
+       "/goal",
+       "Set a standing goal Hermes works on across turns until achieved (usage: /goal [text | -- <text> | draft <text> | show | add <criterion> | remove <N|all> | subgoals | gate add <cmd> | pause | resume | clear | status | wait <pid> | unwait])"
+      ],
+      [
+       "/refine",
+       "Review this conversation now and save lessons to memory/skills (usage: /refine [focus instructions])"
+      ],
+      [
+       "/review",
+       "Spawn an independent subagent to review the work just discussed (PR, code, docs) (usage: /review [review instructions])"
+      ],
+      [
+       "/loop",
+       "Re-run a prompt on a recurring interval in this session (usage: /loop [interval] <prompt> [--times N] [--forever] [--later] [--until <condition>] | status | pause | resume | stop)"
+      ],
+      [
+       "/plan",
+       "Write a markdown implementation plan to .hermes/plans/ without executing anything (usage: /plan [task])"
+      ],
+      "...<113 more>"
+     ],
+     "sub": {
+      "/worktree": [
+       "new",
+       "list",
+       "prune"
+      ],
+      "/backup": [
+       "snapshot",
+       "export",
+       "import"
+      ],
+      "/journey": [
+       "list",
+       "delete",
+       "edit"
+      ],
+      "/queue": [
+       "list",
+       "edit",
+       "rm",
+       "move",
+       "clear",
+       "add"
+      ],
+      "/context": [
+       "all"
+      ],
+      "/statusbar": [
+       "battery",
+       "indicator"
+      ],
+      "/timestamps": [
+       "on",
+       "off",
+       "status"
+      ],
+      "/diff": [
+       "staged",
+       "all",
+       "session"
+      ],
+      "/verbose": [
+       "off",
+       "new",
+       "all",
+       "verbose",
+       "focus"
+      ],
+      "/footer": [
+       "on",
+       "off",
+       "status"
+      ],
+      "/approvals": [
+       "manual",
+       "smart",
+       "off"
+      ],
+      "/reasoning": [
+       "none",
+       "minimal",
+       "low",
+       "medium",
+       "high",
+       "xhigh",
+       "max",
+       "ultra",
+       "show",
+       "hide",
+       "on",
+       "off",
+       "full",
+       "clamp",
+       "--global"
+      ],
+      "/fast": [
+       "normal",
+       "fast",
+       "auto",
+       "cold",
+       "ultrafast",
+       "ultra",
+       "status",
+       "on",
+       "off",
+       "--global"
+      ],
+      "/voice": [
+       "on",
+       "off",
+       "tts",
+       "status"
+      ],
+      "/wake": [
+       "on",
+       "off",
+       "status"
+      ],
+      "/busy": [
+       "queue",
+       "steer",
+       "interrupt",
+       "status"
+      ],
+      "/autoprune": [
+       "on",
+       "off",
+       "later",
+       "status"
+      ],
+      "/skills": [
+       "search",
+       "browse",
+       "inspect",
+       "install",
+       "audit",
+       "pending",
+       "approve",
+       "reject",
+       "diff",
+       "approval"
+      ],
+      "/memory": [
+       "pending",
+       "approve",
+       "reject",
+       "approval"
+      ],
+      "/pet": [
+       "toggle",
+       "list",
+       "scale",
+       "off",
+       "hatch"
+      ],
+      "/cron": [
+       "list",
+       "add",
+       "create",
+       "edit",
+       "pause",
+       "resume",
+       "run",
+       "remove"
+      ],
+      "/suggestions": [
+       "accept",
+       "dismiss",
+       "catalog",
+       "clear"
+      ],
+      "/curator": [
+       "status",
+       "run",
+       "pause",
+       "resume",
+       "pin",
+       "unpin",
+       "restore",
+       "list-archived"
+      ],
+      "/kanban": [
+       "init",
+       "boards",
+       "create",
+       "list",
+       "ls",
+       "show",
+       "assign",
+       "reclaim",
+       "reassign",
+       "diagnostics",
+       "diag",
+       "link",
+       "unlink",
+       "claim",
+       "comment",
+       "complete",
+       "edit",
+       "block",
+       "unblock",
+       "archive",
+       "tail",
+       "dispatch",
+       "stats",
+       "notify-subscribe",
+       "notify-list",
+       "notify-unsubscribe",
+       "log",
+       "runs",
+       "heartbeat",
+       "assignees",
+       "...<3 more>"
+      ],
+      "/reload": [
+       "mcp",
+       "skills"
+      ],
+      "/browser": [
+       "connect",
+       "disconnect",
+       "status"
+      ],
+      "/plugins": [
+       "update",
+       "auto-update"
+      ],
+      "/billing": [
+       "topup",
+       "upgrade"
+      ],
+      "/platforms": [
+       "list",
+       "pause",
+       "resume"
+      ],
+      "/topic": [
+       "off",
+       "help",
+       "session"
+      ],
+      "/save": [
+       "json",
+       "md",
+       "html"
+      ],
+      "/approve": [
+       "session",
+       "always"
+      ],
+      "/resume": [
+       "name",
+       "id",
+       "number"
+      ],
+      "/model": [
+       "model",
+       "reset"
+      ],
+      "/tools": [
+       "list",
+       "disable",
+       "enable"
+      ],
+      "/debug": [
+       "upload",
+       "nous"
+      ]
+     },
+     "canon": {
+      "/new": "/new",
+      "/reset": "/new",
+      "/clear": "/clear",
+      "/redraw": "/redraw",
+      "/history": "/history",
+      "/save": "/save",
+      "/retry": "/retry",
+      "/prompt": "/prompt",
+      "/compose": "/prompt",
+      "/undo": "/undo",
+      "/rewind": "/rewind",
+      "/title": "/title",
+      "/handoff": "/handoff",
+      "/branch": "/branch",
+      "/fork": "/branch",
+      "/worktree": "/worktree",
+      "/compress": "/compress",
+      "/compact": "/compress",
+      "/rollback": "/rollback",
+      "/backup": "/backup",
+      "/stop": "/stop",
+      "/discard": "/discard",
+      "/pause": "/pause",
+      "/bg": "/bg",
+      "/btw": "/btw",
+      "/agents": "/agents",
+      "/tasks": "/agents",
+      "/journey": "/journey",
+      "/learning": "/journey",
+      "/memory-graph": "/journey",
+      "/queue": "/queue",
+      "/q": "/queue",
+      "/steer": "/steer",
+      "/s": "/steer",
+      "/goal": "/goal",
+      "/refine": "/refine",
+      "/review": "/review",
+      "/loop": "/loop",
+      "/plan": "/plan",
+      "/moa": "/moa",
+      "/status": "/status",
+      "/context": "/context",
+      "/ctx": "/context",
+      "/whoami": "/whoami",
+      "/profile": "/profile",
+      "/resume": "/resume",
+      "/config": "/config",
+      "/model": "/model",
+      "/personality": "/personality",
+      "/statusbar": "/statusbar",
+      "/sb": "/statusbar",
+      "/timestamps": "/timestamps",
+      "/ts": "/timestamps",
+      "/diff": "/diff",
+      "/verbose": "/verbose",
+      "/footer": "/footer",
+      "/yolo": "/yolo",
+      "/approvals": "/approvals",
+      "/reasoning": "/reasoning",
+      "/fast": "/fast",
+      "/skin": "/skin",
+      "/voice": "/voice",
+      "/wake": "/wake",
+      "/busy": "/busy",
+      "/autoprune": "/autoprune",
+      "/tools": "/tools",
+      "/mcp": "/mcp",
+      "/toolsets": "/toolsets",
+      "/skills": "/skills",
+      "/memory": "/memory",
+      "/bundles": "/bundles",
+      "/pet": "/pet",
+      "/learn": "/learn",
+      "/init": "/init",
+      "/cron": "/cron",
+      "/suggestions": "/suggestions",
+      "/suggest": "/suggestions",
+      "/blueprint": "/blueprint",
+      "/bp": "/blueprint",
+      "/curator": "/curator",
+      "/kanban": "/kanban",
+      "/reload": "/reload",
+      "/browser": "/browser",
+      "/plugins": "/plugins",
+      "/help": "/help",
+      "/palette": "/palette",
+      "/usage": "/usage",
+      "/login": "/login",
+      "/billing": "/billing",
+      "/insights": "/insights",
+      "/platforms": "/platforms",
+      "/copy": "/copy",
+      "/paste": "/paste",
+      "/image": "/image",
+      "/update": "/update",
+      "/version": "/version",
+      "/v": "/version",
+      "/debug": "/debug",
+      "/quit": "/quit",
+      "/exit": "/quit",
+      "/logs": "/logs",
+      "/mouse": "/mouse",
+      "/disk-cleanup": "/disk-cleanup"
+     },
+     "commands": {
+      "/start": {
+       "argument_mode": null,
+       "desktop": "messaging",
+       "slash_exec": false
+      },
+      "/new": {
+       "argument_mode": "text",
+       "desktop": null,
+       "slash_exec": false
+      },
+      "/reset": {
+       "argument_mode": "text",
+       "desktop": null,
+       "slash_exec": false
+      },
+      "/topic": {
+       "argument_mode": "text",
+       "desktop": "messaging",
+       "slash_exec": false
+      },
+      "/clear": {
+       "argument_mode": null,
+       "desktop": "terminal",
+       "slash_exec": false
+      },
+      "/redraw": {
+       "argument_mode": null,
+       "desktop": "terminal",
+       "slash_exec": false
+      },
+      "/history": {
+       "argument_mode": null,
+       "desktop": null,
+       "slash_exec": false
+      },
+      "/save": {
+       "argument_mode": "text",
+       "desktop": null,
+       "slash_exec": false
+      },
+      "/retry": {
+       "argument_mode": null,
+       "desktop": null,
+       "slash_exec": false
+      },
+      "/prompt": {
+       "argument_mode": "text",
+       "desktop": "terminal",
+       "slash_exec": false
+      },
+      "/compose": {
+       "argument_mode": "text",
+       "desktop": "terminal",
+       "slash_exec": false
+      },
+      "/undo": {
+       "argument_mode": "text",
+       "desktop": null,
+       "slash_exec": false
+      },
+      "/rewind": {
+       "argument_mode": "text",
+       "desktop": "terminal",
+       "slash_exec": false
+      },
+      "/title": {
+       "argument_mode": "text",
+       "desktop": null,
+       "slash_exec": true
+      },
+      "/handoff": {
+       "argument_mode": "options",
+       "desktop": null,
+       "slash_exec": false
+      },
+      "/branch": {
+       "argument_mode": "text",
+       "desktop": null,
+       "slash_exec": false
+      },
+      "/fork": {
+       "argument_mode": "text",
+       "desktop": null,
+       "slash_exec": false
+      },
+      "/worktree": {
+       "argument_mode": "options",
+       "desktop": "terminal",
+       "slash_exec": false
+      },
+      "/compress": {
+       "argument_mode": "text",
+       "desktop": null,
+       "slash_exec": false
+      },
+      "/compact": {
+       "argument_mode": "text",
+       "desktop": null,
+       "slash_exec": false
+      },
+      "/rollback": {
+       "argument_mode": "text",
+       "desktop": null,
+       "slash_exec": false
+      },
+      "/backup": {
+       "argument_mode": "mixed",
+       "desktop": null,
+       "desktop_subcommands": [
+        "export",
+        "import"
+       ],
+       "slash_exec": false
+      },
+      "/stop": {
+       "argument_mode": null,
+       "desktop": null,
+       "slash_exec": false
+      },
+      "/discard": {
+       "argument_mode": null,
+       "desktop": "terminal",
+       "slash_exec": false
+      },
+      "/pause": {
+       "argument_mode": "text",
+       "desktop": null,
+       "slash_exec": true
+      },
+      "/approve": {
+       "argument_mode": "text",
+       "desktop": null,
+       "slash_exec": true
+      },
+      "/deny": {
+       "argument_mode": "text",
+       "desktop": null,
+       "slash_exec": true
+      },
+      "/bg": {
+       "argument_mode": "text",
+       "desktop": null,
+       "slash_exec": false
+      },
+      "/btw": {
+       "argument_mode": "text",
+       "desktop": null,
+       "slash_exec": false
+      },
+      "/agents": {
+       "argument_mode": null,
+       "desktop": null,
+       "slash_exec": false
+      },
+      "/tasks": {
+       "argument_mode": null,
+       "desktop": null,
+       "slash_exec": false
+      },
+      "/journey": {
+       "argument_mode": "options",
+       "desktop": null,
+       "slash_exec": false
+      },
+      "/learning": {
+       "argument_mode": "options",
+       "desktop": null,
+       "slash_exec": false
+      },
+      "/memory-graph": {
+       "argument_mode": "options",
+       "desktop": null,
+       "slash_exec": false
+      },
+      "/queue": {
+       "argument_mode": "mixed",
+       "desktop": null,
+       "slash_exec": false
+      },
+      "/q": {
+       "argument_mode": "mixed",
+       "desktop": null,
+       "slash_exec": false
+      },
+      "/steer": {
+       "argument_mode": "text",
+       "desktop": null,
+       "slash_exec": false
+      },
+      "/s": {
+       "argument_mode": "text",
+       "desktop": null,
+       "slash_exec": false
+      },
+      "/goal": {
+       "argument_mode": "mixed",
+       "desktop": null,
+       "slash_exec": true
+      },
+      "/refine": {
+       "argument_mode": "text",
+       "desktop": null,
+       "slash_exec": true
+      },
+      "/review": {
+       "argument_mode": "text",
+       "desktop": null,
+       "slash_exec": true
+      },
+      "/loop": {
+       "argument_mode": "mixed",
+       "desktop": null,
+       "slash_exec": true
+      },
+      "/plan": {
+       "argument_mode": "text",
+       "desktop": null,
+       "slash_exec": true
+      },
+      "/moa": {
+       "argument_mode": "text",
+       "desktop": null,
+       "slash_exec": true
+      },
+      "/status": {
+       "argument_mode": null,
+       "desktop": null,
+       "slash_exec": true
+      },
+      "/context": {
+       "argument_mode": "options",
+       "desktop": null,
+       "slash_exec": true
+      },
+      "/ctx": {
+       "argument_mode": "options",
+       "desktop": null,
+       "slash_exec": true
+      },
+      "/whoami": {
+       "argument_mode": null,
+       "desktop": null,
+       "slash_exec": true
+      },
+      "/profile": {
+       "argument_mode": null,
+       "desktop": null,
+       "slash_exec": true
+      },
+      "/sethome": {
+       "argument_mode": null,
+       "desktop": "messaging",
+       "slash_exec": false
+      },
+      "/resume": {
+       "argument_mode": "mixed",
+       "desktop": null,
+       "slash_exec": false
+      },
+      "/config": {
+       "argument_mode": null,
+       "desktop": null,
+       "slash_exec": false
+      },
+      "/model": {
+       "argument_mode": "text",
+       "desktop": "hidden",
+       "slash_exec": false
+      },
+      "/personality": {
+       "argument_mode": "options",
+       "desktop": null,
+       "slash_exec": true
+      },
+      "/statusbar": {
+       "argument_mode": "options",
+       "desktop": "terminal",
+       "slash_exec": false
+      },
+      "/sb": {
+       "argument_mode": "options",
+       "desktop": "terminal",
+       "slash_exec": false
+      },
+      "/timestamps": {
+       "argument_mode": "options",
+       "desktop": null,
+       "slash_exec": false
+      },
+      "/ts": {
+       "argument_mode": "options",
+       "desktop": null,
+       "slash_exec": false
+      },
+      "/diff": {
+       "argument_mode": "options",
+       "desktop": null,
+       "slash_exec": true
+      },
+      "/verbose": {
+       "argument_mode": "options",
+       "desktop": "terminal",
+       "slash_exec": true
+      },
+      "/footer": {
+       "argument_mode": "options",
+       "desktop": "terminal",
+       "slash_exec": true
+      },
+      "/mute": {
+       "argument_mode": "text",
+       "desktop": "messaging",
+       "slash_exec": false
+      },
+      "/yolo": {
+       "argument_mode": null,
+       "desktop": null,
+       "slash_exec": true
+      },
+      "/approvals": {
+       "argument_mode": "options",
+       "desktop": null,
+       "slash_exec": true
+      },
+      "/reasoning": {
+       "argument_mode": "options",
+       "desktop": null,
+       "slash_exec": true
+      },
+      "/fast": {
+       "argument_mode": "options",
+       "desktop": "advanced",
+       "slash_exec": true
+      },
+      "/skin": {
+       "argument_mode": "options",
+       "desktop": null,
+       "slash_exec": false
+      },
+      "/voice": {
+       "argument_mode": "options",
+       "desktop": "composer-voice",
+       "slash_exec": true
+      },
+      "/wake": {
+       "argument_mode": "options",
+       "desktop": null,
+       "slash_exec": false
+      },
+      "/busy": {
+       "argument_mode": "options",
+       "desktop": "terminal",
+       "slash_exec": true
+      },
+      "/autoprune": {
+       "argument_mode": "options",
+       "desktop": null,
+       "slash_exec": true
+      },
+      "/tools": {
+       "argument_mode": "options",
+       "desktop": "terminal",
+       "slash_exec": false
+      },
+      "/mcp": {
+       "argument_mode": null,
+       "desktop": "terminal",
+       "slash_exec": false
+      },
+      "/toolsets": {
+       "argument_mode": null,
+       "desktop": "terminal",
+       "slash_exec": true
+      },
+      "/skills": {
+       "argument_mode": "options",
+       "desktop": null,
+       "desktop_subcommands": [
+        "pending",
+        "approve",
+        "reject",
+        "diff",
+        "approval"
+       ],
+       "slash_exec": true
+      },
+      "/memory": {
+       "argument_mode": "options",
+       "desktop": null,
+       "slash_exec": true
+      },
+      "/bundles": {
+       "argument_mode": null,
+       "desktop": null,
+       "slash_exec": true
+      },
+      "/pet": {
+       "argument_mode": "options",
+       "desktop": null,
+       "slash_exec": false
+      },
+      "/learn": {
+       "argument_mode": "text",
+       "desktop": null,
+       "slash_exec": true
+      },
+      "/init": {
+       "argument_mode": "text",
+       "desktop": null,
+       "slash_exec": true
+      },
+      "/cron": {
+       "argument_mode": "options",
+       "desktop": "terminal",
+       "slash_exec": true
+      },
+      "/suggestions": {
+       "argument_mode": "options",
+       "desktop": null,
+       "slash_exec": true
+      },
+      "/suggest": {
+       "argument_mode": "options",
+       "desktop": null,
+       "slash_exec": true
+      },
+      "/blueprint": {
+       "argument_mode": "text",
+       "desktop": null,
+       "slash_exec": true
+      },
+      "/bp": {
+       "argument_mode": "text",
+       "desktop": null,
+       "slash_exec": true
+      },
+      "/curator": {
+       "argument_mode": "options",
+       "desktop": "advanced",
+       "slash_exec": true
+      },
+      "/kanban": {
+       "argument_mode": "options",
+       "desktop": "advanced",
+       "slash_exec": true
+      },
+      "/reload": {
+       "argument_mode": "options",
+       "desktop": "advanced",
+       "slash_exec": false
+      },
+      "/browser": {
+       "argument_mode": "options",
+       "desktop": null,
+       "slash_exec": false
+      },
+      "/plugins": {
+       "argument_mode": "options",
+       "desktop": "terminal",
+       "slash_exec": false
+      },
+      "/help": {
+       "argument_mode": "text",
+       "desktop": null,
+       "slash_exec": true
+      },
+      "/palette": {
+       "argument_mode": null,
+       "desktop": null,
+       "slash_exec": false
+      },
+      "/restart": {
+       "argument_mode": null,
+       "desktop": "messaging",
+       "slash_exec": false
+      },
+      "/usage": {
+       "argument_mode": "text",
+       "desktop": null,
+       "slash_exec": true
+      },
+      "/login": {
+       "argument_mode": null,
+       "desktop": "settings",
+       "slash_exec": true
+      },
+      "/billing": {
+       "argument_mode": "options",
+       "desktop": null,
+       "slash_exec": true
+      },
+      "/insights": {
+       "argument_mode": "text",
+       "desktop": "advanced",
+       "slash_exec": true
+      },
+      "/platforms": {
+       "argument_mode": "options",
+       "desktop": "terminal",
+       "slash_exec": true
+      },
+      "/copy": {
+       "argument_mode": "text",
+       "desktop": "terminal",
+       "slash_exec": false
+      },
+      "/paste": {
+       "argument_mode": null,
+       "desktop": "terminal",
+       "slash_exec": false
+      },
+      "/image": {
+       "argument_mode": "text",
+       "desktop": "terminal",
+       "slash_exec": false
+      },
+      "/update": {
+       "argument_mode": null,
+       "desktop": "terminal",
+       "slash_exec": false
+      },
+      "/version": {
+       "argument_mode": null,
+       "desktop": null,
+       "slash_exec": true
+      },
+      "/v": {
+       "argument_mode": null,
+       "desktop": null,
+       "slash_exec": true
+      },
+      "/debug": {
+       "argument_mode": "text",
+       "desktop": null,
+       "slash_exec": true
+      },
+      "/quit": {
+       "argument_mode": "text",
+       "desktop": "terminal",
+       "slash_exec": false
+      },
+      "/exit": {
+       "argument_mode": "text",
+       "desktop": "terminal",
+       "slash_exec": false
+      },
+      "/disk-cleanup": {
+       "argument_mode": null,
+       "desktop": null
+      }
+     },
+     "categories": [
+      {
+       "name": "Session",
+       "pairs": [
+        [
+         "/new",
+         "Start a new session (fresh session ID + history) (usage: /new [name])"
+        ],
+        [
+         "/clear",
+         "Clear screen and start a new session"
+        ],
+        [
+         "/redraw",
+         "Force a full UI repaint (recovers from terminal drift)"
+        ],
+        [
+         "/history",
+         "Show conversation history"
+        ],
+        [
+         "/save",
+         "Export the current conversation (bare /save shows usage) (usage: /save <json|md|html> [filename] [redact])"
+        ],
+        [
+         "/retry",
+         "Retry the last message (resend to agent)"
+        ],
+        [
+         "/prompt",
+         "Compose your next prompt in $EDITOR (markdown), then send it (usage: /prompt [initial text])"
+        ],
+        [
+         "/undo",
+         "Back up N user turns and re-prompt (default 1) (usage: /undo [N])"
+        ],
+        [
+         "/rewind",
+         "Rewind to an earlier prompt to edit & resend it, or fork from there (Esc Esc) (usage: /rewind [N | fork N])"
+        ],
+        [
+         "/title",
+         "Set a title for the current session (usage: /title [name])"
+        ],
+        [
+         "/handoff",
+         "Hand off this session to a messaging platform (Telegram, Discord, etc.) (usage: /handoff <platform>)"
+        ],
+        [
+         "/branch",
+         "Branch the current session (new thread on Discord/Telegram/Slack/Matrix; --here stays here) (usage: /branch [--here] [name])"
+        ],
+        [
+         "/worktree",
+         "Show, list, create, or prune isolated git worktrees (usage: /worktree [new [name]|list|prune [--dry-run]])"
+        ],
+        [
+         "/compress",
+         "Compress conversation context (add 'here [N]' to keep recent N turns; --preview shows what would happen) (usage: /compress [here [N] | focus topic | --preview|--dry-run])"
+        ],
+        [
+         "/rollback",
+         "List or restore filesystem checkpoints (restores keep your hand-edits; --all overrides) (usage: /rollback [number] [--all])"
+        ],
+        [
+         "/backup",
+         "State snapshots and shareable profile archives (snapshot, export, import) (usage: /backup [snapshot [list|create [label]|restore <id>|prune [N]] | export [profile] [-o out.tar.gz] | import <archive.tar.gz> [--name <name>]])"
+        ],
+        [
+         "/stop",
+         "Interrupt the running turn and stop this session's background subagents and processes"
+        ],
+        [
+         "/discard",
+         "Drop a turn lost when Hermes restarted so this chat's queue runs again"
+        ],
+        [
+         "/pause",
+         "Pause new work globally (emergency stop); '/pause off' resumes (usage: /pause [reason | off])"
+        ],
+        [
+         "/bg",
+         "Run a prompt in a separate background session (usage: /bg <prompt>)"
+        ],
+        [
+         "/btw",
+         "Ask a side question about the current conversation without interrupting it (usage: /btw <question>)"
+        ],
+        [
+         "/agents",
+         "Show active agents and running tasks"
+        ],
+        [
+         "/journey",
+         "Open the learning journey timeline (usage: /journey [list|delete <id>|edit <id>])"
+        ],
+        [
+         "/queue",
+         "Queue a prompt for the next turn, or list/edit/rm/move/clear queued prompts (usage: /queue [<prompt>|list|edit N <prompt>|rm N|move A B|clear])"
+        ],
+        [
+         "/steer",
+         "Inject a message after the next tool call without interrupting (usage: /steer <prompt>)"
+        ],
+        [
+         "/goal",
+         "Set a standing goal Hermes works on across turns until achieved (usage: /goal [text | -- <text> | draft <text> | show | add <criterion> | remove <N|all> | subgoals | gate add <cmd> | pause | resume | clear | status | wait <pid> | unwait])"
+        ],
+        [
+         "/refine",
+         "Review this conversation now and save lessons to memory/skills (usage: /refine [focus instructions])"
+        ],
+        [
+         "/review",
+         "Spawn an independent subagent to review the work just discussed (PR, code, docs) (usage: /review [review instructions])"
+        ],
+        [
+         "/loop",
+         "Re-run a prompt on a recurring interval in this session (usage: /loop [interval] <prompt> [--times N] [--forever] [--later] [--until <condition>] | status | pause | resume | stop)"
+        ],
+        [
+         "/plan",
+         "Write a markdown implementation plan to .hermes/plans/ without executing anything (usage: /plan [task])"
+        ],
+        "...<4 more>"
+       ]
+      },
+      {
+       "name": "Info",
+       "pairs": [
+        [
+         "/whoami",
+         "Show your slash command access (admin / user)"
+        ],
+        [
+         "/profile",
+         "Show active profile name and home directory"
+        ],
+        [
+         "/diff",
+         "Show git changes in the working directory (usage: /diff [staged|all|session] [--stat] [path...])"
+        ],
+        [
+         "/help",
+         "Show available commands (/help skills lists skill commands, /help <text> filters) (usage: /help [<page>|skills|<filter>])"
+        ],
+        [
+         "/palette",
+         "Open the fuzzy command palette (also Ctrl+P)"
+        ],
+        [
+         "/usage",
+         "Show token usage and rate limits; `reset` redeems a banked Codex limit reset (usage: /usage [reset [--force]])"
+        ],
+        [
+         "/login",
+         "Sign in with a Nous account (keeps your connectors)"
+        ],
+        [
+         "/billing",
+         "Your Nous balance and plan; `topup` adds credits, `upgrade` changes your plan (usage: /billing [topup|upgrade])"
+        ],
+        [
+         "/insights",
+         "Show usage insights and analytics (usage: /insights [days])"
+        ],
+        [
+         "/platforms",
+         "Show messaging platform status; pause or resume a failing platform's reconnects (usage: /platforms [list|pause <name>|resume <name>])"
+        ],
+        [
+         "/copy",
+         "Copy the last assistant response to clipboard (usage: /copy [number])"
+        ],
+        [
+         "/paste",
+         "Attach clipboard image from your clipboard"
+        ],
+        [
+         "/image",
+         "Attach a local image file for your next prompt (usage: /image <path>)"
+        ],
+        [
+         "/update",
+         "Update Hermes Agent to the latest version"
+        ],
+        [
+         "/version",
+         "Show Hermes Agent version"
+        ],
+        [
+         "/debug",
+         "Debug report (versions, config keys, error counts; no log text): shows the privacy notice; /debug upload shares links (usage: /debug [upload|nous upload|local])"
+        ]
+       ]
+      },
+      {
+       "name": "Configuration",
+       "pairs": [
+        [
+         "/config",
+         "Show current configuration"
+        ],
+        [
+         "/model",
+         "Switch model (session-scoped; --global to persist) (usage: /model [model|reset] [--provider name] [--reasoning level] [--global|--session] [--refresh] | --runtime [auto|codex_app_server])"
+        ],
+        [
+         "/personality",
+         "Set a predefined personality (usage: /personality [name])"
+        ],
+        [
+         "/statusbar",
+         "Toggle the context/model status bar (usage: /statusbar [battery [on|off|status] | indicator [ascii|emoji|kaomoji|unicode]])"
+        ],
+        [
+         "/timestamps",
+         "Toggle [HH:MM] timestamps on messages and /history (usage: /timestamps [on|off|status])"
+        ],
+        [
+         "/verbose",
+         "Cycle tool progress display: off -> new -> all -> verbose (usage: /verbose [off|new|all|verbose])"
+        ],
+        [
+         "/footer",
+         "Toggle gateway runtime-metadata footer on final replies (usage: /footer [on|off|status])"
+        ],
+        [
+         "/yolo",
+         "Toggle YOLO mode (skip all dangerous command approvals)"
+        ],
+        [
+         "/approvals",
+         "Show or set the persistent dangerous-command approval mode (usage: /approvals [manual|smart|off])"
+        ],
+        [
+         "/reasoning",
+         "Manage reasoning effort and display (usage: /reasoning [level|show|hide|full|clamp] [--global])"
+        ],
+        [
+         "/fast",
+         "Fast mode — OpenAI Priority Processing / Anthropic Fast Mode (normal/fast/auto/cold/ultrafast) (usage: /fast [normal|fast|auto|cold|ultrafast|status] [--global])"
+        ],
+        [
+         "/skin",
+         "Show or change the display skin/theme (usage: /skin [name])"
+        ],
+        [
+         "/voice",
+         "Toggle voice mode (usage: /voice [on|off|tts|status])"
+        ],
+        [
+         "/wake",
+         "Toggle the 'Hey Hermes' wake word listener (usage: /wake [on|off|status])"
+        ],
+        [
+         "/busy",
+         "Control how messages behave while Hermes is working (usage: /busy [queue|steer|interrupt|status])"
+        ],
+        [
+         "/autoprune",
+         "Turn automatic pruning of old sessions on or off (usage: /autoprune [on|off|later|status])"
+        ]
+       ]
+      },
+      {
+       "name": "Tools & Skills",
+       "pairs": [
+        [
+         "/tools",
+         "Manage tools: /tools [list|disable|enable] [name...] (usage: /tools [list|disable|enable] [name...])"
+        ],
+        [
+         "/mcp",
+         "Manage MCP servers and tools interactively"
+        ],
+        [
+         "/toolsets",
+         "List available toolsets"
+        ],
+        [
+         "/skills",
+         "Search, install, inspect, or manage skills"
+        ],
+        [
+         "/memory",
+         "Review pending memory writes / toggle the approval gate (usage: /memory [pending|approve|reject|approval] [id|on|off])"
+        ],
+        [
+         "/bundles",
+         "List skill bundles (aliases /<name> for multiple skills)"
+        ],
+        [
+         "/pet",
+         "Toggle or adopt a petdex mascot (/pet, /pet list, /pet <slug>) (usage: /pet [toggle|list|scale <n>|hatch <description>|<slug>])"
+        ],
+        [
+         "/learn",
+         "Learn a reusable skill from anything you describe (dirs, URLs, this chat, notes) (usage: /learn <what to learn from>)"
+        ],
+        [
+         "/init",
+         "Generate or update AGENTS.md project instructions from a repo scan (usage: /init [notes])"
+        ],
+        [
+         "/cron",
+         "Manage scheduled tasks (usage: /cron [subcommand])"
+        ],
+        [
+         "/suggestions",
+         "Review suggested automations (accept/dismiss) (usage: /suggestions [accept|dismiss N | catalog])"
+        ],
+        [
+         "/blueprint",
+         "Set up an automation from a blueprint template (usage: /blueprint [name] [slot=value ...])"
+        ],
+        [
+         "/curator",
+         "Background skill maintenance (status, run, pin, archive, list-archived) (usage: /curator [subcommand])"
+        ],
+        [
+         "/kanban",
+         "Multi-profile collaboration board (tasks, links, comments) (usage: /kanban [subcommand])"
+        ],
+        [
+         "/reload",
+         "Reload .env, MCP servers (mcp) or skills (skills) (usage: /reload [mcp|skills])"
+        ],
+        [
+         "/browser",
+         "Connect browser tools to your live Chromium-family browser via CDP (usage: /browser [connect|disconnect|status])"
+        ],
+        [
+         "/plugins",
+         "List installed plugins and their status (usage: /plugins [update|auto-update [on|off]])"
+        ]
+       ]
+      },
+      {
+       "name": "Exit",
+       "pairs": [
+        [
+         "/quit",
+         "Exit the CLI (use --delete to also remove session history) (usage: /quit [--delete])"
+        ]
+       ]
+      },
+      {
+       "name": "TUI",
+       "pairs": [
+        [
+         "/logs",
+         "Show recent gateway log lines"
+        ],
+        [
+         "/mouse",
+         "Set mouse tracking preset [on|off|toggle|wheel|buttons|all]"
+        ]
+       ]
+      },
+      {
+       "name": "Plugin commands",
+       "pairs": [
+        [
+         "/disk-cleanup",
+         "Track and clean up ephemeral Hermes session files."
+        ]
+       ]
+      }
+     ],
+     "skills": "<dropped>",
+     "skill_count": 56,
+     "warning": "",
+     "plugin_discovery_error": "",
+     "plugin_commands": {
+      "disk-cleanup": "Track and clean up ephemeral Hermes session files."
+     },
+     "plugin_busy_commands": [],
+     "retired": {
+      "/set-home": "`/set-home` is now `/sethome`.",
+      "/platform": "`/platform` is now `/platforms`.",
+      "/gateway": "`/gateway` is now `/platforms`.",
+      "/snapshot": "`/snapshot` is now `/backup snapshot`.",
+      "/snap": "`/snap` is now `/backup snapshot`.",
+      "/export": "`/export` is now `/backup export`.",
+      "/import": "`/import` is now `/backup import`.",
+      "/sessions": "`/sessions` is now `/resume`.",
+      "/session": "`/session` is now `/resume`.",
+      "/switch": "`/switch` is now `/resume`.",
+      "/reload-mcp": "`/reload-mcp` is now `/reload mcp`.",
+      "/reload-skills": "`/reload-skills` is now `/reload skills`.",
+      "/focus": "`/focus` is now `/verbose focus`.",
+      "/battery": "`/battery` is now `/statusbar battery`.",
+      "/indicator": "`/indicator` is now `/statusbar indicator`.",
+      "/egress": "`/egress` is now `/status`.",
+      "/codex-runtime": "`/codex-runtime` is now `/model --runtime`.",
+      "/hatch": "`/hatch` is now `/pet hatch`.",
+      "/generate-pet": "`/generate-pet` is now `/pet hatch`.",
+      "/subgoal": "`/subgoal` is now `/goal add`.",
+      "/commands": "`/commands` is now `/help`.",
+      "/topup": "`/topup` is now `/billing topup`.",
+      "/subscription": "`/subscription` is now `/billing upgrade`.",
+      "/upgrade": "`/upgrade` is now `/billing upgrade`.",
+      "/heartbeat": "`/heartbeat` is now `/loop … --later --forever`.",
+      "/hb": "`/hb` is now `/loop … --later --forever`.",
+      "/proactive": "`/proactive` is now `/loop`."
+     }
+    }
+   }
+  },
+  {
+   "dir": "send",
+   "frame": {
+    "jsonrpc": "2.0",
+    "id": 6,
+    "method": "slash.exec",
+    "params": {
+     "session_id": "local-04d6fc408a62a5c1c33c40121c68c308f4983027d95766df060c5f7f99a8ed90",
+     "profile": "default",
+     "command": "/help"
+    }
+   }
+  },
+  {
+   "dir": "recv",
+   "frame": {
+    "jsonrpc": "2.0",
+    "id": 6,
+    "result": {
+     "type": "exec",
+     "output": "📖 **Hermes Commands**\n\n`/start` -- Acknowledge platform start pings without a reply\n`/new [name]` -- Start a new session (fresh session ID + history) (alias: `/reset`)\n`/topic [off|help|session-id]` -- Enable or inspect Telegram DM topic sessions\n`/save <json|md|html> [filename] [redact]` -- Export the current conversation (bare /save shows usage)\n`/retry` -- Retry the last message (resend to agent)\n`/undo [N]` -- Back up N user turns and re-prompt (default 1)\n`/title [name]` -- Set a title for the current session\n`/branch [--here] [name]` -- Branch the current session (new thread on Discord/Telegram/Slack/Matrix; --here stays here) (alias: `/fork`)\n`/compress [here [N] | focus topic | --pre...<6943 chars>"
+    }
+   }
+  },
+  {
+   "dir": "send",
+   "frame": {
+    "jsonrpc": "2.0",
+    "id": 7,
+    "method": "slash.exec",
+    "params": {
+     "session_id": "local-04d6fc408a62a5c1c33c40121c68c308f4983027d95766df060c5f7f99a8ed90",
+     "profile": "default",
+     "command": "/status"
+    }
+   }
+  },
+  {
+   "dir": "recv",
+   "frame": {
+    "jsonrpc": "2.0",
+    "id": 7,
+    "result": {
+     "type": "exec",
+     "output": "📊 **Hermes Gateway Status**\n\n**Session ID:** `local-04d6fc408a62a5c1c33c40121c68c308f4983027d95766df060c5f7f99a8ed90`\n**Title:** Kiro-App Probe e1dfe5\n**Created:** 2026-12-05 09:32\n**Last Activity:** 2026-12-05 09:32\n**Model:** `mistral-small-latest` (custom)\n**Context:** 0 / 200,000 (0%)\n**Lifetime tokens billed:** 0 _(not your current context size; use `/context`)_\n**Agent Running:** No\n\n**Connected Platforms:** telegram, local"
+    }
+   }
+  },
+  {
+   "dir": "send",
+   "frame": {
+    "jsonrpc": "2.0",
+    "id": 8,
+    "method": "slash.exec",
+    "params": {
+     "session_id": "local-04d6fc408a62a5c1c33c40121c68c308f4983027d95766df060c5f7f99a8ed90",
+     "profile": "default",
+     "command": "/usage"
+    }
+   }
+  },
+  {
+   "dir": "recv",
+   "frame": {
+    "jsonrpc": "2.0",
+    "id": 8,
+    "result": {
+     "type": "exec",
+     "output": "No usage data available for this session."
+    }
+   }
+  },
+  {
+   "dir": "send",
+   "frame": {
+    "jsonrpc": "2.0",
+    "id": 9,
+    "method": "slash.exec",
+    "params": {
+     "session_id": "local-04d6fc408a62a5c1c33c40121c68c308f4983027d95766df060c5f7f99a8ed90",
+     "profile": "default",
+     "command": "/model"
+    }
+   }
+  },
+  {
+   "dir": "recv",
+   "frame": {
+    "jsonrpc": "2.0",
+    "id": 9,
+    "error": {
+     "code": 4001,
+     "message": "unsupported_command",
+     "data": {
+      "reason": "unsupported_command"
+     }
+    }
+   }
+  },
+  {
+   "dir": "send",
+   "frame": {
+    "jsonrpc": "2.0",
+    "id": 10,
+    "method": "slash.exec",
+    "params": {
+     "session_id": "local-04d6fc408a62a5c1c33c40121c68c308f4983027d95766df060c5f7f99a8ed90",
+     "profile": "default",
+     "command": "/nonsense_xyz"
+    }
+   }
+  },
+  {
+   "dir": "recv",
+   "frame": {
+    "jsonrpc": "2.0",
+    "id": 10,
+    "error": {
+     "code": 4001,
+     "message": "unsupported_command",
+     "data": {
+      "reason": "unsupported_command"
+     }
+    }
+   }
+  },
+  {
+   "dir": "send",
+   "frame": {
+    "jsonrpc": "2.0",
+    "id": 11,
+    "method": "command.dispatch",
+    "params": {
+     "session_id": "local-04d6fc408a62a5c1c33c40121c68c308f4983027d95766df060c5f7f99a8ed90",
+     "profile": "default",
+     "name": "nonsense_xyz",
+     "arg": ""
+    }
+   }
+  },
+  {
+   "dir": "recv",
+   "frame": {
+    "jsonrpc": "2.0",
+    "id": 11,
+    "error": {
+     "code": 4001,
+     "message": "unsupported_command",
+     "data": {
+      "reason": "unsupported_command"
+     }
+    }
+   }
+  },
+  {
+   "dir": "send",
+   "frame": {
+    "jsonrpc": "2.0",
+    "id": 12,
+    "method": "slash.exec",
+    "params": {
+     "session_id": "local-04d6fc408a62a5c1c33c40121c68c308f4983027d95766df060c5f7f99a8ed90",
+     "profile": "default",
+     "command": "/queue Antworte nur mit OK"
+    }
+   }
+  },
+  {
+   "dir": "recv",
+   "frame": {
+    "jsonrpc": "2.0",
+    "id": 12,
+    "error": {
+     "code": 4001,
+     "message": "unsupported_command",
+     "data": {
+      "reason": "unsupported_command"
+     }
+    }
+   }
+  },
+  {
+   "dir": "send",
+   "frame": {
+    "jsonrpc": "2.0",
+    "id": 13,
+    "method": "slash.exec",
+    "params": {
+     "session_id": "local-04d6fc408a62a5c1c33c40121c68c308f4983027d95766df060c5f7f99a8ed90",
+     "profile": "default",
+     "command": "/plan Test"
+    }
+   }
+  },
+  {
+   "dir": "recv",
+   "frame": {
+    "jsonrpc": "2.0",
+    "id": 13,
+    "result": {
+     "type": "send",
+     "message": "[/plan — plan mode]\n\nFor this turn, you are in PLAN MODE — planning only.\n\n- Do not implement code.\n- Do not edit project files except the plan markdown file itself.\n- Do not run mutating terminal commands, commit, push, or perform external\n  actions.\n- You may inspect the repo or other context with read-only commands/tools\n  when needed.\n- Your deliverable is a markdown plan saved inside the active workspace under\n  `.hermes/plans/YYYY-MM-DD_HHMMSS-<slug>.md` (create the directory if\n  needed; Hermes file tools are backend-aware, so this relative path keeps\n  the plan with the workspace on local, docker, ssh, modal, and daytona\n  backends). If the runtime provides a specific target path, us...<2167 chars>",
+     "display": "/plan Test",
+     "notice": "Planning: Test"
+    }
+   }
+  },
+  {
+   "dir": "send",
+   "frame": {
+    "jsonrpc": "2.0",
+    "id": 14,
+    "method": "command.dispatch",
+    "params": {
+     "session_id": "local-04d6fc408a62a5c1c33c40121c68c308f4983027d95766df060c5f7f99a8ed90",
+     "profile": "default",
+     "name": "plan",
+     "arg": "Test"
+    }
+   }
+  },
+  {
+   "dir": "recv",
+   "frame": {
+    "jsonrpc": "2.0",
+    "id": 14,
+    "result": {
+     "type": "send",
+     "message": "[/plan — plan mode]\n\nFor this turn, you are in PLAN MODE — planning only.\n\n- Do not implement code.\n- Do not edit project files except the plan markdown file itself.\n- Do not run mutating terminal commands, commit, push, or perform external\n  actions.\n- You may inspect the repo or other context with read-only commands/tools\n  when needed.\n- Your deliverable is a markdown plan saved inside the active workspace under\n  `.hermes/plans/YYYY-MM-DD_HHMMSS-<slug>.md` (create the directory if\n  needed; Hermes file tools are backend-aware, so this relative path keeps\n  the plan with the workspace on local, docker, ssh, modal, and daytona\n  backends). If the runtime provides a specific target path, us...<2167 chars>",
+     "display": "/plan Test",
+     "notice": "Planning: Test"
+    }
+   }
+  },
+  {
+   "dir": "send",
+   "frame": {
+    "jsonrpc": "2.0",
+    "id": 15,
+    "method": "slash.exec",
+    "params": {
+     "session_id": "local-04d6fc408a62a5c1c33c40121c68c308f4983027d95766df060c5f7f99a8ed90",
+     "profile": "default",
+     "command": "/title Kiro-App Probe slash"
+    }
+   }
+  },
+  {
+   "dir": "recv",
+   "frame": {
+    "jsonrpc": "2.0",
+    "id": 15,
+    "result": {
+     "type": "exec",
+     "output": "✏️ Session title set: **Kiro-App Probe slash**"
+    }
+   }
+  },
+  {
+   "dir": "send",
+   "frame": {
+    "jsonrpc": "2.0",
+    "id": 16,
+    "method": "slash.exec",
+    "params": {
+     "session_id": "local-04d6fc408a62a5c1c33c40121c68c308f4983027d95766df060c5f7f99a8ed90",
+     "profile": "default",
+     "command": "/new"
+    }
+   }
+  },
+  {
+   "dir": "recv",
+   "frame": {
+    "jsonrpc": "2.0",
+    "id": 16,
+    "error": {
+     "code": 4001,
+     "message": "unsupported_command",
+     "data": {
+      "reason": "unsupported_command"
+     }
+    }
+   }
+  },
+  {
+   "dir": "send",
+   "frame": {
+    "jsonrpc": "2.0",
+    "id": 17,
+    "method": "slash.exec",
+    "params": {
+     "session_id": "local-04d6fc408a62a5c1c33c40121c68c308f4983027d95766df060c5f7f99a8ed90",
+     "profile": "default",
+     "command": "/goal status"
+    }
+   }
+  },
+  {
+   "dir": "recv",
+   "frame": {
+    "jsonrpc": "2.0",
+    "id": 17,
+    "result": {
+     "type": "exec",
+     "output": "No active goal. Set one with /goal <text>."
+    }
+   }
+  },
+  {
+   "dir": "send",
+   "frame": {
+    "jsonrpc": "2.0",
+    "id": 18,
+    "method": "slash.exec",
+    "params": {
+     "session_id": "local-04d6fc408a62a5c1c33c40121c68c308f4983027d95766df060c5f7f99a8ed90",
+     "profile": "default",
+     "command": "/loop"
+    }
+   }
+  },
+  {
+   "dir": "recv",
+   "frame": {
+    "jsonrpc": "2.0",
+    "id": 18,
+    "result": {
+     "type": "exec",
+     "output": "No loop set. Start one with /loop [interval] <prompt>."
+    }
+   }
+  }
+ ]
+}

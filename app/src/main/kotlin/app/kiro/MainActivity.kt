@@ -25,7 +25,14 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.DrawerValue
+import androidx.compose.material3.ModalDrawerSheet
+import androidx.compose.material3.ModalNavigationDrawer
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.rememberDrawerState
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.ui.unit.dp
@@ -46,6 +53,8 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.kiro.attach.AttachmentTooLarge
 import app.kiro.lock.BiometricGate
 import app.kiro.protocol.ChatItem
+import app.kiro.protocol.CommandResult
+import app.kiro.protocol.RestartState
 import app.kiro.protocol.ConnectionState
 import app.kiro.protocol.chipText
 import app.kiro.ui.ChatActions
@@ -63,7 +72,8 @@ import app.kiro.ui.KiroTheme
 import app.kiro.ui.LockScreen
 import app.kiro.ui.LoginScreen
 import app.kiro.ui.ModelSheet
-import app.kiro.ui.SessionsSheet
+import app.kiro.ui.ChatListActions
+import app.kiro.ui.ChatListPanel
 import app.kiro.ui.SettingsSheet
 import kotlinx.coroutines.launch
 import java.io.File
@@ -248,14 +258,23 @@ private fun HomeRoot(
     val busyStates = Contacts.all.map { hub.controller(it.profile).state.collectAsStateWithLifecycle() }
     val busy = Contacts.all.filterIndexed { i, _ -> busyStates[i].value.chat.running }.map { it.profile }.toSet()
 
-    var showHistory by remember { mutableStateOf(false) }
     var showSettings by remember { mutableStateOf(false) }
+    var confirmRestart by remember { mutableStateOf(false) }
+    val drawer = rememberDrawerState(DrawerValue.Closed)
+    val listState by hub.sessions(selected).collectAsStateWithLifecycle()
+    val restartState by session.restart.state.collectAsStateWithLifecycle()
+    val slashState by controller.slash.collectAsStateWithLifecycle()
+    // The list is fetched when the drawer opens (never in the background): the newest chats are what the user came for.
+    LaunchedEffect(drawer.currentValue, selected) { if (drawer.currentValue == DrawerValue.Open) hub.refreshSessions(selected) }
+    LaunchedEffect(restartState) {
+        (restartState as? RestartState.Failed)?.let { snackbar.showSnackbar(it.text); session.restart.dismiss() }
+    }
     var showModel by remember { mutableStateOf(false) }
 
     // Model catalogue: once per app start as soon as there is a connection (the chip of a new chat needs the profile default).
     val catalogState by controller.catalog.collectAsStateWithLifecycle()
     val connected = connection is ConnectionState.Connected
-    LaunchedEffect(selected, connected) { if (connected) controller.loadCatalog() }
+    LaunchedEffect(selected, connected) { if (connected) { controller.loadCatalog(); controller.loadSlashCatalog() } }
     LaunchedEffect(screen.modelNotice) {
         screen.modelNotice?.let { snackbar.showSnackbar(it); controller.dismissModelNotice() }
     }
@@ -289,6 +308,26 @@ private fun HomeRoot(
         if (text.isBlank() && d.attachments.isEmpty()) return
         hub.clearDraft(selected)
         scope.launch {
+            // A line that starts with "/<word>" is a command (not for messages with attachments: those are always messages).
+            if (d.attachments.isEmpty()) {
+                when (val r = controller.command(text)) {
+                    CommandResult.NotACommand -> Unit // falls through to the normal send below
+                    CommandResult.Handled -> return@launch
+                    CommandResult.NewChat -> { hub.openSession(selected, null); return@launch }
+                    CommandResult.RestartRequested -> { confirmRestart = true; return@launch }
+                    is CommandResult.Prefill -> { hub.setDraftText(selected, r.text); return@launch }
+                    is CommandResult.Unknown -> {
+                        hub.setDraftText(selected, text) // nothing was sent: the line stays for editing
+                        snackbar.showSnackbar("Unbekannter Befehl: /${r.name}")
+                        return@launch
+                    }
+                    is CommandResult.Failed -> {
+                        hub.setDraftText(selected, text)
+                        snackbar.showSnackbar(r.text)
+                        return@launch
+                    }
+                }
+            }
             val out = try {
                 d.attachments.map { container.attachments.toOutgoing(it) }
             } catch (e: Exception) {
@@ -330,20 +369,42 @@ private fun HomeRoot(
         onDismissError = controller::dismissError,
         onOpenModel = { showModel = true },
         onMic = ::startTalk,
+        onReloadCommands = { scope.launch { controller.loadSlashCatalog(force = true) } },
+        onContinueHere = { hub.continueHere(selected) },
     )
 
+    val chatList = ChatListActions(
+        onNew = { scope.launch { drawer.close() }; hub.openSession(selected, null) },
+        onOpen = { row -> scope.launch { drawer.close() }; hub.openRow(selected, row) },
+        onLoadMore = { scope.launch { hub.browser(selected).loadMore() } },
+        onShowAutomatic = hub.browser(selected)::setShowAutomatic,
+        onRename = { row, title -> scope.launch { hub.browser(selected).rename(row, title) } },
+        onDelete = { row -> hub.deleteRow(selected, row) },
+        onDismissError = hub.browser(selected)::dismissError,
+    )
+
+    // Swipe from the left edge (or the header symbol) opens "Gespräche". A drawer, not a screen: the chat stays where it is behind it.
+    ModalNavigationDrawer(
+        drawerState = drawer,
+        gesturesEnabled = !talking,
+        drawerContent = {
+            ModalDrawerSheet(drawerContainerColor = KiroColors.Surface) {
+                ChatListPanel(contact, listState, screen.sessionId ?: screen.readOnly?.sourceId, chatList)
+            }
+        },
+    ) {
     Box(Modifier.fillMaxSize()) {
         Column(Modifier.fillMaxSize()) {
             ContactBar(
                 selected = selected, busy = busy, onSelect = { selected = it },
-                onHistory = { showHistory = true },
+                onChats = { scope.launch { drawer.open() } },
                 onNewChat = { hub.openSession(selected, null) },
                 onReload = { scope.launch { controller.reload() } },
                 onSettings = { showSettings = true },
                 unread = unread, onInbox = { inboxFocus = null; showInbox = true },
             )
-            ConnectionBanner(connection) { session.client.nudge() }
-            ChatScreen(contact, screen, draft, container.media, actions, Modifier.weight(1f), modelChip = screen.chipText(catalogState.catalog))
+            ConnectionBanner(connection, { session.client.nudge() }, restarting = restartState is RestartState.Requesting || restartState is RestartState.Restarting)
+            ChatScreen(contact, screen, draft, container.media, actions, Modifier.weight(1f), modelChip = screen.chipText(catalogState.catalog), commands = slashState)
         }
         SnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(bottom = 76.dp))
         if (showInbox) {
@@ -360,6 +421,17 @@ private fun HomeRoot(
             }
         }
     }
+    }
+
+    if (confirmRestart) {
+        AlertDialog(
+            onDismissRequest = { confirmRestart = false },
+            title = { Text("Server neu starten?") },
+            text = { Text("Laufende Antworten brechen ab. Die App verbindet sich danach von selbst wieder.") },
+            confirmButton = { TextButton(onClick = { confirmRestart = false; session.restart.start() }) { Text("Neu starten", color = KiroColors.Danger) } },
+            dismissButton = { TextButton(onClick = { confirmRestart = false }) { Text("Abbrechen") } },
+        )
+    }
 
     if (showModel) {
         ModelSheet(
@@ -371,15 +443,6 @@ private fun HomeRoot(
         )
     }
 
-    if (showHistory) {
-        SessionsSheet(
-            contact = contact, rows = hub.sessions(selected).collectAsStateWithLifecycle().value, currentId = screen.sessionId,
-            onRefresh = { hub.refreshSessions(selected) },
-            onOpen = { id -> showHistory = false; hub.openSession(selected, id) },
-            onNew = { showHistory = false; hub.openSession(selected, null) },
-            onDismiss = { showHistory = false },
-        )
-    }
     if (showSettings) {
         var lockOn by remember { mutableStateOf(container.settings.lockEnabled) }
         var pushOn by remember { mutableStateOf(container.settings.pushEnabled) }

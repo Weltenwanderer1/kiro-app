@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
@@ -57,6 +58,8 @@ import app.kiro.media.MediaCache
 import app.kiro.protocol.ChatItem
 import app.kiro.protocol.ChatScreenState
 import app.kiro.protocol.PromptState
+import app.kiro.protocol.SlashCatalog
+import app.kiro.protocol.SlashCatalogState
 
 /** Everything the chat UI can ask for; the host wires it to the controller. */
 class ChatActions(
@@ -76,6 +79,10 @@ class ChatActions(
     val onOpenModel: () -> Unit = {},
     /** Microphone button (empty composer): starts the talk mode for this chat. */
     val onMic: () -> Unit = {},
+    /** "Befehle neu laden" at the end of the "/" suggestions. */
+    val onReloadCommands: () -> Unit = {},
+    /** "Hier weitermachen" below a chat that is shown for reading only. */
+    val onContinueHere: () -> Unit = {},
 )
 
 /** One visual row: a single item, or a run of consecutive tool chips shown together. */
@@ -107,6 +114,8 @@ fun ChatScreen(
     modifier: Modifier = Modifier,
     /** Text of the model chip in the header, e.g. `Sonnet 5.5 · hoch`; the chip is hidden when null. */
     modelChip: String? = null,
+    /** The "/" commands of this contact; the suggestion list above the composer is built from them. */
+    commands: SlashCatalogState = SlashCatalogState(),
 ) {
     val chat = screen.chat
     val rows = remember(chat.items) { groupRows(chat.items) }
@@ -159,6 +168,7 @@ fun ChatScreen(
                                 is ChatItem.Assistant -> AssistantBubble(it, media)
                                 is ChatItem.Prompt -> PromptCard(it) { a -> actions.onAnswer(it, a) }
                                 is ChatItem.Notice -> NoticeRow(it.text)
+                                is ChatItem.System -> SystemBubble(it)
                                 is ChatItem.Tool -> ToolChips(listOf(it))
                             }
                         }
@@ -174,7 +184,50 @@ fun ChatScreen(
             )
         }
         screen.error?.let { ErrorBar(it, actions.onReload, actions.onDismissError) }
-        Composer(contact, draft, running = chat.running, actions = actions)
+        val readOnly = screen.readOnly
+        if (readOnly != null) ReadOnlyBar(readOnly.origin, actions.onContinueHere)
+        else Composer(contact, draft, running = chat.running, actions = actions, commands = commands)
+    }
+}
+
+/** A chat of another surface (Telegram) is read here; carrying on starts a new app chat with a short reference. */
+@Composable
+private fun ReadOnlyBar(origin: String, onContinue: () -> Unit) {
+    Column(Modifier.fillMaxWidth().background(KiroColors.Surface).navigationBarsPadding().padding(horizontal = 14.dp, vertical = 8.dp)) {
+        Text(
+            "Dieses $origin-Gespräch ist hier nur zum Lesen – so bleibt es in $origin ungestört.",
+            color = KiroColors.TextDim, style = MaterialTheme.typography.labelMedium, modifier = Modifier.padding(bottom = 6.dp),
+        )
+        androidx.compose.material3.Button(onClick = onContinue, modifier = Modifier.fillMaxWidth()) { Text("Hier weitermachen") }
+    }
+}
+
+/** The "/" suggestions: name and short description, narrowing while typing; a tap puts `/name ` into the field. */
+@Composable
+private fun SlashSuggestions(commands: SlashCatalogState, typed: String, onPick: (String) -> Unit, onReload: () -> Unit) {
+    val list = remember(typed, commands.catalog) { (commands.catalog ?: SlashCatalog.EMPTY).suggest(typed) }
+    if (list.isEmpty() && !typed.trimStart().startsWith("/")) return
+    if (typed.any { it.isWhitespace() }) return
+    Column(Modifier.fillMaxWidth().padding(bottom = 6.dp).background(KiroColors.SurfaceHigh, RoundedCornerShape(14.dp))) {
+        LazyColumn(Modifier.heightIn(max = 232.dp)) {
+            if (list.isEmpty()) item(key = "none") {
+                Text("Kein passender Befehl", color = KiroColors.TextDim, modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp), style = MaterialTheme.typography.bodyMedium)
+            }
+            items(list, key = { it.name }) { c ->
+                Column(Modifier.fillMaxWidth().clickable { onPick(c.name) }.padding(horizontal = 14.dp, vertical = 7.dp)) {
+                    Text(c.name, color = KiroColors.Orange, style = MaterialTheme.typography.bodyLarge, maxLines = 1)
+                    val d = listOfNotNull(c.description.takeIf { it.isNotBlank() }, c.usage?.let { "Aufruf: $it" }).joinToString(" · ")
+                    if (d.isNotBlank()) Text(d, color = KiroColors.TextDim, style = MaterialTheme.typography.labelMedium, maxLines = 2, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+                }
+            }
+        }
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                commands.error ?: if (commands.loading) "Befehle werden geladen …" else if (commands.catalog == null) "Befehlsliste noch nicht geladen" else "",
+                color = KiroColors.TextDim, style = MaterialTheme.typography.labelSmall, modifier = Modifier.weight(1f).padding(start = 14.dp), maxLines = 1,
+            )
+            TextButton(onClick = onReload) { Text("Befehle neu laden") }
+        }
     }
 }
 
@@ -206,10 +259,14 @@ private fun ErrorBar(text: String, onReload: () -> Unit, onDismiss: () -> Unit) 
 }
 
 @Composable
-private fun Composer(contact: Contact, draft: Draft, running: Boolean, actions: ChatActions) {
+private fun Composer(contact: Contact, draft: Draft, running: Boolean, actions: ChatActions, commands: SlashCatalogState) {
     var menu by remember { mutableStateOf(false) }
     val hasContent = draft.text.isNotBlank() || draft.attachments.isNotEmpty()
     Column(Modifier.fillMaxWidth().background(KiroColors.Surface).navigationBarsPadding().imePadding().padding(horizontal = 8.dp, vertical = 6.dp)) {
+        // Only while the line is a lone "/word" (no space yet): the list narrows as the user types and disappears at the first space.
+        if (draft.text.startsWith("/") && draft.attachments.isEmpty()) {
+            SlashSuggestions(commands, draft.text, onPick = { actions.onDraftText("$it ") }, onReload = actions.onReloadCommands)
+        }
         if (draft.attachments.isNotEmpty()) {
             androidx.compose.foundation.lazy.LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.padding(bottom = 6.dp)) {
                 items(draft.attachments, key = { it.id }) { a -> AttachmentChip(a.displayName) { actions.onRemoveAttachment(a.id) } }

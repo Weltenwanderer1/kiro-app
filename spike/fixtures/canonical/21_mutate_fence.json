@@ -1,0 +1,464 @@
+{
+ "scenario": "21_mutate_fence",
+ "hermes": "0.23.5",
+ "recorded": "2026-12-05T09:41:07+0100",
+ "notes": "rename/delete of a not-resumed own probe session: stale fences -> conflict -> fresh values",
+ "frames": [
+  {
+   "dir": "recv",
+   "frame": {
+    "jsonrpc": "2.0",
+    "method": "event",
+    "params": {
+     "type": "gateway.ready",
+     "payload": {
+      "skin": "<dropped>",
+      "change_events": true,
+      "heartbeat": true,
+      "replay_epoch": "bbc9e5078a974e86b32f744d5e213895",
+      "session_authority": true
+     }
+    }
+   }
+  },
+  {
+   "dir": "send",
+   "frame": {
+    "jsonrpc": "2.0",
+    "id": 1,
+    "method": "client.capabilities",
+    "params": {
+     "server_requests": true
+    }
+   }
+  },
+  {
+   "dir": "recv",
+   "frame": {
+    "jsonrpc": "2.0",
+    "id": 1,
+    "result": {
+     "server_requests": [
+      "approval",
+      "clarify",
+      "display.install.sudo",
+      "preview.act",
+      "preview.read",
+      "secret",
+      "setup_beat",
+      "sudo",
+      "terminal.read",
+      "theme.apply",
+      "theme.pick",
+      "tour",
+      "vault.code",
+      "vault.save_login",
+      "vault.unlock_prompt",
+      "window.read"
+     ],
+     "declines_not_shown": true,
+     "canonical_clarify_batch": true,
+     "client_activity": true
+    }
+   }
+  },
+  {
+   "dir": "send",
+   "frame": {
+    "jsonrpc": "2.0",
+    "id": 2,
+    "method": "session.create",
+    "params": {
+     "profile": "default",
+     "source": "gui",
+     "client": {
+      "name": "kiro-app",
+      "version": "0.1.0",
+      "kind": "mobile"
+     },
+     "title": "Kiro-App Probe 1dc2d3"
+    }
+   }
+  },
+  {
+   "dir": "recv",
+   "frame": {
+    "jsonrpc": "2.0",
+    "id": 2,
+    "result": {
+     "session_id": "local-e72e7cc30ad09e341397be50cb60361df50ae8e03aa8b3fad2b5fe3d913fcee8",
+     "stored_session_id": "local-e72e7cc30ad09e341397be50cb60361df50ae8e03aa8b3fad2b5fe3d913fcee8",
+     "messages": [],
+     "message_count": 0,
+     "todo_state": null,
+     "running": false,
+     "authority_epoch": 21,
+     "replay_epoch": "deab9be074a24cc29236c3244c93770a",
+     "last_sequence": 0,
+     "subscription_id": "458ebf27a1e944f8bbdfa1b1b49a1f5d",
+     "revision": 0,
+     "execution_generation": 0,
+     "pending": [],
+     "prompts": [],
+     "info": {
+      "tools": "<dropped>",
+      "skills": "<dropped>",
+      "mcp_servers": "<dropped>",
+      "version": "0.23.6",
+      "release_date": "2026.9.24",
+      "update_behind": 3,
+      "update_command": "hermes update",
+      "branch": "",
+      "project": null,
+      "provider": "claude-subscription-directsdk-experimental",
+      "enabled_toolsets": "<dropped>",
+      "tool_availability": "<dropped>",
+      "source": "gui",
+      "model": "claude-sonnet-5-5[1m]",
+      "lazy": true,
+      "profile_id": "/home/gsus/.hermes",
+      "desktop_protocol": "hermes-gateway-v1",
+      "profile_name": "default",
+      "cwd": "/home/gsus/kiro",
+      "reasoning_effort": "high",
+      "reasoning_effort_wire": "high",
+      "service_tier": "",
+      "fast": false,
+      "launch_request": "<dropped>",
+      "client": {
+       "kind": "mobile",
+       "name": "kiro-app",
+       "version": "0.1.0"
+      },
+      "title": "Kiro-App Probe 1dc2d3",
+      "started_at": 1796460066.894253,
+      "last_active_at": 1796460066.894253,
+      "yolo": false,
+      "archived": false,
+      "api_mode": "chat_completions",
+      "tool_count": 35,
+      "credential_hint": null,
+      "usage": {
+       "model": "claude-sonnet-5-5[1m]",
+       "input": 0,
+       "output": 0,
+       "reasoning": 0,
+       "prompt": 0,
+       "completion": 0,
+       "total": 0,
+       "calls": 0
+      }
+     },
+     "pending_connection": null,
+     "open_requests": []
+    }
+   }
+  },
+  {
+   "dir": "send",
+   "frame": {
+    "jsonrpc": "2.0",
+    "id": 3,
+    "method": "session.mutate",
+    "params": {
+     "session_id": "local-e72e7cc30ad09e341397be50cb60361df50ae8e03aa8b3fad2b5fe3d913fcee8",
+     "profile": "default",
+     "request_id": "ef382311-18e1-4898-9e02-505aa151d5e3",
+     "expected_revision": 0,
+     "expected_generation": 0,
+     "operation": "rename",
+     "payload": {
+      "title": "Kiro-App Probe fence"
+     }
+    }
+   }
+  },
+  {
+   "dir": "recv",
+   "frame": {
+    "jsonrpc": "2.0",
+    "id": 3,
+    "result": {
+     "session_id": "local-e72e7cc30ad09e341397be50cb60361df50ae8e03aa8b3fad2b5fe3d913fcee8",
+     "revision": 1,
+     "execution_generation": 0,
+     "operation": "rename",
+     "title": "Kiro-App Probe fence"
+    }
+   }
+  },
+  {
+   "dir": "send",
+   "frame": {
+    "jsonrpc": "2.0",
+    "id": 4,
+    "method": "session.mutate",
+    "params": {
+     "session_id": "local-e72e7cc30ad09e341397be50cb60361df50ae8e03aa8b3fad2b5fe3d913fcee8",
+     "profile": "default",
+     "request_id": "c8006ceb-0e7c-4152-a8f9-5a9d7c6ff212",
+     "expected_revision": 0,
+     "expected_generation": 0,
+     "operation": "delete",
+     "payload": {}
+    }
+   }
+  },
+  {
+   "dir": "recv",
+   "frame": {
+    "jsonrpc": "2.0",
+    "id": 4,
+    "error": {
+     "code": 4001,
+     "message": "revision_conflict",
+     "data": {
+      "reason": "revision_conflict",
+      "revision": 1,
+      "execution_generation": 0
+     }
+    }
+   }
+  },
+  {
+   "dir": "send",
+   "frame": {
+    "jsonrpc": "2.0",
+    "id": 5,
+    "method": "session.mutate",
+    "params": {
+     "session_id": "local-e72e7cc30ad09e341397be50cb60361df50ae8e03aa8b3fad2b5fe3d913fcee8",
+     "profile": "default",
+     "request_id": "83ff799d-d950-4626-aa26-b773cead731b",
+     "expected_revision": 1,
+     "expected_generation": 0,
+     "operation": "delete",
+     "payload": {}
+    }
+   }
+  },
+  {
+   "dir": "recv",
+   "frame": {
+    "jsonrpc": "2.0",
+    "id": 5,
+    "result": {
+     "session_id": "local-e72e7cc30ad09e341397be50cb60361df50ae8e03aa8b3fad2b5fe3d913fcee8",
+     "revision": 2,
+     "execution_generation": 0,
+     "operation": "delete",
+     "deleted_ids": [
+      "local-e72e7cc30ad09e341397be50cb60361df50ae8e03aa8b3fad2b5fe3d913fcee8"
+     ]
+    }
+   }
+  },
+  {
+   "dir": "send",
+   "frame": {
+    "jsonrpc": "2.0",
+    "id": 6,
+    "method": "session.list",
+    "params": {
+     "profile": "default",
+     "scope": "stored",
+     "picker": true,
+     "limit": 10
+    }
+   }
+  },
+  {
+   "dir": "recv",
+   "frame": {
+    "jsonrpc": "2.0",
+    "id": 6,
+    "result": {
+     "sessions": [
+      {
+       "id": "20261204_155324_97cb388c",
+       "session_id": "20261204_155324_97cb388c",
+       "resolved_id": "20261204_155324_97cb388c",
+       "title": "Android-App mit Live-Sprachchat zum Hermes VPS",
+       "source": "telegram",
+       "started_at": 1796396004.1267233,
+       "message_count": 135,
+       "model": "claude-opus-5-5[1m]",
+       "running": false,
+       "preview": "Könnten wir eine android bauen die nur dafür da ist nit dir ...",
+       "cwd": null,
+       "workspace": null,
+       "git_branch": null,
+       "last_active_at": 1796459292.7384663,
+       "pinned": false,
+       "last_reply": "Ja, das geht. Eine Chat-Liste gibt's sogar schon, sie ist nu..."
+      },
+      {
+       "id": "local-0dde7be09697e94fcb3fbdf581ae98a3bbc7d0f6695694eeead471e3010d7f3f",
+       "session_id": "local-0dde7be09697e94fcb3fbdf581ae98a3bbc7d0f6695694eeead471e3010d7f3f",
+       "resolved_id": "local-0dde7be09697e94fcb3fbdf581ae98a3bbc7d0f6695694eeead471e3010d7f3f",
+       "title": "Deutsche Begrüßung",
+       "source": "local",
+       "started_at": 1796422335.381929,
+       "message_count": 22,
+       "model": "claude-sonnet-5-5[1m]",
+       "running": false,
+       "preview": "Hallo?",
+       "cwd": "/home/gsus/kiro",
+       "workspace": "/home/gsus/kiro",
+       "git_branch": null,
+       "last_active_at": 1796453703.8419642,
+       "pinned": false,
+       "last_reply": "Passt, red einfach los. Ich bekomme es als Text und antworte..."
+      },
+      {
+       "id": "local-19cc0ae4343f848af8d872a726727c72004251bf727a40befa892dbf55e998d1",
+       "session_id": "local-19cc0ae4343f848af8d872a726727c72004251bf727a40befa892dbf55e998d1",
+       "resolved_id": "local-19cc0ae4343f848af8d872a726727c72004251bf727a40befa892dbf55e998d1",
+       "title": "Morgenbrief · Dec 05 06:31",
+       "source": "cron",
+       "started_at": 1796448653.461901,
+       "message_count": 12,
+       "model": "claude-sonnet-5-5[1m]",
+       "running": false,
+       "preview": "[IMPORTANT: You are running as a scheduled cron job. DELIVER...",
+       "cwd": "/home/gsus/kiro",
+       "workspace": "/home/gsus/kiro",
+       "git_branch": null,
+       "last_active_at": 1796448684.418249,
+       "pinned": false,
+       "last_reply": "☀️ **Kiros Morgenbrief — Samstag, 5. Dezember 2026**  **1. 🌅..."
+      },
+      {
+       "id": "local-e1f91cb344bc2408a7abbc76b0e5fca49e26bb0491cc48500071cf72fd660c73",
+       "session_id": "local-e1f91cb344bc2408a7abbc76b0e5fca49e26bb0491cc48500071cf72fd660c73",
+       "resolved_id": "local-e1f91cb344bc2408a7abbc76b0e5fca49e26bb0491cc48500071cf72fd660c73",
+       "title": "Kiro-App Probe (Sprache)",
+       "source": "local",
+       "started_at": 1796430527.042464,
+       "message_count": 6,
+       "model": "deepseek-v4-1-flash-1017",
+       "running": false,
+       "preview": "Wie spät ist es ungefähr am Vormittag? Antworte in zwei kurz...",
+       "cwd": "/home/gsus/kiro",
+       "workspace": "/home/gsus/kiro",
+       "git_branch": null,
+       "last_active_at": 1796431079.909537,
+       "pinned": false,
+       "last_reply": "Jetzt ist gerade 01:28 Uhr nachts am Samstag, also mitten in..."
+      },
+      {
+       "id": "local-435aa7a036bfc3b31b901ea4255c782e8ab709e8624addd84b3cdea0fdcc853f",
+       "session_id": "local-435aa7a036bfc3b31b901ea4255c782e8ab709e8624addd84b3cdea0fdcc853f",
+       "resolved_id": "local-435aa7a036bfc3b31b901ea4255c782e8ab709e8624addd84b3cdea0fdcc853f",
+       "title": "Kiro-App Probe 3bd595",
+       "source": "local",
+       "started_at": 1796424899.111421,
+       "message_count": 4,
+       "model": "deepseek-v4-1-flash-1017",
+       "running": false,
+       "preview": "Antworte nur mit: OK",
+       "cwd": "/home/gsus/kiro",
+       "workspace": "/home/gsus/kiro",
+       "git_branch": null,
+       "last_active_at": 1796424909.6351128,
+       "pinned": false,
+       "last_reply": "eins zwei drei vier fünf sechs sieben acht neun zehn elf zwö..."
+      },
+      {
+       "id": "local-5eebe389fe6d6e475304187267c52543f1bae5f6a7587879e68e152b47faa3fe",
+       "session_id": "local-5eebe389fe6d6e475304187267c52543f1bae5f6a7587879e68e152b47faa3fe",
+       "resolved_id": "local-5eebe389fe6d6e475304187267c52543f1bae5f6a7587879e68e152b47faa3fe",
+       "title": "Kiro-App Probe 0.1.4 Modellwahl",
+       "source": "local",
+       "started_at": 1796424560.213812,
+       "message_count": 8,
+       "model": "deepseek-v4-1-flash-1017",
+       "running": false,
+       "preview": "Kiro-App Probe (Modellwahl, 0.1.4): antworte nur mit: OK",
+       "cwd": "/home/gsus/kiro",
+       "workspace": "/home/gsus/kiro",
+       "git_branch": null,
+       "last_active_at": 1796424581.8676355,
+       "pinned": false,
+       "last_reply": "OK"
+      },
+      {
+       "id": "local-1b779270e65d888f21285710352afbc6f182ecf3abdb3dd95e88d1e927c2148d",
+       "session_id": "local-1b779270e65d888f21285710352afbc6f182ecf3abdb3dd95e88d1e927c2148d",
+       "resolved_id": "local-1b779270e65d888f21285710352afbc6f182ecf3abdb3dd95e88d1e927c2148d",
+       "title": "Kiro-App Probe Modellwahl 0.1.4",
+       "source": "local",
+       "started_at": 1796424508.27384,
+       "message_count": 2,
+       "model": "deepseek-v4-1-flash-1017",
+       "running": false,
+       "preview": "Kiro-App Probe (Modellwahl, 0.1.4): antworte nur mit: OK",
+       "cwd": "/home/gsus/kiro",
+       "workspace": "/home/gsus/kiro",
+       "git_branch": null,
+       "last_active_at": 1796424515.9371395,
+       "pinned": false,
+       "last_reply": "OK"
+      },
+      {
+       "id": "local-2838c1ba21e9b5a2530131655288c796f3518fb3572668430cec99eebf33b0ed",
+       "session_id": "local-2838c1ba21e9b5a2530131655288c796f3518fb3572668430cec99eebf33b0ed",
+       "resolved_id": "local-2838c1ba21e9b5a2530131655288c796f3518fb3572668430cec99eebf33b0ed",
+       "title": "Kiro-App Probe 3d113e",
+       "source": "local",
+       "started_at": 1796423298.835832,
+       "message_count": 4,
+       "model": "deepseek-v4-1-flash-1017",
+       "running": false,
+       "preview": "Wie spät ist es ungefähr in Wien? Antworte in einem Satz.",
+       "cwd": "/home/gsus/kiro",
+       "workspace": "/home/gsus/kiro",
+       "git_branch": null,
+       "last_active_at": 1796423310.56956,
+       "pinned": false,
+       "last_reply": "In Wien ist es gerade etwa 23:28 Uhr."
+      },
+      {
+       "id": "local-ff2bd260d1dec988fa54b303044934804665892d7f40e58b154797e0d193c484",
+       "session_id": "local-ff2bd260d1dec988fa54b303044934804665892d7f40e58b154797e0d193c484",
+       "resolved_id": "local-ff2bd260d1dec988fa54b303044934804665892d7f40e58b154797e0d193c484",
+       "title": "Kiro-App Probe 53f109",
+       "source": "gui",
+       "started_at": 1796423245.953732,
+       "message_count": 0,
+       "model": "gibtsnicht-1",
+       "running": false,
+       "preview": null,
+       "cwd": "/home/gsus/kiro",
+       "workspace": "/home/gsus/kiro",
+       "git_branch": null,
+       "last_active_at": 1796423245.953732,
+       "pinned": false,
+       "last_reply": null
+      },
+      {
+       "id": "local-04ea47a78272780da7426c3d1c229d3c1b7c388df41b80b96eb88743c42ce140",
+       "session_id": "local-04ea47a78272780da7426c3d1c229d3c1b7c388df41b80b96eb88743c42ce140",
+       "resolved_id": "local-04ea47a78272780da7426c3d1c229d3c1b7c388df41b80b96eb88743c42ce140",
+       "title": "Kiro-App Probe 603266",
+       "source": "local",
+       "started_at": 1796423128.118997,
+       "message_count": 4,
+       "model": "deepseek-v4-1-flash-1017",
+       "running": false,
+       "preview": "Antworte nur mit: OK",
+       "cwd": "/home/gsus/kiro",
+       "workspace": "/home/gsus/kiro",
+       "git_branch": null,
+       "last_active_at": 1796423148.4628534,
+       "pinned": false,
+       "last_reply": "1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20"
+      }
+     ],
+     "scope": "stored",
+     "next_cursor": "WyJsMSIsIDExLCAiNjVlZDdiN2E4ZTg2OGFmZjc1YTFhYTM2NTFkY2U0NzciXQ"
+    }
+   }
+  }
+ ]
+}

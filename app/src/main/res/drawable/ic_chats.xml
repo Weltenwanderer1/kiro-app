@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Two speech bubbles: the "Gespräche" list (single colour, tinted by the user of the icon). -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M4,4h11c1.1,0 2,0.9 2,2v6c0,1.1 -0.9,2 -2,2H8l-4,3.5V6C4,4.9 4.9,4 4,4z" />
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M19,9h1c1.1,0 2,0.9 2,2v9.5L18,17h-6c-0.74,0 -1.38,-0.4 -1.73,-1H18c0.55,0 1,-0.45 1,-1V9z" />
+</vector>

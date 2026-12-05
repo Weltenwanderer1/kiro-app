@@ -8,6 +8,21 @@ interface ChatBackend {
     suspend fun createSession(profile: String): SessionSnapshot
     suspend fun resumeSession(profile: String, sessionId: String): SessionSnapshot
     suspend fun listSessions(profile: String, limit: Int = 40): List<SessionRow>
+
+    /** One page of the stored session list; [cursor] continues after the page that returned it. */
+    suspend fun listSessionsPage(profile: String, limit: Int, cursor: String?): SessionPage =
+        SessionPage(listSessions(profile, limit), null)
+
+    /** The "/" commands of this profile (`commands.catalog`). */
+    suspend fun commandCatalog(profile: String, sessionId: String?): SlashCatalog = SlashCatalog.EMPTY
+
+    /** `slash.exec`: [line] is the whole command with its slash. Refusals arrive as [RpcException] (4001 unsupported, 4018 use dispatch). */
+    suspend fun slashExec(profile: String, sessionId: String, line: String): SlashOutcome =
+        throw RpcException(4001, "unsupported_command")
+
+    /** `command.dispatch`: [name] without slash. */
+    suspend fun commandDispatch(profile: String, sessionId: String, name: String, arg: String): SlashOutcome =
+        throw RpcException(4001, "unsupported_command")
     suspend fun transcript(profile: String, sessionId: String, limit: Int = 60, cursor: String? = null): TranscriptPage
     suspend fun detach(sessionId: String, subscriptionId: String)
     suspend fun submit(profile: String, sessionId: String, text: String, submissionId: String, images: List<StagedImage> = emptyList(), voice: VoiceTurn? = null): Admission
@@ -52,6 +67,21 @@ class GatewayApi(private val client: GatewayClient, private val appVersion: Stri
             ?.mapNotNull { (it as? JsonObject)?.let(SessionRow::parse) }
             ?.filter { it.id.isNotBlank() }
             ?: emptyList()
+
+    override suspend fun listSessionsPage(profile: String, limit: Int, cursor: String?): SessionPage {
+        val r = obj(Rpc.Method.SESSION_LIST, Rpc.sessionList(profile, limit, cursor))
+        val rows = r.arr("sessions")?.mapNotNull { (it as? JsonObject)?.let(SessionRow::parse) }?.filter { it.id.isNotBlank() } ?: emptyList()
+        return SessionPage(rows, r.str("next_cursor")?.takeIf { it.isNotBlank() })
+    }
+
+    override suspend fun commandCatalog(profile: String, sessionId: String?): SlashCatalog =
+        SlashCatalog.parse(obj(Rpc.Method.COMMANDS_CATALOG, Rpc.commandsCatalog(profile, sessionId), 20_000))
+
+    override suspend fun slashExec(profile: String, sessionId: String, line: String): SlashOutcome =
+        SlashOutcome.parse(obj(Rpc.Method.SLASH_EXEC, Rpc.slashExec(profile, sessionId, line), 90_000))
+
+    override suspend fun commandDispatch(profile: String, sessionId: String, name: String, arg: String): SlashOutcome =
+        SlashOutcome.parse(obj(Rpc.Method.COMMAND_DISPATCH, Rpc.commandDispatch(profile, sessionId, name, arg), 90_000))
 
     /** History, oldest first. [cursor] pages further back. */
     override suspend fun transcript(profile: String, sessionId: String, limit: Int, cursor: String?): TranscriptPage {

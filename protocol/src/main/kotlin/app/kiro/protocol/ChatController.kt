@@ -42,6 +42,8 @@ data class ChatScreenState(
     val modelBusy: Boolean = false,
     /** Short German text for a failed model change (snackbar); null when fine. */
     val modelNotice: String? = null,
+    /** A chat of another surface shown for reading only (Telegram): not resumed, nothing can be written to it. */
+    val readOnly: ReadOnlyChat? = null,
 ) {
     /** What the chip shows: the confirmed values with unconfirmed picks laid over them. */
     val shownSelection: ModelSelection
@@ -54,6 +56,12 @@ data class ChatScreenState(
                 effort = p.effort ?: s.effort,
             )
         }
+}
+
+/** A chat opened for reading: [sourceId] is the stored session, [origin] says where it lives ("Telegram"). */
+data class ReadOnlyChat(val sourceId: String, val title: String, val origin: String) {
+    /** First line of a new app chat that carries on from this one. */
+    val reference: String get() = "Weiter von $origin-Chat „$title“: "
 }
 
 /** The model catalogue of the controller's profile, loaded on demand and kept for the process. */
@@ -81,6 +89,11 @@ class ChatController(
     private val _catalog = MutableStateFlow(CatalogState())
     val catalog: StateFlow<CatalogState> = _catalog.asStateFlow()
     private val catalogLock = Mutex()
+    private val slashLock = Mutex()
+    private val _slash = MutableStateFlow(SlashCatalogState())
+
+    /** The "/" commands of this profile: loaded on demand, kept for the process. */
+    val slash: StateFlow<SlashCatalogState> = _slash.asStateFlow()
     private val pickLock = Mutex()
     private var pendingJob: Job? = null
 
@@ -129,11 +142,7 @@ class ChatController(
 
     /** Opens an existing session ([sessionId]) or an empty draft (null). */
     suspend fun open(sessionId: String?) = mutex.withLock {
-        eventsJob?.cancel()
-        retryable.clear()
-        subscriptionId?.let { sub -> this.sessionId?.let { s -> runCatching { backend.detach(s, sub) } } }
-        subscriptionId = null
-        needsLoad = false
+        closeCurrent()
         _state.value = ChatScreenState(sessionId = sessionId, loading = sessionId != null)
         if (sessionId == null) return@withLock
         try {
@@ -146,6 +155,39 @@ class ChatController(
             startEvents(sessionId)
             _state.update { it.copy(loading = false, error = describe(e, "Gespräch konnte nicht geladen werden")) }
         }
+    }
+
+    private suspend fun closeCurrent() {
+        eventsJob?.cancel()
+        retryable.clear()
+        subscriptionId?.let { sub -> this.sessionId?.let { s -> runCatching { backend.detach(s, sub) } } }
+        subscriptionId = null
+        needsLoad = false
+    }
+
+    /**
+     * Shows a chat of another surface for reading: only `session.transcript`, never `session.resume`, because resuming
+     * a Telegram chat mounts it on the Telegram lane and the next reply would go out there (probe, SPEC-0.3.1 B5).
+     */
+    suspend fun openReadOnly(row: SessionRow) = mutex.withLock {
+        closeCurrent()
+        val info = ReadOnlyChat(row.id, row.displayTitle, row.originLabel)
+        _state.value = ChatScreenState(sessionId = null, loading = true, readOnly = info)
+        try {
+            val page = backend.transcript(profile, row.id)
+            _state.update { s -> s.copy(chat = ChatState(items = ChatReducer.fromTranscript(page.rows)), loading = false, historyCursor = page.nextCursor) }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            _state.update { it.copy(loading = false, error = describe(e, "Gespräch konnte nicht geladen werden")) }
+        }
+    }
+
+    /** "Hier weitermachen": a fresh app chat; returns the reference line for its first message. */
+    suspend fun continueFromReadOnly(): String? {
+        val ref = _state.value.readOnly?.reference ?: return null
+        open(null)
+        return ref
     }
 
     private fun startEvents(sessionId: String) {
@@ -180,7 +222,7 @@ class ChatController(
                     .map { ChatItem.User("q:${it.admissionId}", it.text, sendState = SendState.QUEUED) }
                 // Local sends that never made it (or are still in flight) stay visible after the rebuild.
                 val localOpen = s.chat.items.filter {
-                    it is ChatItem.User && (it.sendState == SendState.SENDING || it.sendState == SendState.FAILED)
+                    (it is ChatItem.User && (it.sendState == SendState.SENDING || it.sendState == SendState.FAILED)) || it is ChatItem.System
                 }
                 val base = ChatState(
                     items = history + queued + localOpen,
@@ -214,6 +256,17 @@ class ChatController(
 
     /** Pull-to-refresh / "Neu laden". */
     suspend fun reload() = mutex.withLock {
+        _state.value.readOnly?.let { ro ->
+            try {
+                val page = backend.transcript(profile, ro.sourceId)
+                _state.update { s -> s.copy(chat = ChatState(items = ChatReducer.fromTranscript(page.rows)), historyCursor = page.nextCursor, error = null) }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                _state.update { it.copy(error = describe(e, "Neu laden fehlgeschlagen")) }
+            }
+            return@withLock
+        }
         val sid = sessionId ?: return@withLock
         try {
             loadSession(sid, rebuild = true)
@@ -227,7 +280,7 @@ class ChatController(
 
     suspend fun loadOlder() {
         val cursor = _state.value.historyCursor ?: return
-        val sid = sessionId ?: return
+        val sid = _state.value.readOnly?.sourceId ?: sessionId ?: return
         if (_state.value.olderLoading) return
         _state.update { it.copy(olderLoading = true) }
         try {
@@ -257,15 +310,17 @@ class ChatController(
      * "send during streaming" path. Returns when the gateway accepted (or refused) the prompt: true = accepted, false =
      * not sent (the bubble shows the error and a retry). [voice] marks a spoken turn (`voice_turn`, optional `interrupted`).
      */
-    suspend fun send(text: String, attachments: List<OutgoingAttachment> = emptyList(), voice: VoiceTurn? = null): Boolean {
+    suspend fun send(text: String, attachments: List<OutgoingAttachment> = emptyList(), voice: VoiceTurn? = null, shownAs: String? = null): Boolean {
         val clean = text.trim()
         if (clean.isEmpty() && attachments.isEmpty()) return false
+        if (_state.value.readOnly != null) return false
         val submissionId = newSubmissionId()
         val localId = "l:$submissionId"
         _state.update { s ->
             s.copy(
                 chat = s.chat.copy(
-                    items = s.chat.items + ChatItem.User(localId, clean, attachments.map { it.displayName }, SendState.SENDING),
+                    // [shownAs]: a command that starts a turn shows what the user typed, not the prompt the gateway built from it.
+                    items = s.chat.items + ChatItem.User(localId, shownAs?.takeIf { it.isNotBlank() } ?: clean, attachments.map { it.displayName }, SendState.SENDING),
                 ),
                 error = null,
             )
@@ -338,6 +393,117 @@ class ChatController(
             ),
         )
     }
+
+    // ---- "/" commands ------------------------------------------------------------------------------------------------------
+
+    /**
+     * Loads the profile's command list unless it is there ([force] = "Neu laden"). Failure keeps what we had; the composer
+     * then still lets commands through (the gateway decides) and only the suggestions are missing.
+     */
+    suspend fun loadSlashCatalog(force: Boolean = false) {
+        if (!force && _slash.value.catalog != null) return
+        if (!slashLock.tryLock()) return
+        try {
+            _slash.update { it.copy(loading = true, error = null) }
+            try {
+                _slash.value = SlashCatalogState(catalog = backend.commandCatalog(profile, sessionId))
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                _slash.update { it.copy(loading = false, error = describe(e, "Befehle konnten nicht geladen werden")) }
+            }
+        } finally {
+            slashLock.unlock()
+        }
+    }
+
+    /**
+     * Runs [line] if it is a "/" command. Anything that is not one (a path, a lone slash) comes back as
+     * [CommandResult.NotACommand] and is sent as an ordinary message by the caller. Nothing about a command goes through
+     * `prompt.submit` unless the gateway itself answers with a prompt to run (skills, `/plan`).
+     */
+    suspend fun command(line: String): CommandResult {
+        val cmd = parseSlashInput(line) ?: return CommandResult.NotACommand
+        if (_slash.value.catalog == null) loadSlashCatalog()
+        val cat = _slash.value.catalog
+        val name = (cat?.canonical(cmd.name) ?: SlashCatalog.LOCAL_ALIASES[cmd.name] ?: cmd.name)
+        // The two the app answers itself: a new chat is opened here, never "the current session replaced" on the server.
+        if (name == "new") return CommandResult.NewChat
+        if (name == "restart") return CommandResult.RestartRequested
+        if (_state.value.readOnly != null) return CommandResult.Failed("Dieses Gespräch ist nur zum Lesen – erst „Hier weitermachen“.")
+        if (cat != null && !cat.isKnown(cmd.name)) return CommandResult.Unknown(cmd.name)
+        if (cat != null && cat.find(cmd.name) == null) {
+            addSystem("/$name", "Dieser Befehl läuft nur im Terminal oder bei Telegram, nicht in der App.", isError = true)
+            return CommandResult.Handled
+        }
+        val sid = try {
+            ensureSession()
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            return CommandResult.Failed(describe(e, "Befehl konnte nicht gesendet werden"))
+        }
+        return execute(sid, cmd.name, cmd.arg, cat != null, depth = 0)
+    }
+
+    private suspend fun execute(sid: String, name: String, arg: String, catalogKnown: Boolean, depth: Int): CommandResult {
+        val shown = "/$name" + if (arg.isBlank()) "" else " $arg"
+        val outcome = try {
+            try {
+                backend.slashExec(profile, sid, shown)
+            } catch (e: RpcException) {
+                // 4018: the worker hands skill / pending-input commands back to the dispatcher.
+                if (e.code == 4018) backend.commandDispatch(profile, sid, name, arg) else throw e
+            }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: RpcException) {
+            if (e.code == 4001 && e.reason == "unsupported_command") {
+                // Known to the catalog but not runnable here, or (no catalog) not a command of this server at all.
+                return if (catalogKnown) {
+                    addSystem("/$name", "Dieser Befehl läuft nur im Terminal oder bei Telegram, nicht in der App.", isError = true)
+                    CommandResult.Handled
+                } else {
+                    CommandResult.Unknown(name)
+                }
+            }
+            addSystem("/$name", describe(e, "Befehl fehlgeschlagen"), isError = true)
+            return CommandResult.Handled
+        } catch (e: Exception) {
+            return CommandResult.Failed(describe(e, "Befehl konnte nicht gesendet werden"))
+        }
+        return when (outcome) {
+            is SlashOutcome.Output -> {
+                addSystem("/$name", listOfNotNull(outcome.text, outcome.warning).joinToString("\n\n"))
+                CommandResult.Handled
+            }
+            is SlashOutcome.Turn -> {
+                outcome.notice?.let { addSystem(null, it) }
+                // The turn is an ordinary one from here on: streaming, busy dot, interrupt, "fertig" push.
+                if (outcome.message.isBlank()) CommandResult.Handled else {
+                    send(outcome.message, shownAs = outcome.display ?: shown)
+                    CommandResult.Handled
+                }
+            }
+            is SlashOutcome.Prefill -> CommandResult.Prefill(outcome.text)
+            is SlashOutcome.Alias ->
+                if (depth >= 1 || outcome.target.isBlank()) {
+                    addSystem("/$name", "Kurzbefehl ohne Ziel.", isError = true)
+                    CommandResult.Handled
+                } else {
+                    val t = parseSlashInput(outcome.target.let { if (it.startsWith("/")) it else "/$it" })
+                    if (t == null) CommandResult.Unknown(name) else execute(sid, t.name, t.arg, catalogKnown, depth + 1)
+                }
+        }
+    }
+
+    private fun addSystem(title: String?, text: String, isError: Boolean = false) {
+        val item = ChatItem.System("s:${newSubmissionId()}", title, text, isError)
+        _state.update { s -> s.copy(chat = s.chat.copy(items = s.chat.items + item)) }
+    }
+
+    /** A note from the app itself (e.g. the server restart), shown like a command answer. */
+    fun note(title: String?, text: String, isError: Boolean = false) = addSystem(title, text, isError)
 
     // ---- controlling the turn -------------------------------------------------------------------------------------------
 

@@ -6,6 +6,8 @@ import app.kiro.protocol.ChatBackend
 import app.kiro.protocol.ChatController
 import app.kiro.protocol.ConnectionState
 import app.kiro.protocol.IncomingFrame
+import app.kiro.protocol.SessionBrowser
+import app.kiro.protocol.SessionListState
 import app.kiro.protocol.SessionRow
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.Flow
@@ -13,6 +15,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -23,7 +26,7 @@ data class Draft(val text: String = "", val attachments: List<DraftAttachment> =
 /** Everything per contact: the conversation controller, the composer draft, the session list. */
 class ChatHub(
     private val backend: ChatBackend,
-    events: Flow<IncomingFrame.Event>,
+    private val events: Flow<IncomingFrame.Event>,
     connection: StateFlow<ConnectionState>,
     private val scope: CoroutineScope,
     private val settings: Settings,
@@ -32,18 +35,30 @@ class ChatHub(
         Contacts.all.associate { it.profile to ChatController(it.profile, backend, scope, events, connection) }
 
     private val drafts = Contacts.all.associate { it.profile to MutableStateFlow(Draft()) }
-    private val sessionLists = Contacts.all.associate { it.profile to MutableStateFlow<List<SessionRow>>(emptyList()) }
+    private val browsers = Contacts.all.associate { it.profile to SessionBrowser(it.profile, backend) }
     private val opened = mutableSetOf<String>()
 
     fun controller(profile: String): ChatController = controllers.getValue(profile)
     fun draft(profile: String): StateFlow<Draft> = drafts.getValue(profile).asStateFlow()
-    fun sessions(profile: String): StateFlow<List<SessionRow>> = sessionLists.getValue(profile).asStateFlow()
+
+    /** The "Gespräche" list of one contact. */
+    fun browser(profile: String): SessionBrowser = browsers.getValue(profile)
+    fun sessions(profile: String): StateFlow<SessionListState> = browser(profile).state
 
     fun start() {
         controllers.forEach { (profile, c) ->
             c.attach()
             // Remember which conversation each contact had open, so the app reopens where Günther left off.
-            scope.launch { c.state.map { it.sessionId }.distinctUntilChanged().collect { if (it != null || opened.contains(profile)) settings.setLastSession(profile, it) } }
+            // A chat shown for reading only (Telegram) is not "the open chat": the app must not reopen it as one after a restart.
+            scope.launch {
+                c.state.map { it.sessionId to (it.readOnly != null) }.distinctUntilChanged().collect { (id, readOnly) ->
+                    if (!readOnly && (id != null || opened.contains(profile))) settings.setLastSession(profile, id)
+                }
+            }
+        }
+        // Another client (or a turn finishing) changed the list: reload quietly, but only a list somebody already looked at.
+        scope.launch {
+            events.filter { it.type == "sessions.changed" }.collect { browsers.values.forEach { b -> launch { runCatching { b.changedElsewhere() } } } }
         }
     }
 
@@ -59,10 +74,28 @@ class ChatHub(
     }
 
     fun refreshSessions(profile: String) {
+        scope.launch { runCatching { browser(profile).refresh() } }
+    }
+
+    /**
+     * A row of the list was tapped. Our own chats are resumed and carried on in the same context; a Telegram chat is only read
+     * (resuming it would mount it on the Telegram lane, see ChatController.openReadOnly); automatic runs are read like Telegram.
+     */
+    fun openRow(profile: String, row: SessionRow) {
+        opened.add(profile)
+        scope.launch { if (row.isOwn) controller(profile).open(row.id) else controller(profile).openReadOnly(row) }
+    }
+
+    /** "Hier weitermachen" in a read-only chat: a fresh app chat whose composer starts with the short reference. */
+    fun continueHere(profile: String) {
+        scope.launch { controller(profile).continueFromReadOnly()?.let { setDraftText(profile, it) } }
+    }
+
+    /** Deleting the chat that is open leaves an empty draft behind instead of a dead screen. */
+    fun deleteRow(profile: String, row: SessionRow) {
         scope.launch {
-            runCatching { backend.listSessions(profile) }.onSuccess { rows ->
-                sessionLists.getValue(profile).value = rows.sortedByDescending { it.sortKey }
-            }
+            val wasOpen = controller(profile).sessionId == row.id
+            if (browser(profile).delete(row) && wasOpen) controller(profile).open(null)
         }
     }
 

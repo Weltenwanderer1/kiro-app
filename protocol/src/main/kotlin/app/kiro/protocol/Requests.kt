@@ -43,6 +43,9 @@ object Rpc {
         const val FILE_ATTACH = "file.attach"
         const val MODEL_OPTIONS = "model.options"
         const val SESSION_MUTATE = "session.mutate"
+        const val COMMANDS_CATALOG = "commands.catalog"
+        const val SLASH_EXEC = "slash.exec"
+        const val COMMAND_DISPATCH = "command.dispatch"
     }
 
     fun capabilities(): JsonObject = buildJsonObject { put("server_requests", true) }
@@ -65,11 +68,33 @@ object Rpc {
         put("profile", profile)
     }
 
-    fun sessionList(profile: String, limit: Int): JsonObject = buildJsonObject {
+    fun sessionList(profile: String, limit: Int, cursor: String? = null): JsonObject = buildJsonObject {
         put("profile", profile)
         put("scope", "stored")
         put("picker", true)
         put("limit", limit)
+        // The cursor binds to the filters (verified: another limit is accepted, another scope is not).
+        if (cursor != null) put("cursor", cursor)
+    }
+
+    fun commandsCatalog(profile: String, sessionId: String?): JsonObject = buildJsonObject {
+        put("profile", profile)
+        if (sessionId != null) put("session_id", sessionId)
+    }
+
+    /** [command] is the whole line with its slash: `/status` or `/plan Text`. */
+    fun slashExec(profile: String, sessionId: String, command: String): JsonObject = buildJsonObject {
+        put("session_id", sessionId)
+        put("profile", profile)
+        put("command", command)
+    }
+
+    /** [name] has no slash. */
+    fun commandDispatch(profile: String, sessionId: String, name: String, arg: String): JsonObject = buildJsonObject {
+        put("session_id", sessionId)
+        put("profile", profile)
+        put("name", name)
+        put("arg", arg)
     }
 
     fun transcript(profile: String, sessionId: String, limit: Int, cursor: String?): JsonObject = buildJsonObject {

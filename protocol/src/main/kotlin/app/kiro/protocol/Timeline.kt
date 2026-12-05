@@ -51,6 +51,12 @@ sealed interface ChatItem {
     }
 
     data class Notice(override val id: String, val text: String) : ChatItem
+
+    /**
+     * What the gateway answered to a "/" command (or the app to itself): a quiet bubble in the chat, Markdown.
+     * Local only: it is never sent to the model and does not come back after a reload.
+     */
+    data class System(override val id: String, val title: String?, val text: String, val isError: Boolean = false) : ChatItem
 }
 
 data class UsageInfo(val contextUsed: Long, val contextMax: Long, val model: String?)
@@ -331,13 +337,27 @@ object ChatReducer {
         return s
     }
 
+    /**
+     * A command that starts a turn (`/plan`, a skill) is stored as the full prompt the model got; the live bubble shows
+     * what the user typed, and so should the reloaded one. The two prompt shapes are the gateway's (fixtures 15, 18);
+     * anything else is shown as it is.
+     */
+    fun shownUserText(text: String): String {
+        SKILL_PROMPT.find(text)?.let { return "/" + it.groupValues[1] }
+        MODE_PROMPT.find(text)?.let { return "/" + it.groupValues[1] }
+        return text
+    }
+
+    private val SKILL_PROMPT = Regex("""^\[IMPORTANT: The user has invoked the "([^"]+)" skill""")
+    private val MODE_PROMPT = Regex("""^\[/([A-Za-z0-9_-]+) — """)
+
     /** History rows (oldest first) as chat items, used when a session is opened. */
     fun fromTranscript(rows: List<TranscriptRow>): List<ChatItem> {
         val out = mutableListOf<ChatItem>()
         rows.forEachIndexed { i, r ->
             val key = r.rowId?.toString() ?: "i$i"
             when (r.role) {
-                "user" -> if (r.text.isNotBlank()) out += ChatItem.User("h:u:$key", r.text)
+                "user" -> if (r.text.isNotBlank()) out += ChatItem.User("h:u:$key", shownUserText(r.text))
                 "assistant" -> if (r.text.isNotBlank()) out += ChatItem.Assistant("h:a:$key", r.text, streaming = false)
                 "tool" -> out += ChatItem.Tool(
                     id = "h:t:${r.toolCallId ?: key}",

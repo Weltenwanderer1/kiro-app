@@ -57,8 +57,9 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import app.kiro.Contact
 import app.kiro.Contacts
+import app.kiro.R
+import androidx.compose.ui.res.painterResource
 import app.kiro.protocol.ConnectionState
-import app.kiro.protocol.SessionRow
 import kotlinx.coroutines.delay
 import androidx.compose.ui.platform.LocalContext
 import app.kiro.net.Tailscale
@@ -69,7 +70,7 @@ fun ContactBar(
     selected: String,
     busy: Set<String>,
     onSelect: (String) -> Unit,
-    onHistory: () -> Unit,
+    onChats: () -> Unit,
     onNewChat: () -> Unit,
     onReload: () -> Unit,
     onSettings: () -> Unit,
@@ -81,6 +82,9 @@ fun ContactBar(
         Row(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             Contacts.all.forEach { c -> ContactTab(c, c.profile == selected, c.profile in busy) { onSelect(c.profile) } }
         }
+        IconButton(onClick = onChats) {
+            Icon(painterResource(R.drawable.ic_chats), contentDescription = "Gespräche", tint = KiroColors.TextDim)
+        }
         IconButton(onClick = onInbox) {
             BadgedBox(badge = { if (unread > 0) Badge { Text(if (unread > 99) "99+" else unread.toString()) } }) {
                 Icon(Icons.Default.Notifications, contentDescription = if (unread > 0) "Mitteilungen, $unread ungelesen" else "Mitteilungen", tint = KiroColors.TextDim)
@@ -90,7 +94,7 @@ fun ContactBar(
             IconButton(onClick = { menu = true }) { Icon(Icons.Default.MoreVert, contentDescription = "Menü", tint = KiroColors.TextDim) }
             DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
                 DropdownMenuItem(text = { Text("Neues Gespräch") }, onClick = { menu = false; onNewChat() })
-                DropdownMenuItem(text = { Text("Verlauf") }, onClick = { menu = false; onHistory() })
+                DropdownMenuItem(text = { Text("Gespräche") }, onClick = { menu = false; onChats() })
                 DropdownMenuItem(text = { Text("Neu laden") }, onClick = { menu = false; onReload() })
                 DropdownMenuItem(text = { Text("Einstellungen") }, onClick = { menu = false; onSettings() })
             }
@@ -113,7 +117,12 @@ private fun ContactTab(c: Contact, selected: Boolean, busy: Boolean, onClick: ()
 }
 
 @Composable
-fun ConnectionBanner(state: ConnectionState, onRetry: () -> Unit) {
+fun ConnectionBanner(state: ConnectionState, onRetry: () -> Unit, restarting: Boolean = false) {
+    // After `/restart` the drop is expected: say so instead of "Keine Verbindung" and its retry countdown.
+    if (restarting && state !is ConnectionState.AuthRequired) {
+        Banner("Server startet neu …", null, KiroColors.SurfaceHigh, onRetry)
+        return
+    }
     when (state) {
         is ConnectionState.Connected, ConnectionState.Idle -> Unit
         is ConnectionState.Connecting -> Banner("Verbinde …", null, KiroColors.SurfaceHigh, onRetry)
@@ -141,47 +150,6 @@ private fun Banner(text: String, action: String?, bg: androidx.compose.ui.graphi
     Row(Modifier.fillMaxWidth().background(bg).padding(horizontal = 14.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
         Text(text, style = MaterialTheme.typography.labelMedium, color = KiroColors.OnUser, modifier = Modifier.weight(1f), maxLines = 2, overflow = TextOverflow.Ellipsis)
         if (action != null) TextButton(onClick = onAction) { Text(action) }
-    }
-}
-
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-fun SessionsSheet(
-    contact: Contact,
-    rows: List<SessionRow>,
-    currentId: String?,
-    onRefresh: () -> Unit,
-    onOpen: (String) -> Unit,
-    onNew: () -> Unit,
-    onDismiss: () -> Unit,
-) {
-    LaunchedEffect(contact.profile) { onRefresh() }
-    ModalBottomSheet(onDismissRequest = onDismiss, containerColor = KiroColors.Surface) {
-        Column(Modifier.padding(horizontal = 16.dp)) {
-            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                Text("Verlauf – ${contact.name}", style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
-                Button(onClick = onNew) { Text("Neu") }
-            }
-            Spacer(Modifier.size(8.dp))
-            if (rows.isEmpty()) {
-                Text("Noch keine Gespräche.", color = KiroColors.TextDim, modifier = Modifier.padding(vertical = 24.dp))
-            } else {
-                LazyColumn(Modifier.padding(bottom = 24.dp)) {
-                    items(rows, key = { it.id }) { r ->
-                        Column(Modifier.fillMaxWidth().clickable { onOpen(r.id) }.padding(vertical = 10.dp)) {
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                Text(r.displayTitle, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f), color = if (r.id == currentId) contact.color else KiroColors.Text, style = MaterialTheme.typography.bodyLarge)
-                                Text(Format.whenShort(r.sortKey), color = KiroColors.TextDim, style = MaterialTheme.typography.labelMedium)
-                            }
-                            (r.lastReply ?: r.preview)?.takeIf { it.isNotBlank() }?.let {
-                                Text(it, maxLines = 1, overflow = TextOverflow.Ellipsis, color = KiroColors.TextDim, style = MaterialTheme.typography.bodyMedium)
-                            }
-                        }
-                        HorizontalDivider(color = KiroColors.Outline)
-                    }
-                }
-            }
-        }
     }
 }
 

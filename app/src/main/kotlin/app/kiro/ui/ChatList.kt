@@ -1,0 +1,195 @@
+package app.kiro.ui
+
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.background
+import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import app.kiro.Contact
+import app.kiro.protocol.SessionListState
+import app.kiro.protocol.SessionRow
+
+/** What the "Gespräche" list can ask for; the host wires it to the hub. */
+class ChatListActions(
+    val onNew: () -> Unit,
+    val onOpen: (SessionRow) -> Unit,
+    val onLoadMore: () -> Unit,
+    val onShowAutomatic: (Boolean) -> Unit,
+    val onRename: (SessionRow, String) -> Unit,
+    val onDelete: (SessionRow) -> Unit,
+    val onDismissError: () -> Unit,
+)
+
+/**
+ * The list of conversations with one contact: the content of the navigation drawer (header symbol or swipe from the left).
+ * A drawer instead of a full screen because the chat stays visible behind it and one swipe brings the user back; the chat's
+ * state (draft, scroll position) is not touched while it is open.
+ */
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+fun ChatListPanel(
+    contact: Contact,
+    state: SessionListState,
+    currentId: String?,
+    actions: ChatListActions,
+    modifier: Modifier = Modifier,
+) {
+    var menuFor by remember { mutableStateOf<String?>(null) }
+    var renaming by remember { mutableStateOf<SessionRow?>(null) }
+    var deleting by remember { mutableStateOf<SessionRow?>(null) }
+    val rows = state.visible
+    val listState = rememberLazyListState()
+    val nearEnd by remember(rows.size) {
+        derivedStateOf { rows.isNotEmpty() && (listState.layoutInfo.visibleItemsInfo.lastOrNull()?.index ?: 0) >= rows.size - 3 }
+    }
+    LaunchedEffect(nearEnd, state.hasMore, state.loadingMore, state.loading) {
+        if (nearEnd && state.hasMore && !state.loadingMore && !state.loading) actions.onLoadMore()
+    }
+
+    Column(modifier.fillMaxSize().statusBarsPadding().padding(top = 12.dp)) {
+        Text("Gespräche – ${contact.name}", style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(horizontal = 16.dp))
+        Button(onClick = actions.onNew, modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp)) { Text("Neues Gespräch") }
+        // A text button, not a switch: the label says what a tap does, and the drawer stays out of the way of the settings' switches.
+        TextButton(onClick = { actions.onShowAutomatic(!state.showAutomatic) }, modifier = Modifier.padding(horizontal = 8.dp)) {
+            Text(if (state.showAutomatic) "Automatische Läufe ausblenden" else "Automatische Läufe zeigen")
+        }
+        HorizontalDivider(color = KiroColors.Outline)
+        state.error?.let {
+            Row(Modifier.fillMaxWidth().background(androidx.compose.ui.graphics.Color(0xFF3B1D1D)).padding(horizontal = 16.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text(it, color = KiroColors.Danger, style = MaterialTheme.typography.labelMedium, modifier = Modifier.weight(1f))
+                TextButton(onClick = actions.onDismissError) { Text("OK") }
+            }
+        }
+        Box(Modifier.weight(1f).fillMaxWidth()) {
+            when {
+                !state.loaded && state.loading -> CircularProgressIndicator(Modifier.align(Alignment.Center), color = KiroColors.Orange)
+                rows.isEmpty() -> Text(
+                    if (state.loaded) "Noch keine Gespräche." else "Gespräche werden geladen …",
+                    color = KiroColors.TextDim, modifier = Modifier.align(Alignment.Center).padding(24.dp),
+                )
+                else -> LazyColumn(state = listState, modifier = Modifier.fillMaxSize()) {
+                    items(rows, key = { it.id }) { r ->
+                        val current = r.id == currentId
+                        Box {
+                            ChatListRow(
+                                r, current, contact,
+                                Modifier.combinedClickable(
+                                    onClick = { actions.onOpen(r) },
+                                    // Only chats of the app itself can be renamed or deleted; Telegram and automatic runs belong elsewhere.
+                                    onLongClick = { if (r.isOwn) menuFor = r.id },
+                                ),
+                            )
+                            DropdownMenu(expanded = menuFor == r.id, onDismissRequest = { menuFor = null }) {
+                                DropdownMenuItem(text = { Text("Umbenennen") }, onClick = { menuFor = null; renaming = r })
+                                DropdownMenuItem(text = { Text("Löschen") }, onClick = { menuFor = null; deleting = r })
+                            }
+                        }
+                        HorizontalDivider(color = KiroColors.Outline)
+                    }
+                    if (state.loadingMore) item(key = "more") {
+                        Box(Modifier.fillMaxWidth().padding(12.dp), contentAlignment = Alignment.Center) {
+                            CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp, color = KiroColors.Orange)
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    renaming?.let { r ->
+        var text by remember(r.id) { mutableStateOf(r.title.takeIf { it.isNotBlank() && it != "<private>" } ?: "") }
+        AlertDialog(
+            onDismissRequest = { renaming = null },
+            title = { Text("Gespräch umbenennen") },
+            text = {
+                OutlinedTextField(
+                    value = text, onValueChange = { text = it.take(100) }, singleLine = true,
+                    label = { Text("Titel") }, modifier = Modifier.fillMaxWidth(),
+                )
+            },
+            confirmButton = { TextButton(enabled = text.isNotBlank(), onClick = { renaming = null; actions.onRename(r, text) }) { Text("Speichern") } },
+            dismissButton = { TextButton(onClick = { renaming = null }) { Text("Abbrechen") } },
+        )
+    }
+    deleting?.let { r ->
+        AlertDialog(
+            onDismissRequest = { deleting = null },
+            title = { Text("Gespräch löschen?") },
+            text = { Text("„${r.displayTitle}“ wird dauerhaft gelöscht.") },
+            confirmButton = { TextButton(onClick = { deleting = null; actions.onDelete(r) }) { Text("Löschen", color = KiroColors.Danger) } },
+            dismissButton = { TextButton(onClick = { deleting = null }) { Text("Abbrechen") } },
+        )
+    }
+}
+
+@Composable
+private fun ChatListRow(r: SessionRow, current: Boolean, contact: Contact, modifier: Modifier) {
+    Row(
+        modifier.fillMaxWidth().background(if (current) contact.color.copy(alpha = 0.14f) else androidx.compose.ui.graphics.Color.Transparent)
+            .padding(horizontal = 16.dp, vertical = 10.dp),
+        verticalAlignment = Alignment.Top,
+    ) {
+        Box(Modifier.padding(top = 7.dp).size(8.dp).background(if (r.running) contact.color else androidx.compose.ui.graphics.Color.Transparent, CircleShape))
+        Spacer(Modifier.width(8.dp))
+        Column(Modifier.weight(1f)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    r.displayTitle, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f),
+                    color = if (current) contact.color else KiroColors.Text, style = MaterialTheme.typography.bodyLarge,
+                )
+                Spacer(Modifier.width(8.dp))
+                Text(Format.whenShort(r.sortKey), color = KiroColors.TextDim, style = MaterialTheme.typography.labelMedium)
+            }
+            (r.lastReply ?: r.preview)?.takeIf { it.isNotBlank() && it != "<private>" }?.let {
+                Text(it, maxLines = 1, overflow = TextOverflow.Ellipsis, color = KiroColors.TextDim, style = MaterialTheme.typography.bodyMedium)
+            }
+            OriginTag(r.originLabel, r.isOwn)
+        }
+    }
+}
+
+/** "App" is the quiet default; anything from elsewhere gets a visible tag so Telegram chats are recognised at a glance. */
+@Composable
+private fun OriginTag(label: String, own: Boolean) {
+    Text(
+        label,
+        color = if (own) KiroColors.TextDim else KiroColors.OrangeSoft,
+        style = MaterialTheme.typography.labelSmall,
+        modifier = Modifier.padding(top = 3.dp).background(KiroColors.SurfaceHigh, RoundedCornerShape(8.dp)).padding(horizontal = 7.dp, vertical = 2.dp),
+    )
+}
