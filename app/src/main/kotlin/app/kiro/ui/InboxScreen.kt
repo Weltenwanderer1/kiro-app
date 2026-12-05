@@ -22,6 +22,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -32,6 +33,9 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.res.painterResource
+import app.kiro.R
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -58,11 +62,16 @@ fun InboxScreen(
 ) {
     BackHandler(onBack = onBack)
     val list = rememberLazyListState()
+    // 0.5: "Berichte" shows only the reports of the cron jobs (tag `bericht`). Not remembered across starts: "Alle" is the default.
+    var reportsOnly by rememberSaveable { mutableStateOf(false) }
+    val shown = remember(items, reportsOnly) { InboxFilter.apply(items, reportsOnly) }
     // Scroll to the tapped message once; it may only be in the list a moment later (the inbox file loads in the background).
     var pending by remember(focusId) { mutableStateOf(focusId) }
-    LaunchedEffect(pending, items.size) {
+    LaunchedEffect(pending, items, shown) {
         val id = pending ?: return@LaunchedEffect
-        val index = items.indexOfFirst { it.id == id }
+        // A tapped notification of something that is not a report must not hide behind the report filter.
+        if (reportsOnly && items.any { it.id == id && !it.isReport }) reportsOnly = false
+        val index = shown.indexOfFirst { it.id == id }
         if (index >= 0) {
             list.scrollToItem(index)
             onRead(id)
@@ -84,9 +93,16 @@ fun InboxScreen(
             }
             TextButton(onClick = onAllRead, enabled = unread > 0) { Text("Alle gelesen") }
         }
-        if (items.isEmpty()) {
+        Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            FilterChip(selected = !reportsOnly, onClick = { reportsOnly = false }, label = { Text("Alle") })
+            FilterChip(
+                selected = reportsOnly, onClick = { reportsOnly = true }, label = { Text("Berichte") },
+                leadingIcon = { Icon(painterResource(R.drawable.ic_report), contentDescription = null, modifier = Modifier.size(16.dp)) },
+            )
+        }
+        if (shown.isEmpty()) {
             Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                Text("Noch keine Mitteilungen.", color = KiroColors.TextDim)
+                Text(if (items.isEmpty() || !reportsOnly) "Noch keine Mitteilungen." else "Noch keine Berichte.", color = KiroColors.TextDim)
             }
         } else {
             LazyColumn(
@@ -95,7 +111,7 @@ fun InboxScreen(
                 contentPadding = androidx.compose.foundation.layout.PaddingValues(12.dp),
                 verticalArrangement = Arrangement.spacedBy(10.dp),
             ) {
-                items(items, key = { it.id }) { m ->
+                items(shown, key = { it.id }) { m ->
                     MessageCard(m, highlighted = m.id == focusId, onRead = { onRead(m.id) }, onDelete = { onDelete(m.id) })
                 }
             }
@@ -116,6 +132,7 @@ private fun MessageCard(m: InboxItem, highlighted: Boolean, onRead: () -> Unit, 
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             if (!m.read) Box(Modifier.padding(end = 8.dp).size(9.dp).background(KiroColors.Orange, CircleShape))
+            if (m.isReport) Icon(painterResource(R.drawable.ic_report), contentDescription = "Bericht", tint = KiroColors.OrangeSoft, modifier = Modifier.padding(end = 6.dp).size(16.dp))
             Text(
                 m.title, modifier = Modifier.weight(1f), maxLines = 2, overflow = TextOverflow.Ellipsis,
                 fontWeight = if (m.read) FontWeight.Normal else FontWeight.Bold, style = MaterialTheme.typography.titleSmall,
@@ -135,4 +152,9 @@ private fun MessageCard(m: InboxItem, highlighted: Boolean, onRead: () -> Unit, 
         }
         if (m.message.isNotBlank()) MarkdownView(m.message, Modifier.padding(end = 10.dp))
     }
+}
+
+/** Which messages the inbox lists: everything, or only the reports. Pure, so it is unit-tested. */
+object InboxFilter {
+    fun apply(items: List<InboxItem>, reportsOnly: Boolean): List<InboxItem> = if (reportsOnly) items.filter { it.isReport } else items
 }

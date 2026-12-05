@@ -16,6 +16,10 @@ import app.kiro.net.NetworkWatcher
 import app.kiro.net.SystemVpnState
 import app.kiro.net.VpnGuardInterceptor
 import app.kiro.net.VpnState
+import app.kiro.outbox.EncryptedOutboxFiles
+import app.kiro.outbox.EncryptedOutboxStorage
+import app.kiro.protocol.Outbox
+import app.kiro.widget.KiroWidget
 import app.kiro.push.AndroidNotifier
 import app.kiro.push.FileInboxStorage
 import app.kiro.push.Inbox
@@ -136,6 +140,11 @@ class AppContainer(
         inbox = inbox, notifier = AndroidActionNotifier(app), phone = AndroidPhone(app), visible = { visibleToUser },
     )
 
+    // ---- offline queue (0.5): written messages wait here while there is no connection ----
+    private val outboxStorage = EncryptedOutboxStorage(java.io.File(app.filesDir, "outbox.bin"), box)
+    val outbox = Outbox(outboxStorage)
+    val outboxFiles = EncryptedOutboxFiles(java.io.File(app.filesDir, "outbox"), box, java.io.File(app.cacheDir, "outgoing"))
+
     val push = PushController(app, settings, pushState, inbox, notifier, vpn, CoroutineScope(SupervisorJob() + Dispatchers.IO), actions = actions::handle)
 
     /** Watches the running turns while the app is in the background; only with push switched on (the service keeps the process alive). */
@@ -165,7 +174,13 @@ class AppContainer(
         // Channels exist from the first start on, so a "fertig" notice works even if Android refused the service.
         runCatching { PushChannels.create(app) }
         // The inbox file is read off the main thread; messages that arrive before that stay (see Inbox.load).
-        scope.launch(Dispatchers.IO) { inbox.load(inboxStorage.load()) }
+        scope.launch(Dispatchers.IO) {
+            inbox.load(inboxStorage.load())
+            // The widget shows only the number of unread messages; it follows the inbox, there is no timer.
+            // Started after the load, so the start-up 0 never replaces the real count on the home screen.
+            inbox.unread.collect { n -> KiroWidget.refresh(app, n) }
+        }
+        scope.launch(Dispatchers.IO) { outbox.load(outboxStorage.load()) }
         // A background turn keeps the gateway connection open, then lets go again.
         scope.launch {
             turns.holding.collect { holding ->
@@ -194,7 +209,10 @@ class AppContainer(
         val sessionScope = CoroutineScope(SupervisorJob(scope.coroutineContext[Job]) + Dispatchers.Main.immediate)
         val client = GatewayClient({ WsLink.open(http) }, sessionScope)
         val api = GatewayApi(client, BuildConfig.VERSION_NAME)
-        val hub = ChatHub(api, client.events, client.state, sessionScope, settings)
+        val hub = ChatHub(
+            api, client.events, client.state, sessionScope, settings,
+            outbox = outbox, outboxFiles = outboxFiles, restoreFile = outboxFiles::restore, onQueueSent = ::queueSent,
+        )
         val restart = RestartTracker(sessionScope, client.state, ServerRestarter { http.restartGateway() })
         val s = AppSession(url, http, client, api, hub, sessionScope, restart)
         _session.value = s
@@ -242,6 +260,8 @@ class AppContainer(
     /** Returns what the login screen should show, or null on success. */
     suspend fun login(urlInput: String, user: String, password: String): LoginFailure? {
         val url = Settings.normalizeServerUrl(urlInput) ?: return LoginFailure("Die Server-Adresse ist ungültig")
+        // Another account or server than the one that wrote the queued messages: they must never go out under the new one.
+        if (settings.username.isNotBlank() && (settings.username != user.trim() || settings.serverUrl != url)) clearOutbox()
         if (user.isBlank() || password.isEmpty()) return LoginFailure("Benutzername und Passwort eingeben")
         // Clear text only over a VPN: ask before the password is even handed to the HTTP layer.
         if (url.startsWith("http://") && !vpn.isActive()) return LoginFailure(VpnRequiredException.VPN_REQUIRED_TEXT, vpnRequired = true)
@@ -268,7 +288,19 @@ class AppContainer(
             runCatching { s?.http?.logout() }
             signOutLocal(null)
             clearPush()
+            clearOutbox()
         }
+    }
+
+    /** Explicit sign-out: the queued messages and their files go with it (an expired session keeps them for the same account). */
+    private fun clearOutbox() {
+        outbox.clear()
+        scope.launch(Dispatchers.IO) { runCatching { outboxFiles.deleteAll() } }
+    }
+
+    /** The offline queue sent [n] messages; a notice only when nobody was looking at the app. */
+    private fun queueSent(n: Int) {
+        if (!foreground) runCatching { notifier.queueSent(n) }
     }
 
     /**

@@ -239,7 +239,7 @@ class ModelPickTest {
         val connection = MutableStateFlow<ConnectionState>(ConnectionState.Connected(1))
         private var rid = 1
         private var sub = 1
-        val controller = ChatController("default", backend, scope.backgroundScope, events, connection, { "req-${rid++}" }) { "sub-${sub++}" }
+        val controller = ChatController("default", backend, scope.backgroundScope, events, connection, newRequestId = { "req-${rid++}" }) { "sub-${sub++}" }
         init { controller.attach(); scope.runCurrent() }
     }
 

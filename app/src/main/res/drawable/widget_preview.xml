@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:drawable="@drawable/widget_bg" />
+    <item android:left="14dp" android:top="14dp" android:width="40dp" android:height="40dp">
+        <bitmap android:src="@drawable/ic_launcher_art" android:gravity="fill" />
+    </item>
+    <item android:left="62dp" android:top="18dp" android:width="78dp" android:height="32dp" android:drawable="@drawable/widget_btn_talk" />
+    <item android:left="148dp" android:top="18dp" android:width="78dp" android:height="32dp" android:drawable="@drawable/widget_btn_write" />
+</layer-list>

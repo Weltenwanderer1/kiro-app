@@ -10,6 +10,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 import java.io.File
@@ -28,7 +29,15 @@ data class InboxItem(
     val status: String? = null,
     /** Phone actions: when a waiting action runs out (epoch seconds), 0 = never. */
     val expires: Long = 0L,
-)
+    /** ntfy tags (lower case). `bericht` = a report of a cron job (0.5): small report symbol and the "Berichte" filter. */
+    val tags: List<String> = emptyList(),
+) {
+    val isReport: Boolean get() = REPORT_TAG in tags
+
+    companion object {
+        const val REPORT_TAG = "bericht"
+    }
+}
 
 fun interface InboxStorage {
     fun save(items: List<InboxItem>)
@@ -72,6 +81,7 @@ class FileInboxStorage(private val file: File) : InboxStorage {
                             put("read", it.read)
                             it.status?.let { s -> put("status", s) }
                             if (it.expires > 0) put("expires", it.expires)
+                            if (it.tags.isNotEmpty()) put("tags", JsonArray(it.tags.map { t -> JsonPrimitive(t) }))
                         }
                     },
                 ),
@@ -92,6 +102,7 @@ class FileInboxStorage(private val file: File) : InboxStorage {
                     read = o.bool("read") ?: false,
                     status = o.str("status")?.takeIf { it.isNotBlank() },
                     expires = o.long("expires") ?: 0L,
+                    tags = o.arr("tags").orEmpty().mapNotNull { t -> (t as? JsonPrimitive)?.takeIf { p -> p.isString }?.content?.lowercase() },
                 )
             }
         }
@@ -137,7 +148,7 @@ class Inbox(
             if (cur.any { it.id == m.id }) cur
             else {
                 added = true
-                cur + InboxItem(m.id, m.time, m.title ?: "Kiro", m.message, m.priority)
+                cur + InboxItem(m.id, m.time, m.title ?: "Kiro", m.message, m.priority, tags = m.tags)
             }
         }
         return added

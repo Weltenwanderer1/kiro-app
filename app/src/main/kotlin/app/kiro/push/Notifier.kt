@@ -22,6 +22,9 @@ interface PushNotifier {
     fun message(item: InboxItem)
     fun turnDone(profile: String, firstLine: String?)
     fun needsYou(profile: String)
+
+    /** The offline queue sent [count] messages while the app was in the background (0.5). */
+    fun queueSent(count: Int) {}
 }
 
 object PushChannels {
@@ -133,7 +136,22 @@ object NotificationFactory {
 
     private fun indexOf(profile: String) = Contacts.all.indexOfFirst { it.profile == profile }.coerceAtLeast(0)
 
+    /** "N Nachrichten gesendet": only the number, on the lock screen not even that. */
+    fun queueSent(context: Context, count: Int): Notification {
+        val tap = openApp(context, Intent(context, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP), QUEUE_REQUEST)
+        return NotificationCompat.Builder(context, PushChannels.REPORTS)
+            .setSmallIcon(R.drawable.ic_stat_kiro)
+            .setContentTitle(if (count == 1) "1 Nachricht gesendet" else "$count Nachrichten gesendet")
+            .setCategory(NotificationCompat.CATEGORY_STATUS)
+            .setAutoCancel(true)
+            .setContentIntent(tap)
+            .also { hideOnLockScreen(it, context, PushChannels.REPORTS, "Nachrichten gesendet") }
+            .build()
+    }
+
     const val STATUS_ID = 1
+    private const val QUEUE_REQUEST = 2
+    const val QUEUE_NOTIFICATION_ID = 9100
     private const val STATUS_REQUEST = 1
     private const val TURN_REQUEST = 100
     internal const val TURN_NOTIFICATION_BASE = 9000
@@ -165,4 +183,6 @@ class AndroidNotifier(private val context: Context) : PushNotifier {
 
     override fun needsYou(profile: String) =
         post(NotificationFactory.turnNotificationId(profile, true), NotificationFactory.needsYou(context, profile))
+
+    override fun queueSent(count: Int) = post(NotificationFactory.QUEUE_NOTIFICATION_ID, NotificationFactory.queueSent(context, count))
 }

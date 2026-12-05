@@ -4,7 +4,9 @@ import android.graphics.Bitmap
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -23,6 +25,8 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
@@ -51,6 +55,8 @@ import app.kiro.protocol.MediaKind
 import app.kiro.protocol.MediaParser
 import app.kiro.protocol.MediaRef
 import app.kiro.protocol.PromptState
+import app.kiro.protocol.QueueStatus
+import app.kiro.protocol.QueuedMessage
 import app.kiro.protocol.SendState
 import app.kiro.protocol.ToolState
 import kotlinx.coroutines.launch
@@ -78,6 +84,56 @@ fun UserBubble(item: ChatItem.User, onRetry: () -> Unit) {
             SendState.SENT -> Unit
         }
     }
+}
+
+/**
+ * A message that waits for a connection (0.5): looks like a sent bubble, but dimmed and with its state below. Long press:
+ * Jetzt senden / Bearbeiten / Verwerfen. One that is too old asks "Noch senden?" with Senden / Verwerfen at once.
+ */
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+fun QueuedBubble(m: QueuedMessage, onSendNow: () -> Unit, onEdit: () -> Unit, onDiscard: () -> Unit) {
+    var menu by remember { mutableStateOf(false) }
+    Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.End) {
+        Box {
+            Column(
+                Modifier.widthIn(max = 320.dp)
+                    .background(KiroColors.UserBubble.copy(alpha = 0.55f), RoundedCornerShape(18.dp, 18.dp, 4.dp, 18.dp))
+                    .combinedClickable(onClick = {}, onLongClick = { menu = true })
+                    .padding(horizontal = 14.dp, vertical = 10.dp),
+            ) {
+                if (m.attachments.isNotEmpty()) {
+                    FlowRowOf(m.attachments.map { it.displayName }) { AttachmentChip(it) }
+                    Spacer(Modifier.size(6.dp))
+                }
+                if (m.text.isNotBlank()) Text(m.text, color = KiroColors.OnUser, style = MaterialTheme.typography.bodyLarge)
+            }
+            DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
+                DropdownMenuItem(text = { Text(if (m.status == QueueStatus.ASK) "Senden" else "Jetzt senden") }, onClick = { menu = false; onSendNow() })
+                if (m.status != QueueStatus.ASK) DropdownMenuItem(text = { Text("Bearbeiten") }, onClick = { menu = false; onEdit() })
+                DropdownMenuItem(text = { Text("Verwerfen", color = KiroColors.Danger) }, onClick = { menu = false; onDiscard() })
+            }
+        }
+        when (m.status) {
+            QueueStatus.ASK -> {
+                Hint("Noch senden? Die Nachricht ist über 12 Stunden alt.")
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    TextButton(onClick = onSendNow) { Text("Senden") }
+                    TextButton(onClick = onDiscard) { Text("Verwerfen", color = KiroColors.Danger) }
+                }
+            }
+            QueueStatus.FORCED, QueueStatus.WAITING -> {
+                Hint(QueueText.status(m))
+                m.error?.let { Text(it, color = KiroColors.Danger, style = MaterialTheme.typography.labelSmall, modifier = Modifier.padding(end = 6.dp)) }
+            }
+        }
+    }
+}
+
+/** The words under a queued bubble. */
+object QueueText {
+    const val WAITING = "⏳ wartet auf Verbindung"
+    fun status(m: QueuedMessage): String = if (m.status == QueueStatus.FORCED && m.error == null) "⏳ wird gesendet …" else WAITING
 }
 
 @Composable

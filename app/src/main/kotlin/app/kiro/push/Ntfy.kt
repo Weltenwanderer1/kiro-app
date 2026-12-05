@@ -1,6 +1,7 @@
 package app.kiro.push
 
 import app.kiro.protocol.GatewayJson
+import app.kiro.protocol.arr
 import app.kiro.protocol.long
 import app.kiro.protocol.str
 import kotlinx.serialization.json.JsonObject
@@ -17,6 +18,8 @@ data class NtfyMessage(
     val priority: Int = 3,
     /** The topic it came on: `kiro` (reports for the inbox) or `kiro-act` (phone actions). */
     val topic: String = NtfyEndpoint.TOPIC,
+    /** ntfy tags of the message (lower case); `bericht` marks a cron report (0.5). */
+    val tags: List<String> = emptyList(),
 )
 
 /** One line of the `/json` stream. Anything that is not a plain message is told apart so the caller can ignore it. */
@@ -33,6 +36,7 @@ sealed interface NtfyLine {
 
 object NtfyParser {
     private const val MAX_MESSAGE_CHARS = 8_000
+    private const val MAX_TAGS = 10
 
     /** Never throws: a line the server garbled must not end the stream. */
     fun parse(line: String): NtfyLine {
@@ -57,6 +61,7 @@ object NtfyParser {
                         message = text.take(MAX_MESSAGE_CHARS),
                         priority = (obj.long("priority")?.toInt() ?: 3).coerceIn(1, 5),
                         topic = obj.str("topic")?.takeIf { it.isNotBlank() } ?: NtfyEndpoint.TOPIC,
+                        tags = obj.arr("tags").orEmpty().mapNotNull { (it as? kotlinx.serialization.json.JsonPrimitive)?.takeIf { p -> p.isString }?.content?.trim()?.lowercase()?.takeIf { t -> t.isNotEmpty() } }.take(MAX_TAGS),
                     ),
                 )
             }

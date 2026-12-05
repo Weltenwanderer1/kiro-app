@@ -45,7 +45,10 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.res.painterResource
 import app.kiro.R
@@ -58,6 +61,7 @@ import app.kiro.media.MediaCache
 import app.kiro.protocol.ChatItem
 import app.kiro.protocol.ChatScreenState
 import app.kiro.protocol.PromptState
+import app.kiro.protocol.QueuedMessage
 import app.kiro.protocol.SlashCatalog
 import app.kiro.protocol.SlashCatalogState
 
@@ -83,6 +87,12 @@ class ChatActions(
     val onReloadCommands: () -> Unit = {},
     /** "Hier weitermachen" below a chat that is shown for reading only. */
     val onContinueHere: () -> Unit = {},
+    /** Offline queue (0.5), long press on a waiting bubble: "Jetzt senden" (also "Senden" of a message that was too old). */
+    val onQueuedSendNow: (String) -> Unit = {},
+    /** "Bearbeiten": the message goes back into the composer. */
+    val onQueuedEdit: (String) -> Unit = {},
+    /** "Verwerfen". */
+    val onQueuedDiscard: (String) -> Unit = {},
 )
 
 /** One visual row: a single item, or a run of consecutive tool chips shown together. */
@@ -116,6 +126,10 @@ fun ChatScreen(
     modelChip: String? = null,
     /** The "/" commands of this contact; the suggestion list above the composer is built from them. */
     commands: SlashCatalogState = SlashCatalogState(),
+    /** Messages of this chat that wait for a connection, oldest first; shown below the conversation. */
+    queued: List<QueuedMessage> = emptyList(),
+    /** Raised by the widget's "Schreiben": every increase puts the cursor in the composer and opens the keyboard. */
+    focusRequest: Int = 0,
 ) {
     val chat = screen.chat
     val rows = remember(chat.items) { groupRows(chat.items) }
@@ -131,8 +145,8 @@ fun ChatScreen(
         snapshotFlow { listState.isScrollInProgress to atBottom }.collect { (scrolling, bottom) -> if (scrolling) stick = bottom }
     }
     val tailLen = (chat.items.lastOrNull() as? ChatItem.Assistant)?.text?.length ?: 0
-    LaunchedEffect(rows.size, tailLen, screen.loading) {
-        if (stick && rows.isNotEmpty()) listState.scrollToItem(rows.lastIndex)
+    LaunchedEffect(rows.size, tailLen, screen.loading, queued.size) {
+        if (stick && (rows.isNotEmpty() || queued.isNotEmpty())) listState.scrollToItem(rows.size + queued.size - 1)
     }
     val lastUser = chat.items.count { it is ChatItem.User }
     LaunchedEffect(lastUser) { stick = true }
@@ -146,7 +160,7 @@ fun ChatScreen(
         Box(Modifier.weight(1f).fillMaxWidth().pointerInput(Unit) { detectTapGestures { } }) {
             when {
                 screen.loading -> CircularProgressIndicator(Modifier.align(Alignment.Center), color = KiroColors.Orange)
-                rows.isEmpty() -> EmptyState(contact)
+                rows.isEmpty() && queued.isEmpty() -> EmptyState(contact)
                 else -> LazyColumn(
                     state = listState,
                     modifier = Modifier.fillMaxSize(),
@@ -173,6 +187,9 @@ fun ChatScreen(
                             }
                         }
                     }
+                    items(queued, key = { "o:" + it.id }) { m ->
+                        QueuedBubble(m, onSendNow = { actions.onQueuedSendNow(m.id) }, onEdit = { actions.onQueuedEdit(m.id) }, onDiscard = { actions.onQueuedDiscard(m.id) })
+                    }
                     if (chat.running && chat.items.lastOrNull() !is ChatItem.Assistant && !chat.hasOpenPrompt) {
                         item(key = "typing") { TypingDots() }
                     }
@@ -186,7 +203,7 @@ fun ChatScreen(
         screen.error?.let { ErrorBar(it, actions.onReload, actions.onDismissError) }
         val readOnly = screen.readOnly
         if (readOnly != null) ReadOnlyBar(readOnly.origin, actions.onContinueHere)
-        else Composer(contact, draft, running = chat.running, actions = actions, commands = commands)
+        else Composer(contact, draft, running = chat.running, actions = actions, commands = commands, focusRequest = focusRequest)
     }
 }
 
@@ -259,8 +276,17 @@ private fun ErrorBar(text: String, onReload: () -> Unit, onDismiss: () -> Unit) 
 }
 
 @Composable
-private fun Composer(contact: Contact, draft: Draft, running: Boolean, actions: ChatActions, commands: SlashCatalogState) {
+private fun Composer(contact: Contact, draft: Draft, running: Boolean, actions: ChatActions, commands: SlashCatalogState, focusRequest: Int) {
     var menu by remember { mutableStateOf(false) }
+    val focus = remember { FocusRequester() }
+    val keyboard = LocalSoftwareKeyboardController.current
+    // The widget's "Schreiben": cursor into the field, keyboard up. Not on the first composition without a request.
+    LaunchedEffect(focusRequest) {
+        if (focusRequest > 0) {
+            runCatching { focus.requestFocus() }
+            keyboard?.show()
+        }
+    }
     val hasContent = draft.text.isNotBlank() || draft.attachments.isNotEmpty()
     Column(Modifier.fillMaxWidth().background(KiroColors.Surface).navigationBarsPadding().imePadding().padding(horizontal = 8.dp, vertical = 6.dp)) {
         // Only while the line is a lone "/word" (no space yet): the list narrows as the user types and disappears at the first space.
@@ -290,7 +316,7 @@ private fun Composer(contact: Contact, draft: Draft, running: Boolean, actions: 
                     textStyle = TextStyle(color = KiroColors.Text, fontSize = MaterialTheme.typography.bodyLarge.fontSize, lineHeight = MaterialTheme.typography.bodyLarge.lineHeight),
                     cursorBrush = SolidColor(KiroColors.Orange), maxLines = 6,
                     keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier.fillMaxWidth().focusRequester(focus),
                 )
             }
             if (running && !hasContent) {

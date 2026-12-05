@@ -10,6 +10,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
@@ -80,11 +81,28 @@ class ChatController(
     private val scope: CoroutineScope,
     private val events: Flow<IncomingFrame.Event>,
     private val connection: StateFlow<ConnectionState>,
+    /** Offline queue (0.5); without it a message that cannot be sent shows the red "Erneut senden" bubble as before. */
+    private val outbox: Outbox? = null,
+    private val outboxFiles: OutboxFiles? = null,
+    private val clock: () -> Long = System::currentTimeMillis,
+    /** The queue sent [n] messages (one pass); the app shows "N Nachrichten gesendet" when it was in the background. */
+    private val onQueueSent: (n: Int) -> Unit = {},
     private val newRequestId: () -> String = { UUID.randomUUID().toString() },
     private val newSubmissionId: () -> String = { UUID.randomUUID().toString() },
 ) {
     private val _state = MutableStateFlow(ChatScreenState())
     val state: StateFlow<ChatScreenState> = _state.asStateFlow()
+
+    /** The queued messages of the conversation that is open (in the order they will go out); empty for a chat shown for reading. */
+    val queued: StateFlow<List<QueuedMessage>> =
+        if (outbox == null) MutableStateFlow(emptyList())
+        else kotlinx.coroutines.flow.combine(
+            outbox.items,
+            _state.map { s -> if (s.readOnly != null) null else conversationKey(s.sessionId) }.distinctUntilChanged(),
+        ) { items, key -> if (key == null) emptyList() else items.filter { it.profile == profile && it.conversation == key } }
+            .stateIn(scope, kotlinx.coroutines.flow.SharingStarted.Eagerly, emptyList())
+
+    private var drain: OutboxDrain? = null
 
     private val _catalog = MutableStateFlow(CatalogState())
     val catalog: StateFlow<CatalogState> = _catalog.asStateFlow()
@@ -116,6 +134,12 @@ class ChatController(
     /** Starts watching events and reconnects. Call once. */
     fun attach() {
         if (connectionJob != null) return
+        drain = outbox?.let { ob ->
+            OutboxDrain(
+                profile = profile, outbox = ob, scope = scope, connected = { connection.value is ConnectionState.Connected },
+                clock = clock, deliver = { m -> deliverQueued(m) }, onSent = onQueueSent,
+            ).also { it.start() }
+        }
         connectionJob = scope.launch {
             connection.collect { c ->
                 if (c is ConnectionState.Connected) {
@@ -123,6 +147,8 @@ class ChatController(
                     val reconnected = !first && c.link != lastSeenLink
                     lastSeenLink = c.link
                     if (reconnected || needsLoad) resync()
+                    // Only after the chat is loaded again, so a queued message lands in the chat the user sees.
+                    drain?.kick(reset = true)
                 }
             }
         }
@@ -135,6 +161,7 @@ class ChatController(
     }
 
     fun detachController() {
+        drain?.stop(); drain = null
         pendingJob?.cancel(); pendingJob = null
         connectionJob?.cancel(); connectionJob = null
         eventsJob?.cancel(); eventsJob = null
@@ -315,6 +342,10 @@ class ChatController(
         if (clean.isEmpty() && attachments.isEmpty()) return false
         if (_state.value.readOnly != null) return false
         val submissionId = newSubmissionId()
+        // Offline, or behind messages that still wait: into the queue (spoken turns and commands that start a turn never wait).
+        if (outbox != null && voice == null && shownAs == null && mustQueue()) {
+            if (enqueue(submissionId, clean, attachments)) return true
+        }
         val localId = "l:$submissionId"
         _state.update { s ->
             s.copy(
@@ -340,25 +371,142 @@ class ChatController(
             val sid = ensureSession()
             // A model/depth picked before the first message of a new chat goes in before the prompt does.
             if (_state.value.pending != null) flushPicks()
-            val images = mutableListOf<StagedImage>()
-            val refs = mutableListOf<String>()
-            for (a in attachments) {
-                when (a) {
-                    is OutgoingAttachment.Image -> images += backend.attachImage(profile, sid, a.base64, a.displayName)
-                    is OutgoingAttachment.File -> refs += backend.attachFile(profile, sid, a.dataUrl, a.displayName).refText
-                }
-            }
-            val body = listOf(text).plus(refs).filter { it.isNotBlank() }.joinToString("\n")
-                .ifBlank { "Siehe Anhang." }
-            val adm = backend.submit(profile, sid, body, submissionId, images, voice)
+            val adm = submitTo(sid, text, attachments, submissionId, voice)
             retryable.remove(localId)
             setUserState(localId, if (adm.queued && _state.value.chat.running) SendState.QUEUED else SendState.SENT, null)
             return true
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
+            // The connection broke on the way: the message is kept in the queue (same submission id, so the gateway
+            // recognises it if it had arrived after all) instead of ending as a red bubble.
+            if (outbox != null && voice == null && e.isConnectionProblem() && enqueue(submissionId, text, attachments)) {
+                retryable.remove(localId)
+                _state.update { s -> s.copy(chat = s.chat.copy(items = s.chat.items.filterNot { it.id == localId })) }
+                return true
+            }
             setUserState(localId, SendState.FAILED, describe(e, "Senden fehlgeschlagen"))
             return false
+        }
+    }
+
+    /** Uploads the attachments and submits the prompt; the one place where a message goes to the gateway. */
+    private suspend fun submitTo(sid: String, text: String, attachments: List<OutgoingAttachment>, submissionId: String, voice: VoiceTurn?): Admission {
+        val images = mutableListOf<StagedImage>()
+        val refs = mutableListOf<String>()
+        for (a in attachments) {
+            when (a) {
+                is OutgoingAttachment.Image -> images += backend.attachImage(profile, sid, a.base64, a.displayName)
+                is OutgoingAttachment.File -> refs += backend.attachFile(profile, sid, a.dataUrl, a.displayName).refText
+            }
+        }
+        val body = listOf(text).plus(refs).filter { it.isNotBlank() }.joinToString("\n")
+            .ifBlank { "Siehe Anhang." }
+        return backend.submit(profile, sid, body, submissionId, images, voice)
+    }
+
+    // ---- offline queue --------------------------------------------------------------------------------------------------
+
+    private fun currentConversation() = conversationKey(sessionId)
+
+    /** No connection, or earlier messages of this chat still wait (nothing may overtake them). */
+    private fun mustQueue(): Boolean {
+        val ob = outbox ?: return false
+        return connection.value !is ConnectionState.Connected || ob.items.value.any { it.profile == profile && it.conversation == currentConversation() }
+    }
+
+    private fun Exception.isConnectionProblem() =
+        this is NotConnectedException || this is ConnectionLostException || this is ServerUnreachableException || this is AuthException
+
+    /**
+     * Puts the message into the queue (files first, so nothing is queued that could not be sent later). False when the files
+     * could not be stored: the caller then shows the message as not sent, as before the queue existed.
+     */
+    private suspend fun enqueue(submissionId: String, text: String, attachments: List<OutgoingAttachment>): Boolean {
+        val ob = outbox ?: return false
+        val stored = try {
+            if (attachments.isEmpty()) emptyList() else (outboxFiles ?: return false).stash(submissionId, attachments)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            runCatching { outboxFiles?.delete(submissionId) }
+            return false
+        }
+        ob.add(QueuedMessage(submissionId, profile, sessionId, text, stored, clock()))
+        _state.update { it.copy(error = null) }
+        drain?.kick()
+        return true
+    }
+
+    /** "Jetzt senden" (or "Senden" on a message that was too old): tries again at once, in order. */
+    fun sendQueuedNow(id: String) {
+        val ob = outbox ?: return
+        ob.update(id) { if (it.status == QueueStatus.ASK) it.copy(status = QueueStatus.FORCED, error = null) else it.copy(error = null) }
+        if (connection.value !is ConnectionState.Connected) {
+            _state.update { it.copy(modelNotice = "Noch keine Verbindung – die Nachricht geht raus, sobald sie steht.") }
+        }
+        drain?.kick(reset = true)
+    }
+
+    /** "Verwerfen". */
+    fun discardQueued(id: String) {
+        outbox?.remove(id) ?: return
+        runCatching { outboxFiles?.delete(id) }
+    }
+
+    /** "Bearbeiten": out of the queue, back to the caller (text and files); the files stay until [releaseQueuedFiles]. */
+    fun takeQueued(id: String): QueuedMessage? = outbox?.remove(id)
+
+    fun releaseQueuedFiles(id: String) {
+        runCatching { outboxFiles?.delete(id) }
+    }
+
+    /** One pass of the drain: [m] goes to the gateway; on success it leaves the queue. */
+    private suspend fun deliverQueued(m: QueuedMessage): DeliveryResult {
+        val ob = outbox ?: return DeliveryResult.Failed("Warteschlange nicht verfügbar")
+        val atts = try {
+            m.attachments.map { a -> (outboxFiles ?: throw IllegalStateException("keine Dateien")).load(a) }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            return DeliveryResult.Failed("Anhang nicht mehr lesbar – bearbeiten oder verwerfen")
+        }
+        try {
+            val open = _state.value.readOnly == null && currentConversation() == m.conversation
+            if (open) deliverToOpenChat(m, atts) else deliverDetached(m, atts)
+            ob.remove(m.id)
+            runCatching { outboxFiles?.delete(m.id) }
+            return DeliveryResult.Sent
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            return if (e.isConnectionProblem()) DeliveryResult.Offline else DeliveryResult.Failed(describe(e, "Senden fehlgeschlagen"))
+        }
+    }
+
+    /** The queued message belongs to the chat on screen: it ends up as an ordinary bubble in it. */
+    private suspend fun deliverToOpenChat(m: QueuedMessage, atts: List<OutgoingAttachment>) {
+        val sid = ensureSession()
+        if (m.sessionId == null) outbox?.bindDraft(profile, sid)
+        if (_state.value.pending != null) flushPicks()
+        val adm = submitTo(sid, m.text, atts, m.id, null)
+        val bubble = ChatItem.User(
+            "l:${m.id}", m.text, atts.map { it.displayName },
+            if (adm.queued && _state.value.chat.running) SendState.QUEUED else SendState.SENT,
+        )
+        _state.update { s -> if (s.chat.items.any { it.id == bubble.id }) s else s.copy(chat = s.chat.copy(items = s.chat.items + bubble)) }
+    }
+
+    /** The user went to another chat while offline: send into the queued one without opening it. */
+    private suspend fun deliverDetached(m: QueuedMessage, atts: List<OutgoingAttachment>) {
+        val existing = m.sessionId
+        val snap = if (existing == null) backend.createSession(profile) else backend.resumeSession(profile, existing)
+        val sid = existing ?: snap.sessionId
+        if (existing == null) outbox?.bindDraft(profile, sid)
+        try {
+            submitTo(sid, m.text, atts, m.id, null)
+        } finally {
+            snap.subscriptionId?.let { sub -> runCatching { backend.detach(sid, sub) } }
         }
     }
 
@@ -424,6 +572,11 @@ class ChatController(
      */
     suspend fun command(line: String): CommandResult {
         val cmd = parseSlashInput(line) ?: return CommandResult.NotACommand
+        // Offline only the app's own "/new" works; commands are never queued (they would run hours late, out of context).
+        if (outbox != null && connection.value !is ConnectionState.Connected) {
+            val local = _slash.value.catalog?.canonical(cmd.name) ?: SlashCatalog.LOCAL_ALIASES[cmd.name] ?: cmd.name
+            if (local != "new") return CommandResult.Failed("Befehle gehen nur online.")
+        }
         if (_slash.value.catalog == null) loadSlashCatalog()
         val cat = _slash.value.catalog
         val name = (cat?.canonical(cmd.name) ?: SlashCatalog.LOCAL_ALIASES[cmd.name] ?: cmd.name)

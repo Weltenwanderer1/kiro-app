@@ -5,6 +5,9 @@ import app.kiro.data.Settings
 import app.kiro.protocol.ChatBackend
 import app.kiro.protocol.ChatController
 import app.kiro.protocol.ConnectionState
+import app.kiro.protocol.Outbox
+import app.kiro.protocol.OutboxFiles
+import app.kiro.protocol.QueuedAttachment
 import app.kiro.protocol.IncomingFrame
 import app.kiro.protocol.SessionBrowser
 import app.kiro.protocol.SessionListState
@@ -30,9 +33,20 @@ class ChatHub(
     connection: StateFlow<ConnectionState>,
     private val scope: CoroutineScope,
     private val settings: Settings,
+    /** Offline queue (0.5): messages written without a connection wait here and go out by themselves. */
+    outbox: Outbox? = null,
+    outboxFiles: OutboxFiles? = null,
+    /** "Bearbeiten" of a queued message: puts a stored file back as a draft attachment. */
+    private val restoreFile: (suspend (QueuedAttachment) -> DraftAttachment)? = null,
+    onQueueSent: (Int) -> Unit = {},
 ) {
     val controllers: Map<String, ChatController> =
-        Contacts.all.associate { it.profile to ChatController(it.profile, backend, scope, events, connection) }
+        Contacts.all.associate {
+            it.profile to ChatController(
+                it.profile, backend, scope, events, connection,
+                outbox = outbox, outboxFiles = outboxFiles, onQueueSent = onQueueSent,
+            )
+        }
 
     private val drafts = Contacts.all.associate { it.profile to MutableStateFlow(Draft()) }
     private val browsers = Contacts.all.associate { it.profile to SessionBrowser(it.profile, backend) }
@@ -112,6 +126,21 @@ class ChatHub(
     fun receiveShare(profile: String, text: String, files: List<DraftAttachment>) {
         drafts.getValue(profile).update { d ->
             d.copy(text = listOf(d.text, text).filter { it.isNotBlank() }.joinToString("\n"), attachments = d.attachments + files)
+        }
+    }
+
+    /**
+     * "Bearbeiten" on a queued message: it leaves the queue and its text and files are back in the composer, ready to change
+     * and send again. Files that cannot be read any more are left out (the text is not lost).
+     */
+    fun editQueued(profile: String, id: String) {
+        scope.launch {
+            val c = controller(profile)
+            val m = c.takeQueued(id) ?: return@launch
+            val files = m.attachments.mapNotNull { a -> runCatching { restoreFile?.invoke(a) }.getOrNull() }
+            c.releaseQueuedFiles(id)
+            val d = drafts.getValue(profile)
+            d.update { cur -> cur.copy(text = listOf(cur.text, m.text).filter { it.isNotBlank() }.joinToString("\n"), attachments = cur.attachments + files) }
         }
     }
 

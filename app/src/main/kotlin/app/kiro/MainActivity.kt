@@ -11,6 +11,7 @@ import app.kiro.ui.TalkMode
 import app.kiro.actions.ActionText
 import app.kiro.actions.AndroidPhone
 import app.kiro.voice.TalkIntent
+import app.kiro.widget.WriteIntent
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
@@ -41,6 +42,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -89,6 +91,9 @@ class MainActivity : FragmentActivity() {
     /** Shortcut / quick-settings tile asked for the talk mode; stays pending behind the app lock until it can start. */
     private var requestedTalk by mutableStateOf(false)
 
+    /** Widget "Schreiben": the Kiro chat with the keyboard up; pending behind the app lock like the talk mode. */
+    private var requestedWrite by mutableStateOf(false)
+
     /** A tapped push notification: the message to show in the inbox ("" = just the inbox). Pending behind the app lock like the others. */
     private var requestedInbox by mutableStateOf<String?>(null)
 
@@ -98,6 +103,7 @@ class MainActivity : FragmentActivity() {
         requestedProfile = Contacts.sanitize(intent?.getStringExtra(EXTRA_PROFILE))
         // Only a fresh start counts: a rotation re-delivers the old intent and must not reopen the microphone.
         if (savedInstanceState == null && TalkIntent.isTalk(intent)) requestedTalk = true
+        if (savedInstanceState == null && WriteIntent.isWrite(intent)) requestedWrite = true
         if (savedInstanceState == null) requestedInbox = intent?.getStringExtra(EXTRA_INBOX)
         val container = (application as KiroApplication).container
         TalkIntent.publishShortcut(applicationContext)
@@ -107,6 +113,7 @@ class MainActivity : FragmentActivity() {
                     AppRoot(
                         container, this@MainActivity, requestedProfile, requestedTalk, { requestedTalk = false },
                         requestedInbox, { requestedInbox = null },
+                        requestedWrite = requestedWrite, onWriteHandled = { requestedWrite = false },
                     ) { requestedProfile = null }
                     CrashReportDialog()
                 }
@@ -118,6 +125,7 @@ class MainActivity : FragmentActivity() {
         super.onStop()
         // A request that could not start (lock, login) must not open the microphone later without a fresh tap.
         requestedTalk = false
+        requestedWrite = false
     }
 
     override fun onNewIntent(intent: Intent) {
@@ -130,6 +138,7 @@ class MainActivity : FragmentActivity() {
     internal fun handleIntent(intent: Intent) {
         requestedProfile = Contacts.sanitize(intent.getStringExtra(EXTRA_PROFILE))
         if (TalkIntent.isTalk(intent)) requestedTalk = true
+        if (WriteIntent.isWrite(intent)) requestedWrite = true
         intent.getStringExtra(EXTRA_INBOX)?.let { requestedInbox = it }
     }
 
@@ -155,6 +164,8 @@ fun AppRoot(
     onTalkHandled: () -> Unit,
     requestedInbox: String?,
     onInboxHandled: () -> Unit,
+    requestedWrite: Boolean = false,
+    onWriteHandled: () -> Unit = {},
     onRequestHandled: () -> Unit,
 ) {
     val auth by container.auth.collectAsStateWithLifecycle()
@@ -176,7 +187,7 @@ fun AppRoot(
                 LaunchedEffect(Unit) { ask() }
                 LockScreen(onUnlock = { ask() }, hint = hint)
             } else {
-                session?.let { HomeRoot(container, it, requestedProfile, requestedTalk, onTalkHandled, requestedInbox, onInboxHandled, onRequestHandled) }
+                session?.let { HomeRoot(container, it, requestedProfile, requestedTalk, onTalkHandled, requestedInbox, onInboxHandled, requestedWrite, onWriteHandled, onRequestHandled) }
             }
         }
     }
@@ -191,6 +202,8 @@ private fun HomeRoot(
     onTalkHandled: () -> Unit,
     requestedInbox: String?,
     onInboxHandled: () -> Unit,
+    requestedWrite: Boolean,
+    onWriteHandled: () -> Unit,
     onRequestHandled: () -> Unit,
 ) {
     val context = LocalContext.current
@@ -265,6 +278,17 @@ private fun HomeRoot(
             startTalk()
         }
     }
+    // Widget "Schreiben": the Kiro chat, composer in focus, keyboard up. A chat that is only read (Telegram) cannot be typed into: a fresh one opens.
+    var focusRequest by remember { mutableIntStateOf(0) }
+    LaunchedEffect(requestedWrite) {
+        if (requestedWrite) {
+            val kiro = Contacts.all.first().profile
+            selected = kiro
+            onWriteHandled()
+            if (hub.controller(kiro).state.value.readOnly != null) hub.openSession(kiro, null)
+            focusRequest++
+        }
+    }
     LaunchedEffect(selected) {
         container.settings.selectedContact = selected
         hub.ensureOpen(selected)
@@ -273,6 +297,7 @@ private fun HomeRoot(
     val contact = Contacts.byProfile(selected)
     val controller = hub.controller(selected)
     val screen by controller.state.collectAsStateWithLifecycle()
+    val queued by controller.queued.collectAsStateWithLifecycle()
     val draft by hub.draft(selected).collectAsStateWithLifecycle()
     val connection by session.client.state.collectAsStateWithLifecycle()
     val busyStates = Contacts.all.map { hub.controller(it.profile).state.collectAsStateWithLifecycle() }
@@ -391,6 +416,9 @@ private fun HomeRoot(
         onMic = ::startTalk,
         onReloadCommands = { scope.launch { controller.loadSlashCatalog(force = true) } },
         onContinueHere = { hub.continueHere(selected) },
+        onQueuedSendNow = { id -> controller.sendQueuedNow(id) },
+        onQueuedEdit = { id -> hub.editQueued(selected, id) },
+        onQueuedDiscard = { id -> controller.discardQueued(id) },
     )
 
     val chatList = ChatListActions(
@@ -424,7 +452,10 @@ private fun HomeRoot(
                 unread = unread, onInbox = { inboxFocus = null; showInbox = true },
             )
             ConnectionBanner(connection, { session.client.nudge() }, restarting = restartState is RestartState.Requesting || restartState is RestartState.Restarting)
-            ChatScreen(contact, screen, draft, container.media, actions, Modifier.weight(1f), modelChip = screen.chipText(catalogState.catalog), commands = slashState)
+            ChatScreen(
+                contact, screen, draft, container.media, actions, Modifier.weight(1f),
+                modelChip = screen.chipText(catalogState.catalog), commands = slashState, queued = queued, focusRequest = focusRequest,
+            )
         }
         SnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(bottom = 76.dp))
         if (showInbox) {

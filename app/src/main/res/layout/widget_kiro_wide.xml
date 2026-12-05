@@ -1,0 +1,61 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 3+ columns, one row: dragon, "Reden", "Schreiben" and, as a small line at the right, how many new messages wait. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/widget_root"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@drawable/widget_bg"
+    android:gravity="center_vertical"
+    android:orientation="horizontal"
+    android:padding="6dp">
+
+    <ImageView
+        android:id="@+id/widget_icon"
+        android:layout_width="32dp"
+        android:layout_height="32dp"
+        android:contentDescription="@string/app_name"
+        android:scaleType="fitCenter"
+        android:src="@drawable/ic_launcher_art" />
+
+    <TextView
+        android:id="@+id/widget_talk"
+        android:layout_width="0dp"
+        android:layout_height="34dp"
+        android:layout_marginStart="6dp"
+        android:layout_weight="1"
+        android:background="@drawable/widget_btn_talk"
+        android:contentDescription="@string/widget_talk_description"
+        android:gravity="center"
+        android:singleLine="true"
+        android:text="@string/widget_talk"
+        android:textColor="#1B1612"
+        android:textSize="13sp"
+        android:textStyle="bold" />
+
+    <TextView
+        android:id="@+id/widget_write"
+        android:layout_width="0dp"
+        android:layout_height="34dp"
+        android:layout_marginStart="6dp"
+        android:layout_weight="1"
+        android:background="@drawable/widget_btn_write"
+        android:contentDescription="@string/widget_write_description"
+        android:gravity="center"
+        android:singleLine="true"
+        android:text="@string/widget_write"
+        android:textColor="#F3E9DF"
+        android:textSize="13sp"
+        android:textStyle="bold" />
+
+    <TextView
+        android:id="@+id/widget_count"
+        android:layout_width="wrap_content"
+        android:layout_height="match_parent"
+        android:layout_marginStart="8dp"
+        android:layout_marginEnd="2dp"
+        android:gravity="center_vertical|end"
+        android:maxLines="2"
+        android:text="@string/widget_count_none"
+        android:textColor="#FDBA74"
+        android:textSize="11sp" />
+</LinearLayout>

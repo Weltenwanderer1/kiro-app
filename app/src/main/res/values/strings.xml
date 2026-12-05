@@ -5,4 +5,12 @@
     <string name="shortcut_talk_short">Sprechen</string>
     <string name="shortcut_talk_long">Mit Kiro sprechen</string>
     <string name="tile_label">Kiro</string>
+    <string name="widget_label">Kiro</string>
+    <string name="widget_description">Mit Kiro reden oder schreiben – zeigt nur, wie viele neue Mitteilungen warten.</string>
+    <string name="widget_talk">Reden</string>
+    <string name="widget_write">Schreiben</string>
+    <string name="widget_talk_description">Mit Kiro reden</string>
+    <string name="widget_write_description">An Kiro schreiben</string>
+    <string name="widget_count_none">Keine neuen Mitteilungen</string>
+    <string name="queue_sent_title">Nachrichten gesendet</string>
 </resources>

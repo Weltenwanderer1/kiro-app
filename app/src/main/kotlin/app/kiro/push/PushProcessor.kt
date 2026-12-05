@@ -28,7 +28,7 @@ class PushProcessor(
             return
         }
         if (inbox.add(m)) {
-            notifier.message(InboxItem(m.id, m.time, m.title ?: "Kiro", m.message, m.priority))
+            notifier.message(InboxItem(m.id, m.time, m.title ?: "Kiro", m.message, m.priority, tags = m.tags))
         }
         state.markSeen(m, clock())
     }

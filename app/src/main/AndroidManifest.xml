@@ -98,6 +98,19 @@
             </intent-filter>
         </service>
 
+        <!-- Homescreen widget "Kiro" (0.5): Reden / Schreiben and the number of new messages. No permission needed. -->
+        <receiver
+            android:name=".widget.KiroWidgetProvider"
+            android:exported="true"
+            android:label="@string/widget_label">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/kiro_widget_info" />
+        </receiver>
+
         <!-- Push service: holds the ntfy stream open. remoteMessaging has no daily limit (dataSync has 6 h) and may be started after boot. -->
         <service
             android:name=".push.PushService"
