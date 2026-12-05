@@ -47,7 +47,7 @@ class ActionEngine(
     private val visible: () -> Boolean,
     private val clock: () -> Long = System::currentTimeMillis,
     /**
-     * The phone is locked (lock screen up). Whatever waits for a yes - the dialog or a notification button - is not run
+     * The phone is locked (lock screen up) or the app's own lock would ask. Whatever waits for a yes - the dialog or a notification button - is not run
      * then, whoever got the phone to listen (0.6: a conversation by "Hey Kiro" on a locked phone). It stays pending.
      */
     private val locked: () -> Boolean = { false },
@@ -119,9 +119,12 @@ class ActionEngine(
         null
     }
 
+    /** Phone locked or the app's lock would ask: a yes does nothing now. For callers that have no screen to show the notice on. */
+    fun isBlocked(): Boolean = locked()
+
     private fun blockedWhileLocked(): Boolean {
         if (!locked()) return false
-        _notices.tryEmit(ActionNotice("Erst das Handy entsperren", ok = false))
+        _notices.tryEmit(ActionNotice("Erst entsperren", ok = false))
         return true
     }
 

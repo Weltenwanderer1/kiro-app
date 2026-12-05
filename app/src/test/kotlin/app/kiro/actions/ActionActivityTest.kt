@@ -26,9 +26,21 @@ class ActionActivityTest {
     private fun fresh(type: String, params: String, id: String, expires: Long) =
         ActionFixtures.make(type, params, id = id, expires = expires)
 
+    @Test fun `with the app lock up (cold start, no fingerprint yet) the button does nothing and the question stays open`() {
+        val raw = fresh("timer", """{"seconds": 90, "label": ""}""", "act-9", soon)
+        val (c, started) = launch(raw, unlock = false)
+        assertNull(started)
+        assertTrue(c.get().isFinishing)
+        assertEquals(ActionStatus.Pending.code, container.inbox.find("ntfy1")?.status)
+        container.lock.unlock() // the fingerprint in the app
+        assertEquals(AlarmClock.ACTION_SET_TIMER, launch(raw, "ntfy1").second?.action)
+    }
+
     private val soon get() = System.currentTimeMillis() / 1000 + 300
 
-    private fun launch(raw: String, inboxId: String = "ntfy1"): Pair<org.robolectric.android.controller.ActivityController<ActionActivity>, Intent?> {
+    /** [unlock]: the fingerprint lock is on by default and locked at cold start; the button tests act as after an unlock. */
+    private fun launch(raw: String, inboxId: String = "ntfy1", unlock: Boolean = true): Pair<org.robolectric.android.controller.ActivityController<ActionActivity>, Intent?> {
+        if (unlock) container.lock.unlock()
         container.inbox.put(InboxItem(inboxId, System.currentTimeMillis() / 1000, "Kiro-Aktion", "wartet", 3, status = ActionStatus.Pending.code, expires = soon))
         val i = Intent(app, ActionActivity::class.java).putExtra(ActionReceiver.EXTRA_INBOX_ID, inboxId).putExtra(ActionReceiver.EXTRA_RAW, raw)
         val c = Robolectric.buildActivity(ActionActivity::class.java, i).setup()

@@ -46,6 +46,8 @@ class WakeController(
     private val visible: () -> Boolean,
     private val charging: () -> Boolean,
     private val locked: () -> Boolean,
+    /** The app's own fingerprint lock is on and would ask now (also true after the grace time in the background). */
+    private val appLocked: () -> Boolean = { false },
     private val conversationActive: () -> Boolean,
     private val micAllowed: () -> Boolean,
     private val listener: WakeListening,
@@ -141,7 +143,7 @@ class WakeController(
         stopCapture() // the microphone is closed before anything else may open one
         failures = 0
         val phoneLocked = locked()
-        when (WakePolicy.onDetected(phoneLocked, config.wakeWhenLocked)) {
+        when (WakePolicy.onDetected(phoneLocked, config.wakeWhenLocked, appLocked = appLocked())) {
             WakeAction.PromptUnlock -> {
                 runCatching { chime.ack() }
                 runCatching { notifier.unlockHint() }

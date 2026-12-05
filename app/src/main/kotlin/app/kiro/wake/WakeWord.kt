@@ -48,7 +48,7 @@ sealed interface WakeAction {
     /** Talk. */
     data object Converse : WakeAction
 
-    /** The phone is locked and "Auch bei gesperrtem Handy" is off: a sound and "Entsperren, um mit Kiro zu reden", no conversation. */
+    /** The phone is locked and "Auch bei gesperrtem Handy" is off, or the app lock would ask: a sound and "Entsperren, um mit Kiro zu reden", no conversation. */
     data object PromptUnlock : WakeAction
 }
 
@@ -57,8 +57,9 @@ object WakePolicy {
     fun shouldListen(enabled: Boolean, signedIn: Boolean, mode: WakeMode, charging: Boolean, paused: Boolean, conversation: Boolean): Boolean =
         enabled && signedIn && !paused && !conversation && (mode == WakeMode.ALWAYS || charging)
 
-    fun onDetected(locked: Boolean, whenLocked: Boolean): WakeAction =
-        if (locked && !whenLocked) WakeAction.PromptUnlock else WakeAction.Converse
+    /** [appLocked]: the app's own fingerprint lock is on and would ask now. It beats \"Auch bei gesperrtem Handy\". */
+    fun onDetected(locked: Boolean, whenLocked: Boolean, appLocked: Boolean = false): WakeAction =
+        if (appLocked || (locked && !whenLocked)) WakeAction.PromptUnlock else WakeAction.Converse
 }
 
 /** Looks at 16 kHz mono frames and says when "Hey Kiro" was spoken. One engine belongs to one listening run. */

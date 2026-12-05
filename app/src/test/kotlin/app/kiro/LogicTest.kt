@@ -99,6 +99,29 @@ class AppLockTest {
     }
 
     @Test
+    fun needsUnlockCountsTheTimeInTheBackgroundToo() {
+        var now = 0L
+        val lock = AppLock(enabled = { true }, graceMs = 30_000, clock = { now })
+        assertTrue("cold start", lock.needsUnlock())
+        lock.unlock()
+        assertFalse(lock.needsUnlock())
+        lock.onBackgrounded(); now += 10_000
+        assertFalse("short in the background", lock.needsUnlock())
+        now += 20_000
+        assertTrue("exactly the grace time counts, like onForegrounded", lock.needsUnlock())
+        assertFalse("the stale flag is still false: this is why needsUnlock exists", lock.locked.value)
+        lock.onForegrounded(); lock.unlock()
+        assertFalse(lock.needsUnlock())
+    }
+
+    @Test
+    fun needsUnlockIsFalseWhenTheLockIsOff() {
+        val lock = AppLock(enabled = { false }, clock = { 0 })
+        lock.onBackgrounded()
+        assertFalse(lock.needsUnlock())
+    }
+
+    @Test
     fun disabledLockNeverLocks() {
         var on = true
         val lock = AppLock(enabled = { on }, clock = { 0 })

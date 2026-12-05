@@ -31,6 +31,18 @@ class AppLock(
         }
     }
 
+    /**
+     * True when the fingerprint would be asked right now. [locked] is refreshed only when the app comes to the front, so in
+     * the background it is stale: there the time since leaving counts too (>= [graceMs], same rule as [onForegrounded]).
+     * Whatever acts without the user looking at the app (\"Hey Kiro\", a notification button) treats this like a locked phone.
+     */
+    fun needsUnlock(): Boolean {
+        if (!enabled()) return false
+        if (_locked.value) return true
+        val since = backgroundedAt ?: return false
+        return clock() - since >= graceMs
+    }
+
     fun unlock() {
         _locked.value = false
     }

@@ -82,6 +82,49 @@ class VoiceServiceTest {
         assertEquals(WakeThreshold.HIGH, again.wakeThreshold); assertEquals(3, again.wakeFalseStarts)
     }
 
+    @Test fun `the voice wake lock is not reference counted - one release frees it however often it was renewed`() {
+        val pm = ctx.getSystemService(android.os.PowerManager::class.java)
+        val wl = newVoiceWakeLock(pm)
+        wl.acquire(60_000); wl.acquire(60_000); wl.acquire(60_000) // the renew loop acquires again and again
+        assertTrue(wl.isHeld)
+        wl.release()
+        assertFalse("a counted lock would still be held here (battery)", wl.isHeld)
+        // and once more after a new conversation
+        wl.acquire(60_000); assertTrue(wl.isHeld); wl.release(); assertFalse(wl.isHeld)
+    }
+
+    @Test fun `the licence texts ship in the APK and name every third-party part`() {
+        val text = ctx.assets.open("licenses/THIRD_PARTY.txt").bufferedReader().use { it.readText() }
+        for (needle in listOf("sherpa-onnx", "ONNX Runtime", "Microsoft Corporation", "MIT License", "Apache License", "Version 2.0, January 2004", "zipformer-gigaspeech", "TERMS AND CONDITIONS FOR USE, REPRODUCTION, AND DISTRIBUTION"))
+            assertTrue(needle, needle in text)
+    }
+
+    @Test fun `spoken restart variants are recognised after normalizing, ordinary sentences are not`() {
+        for (s in listOf("/restart", "  /restart", "slash restart", "Slash Restart!", "Neustart", "mach einen Neustart", "Restart", "gateway neu starten", "Gateway neu starten.", "starte das Gateway neu", "Starte den Server neu", "bitte kiro neu starten", "Kiro, NEUSTART jetzt"))
+            assertTrue(s, SpokenRestart.matches(s))
+        for (s in listOf("", "wie spät ist es", "starte einen Timer für zehn Minuten", "erzähl mir etwas Neues", "ich fange neu an", "was gibt es im Gateway für Dienste"))
+            assertFalse(s, SpokenRestart.matches(s))
+    }
+
+    @Test fun `a restart-like spoken line is refused while locked (phone or app) in every spelling, sent when unlocked`() {
+        var locked = true
+        val sent = mutableListOf<String>()
+        val inner = object : VoiceChat {
+            override val state = kotlinx.coroutines.flow.MutableStateFlow(app.kiro.protocol.ChatScreenState())
+            override suspend fun sendVoice(text: String, interrupted: Boolean): Boolean { sent += text; return true }
+            override suspend fun interrupt() {}
+        }
+        val guard = LockGuardedChat(inner) { locked }
+        kotlinx.coroutines.runBlocking {
+            for (s in listOf("Neustart", "restart", "slash restart", "Gateway neu starten", "/restart")) assertFalse(s, guard.sendVoice(s, false))
+            assertTrue(sent.isEmpty())
+            assertTrue(guard.sendVoice("wie spät ist es", false))
+            locked = false
+            assertTrue(guard.sendVoice("Neustart", false))
+        }
+        assertEquals(listOf("wie spät ist es", "Neustart"), sent)
+    }
+
     @Test fun `a spoken slash command is refused while the phone is locked, and sent when it is not`() {
         var locked = true
         val sent = mutableListOf<String>()

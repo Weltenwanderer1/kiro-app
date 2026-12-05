@@ -59,6 +59,11 @@ class WakePolicyTest {
         assertEquals(WakeAction.Converse, WakePolicy.onDetected(locked = true, whenLocked = true))
         assertEquals(WakeAction.Converse, WakePolicy.onDetected(locked = false, whenLocked = false))
     }
+
+    @Test fun `the app lock beats the switch - hint only, also on an unlocked phone and with Auch bei gesperrtem Handy on`() {
+        for (locked in listOf(false, true)) for (whenLocked in listOf(false, true))
+            assertEquals(WakeAction.PromptUnlock, WakePolicy.onDetected(locked, whenLocked, appLocked = true))
+    }
 }
 
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -101,11 +106,11 @@ class WakeControllerTest {
         val service = FakeService()
         val chime = FakeChime()
         val notifier = FakeNotifier()
-        var signedIn = true; var visible = true; var charging = true; var locked = false; var conversation = false; var mic = true
+        var signedIn = true; var visible = true; var charging = true; var locked = false; var appLocked: () -> Boolean = { false }; var conversation = false; var mic = true
         var converseCalls = mutableListOf<Boolean>()
         var converseOk = true
         val ctl = WakeController(
-            scope.backgroundScope, config, { signedIn }, { visible }, { charging }, { locked }, { conversation }, { mic },
+            scope.backgroundScope, config, { signedIn }, { visible }, { charging }, { locked }, { appLocked() }, { conversation }, { mic },
             listening, service, chime, notifier,
             converse = { limited -> converseCalls += limited; converseOk && true.also { conversation = true } },
         )
@@ -212,6 +217,40 @@ class WakeControllerTest {
         r.listening.onDetected!!.invoke()
         assertEquals(listOf(true), r.converseCalls)
         assertTrue(r.notifier.log.isEmpty())
+    }
+
+    @Test fun `app lock active - hint only, no conversation, even with the phone unlocked and Auch bei gesperrtem Handy on`() = runTest {
+        val r = rig().also { it.config.wakeWhenLocked = true; it.appLocked = { true } }
+        r.ctl.enable()
+        r.listening.onDetected!!.invoke()
+        assertTrue(r.converseCalls.isEmpty())
+        assertEquals(listOf("ack"), r.chime.log)
+        assertEquals(listOf("unlock"), r.notifier.log)
+        assertFalse(r.listening.running)
+    }
+
+    @Test fun `the real app lock - cold start and after the grace time in the background it is the hint, after the fingerprint a conversation`() = runTest {
+        var now = 0L
+        val lock = app.kiro.lock.AppLock(enabled = { true }, graceMs = 30_000, clock = { now })
+        val r = rig().also { it.config.wakeWhenLocked = true; it.appLocked = lock::needsUnlock }
+        r.ctl.enable()
+        r.listening.onDetected!!.invoke() // cold start, locked
+        assertTrue(r.converseCalls.isEmpty()); assertEquals(listOf("unlock"), r.notifier.log)
+        advanceTimeBy(WakeController.COOLDOWN_MS + 10); runCurrent()
+        lock.unlock() // fingerprint in the app; app goes to the background for a short time
+        lock.onBackgrounded(); now += 10_000
+        r.listening.onDetected!!.invoke()
+        assertEquals("inside the grace time", listOf(false), r.converseCalls)
+        r.conversation = false; r.ctl.refresh()
+        advanceTimeBy(WakeController.AFTER_CONVERSATION_MS + 10); runCurrent()
+        now += 25_000 // 35 s in the background: the flag in the lock is stale, the time counts
+        r.listening.onDetected!!.invoke()
+        assertEquals("no second conversation", listOf(false), r.converseCalls)
+        assertEquals(listOf("unlock", "unlock"), r.notifier.log)
+        advanceTimeBy(WakeController.COOLDOWN_MS + 10); runCurrent()
+        lock.onForegrounded(); lock.unlock() // back in the app with the fingerprint
+        r.listening.onDetected!!.invoke()
+        assertEquals(listOf(false, false), r.converseCalls)
     }
 
     @Test fun `a failing microphone is retried a few times and then reported as not available`() = runTest {

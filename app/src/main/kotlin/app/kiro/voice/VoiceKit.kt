@@ -32,8 +32,9 @@ object AndroidVoice {
 
 /**
  * The chat of one contact as the talk mode sees it: spoken turns go in with `voice_turn`, nothing else changes.
- * [locked]: the phone is locked (a conversation by "Hey Kiro" with "Auch bei gesperrtem Handy"). Then no spoken line may
- * be a command: whatever the recognizer heard that starts with "/" (such as `/restart`) is refused until the phone is unlocked.
+ * [locked]: the phone is locked or the app's fingerprint lock would ask (a conversation by "Hey Kiro" with "Auch bei
+ * gesperrtem Handy", or one that runs on after the screen went off). Then nothing that sounds like a restart of the server
+ * may go out: see [SpokenRestart]. Everything else passes (voice has no login: that is said openly in the settings).
  */
 class ControllerVoiceChat(private val controller: ChatController, locked: () -> Boolean = { false }) : VoiceChat by LockGuardedChat(object : VoiceChat {
     override val state: StateFlow<ChatScreenState> get() = controller.state
@@ -43,11 +44,42 @@ class ControllerVoiceChat(private val controller: ChatController, locked: () -> 
     override suspend fun interrupt() = controller.interrupt()
 }, locked)
 
-/** Refuses spoken slash commands (such as `/restart`) while the phone is locked; everything else passes. */
+/**
+ * Refuses a spoken line that is, or sounds like, a (re)start of the server while the device or the app is locked; everything
+ * else passes. The recognizer never writes a leading "/", it writes the words ("slash restart", "Neustart"), so the check
+ * is on the normalized words, see [SpokenRestart.matches]. A refused line returns false, nothing is sent.
+ */
 class LockGuardedChat(private val inner: VoiceChat, private val locked: () -> Boolean) : VoiceChat by inner {
     override suspend fun sendVoice(text: String, interrupted: Boolean): Boolean {
-        if (text.trimStart().startsWith("/") && locked()) return false
+        if (locked() && SpokenRestart.matches(text)) return false
         return inner.sendVoice(text, interrupted)
+    }
+}
+
+/** Recognises "restart"-like speech after normalizing: lower case, no accents or punctuation, single spaces. */
+object SpokenRestart {
+    fun normalize(text: String): String =
+        java.text.Normalizer.normalize(text.lowercase(java.util.Locale.ROOT), java.text.Normalizer.Form.NFD)
+            .replace(Regex("\\p{M}+"), "")
+            .replace("ß", "ss")
+            .replace(Regex("[^a-z0-9/ ]+"), " ")
+            .replace(Regex("\\s+"), " ")
+            .trim()
+
+    /**
+     * A line that starts with "/" (a command typed or spoken as such), or contains "restart" / "neustart" / "neu start..."
+     * ("neu starten", "neu gestartet"), or names the gateway together with "neu" or "start". Deliberately broad: on a locked
+     * device a refused sentence costs one repeat after unlocking, a restart by a stranger costs the server.
+     */
+    fun matches(text: String): Boolean {
+        val n = normalize(text)
+        if (n.isEmpty()) return false
+        if (n.startsWith("/")) return true
+        if ("restart" in n || "neustart" in n || "neu start" in n || "neu gestart" in n) return true
+        // "starte das gateway neu", "starte den server neu", "gateway neu starten": the verb may stand before its object.
+        val restartVerb = Regex("\\bstart(e|et|en)?\\b").containsMatchIn(n) && Regex("\\bneu\\b").containsMatchIn(n)
+        if (restartVerb && Regex("\\b(gateway|server|system|dich|kiro|hermes)\\b").containsMatchIn(n)) return true
+        return false
     }
 }
 

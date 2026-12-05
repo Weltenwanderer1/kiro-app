@@ -39,6 +39,8 @@ class ActionActivity : Activity() {
         val id = i?.getStringExtra(ActionReceiver.EXTRA_INBOX_ID).orEmpty()
         val raw = i?.getStringExtra(ActionReceiver.EXTRA_RAW).orEmpty()
         if (id.isBlank() || raw.isBlank()) return
+        // The phone is locked or the app's own lock would ask: nothing runs, the question stays open. Nobody sees the app here.
+        if (container.actions.isBlocked()) { toast("Erst entsperren, dann noch einmal tippen"); return }
         when (val r = container.actions.approve(id, raw, AndroidPhone(this))) {
             is ActionOutcome.Done -> toast(r.text)
             is ActionOutcome.Failed -> toast(r.text)

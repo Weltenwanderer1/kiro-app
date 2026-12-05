@@ -196,8 +196,12 @@ class VoiceService : Service() {
             enterForeground(VoiceNotifications.service(this, notice))
         } catch (e: Exception) {
             // Android refused (started from the background, microphone permission missing, ...): the next visible start tries again.
-            foregroundOk = false
-            stopSelf()
+            // Only a fresh start ends here. A service that already runs in the foreground keeps running: a failing
+            // refresh of its notification must not kill a conversation or the listener.
+            if (scope == null) {
+                foregroundOk = false
+                stopSelf()
+            }
             return START_NOT_STICKY
         }
         foregroundOk = true
@@ -249,7 +253,7 @@ class VoiceService : Service() {
         try {
             if (wanted) {
                 if (renew == null) {
-                    val wl = wakeLock ?: getSystemService(PowerManager::class.java).newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "kiro:voice").also { wakeLock = it }
+                    val wl = wakeLock ?: newVoiceWakeLock(getSystemService(PowerManager::class.java)).also { wakeLock = it }
                     wl.acquire(WAKELOCK_MS)
                     // A lock with a timeout, renewed while it is needed: never a lock that could outlive a crash.
                     renew = s.launch { while (true) { delay(WAKELOCK_MS / 2); wl.acquire(WAKELOCK_MS) } }
@@ -385,3 +389,11 @@ object DeviceState {
         false
     }
 }
+
+/**
+ * The wake lock of the microphone service. NOT reference counted: [VoiceService.holdWakeLock] renews it with acquire() every
+ * 15 minutes and releases it once; a counted lock would need one release per acquire and stay held (battery) after the
+ * conversation is over.
+ */
+internal fun newVoiceWakeLock(pm: PowerManager): PowerManager.WakeLock =
+    pm.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "kiro:voice").apply { setReferenceCounted(false) }

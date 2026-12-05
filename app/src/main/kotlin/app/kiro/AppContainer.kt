@@ -169,7 +169,7 @@ class AppContainer(
         scope = scope,
         ready = { _session.value != null },
         kit = { sc -> voiceFactory(_session.value!!, sc) },
-        chat = { profile -> ControllerVoiceChat(_session.value!!.hub.controller(profile), { DeviceState.locked(app) }) },
+        chat = { profile -> ControllerVoiceChat(_session.value!!.hub.controller(profile), { DeviceState.locked(app) || lock.needsUnlock() }) },
         awaitConnected = { ms -> _session.value?.let { s -> withTimeoutOrNull(ms) { s.client.state.first { it is ConnectionState.Connected } } != null } ?: false },
         openChat = { profile -> _session.value?.hub?.ensureOpen(profile) ?: Unit },
         handsFree = { settings.talkHandsFree },
@@ -192,6 +192,7 @@ class AppContainer(
         visible = { foreground },
         charging = { DeviceState.charging(app) },
         locked = { DeviceState.locked(app) },
+        appLocked = { lock.needsUnlock() },
         conversationActive = { talk.active },
         micAllowed = ::micAllowed,
         listener = AudioWakeListener(engine = { t -> SherpaKeywordEngine.create(app, t) }, source = { AudioRecordSource() }),
@@ -224,7 +225,8 @@ class AppContainer(
         ledger = PrefsActionLedger(app.getSharedPreferences("kiro_actions", android.content.Context.MODE_PRIVATE)),
         inbox = inbox, notifier = AndroidActionNotifier(app), phone = AndroidPhone(app), visible = { visibleToUser },
         // A locked phone approves nothing: the buttons of a notification want the unlock anyway, this is the second lock.
-        locked = { DeviceState.locked(app) },
+        // The app's own fingerprint lock counts the same (also after its grace time in the background).
+        locked = { DeviceState.locked(app) || lock.needsUnlock() },
     )
 
     // ---- offline queue (0.5): written messages wait here while there is no connection ----

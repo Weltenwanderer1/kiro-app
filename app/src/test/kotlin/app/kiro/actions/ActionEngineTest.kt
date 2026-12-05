@@ -61,7 +61,11 @@ class ActionEngineTest {
     private var enabled = true
     private var direct = true
     private var locked = false
-    private val engine = ActionEngine({ enabled }, { direct }, ledger, inbox, notifier, phone, { visible }, { clock }, locked = { locked })
+    private var lockOn = false
+    private var lockNow = 0L
+    private val appLock = app.kiro.lock.AppLock(enabled = { lockOn }, graceMs = 30_000, clock = { lockNow })
+    // The same wiring as AppContainer: the phone lock or the app's own lock.
+    private val engine = ActionEngine({ enabled }, { direct }, ledger, inbox, notifier, phone, { visible }, { clock }, locked = { locked || appLock.needsUnlock() })
 
     private var n = 0
     private fun send(raw: String) = engine.handle(ActionFixtures.message("n${++n}", raw))
@@ -210,6 +214,35 @@ class ActionEngineTest {
         assertEquals("still waiting for the yes", 1, engine.asks.value.size)
         locked = false
         assertEquals(Intent.ACTION_DIAL, engine.approve(id)?.let { phone.started.single().action })
+    }
+
+    @Test fun `the app lock blocks approve too - while it asks, and after its grace time in the background - and a fingerprint frees it`() {
+        lockOn = true
+        send(ActionFixtures.dial)
+        val id = inbox.items.value.single().id
+        val raw = engine.asks.value.single().raw
+        // the fingerprint screen is up (locked flag set, e.g. after the grace time at the last return): both yes do nothing
+        appLock.onBackgrounded(); lockNow += 31_000; appLock.onForegrounded()
+        assertNull(engine.approve(id)); assertNull(engine.approve(id, raw))
+        assertTrue(phone.started.isEmpty())
+        appLock.unlock()
+        // the app goes to the background (screen off), the grace time passes: the notification button must not run it
+        appLock.onBackgrounded(); lockNow += 31_000
+        assertNull(engine.approve(id, raw))
+        assertTrue(phone.started.isEmpty())
+        assertEquals("still waiting for the yes", 1, engine.asks.value.size)
+        // fingerprint again: ok
+        appLock.onForegrounded(); appLock.unlock()
+        assertEquals(Intent.ACTION_DIAL, engine.approve(id)?.let { phone.started.single().action })
+    }
+
+    @Test fun `within the grace time a notification button still works`() {
+        lockOn = true; appLock.unlock()
+        send(ActionFixtures.dial)
+        val id = inbox.items.value.single().id
+        val raw = engine.asks.value.single().raw
+        appLock.onBackgrounded(); lockNow += 10_000
+        assertEquals(Intent.ACTION_DIAL, engine.approve(id, raw)?.let { phone.started.single().action })
     }
 
     // ---- switches ----

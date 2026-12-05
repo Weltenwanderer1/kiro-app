@@ -54,9 +54,16 @@ Handy nicht gemessen** – die Werte sind eine Startannahme (siehe unten).
   außen), `SherpaKeywordEngine`, `WakePolicy` (Sperrlogik).
 - Start nur aus der sichtbaren App (Android-14-Regel); nach Neustart des Handys muss die App einmal geöffnet werden, die Einstellungen
   sagen das. Kein Boot-Receiver für den Dienst.
-- Sperrlogik: „Auch bei gesperrtem Handy“ aus → Ton + „Entsperren, um mit Kiro zu reden“, kein Gespräch. An → Gespräch erlaubt;
-  Rückfrage-Aktionen (Dialog *und* Benachrichtigungs-Knopf) und gesprochene `/…`-Befehle (also `/restart`) sind gesperrt, bis entsperrt
-  (`ActionEngine.locked`, `LockGuardedChat`).
+- Sperrlogik: Die **App-Sperre hat Vorrang** (`AppLock.needsUnlock()`: App-Sperre an und gesperrt, oder ≥ Schonfrist im Hintergrund;
+  `locked` allein ist im Hintergrund veraltet). Dann gilt immer: Ton + „Entsperren, um mit Kiro zu reden“, kein Gespräch, auch bei
+  „Auch bei gesperrtem Handy“ AN; Rückfrage-Aktionen (Dialog *und* Benachrichtigungs-Knopf) tun nichts (`ActionEngine.locked`).
+  Ein in der App nach dem Fingerabdruck begonnenes Gespräch läuft bei Bildschirm aus weiter. Handy gesperrt + Schalter AUS → wie oben;
+  Schalter AN (und App-Sperre frei) → Gespräch, dann ist **jede Stimme im Raum** Kiro-Nutzer (keine Stimmerkennung) und Antworten
+  werden laut vorgelesen. Der Sprach-Guard (`LockGuardedChat`/`SpokenRestart`) lässt bei gesperrtem Gerät/gesperrter App nichts durch,
+  was nach Neustart klingt (normalisiert: „neustart“, „restart“, „slash restart“, „gateway neu starten“, „starte den Server neu“ …).
+  Er ist eine Zusatzbremse, kein Ersatz für die Sperre.
+- Lizenzen: `THIRD_PARTY_NOTICES.md` und `app/src/main/assets/licenses/THIRD_PARTY.txt` (im APK; in der App: Einstellungen → Lizenzen).
+  sherpa-onnx und das KWS-Modell: Apache-2.0; ONNX Runtime (statisch eingelinkt): **MIT**.
 - Neue Rechte: `FOREGROUND_SERVICE_MICROPHONE`, `WAKE_LOCK`. Sonst nichts (siehe `aapt2 dump permissions`). `MEDIA_PLAYBACK` war nicht nötig.
 
 ## Nur am Gerät prüfbar (nicht von mir verifiziert)

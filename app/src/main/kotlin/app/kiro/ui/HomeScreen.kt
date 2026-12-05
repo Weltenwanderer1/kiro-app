@@ -172,6 +172,8 @@ fun SettingsSheet(
     wake: WakeSettingsUi? = null,
 ) {
     var confirm by remember { mutableStateOf(false) }
+    var licenses by remember { mutableStateOf(false) }
+    if (licenses) LicensesDialog(onDismiss = { licenses = false })
     ModalBottomSheet(onDismissRequest = onDismiss, containerColor = KiroColors.Surface) {
         Column(Modifier.verticalScroll(rememberScrollState()).padding(horizontal = 20.dp).padding(bottom = 28.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Text("Einstellungen", style = MaterialTheme.typography.titleMedium)
@@ -191,6 +193,7 @@ fun SettingsSheet(
             if (actions != null) ActionSettings(actions)
             if (wake != null) WakeSettings(wake)
             InfoRow("Version", version)
+            TextButton(onClick = { licenses = true }) { Text("Lizenzen (Open Source)") }
             OutlinedButton(onClick = { confirm = true }, modifier = Modifier.fillMaxWidth()) { Text("Abmelden") }
         }
     }
@@ -202,6 +205,38 @@ fun SettingsSheet(
             confirmButton = { TextButton(onClick = { confirm = false; onLogout() }) { Text("Abmelden") } },
             dismissButton = { TextButton(onClick = { confirm = false }) { Text("Abbrechen") } },
         )
+    }
+}
+
+/** The licences of the open-source parts inside the app (asset `licenses/THIRD_PARTY.txt`), read off the main thread. */
+@Composable
+fun LicensesDialog(onDismiss: () -> Unit) {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val text by produceState<String?>(null) { value = Licenses.load(context) }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("Lizenzen") },
+        text = {
+            Text(
+                text ?: "Lädt …",
+                modifier = Modifier.verticalScroll(rememberScrollState()),
+                style = MaterialTheme.typography.labelSmall,
+            )
+        },
+        confirmButton = { TextButton(onClick = onDismiss) { Text("Schließen") } },
+    )
+}
+
+/** Where the licence texts live: shipped in the APK, so they are there offline too. */
+object Licenses {
+    const val ASSET = "licenses/THIRD_PARTY.txt"
+
+    suspend fun load(context: android.content.Context): String = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+        try {
+            context.assets.open(ASSET).bufferedReader(Charsets.UTF_8).use { it.readText() }
+        } catch (e: Exception) {
+            "Die Lizenztexte konnten nicht geladen werden."
+        }
     }
 }
 
@@ -357,7 +392,7 @@ private fun WakeSettings(w: WakeSettingsUi) {
             Column(Modifier.weight(1f)) {
                 Text("Auch bei gesperrtem Handy")
                 Text(
-                    "Aus: am gesperrten Handy gibt es nur einen Ton und den Hinweis zum Entsperren. An: Kiro redet auch dann mit dir – Aktionen mit Rückfrage und /restart warten, bis du entsperrt hast.",
+                    "Aus: am gesperrten Handy gibt es nur einen Ton und den Hinweis zum Entsperren. An: Kiro hört und antwortet auch bei gesperrtem Handy, laut. Es gibt keine Stimmerkennung: jede Stimme im Raum redet mit Kiro und hat damit Zugriff auf deinen Server. Aktionen mit Rückfrage und alles, was nach Neustart klingt, warten, bis du entsperrt hast. Ist die App-Sperre aktiv und fragt gerade nach dem Fingerabdruck, gilt immer „Aus“.",
                     color = KiroColors.TextDim, style = MaterialTheme.typography.labelMedium,
                 )
             }
