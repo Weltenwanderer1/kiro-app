@@ -45,6 +45,16 @@ interface VoiceListener {
     fun downloadModel() = Unit
 }
 
+/**
+ * Listens while Kiro is reading and says when the user talks over it. [start] opens the detector microphone, [stop]
+ * has it closed again when it returns (the recognizer opens its own right after). Neither throws; trouble means
+ * "no barge-in" (silently). [onBargeIn] is called on the main thread, at most once per [start].
+ */
+interface BargeDetector {
+    fun start(onBargeIn: () -> Unit)
+    fun stop()
+}
+
 sealed interface SpeakerEvent {
     /** The first sound is playing. */
     data object Started : SpeakerEvent
@@ -83,12 +93,14 @@ class VoiceConversation(
     private val listener: VoiceListener,
     private val speaker: Speaker,
     handsFree: Boolean = true,
+    bargeIn: Boolean = true,
+    private val bargeDetector: BargeDetector? = null,
     private val idleFlushMs: Long = 1_200,
     private val noAnswerMs: Long = 25_000,
     private val speechDrainMs: Long = 180_000,
     private val onEnded: () -> Unit = {},
 ) {
-    private val _ui = MutableStateFlow(VoiceUi(handsFree = handsFree))
+    private val _ui = MutableStateFlow(VoiceUi(handsFree = handsFree, bargeIn = bargeIn))
     val ui: StateFlow<VoiceUi> = _ui.asStateFlow()
 
     private val queue = ArrayDeque<VoiceEvent>()
@@ -99,11 +111,13 @@ class VoiceConversation(
     private var turnJob: Job? = null
     private var speakerSession: SpeakerSession? = null
     private var released = false
+    private var watch = 0 // bumped on every start/stop of the detector: a late callback of an older watch is ignored
 
     fun start() = post(VoiceEvent.Begin)
     fun tap() = post(VoiceEvent.Tap)
     fun end() = post(VoiceEvent.End)
     fun setHandsFree(on: Boolean) = post(VoiceEvent.SetHandsFree(on))
+    fun setBargeIn(on: Boolean) = post(VoiceEvent.SetBargeIn(on))
     fun acceptModelOffer() = post(VoiceEvent.AcceptOffer)
 
     /** Entry for UI taps and for every platform callback. Main thread only. */
@@ -143,6 +157,8 @@ class VoiceConversation(
             VoiceEffect.DownloadModel -> runCatching { listener.downloadModel() }
             is VoiceEffect.Submit -> startTurn(fx.text, fx.interrupted)
             VoiceEffect.StopReply -> stopReply()
+            VoiceEffect.StartBargeWatch -> startWatch()
+            VoiceEffect.StopBargeWatch -> stopWatch()
             VoiceEffect.Release -> release()
         }
     }
@@ -297,9 +313,26 @@ class VoiceConversation(
         }
     }
 
+    private fun startWatch() {
+        val d = bargeDetector ?: return
+        val id = ++watch
+        try {
+            d.start { if (id == watch && !released) post(VoiceEvent.BargeIn) }
+        } catch (t: Throwable) {
+            // no detector, no barge-in: tapping still works
+            watch++
+        }
+    }
+
+    private fun stopWatch() {
+        watch++
+        runCatching { bargeDetector?.stop() }
+    }
+
     private fun release() {
         if (released) return
         released = true
+        stopWatch() // the detector microphone goes first
         turn++
         turnJob?.cancel(); turnJob = null
         runCatching { speakerSession?.cancel() }

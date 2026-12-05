@@ -16,7 +16,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.StateFlow
 
 /** The two device-facing halves of the talk mode for one signed-in session. */
-class VoiceKit(val listener: VoiceListener, val speaker: Speaker)
+class VoiceKit(val listener: VoiceListener, val speaker: Speaker, val bargeDetector: BargeDetector? = null)
 
 /** Builds the real thing; tests replace [app.kiro.AppContainer.voiceFactory] with fakes. */
 object AndroidVoice {
@@ -26,7 +26,7 @@ object AndroidVoice {
             if (OnDeviceListener.available(app)) OnDeviceListener(app)
             else RecordingListener(scope, { wav -> session.http.transcribe(wav) }, { AudioRecordSource() })
         val speaker = StreamingSpeaker(scope, { WsSpeakConnection.open(session.http) }, { AudioTrackOut(app) })
-        return VoiceKit(listener, speaker)
+        return VoiceKit(listener, speaker, AndroidBargeDetector())
     }
 }
 

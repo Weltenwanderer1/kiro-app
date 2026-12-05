@@ -29,6 +29,8 @@ data class VoiceUi(
     val recognizing: Boolean = false,
     /** After the answer, listen again by itself. */
     val handsFree: Boolean = true,
+    /** Talking over Kiro's reading interrupts it (the "Reinreden unterbricht" switch). */
+    val bargeIn: Boolean = true,
     /** Short German sentence for the user (problem or hint); null when all is well. */
     val notice: String? = null,
     /** Listening rounds in a row in which nothing was heard. */
@@ -51,6 +53,10 @@ sealed interface VoiceEvent {
     /** "Beenden", app in the background, screen off. */
     data object End : VoiceEvent
     data class SetHandsFree(val on: Boolean) : VoiceEvent
+    data class SetBargeIn(val on: Boolean) : VoiceEvent
+
+    /** The detector heard the user talk over the reading. Only means something while SPEAKING. */
+    data object BargeIn : VoiceEvent
 
     // ---- from the recognizer ---------------------------------------------------------------------------------------------
     data class Partial(val text: String) : VoiceEvent
@@ -87,6 +93,12 @@ sealed interface VoiceEffect {
     data object StopReply : VoiceEffect
     data object DownloadModel : VoiceEffect
 
+    /** Open the detector microphone: the reading has started, listen for the user talking over it. */
+    data object StartBargeWatch : VoiceEffect
+
+    /** Close the detector microphone. Always comes before [StartListening] so two captures never overlap. */
+    data object StopBargeWatch : VoiceEffect
+
     /** Free microphone, speaker and every job. */
     data object Release : VoiceEffect
 }
@@ -103,11 +115,25 @@ object VoiceMachine {
 
     fun reduce(s: VoiceUi, e: VoiceEvent): Step {
         if (s.phase == Phase.ENDED) return Step(s) // nothing revives a finished conversation
+        val step = transition(s, e)
+        val wasWatching = s.phase == Phase.SPEAKING && s.bargeIn
+        val watching = step.ui.phase == Phase.SPEAKING && step.ui.bargeIn
+        return when {
+            // The detector microphone is closed first, before anything else (above all the recognizer) may open one.
+            wasWatching && !watching -> Step(step.ui, listOf(VoiceEffect.StopBargeWatch) + step.effects)
+            !wasWatching && watching -> Step(step.ui, step.effects + VoiceEffect.StartBargeWatch)
+            else -> step
+        }
+    }
+
+    private fun transition(s: VoiceUi, e: VoiceEvent): Step {
         return when (e) {
             VoiceEvent.Begin -> if (s.phase == Phase.IDLE) listen(s, reset = true) else Step(s)
             VoiceEvent.Tap -> onTap(s)
             VoiceEvent.End -> Step(s.copy(phase = Phase.ENDED, partial = "", recognizing = false), listOf(VoiceEffect.Release))
             is VoiceEvent.SetHandsFree -> Step(s.copy(handsFree = e.on))
+            is VoiceEvent.SetBargeIn -> Step(s.copy(bargeIn = e.on))
+            VoiceEvent.BargeIn -> onBargeIn(s)
             is VoiceEvent.Partial -> if (s.phase == Phase.LISTENING) Step(s.copy(partial = e.text, recognizing = false)) else Step(s)
             VoiceEvent.Recognizing -> if (s.phase == Phase.LISTENING) Step(s.copy(recognizing = true)) else Step(s)
             is VoiceEvent.Heard -> onHeard(s, e.text)
@@ -151,6 +177,13 @@ object VoiceMachine {
         }
         Phase.PAUSED -> listen(s, reset = true)
         Phase.IDLE, Phase.ENDED -> Step(s)
+    }
+
+    // Talking over the reading: the same cut as a tap, but the user is obviously speaking, so the mode listens in any case.
+    private fun onBargeIn(s: VoiceUi): Step {
+        if (s.phase != Phase.SPEAKING) return Step(s)
+        val l = listen(s.copy(interruptedNext = true, notice = null, silentRounds = 0), reset = false)
+        return Step(l.ui, listOf(VoiceEffect.StopReply) + l.effects)
     }
 
     private fun onHeard(s: VoiceUi, text: String): Step {

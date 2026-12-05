@@ -56,11 +56,24 @@ class VoiceConversationTest {
         }
     }
 
-    private class FakeListener : VoiceListener {
+    /** Everything the two microphones do, in order: "watch+", "watch-", "listen". */
+    private val log = mutableListOf<String>()
+
+    private inner class FakeDetector : BargeDetector {
+        var starts = 0; var stops = 0
+        var failOnStart: Throwable? = null
+        var failOnStop: Throwable? = null
+        private var cb: (() -> Unit)? = null
+        override fun start(onBargeIn: () -> Unit) { starts++; log += "watch+"; failOnStart?.let { throw it }; cb = onBargeIn }
+        override fun stop() { stops++; log += "watch-"; failOnStop?.let { throw it } }
+        fun hear() = cb!!.invoke()
+    }
+
+    private inner class FakeListener : VoiceListener {
         var starts = 0; var finishes = 0; var cancels = 0; var releases = 0
         var failOnStart: Throwable? = null
         private var sink: ((VoiceEvent) -> Unit)? = null
-        override fun start(sink: (VoiceEvent) -> Unit) { starts++; failOnStart?.let { throw it }; this.sink = sink }
+        override fun start(sink: (VoiceEvent) -> Unit) { starts++; log += "listen"; failOnStart?.let { throw it }; this.sink = sink }
         override fun finish() { finishes++ }
         override fun cancel() { cancels++ }
         override fun release() { releases++ }
@@ -80,17 +93,18 @@ class VoiceConversationTest {
         override fun open(onEvent: (SpeakerEvent) -> Unit): SpeakerSession = FakeSession(onEvent).also { sessions += it }
     }
 
-    private class Rig(scope: TestScope, handsFree: Boolean = true) {
+    private inner class Rig(scope: TestScope, handsFree: Boolean = true, bargeIn: Boolean = true) {
         val chat = FakeChat()
         val listener = FakeListener()
         val speaker = FakeSpeaker()
+        val detector = FakeDetector()
         var ended = 0
-        val conv = VoiceConversation(scope.backgroundScope, chat, listener, speaker, handsFree, onEnded = { ended++ })
+        val conv = VoiceConversation(scope.backgroundScope, chat, listener, speaker, handsFree, bargeIn, detector, onEnded = { ended++ })
         val phase get() = conv.ui.value.phase
         init { conv.start(); scope.runCurrent() }
     }
 
-    private fun TestScope.rig(handsFree: Boolean = true) = Rig(this, handsFree)
+    private fun TestScope.rig(handsFree: Boolean = true, bargeIn: Boolean = true) = Rig(this, handsFree, bargeIn)
 
     @Test
     fun theHandsFreeRoundTripListensSendsSpeaksAndListensAgain() = runTest {
@@ -314,5 +328,130 @@ class VoiceConversationTest {
         assertTrue(s.fed.toString(), s.fed.toString().contains("Ich schaue nach."))
         assertTrue(s.fed.toString(), s.fed.toString().contains("Gefunden. Es sind drei Treffer."))
         assertNull(r.conv.ui.value.notice)
+    }
+
+    // ---- barge-in -----------------------------------------------------------------------------------------------------------
+
+    /** Hands-free round to the point where Kiro is reading. */
+    private fun TestScope.speakingRig(handsFree: Boolean = true, bargeIn: Boolean = true): Pair<Rig, FakeSession> {
+        val r = rig(handsFree, bargeIn)
+        r.listener.say(VoiceEvent.Heard("Erzähl mir etwas"))
+        runCurrent()
+        r.chat.answer("a:1", "Es war einmal ein Drache. Der wohnte in einer Höhle. ")
+        runCurrent()
+        val s = r.speaker.sessions.single()
+        s.emit(SpeakerEvent.Started)
+        runCurrent()
+        assertEquals(Phase.SPEAKING, r.phase)
+        return r to s
+    }
+
+    @Test
+    fun talkingOverTheReadingCutsItAndClosesTheDetectorBeforeTheRecognizerOpens() = runTest {
+        val (r, s) = speakingRig()
+        assertEquals(1, r.detector.starts)
+        assertEquals(listOf("listen", "watch+"), log)
+        log.clear()
+
+        r.detector.hear()
+        runCurrent()
+        assertTrue(s.cancelled)
+        assertEquals("the server turn is stopped like the stop button does", 1, r.chat.interrupts)
+        assertEquals(Phase.LISTENING, r.phase)
+        assertEquals(listOf("watch-", "listen"), log)
+
+        r.listener.say(VoiceEvent.Heard("Stopp, anderes Thema"))
+        runCurrent()
+        assertEquals(listOf("Erzähl mir etwas" to false, "Stopp, anderes Thema" to true), r.chat.sent)
+    }
+
+    @Test
+    fun aBargeInListensEvenWhenHandsFreeIsOff() = runTest {
+        val (r, s) = speakingRig(handsFree = false)
+        r.detector.hear()
+        runCurrent()
+        assertTrue(s.cancelled)
+        assertEquals(Phase.LISTENING, r.phase)
+        assertEquals(2, r.listener.starts)
+    }
+
+    @Test
+    fun theWatchStopsWhenTheAnswerEndsAndTheDetectorIsNotHeardAnyMore() = runTest {
+        val (r, s) = speakingRig()
+        r.chat.finish()
+        runCurrent()
+        s.emit(SpeakerEvent.Finished)
+        runCurrent()
+        assertEquals(Phase.LISTENING, r.phase)
+        assertEquals(1, r.detector.stops)
+        assertEquals("watch closes before the recognizer opens", listOf("listen", "watch+", "watch-", "listen"), log)
+        val listens = r.listener.starts
+        r.detector.hear() // a late callback of the closed watch
+        runCurrent()
+        assertEquals(Phase.LISTENING, r.phase)
+        assertEquals(listens, r.listener.starts)
+        assertEquals(0, r.chat.interrupts)
+    }
+
+    @Test
+    fun tappingStopsTheWatchToo() = runTest {
+        val (r, _) = speakingRig()
+        r.conv.tap()
+        runCurrent()
+        assertEquals(1, r.detector.stops)
+        assertEquals(Phase.LISTENING, r.phase)
+        assertEquals(listOf("listen", "watch+", "watch-", "listen"), log)
+    }
+
+    @Test
+    fun endingWhileSpeakingReleasesTheDetectorMicrophoneBeforeEverythingElse() = runTest {
+        val (r, s) = speakingRig()
+        r.conv.end()
+        runCurrent()
+        assertEquals(Phase.ENDED, r.phase)
+        assertTrue(r.detector.stops >= 1)
+        assertEquals(1, r.listener.releases)
+        assertTrue(s.cancelled)
+        assertEquals("watch-", log.last { it.startsWith("watch") })
+        r.detector.hear() // too late: nothing revives the mode
+        runCurrent()
+        assertEquals(Phase.ENDED, r.phase)
+        assertEquals(0, r.chat.interrupts)
+    }
+
+    @Test
+    fun aDetectorThatCannotStartOrStopDoesNotBreakTheConversation() = runTest {
+        val r = rig()
+        r.detector.failOnStart = IllegalStateException("mic busy")
+        r.detector.failOnStop = IllegalStateException("gone")
+        r.listener.say(VoiceEvent.Heard("Hallo"))
+        runCurrent()
+        r.chat.answer("a:1", "Guten Tag. Wie geht es dir? ")
+        runCurrent()
+        r.speaker.sessions.single().emit(SpeakerEvent.Started)
+        runCurrent()
+        assertEquals(Phase.SPEAKING, r.phase)
+        r.chat.finish()
+        runCurrent()
+        r.speaker.sessions.single().emit(SpeakerEvent.Finished)
+        runCurrent()
+        assertEquals(Phase.LISTENING, r.phase)
+        assertNull("no error shown for a missing detector", r.conv.ui.value.notice)
+        r.conv.end()
+        runCurrent()
+        assertEquals(Phase.ENDED, r.phase)
+        assertEquals(1, r.listener.releases)
+    }
+
+    @Test
+    fun withBargeInSwitchedOffTheDetectorIsNeverOpened() = runTest {
+        val (r, _) = speakingRig(bargeIn = false)
+        assertEquals(0, r.detector.starts)
+        r.conv.setBargeIn(true) // switched on mid-sentence: starts watching
+        runCurrent()
+        assertEquals(1, r.detector.starts)
+        r.conv.setBargeIn(false)
+        runCurrent()
+        assertEquals(1, r.detector.stops)
     }
 }

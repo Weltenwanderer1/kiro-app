@@ -25,6 +25,11 @@ class Settings(val prefs: SharedPreferences) {
         get() = prefs.getBoolean("talk_hands_free", true)
         set(v) = prefs.edit().putBoolean("talk_hands_free", v).apply()
 
+    /** Talk mode: talking over Kiro's reading interrupts it. */
+    var talkBargeIn: Boolean
+        get() = prefs.getBoolean("talk_barge_in", true)
+        set(v) = prefs.edit().putBoolean("talk_barge_in", v).apply()
+
     var selectedContact: String
         get() = prefs.getString("selected_contact", "default") ?: "default"
         set(v) = prefs.edit().putString("selected_contact", v).apply()

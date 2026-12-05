@@ -34,7 +34,9 @@ fun TalkMode(
     val scope = rememberCoroutineScope() // main thread; cancelled with the composition
     val conv = remember(session, contact.profile) {
         val kit = container.voiceFactory(session, scope)
-        VoiceConversation(scope, ControllerVoiceChat(session.hub.controller(contact.profile)), kit.listener, kit.speaker, handsFree = container.settings.talkHandsFree)
+        VoiceConversation(scope, ControllerVoiceChat(session.hub.controller(contact.profile)), kit.listener, kit.speaker,
+            handsFree = container.settings.talkHandsFree, bargeIn = container.settings.talkBargeIn, bargeDetector = kit.bargeDetector,
+        )
     }
     val ui by conv.ui.collectAsStateWithLifecycle()
 
@@ -59,6 +61,7 @@ fun TalkMode(
         onTap = conv::tap,
         onEnd = conv::end,
         onHandsFree = { on -> container.settings.talkHandsFree = on; conv.setHandsFree(on) },
+        onBargeIn = { on -> container.settings.talkBargeIn = on; conv.setBargeIn(on) },
         onAcceptOffer = conv::acceptModelOffer,
     )
 }

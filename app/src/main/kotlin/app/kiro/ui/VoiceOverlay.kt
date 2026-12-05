@@ -74,6 +74,7 @@ fun VoiceOverlay(
     onTap: () -> Unit,
     onEnd: () -> Unit,
     onHandsFree: (Boolean) -> Unit,
+    onBargeIn: (Boolean) -> Unit,
     onAcceptOffer: () -> Unit,
 ) {
     KeepScreenOn()
@@ -109,6 +110,13 @@ fun VoiceOverlay(
                 Text("Nach dem Vorlesen höre ich von selbst wieder zu", color = KiroColors.TextDim, style = MaterialTheme.typography.labelMedium)
             }
             Switch(checked = ui.handsFree, onCheckedChange = onHandsFree)
+        }
+        Row(Modifier.fillMaxWidth().padding(start = 24.dp, end = 24.dp, bottom = 18.dp), verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Text("Reinreden unterbricht")
+                Text("Wenn du beim Vorlesen losredest, höre ich dir zu", color = KiroColors.TextDim, style = MaterialTheme.typography.labelMedium)
+            }
+            Switch(checked = ui.bargeIn, onCheckedChange = onBargeIn)
         }
     }
 }
