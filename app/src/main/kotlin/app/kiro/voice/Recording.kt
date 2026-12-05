@@ -111,26 +111,28 @@ class RecordingListener(
         job?.cancel()
         val g = ++gen
         finishRequested = false
-        fun emit(e: VoiceEvent) { scope.launch { if (g == gen) sink(e) } }
+        // From the recording thread: hop to the main thread first. Everywhere else we already are on it.
+        fun fromIo(e: VoiceEvent) { scope.launch { if (g == gen) sink(e) } }
+        fun onMain(e: VoiceEvent) { if (g == gen) sink(e) }
         job = scope.launch {
             try {
-                capture(g, ::emit)
+                capture(g, ::fromIo, ::onMain)
             } catch (c: CancellationException) {
                 throw c
             } catch (t: Throwable) {
-                if (g == gen) sink(failure(t))
+                onMain(failure(t))
             }
         }
     }
 
-    private suspend fun capture(g: Int, emit: (VoiceEvent) -> Unit) {
+    private suspend fun capture(g: Int, fromIo: (VoiceEvent) -> Unit, onMain: (VoiceEvent) -> Unit) {
         val pcm = ByteArrayOutputStream()
         var rate = 16_000
         val outcome = withContext(io) {
             val src = source()
             rate = src.sampleRate
-            src.open()
             try {
+                src.open()
                 val buf = ShortArray(rate / 10) // 100 ms
                 val ep = endpointer()
                 var result = Endpointer.Decision.CONTINUE
@@ -141,7 +143,7 @@ class RecordingListener(
                     for (i in 0 until n) bytes.putShort(buf[i])
                     pcm.write(bytes.array())
                     val d = ep.feed(Endpointer.rms(buf, n), 1_000 * n / rate)
-                    if (d == Endpointer.Decision.SPEECH_STARTED) emit(VoiceEvent.Partial("…"))
+                    if (d == Endpointer.Decision.SPEECH_STARTED) fromIo(VoiceEvent.Partial("…"))
                     if (d == Endpointer.Decision.END || d == Endpointer.Decision.NO_SPEECH) { result = d; break }
                     if (finishRequested) { result = if (ep.heardSpeech) Endpointer.Decision.END else Endpointer.Decision.NO_SPEECH; break }
                 }
@@ -151,10 +153,10 @@ class RecordingListener(
             }
         }
         if (g != gen) return
-        if (outcome != Endpointer.Decision.END) { emit(VoiceEvent.NoSpeech); return }
-        emit(VoiceEvent.Recognizing)
+        if (outcome != Endpointer.Decision.END) { onMain(VoiceEvent.NoSpeech); return }
+        onMain(VoiceEvent.Recognizing)
         val text = transcribe(Wav.encode(pcm.toByteArray(), rate)).trim()
-        emit(if (text.isEmpty()) VoiceEvent.NoSpeech else VoiceEvent.Heard(text))
+        onMain(if (text.isEmpty()) VoiceEvent.NoSpeech else VoiceEvent.Heard(text))
     }
 
     private fun failure(t: Throwable): VoiceEvent = when (t) {

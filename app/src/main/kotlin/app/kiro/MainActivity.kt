@@ -89,6 +89,11 @@ class MainActivity : FragmentActivity() {
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
+        handleIntent(intent)
+    }
+
+    /** What an intent asks for: a contact (notification-style extra) and/or the talk mode (shortcut, tile). */
+    internal fun handleIntent(intent: Intent) {
         requestedProfile = Contacts.sanitize(intent.getStringExtra(EXTRA_PROFILE))
         if (TalkIntent.isTalk(intent)) requestedTalk = true
     }
