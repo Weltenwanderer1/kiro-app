@@ -15,6 +15,8 @@ data class NtfyMessage(
     val message: String,
     /** 1 (min) .. 5 (max); 3 when the sender did not say. */
     val priority: Int = 3,
+    /** The topic it came on: `kiro` (reports for the inbox) or `kiro-act` (phone actions). */
+    val topic: String = NtfyEndpoint.TOPIC,
 )
 
 /** One line of the `/json` stream. Anything that is not a plain message is told apart so the caller can ignore it. */
@@ -54,6 +56,7 @@ object NtfyParser {
                         title = obj.str("title")?.takeIf { it.isNotBlank() },
                         message = text.take(MAX_MESSAGE_CHARS),
                         priority = (obj.long("priority")?.toInt() ?: 3).coerceIn(1, 5),
+                        topic = obj.str("topic")?.takeIf { it.isNotBlank() } ?: NtfyEndpoint.TOPIC,
                     ),
                 )
             }
@@ -62,23 +65,28 @@ object NtfyParser {
     }
 }
 
-/** Where the stream lives: the gateway's host, the ntfy port, the one topic the app reads. */
+/** Where the stream lives: the gateway's host, the ntfy port, the two topics the app reads (both in one stream). */
 object NtfyEndpoint {
+    /** Reports and "Kiro ist fertig" for the inbox. */
     const val TOPIC = "kiro"
+
+    /** Phone actions (0.4): only the server user may write to it, the app reads it anonymously like [TOPIC]. */
+    const val ACTION_TOPIC = "kiro-act"
     const val DEFAULT_PORT = 2586
 
     fun validPort(p: Int) = p in 1..65535
 
     /**
-     * `<scheme>://<gateway host>:<port>/kiro/json[?since=...]`, or null when [serverUrl] is not a usable URL.
-     * [since] is a message id, or (before the first message ever came) a unix time in seconds.
+     * `<scheme>://<gateway host>:<port>/kiro,kiro-act/json[?since=...]`, or null when [serverUrl] is not a usable URL.
+     * [since] is a message id, or (before the first message ever came) a unix time in seconds; one cursor serves both
+     * topics (ntfy message ids order across topics).
      */
     fun url(serverUrl: String, port: Int, since: String? = null): HttpUrl? {
         val base = serverUrl.toHttpUrlOrNull() ?: return null
         if (!validPort(port)) return null
         return base.newBuilder()
             .port(port)
-            .encodedPath("/$TOPIC/json")
+            .encodedPath("/$TOPIC,$ACTION_TOPIC/json")
             .query(null)
             .fragment(null)
             .apply { if (!since.isNullOrBlank()) addQueryParameter("since", since) }

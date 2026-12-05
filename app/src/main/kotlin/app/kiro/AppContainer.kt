@@ -1,6 +1,10 @@
 package app.kiro
 
 import android.app.Application
+import app.kiro.actions.ActionEngine
+import app.kiro.actions.AndroidActionNotifier
+import app.kiro.actions.AndroidPhone
+import app.kiro.actions.PrefsActionLedger
 import app.kiro.attach.AttachmentReader
 import app.kiro.data.KeystoreSecureBox
 import app.kiro.data.PersistentCookieJar
@@ -120,7 +124,19 @@ class AppContainer(
     private val inboxStorage = FileInboxStorage(java.io.File(app.filesDir, "inbox.json"))
     val inbox = Inbox(inboxStorage)
     val notifier: PushNotifier = AndroidNotifier(app)
-    val push = PushController(app, settings, pushState, inbox, notifier, vpn, CoroutineScope(SupervisorJob() + Dispatchers.IO))
+
+    // ---- phone actions (0.4): the `kiro-act` topic of the same stream ----
+    @Volatile private var foreground = false
+
+    /** The app is on screen and not behind its own fingerprint lock: then Kiro's actions may run in front of the user. */
+    val visibleToUser: Boolean get() = foreground && !lock.locked.value
+    val actions = ActionEngine(
+        enabled = { settings.actionsEnabled }, direct = { settings.actionsDirect },
+        ledger = PrefsActionLedger(app.getSharedPreferences("kiro_actions", android.content.Context.MODE_PRIVATE)),
+        inbox = inbox, notifier = AndroidActionNotifier(app), phone = AndroidPhone(app), visible = { visibleToUser },
+    )
+
+    val push = PushController(app, settings, pushState, inbox, notifier, vpn, CoroutineScope(SupervisorJob() + Dispatchers.IO), actions = actions::handle)
 
     /** Watches the running turns while the app is in the background; only with push switched on (the service keeps the process alive). */
     val turns = TurnTracker(
@@ -137,7 +153,6 @@ class AppContainer(
     /** Push runs only while signed in and switched on: after a sign-out the phone no longer shows anything from Kiro. */
     val pushWanted: Boolean get() = settings.pushEnabled && _auth.value == AuthState.SignedIn
 
-    private var foreground = false
     private var stopJob: Job? = null
     private var watchJob: Job? = null
     private var turnJob: Job? = null
@@ -266,6 +281,7 @@ class AppContainer(
         runCatching { pushStopper() }
         runCatching { androidx.core.app.NotificationManagerCompat.from(app).cancelAll() }
         inbox.clear()
+        runCatching { actions.clear() }
         scope.launch(Dispatchers.IO) { runCatching { pushState.reset() } }
     }
 
@@ -286,6 +302,7 @@ class AppContainer(
 
     fun onForeground() {
         foreground = true
+        runCatching { actions.sweepExpired() }
         turns.setForeground(true)
         if (pushWanted) pushStarter()
         stopJob?.cancel()
@@ -299,6 +316,7 @@ class AppContainer(
 
     fun onBackground() {
         foreground = false
+        runCatching { actions.onBackgrounded() }
         lock.onBackgrounded()
         turns.setForeground(false)
         stopJob?.cancel()

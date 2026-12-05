@@ -40,6 +40,16 @@ class Settings(val prefs: SharedPreferences) {
         get() = prefs.getInt("push_port", 2586).takeIf { it in 1..65535 } ?: 2586
         set(v) = prefs.edit().putInt("push_port", v).apply()
 
+    /** Phone actions (0.4): Kiro may set timers, start navigation, ... Off: actions only appear in the inbox as "ignoriert". */
+    var actionsEnabled: Boolean
+        get() = prefs.getBoolean("actions_enabled", true)
+        set(v) = prefs.edit().putBoolean("actions_enabled", v).apply()
+
+    /** Phone actions: harmless ones run at once. Off: every action asks first. */
+    var actionsDirect: Boolean
+        get() = prefs.getBoolean("actions_direct", true)
+        set(v) = prefs.edit().putBoolean("actions_direct", v).apply()
+
     /** The notification permission was asked once; after a refusal the settings explain instead of asking again. */
     var notificationPermissionAsked: Boolean
         get() = prefs.getBoolean("notification_permission_asked", false)

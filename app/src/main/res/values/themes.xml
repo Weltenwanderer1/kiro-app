@@ -12,4 +12,11 @@
         <item name="android:windowBackground">@android:color/transparent</item>
         <item name="android:backgroundDimEnabled">true</item>
     </style>
+    <!-- The see-through Activity behind an action notification's "Ausführen": nothing to see, nothing dimmed. -->
+    <style name="Theme.Kiro.Action" parent="Theme.Kiro">
+        <item name="android:windowIsTranslucent">true</item>
+        <item name="android:windowBackground">@android:color/transparent</item>
+        <item name="android:backgroundDimEnabled">false</item>
+        <item name="android:windowAnimationStyle">@null</item>
+    </style>
 </resources>

@@ -1,0 +1,94 @@
+package app.kiro.actions
+
+import android.Manifest
+import android.annotation.SuppressLint
+import android.app.Notification
+import android.app.PendingIntent
+import android.content.ComponentName
+import android.content.Context
+import android.content.Intent
+import android.content.pm.PackageManager
+import android.os.Build
+import androidx.core.app.NotificationCompat
+import androidx.core.app.NotificationManagerCompat
+import androidx.core.content.ContextCompat
+import app.kiro.MainActivity
+import app.kiro.R
+import app.kiro.push.PushChannels
+
+/** "Kiro hat eine Aktion": what the lock screen shows (nothing but this line) and what the buttons do. */
+object ActionNotificationFactory {
+    const val PUBLIC_TEXT = "Kiro hat eine Aktion"
+    const val TITLE = "Kiro möchte etwas tun"
+
+    /** One id per inbox entry, apart from the report notifications. */
+    fun notificationId(inboxId: String) = ("act:$inboxId").hashCode()
+
+    fun build(context: Context, inboxId: String, raw: String, text: String, confirm: Boolean, expiresSec: Long, nowMs: Long = System.currentTimeMillis()): Notification {
+        val code = notificationId(inboxId)
+        val flags = PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+
+        // Starts a transparent Activity: Android (12+) forbids starting an Activity from a receiver or service behind a notification tap.
+        val runIntent = Intent(context, ActionActivity::class.java)
+            .putExtra(ActionReceiver.EXTRA_INBOX_ID, inboxId)
+            .putExtra(ActionReceiver.EXTRA_RAW, raw)
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_NO_ANIMATION)
+        val run = NotificationCompat.Action.Builder(0, "Ausführen", PendingIntent.getActivity(context, code, runIntent, flags))
+            .setAuthenticationRequired(true) // on the lock screen: unlock first
+            .build()
+
+        val tap = PendingIntent.getActivity(context, code + 1, MainActivity.inboxIntent(context, inboxId), flags)
+        val publicVersion = NotificationCompat.Builder(context, PushChannels.ACTIONS)
+            .setSmallIcon(R.drawable.ic_stat_kiro)
+            .setContentTitle(PUBLIC_TEXT)
+            .build()
+        val b = NotificationCompat.Builder(context, PushChannels.ACTIONS)
+            .setSmallIcon(R.drawable.ic_stat_kiro)
+            .setContentTitle(TITLE)
+            .setContentText(text)
+            .setStyle(NotificationCompat.BigTextStyle().bigText(text))
+            .setCategory(NotificationCompat.CATEGORY_RECOMMENDATION)
+            .setPriority(NotificationCompat.PRIORITY_HIGH)
+            .setAutoCancel(true)
+            .setContentIntent(tap)
+            .setVisibility(NotificationCompat.VISIBILITY_PRIVATE)
+            .setPublicVersion(publicVersion)
+            .addAction(run)
+        if (confirm) {
+            val declineIntent = Intent(ActionReceiver.ACTION_DECLINE)
+                .setComponent(ComponentName(context, ActionReceiver::class.java))
+                .putExtra(ActionReceiver.EXTRA_INBOX_ID, inboxId)
+                .putExtra(ActionReceiver.EXTRA_RAW, raw)
+            b.addAction(NotificationCompat.Action.Builder(0, "Ablehnen", PendingIntent.getBroadcast(context, code + 2, declineIntent, flags)).build())
+        }
+        val left = expiresSec * 1000 - nowMs
+        if (left > 0) b.setTimeoutAfter(left)
+        return b.build()
+    }
+}
+
+/** Posts them. Without the notification permission nothing is shown (the inbox entry still waits); nothing crashes. */
+class AndroidActionNotifier(private val context: Context) : ActionNotifier {
+    private val manager = NotificationManagerCompat.from(context)
+
+    private fun allowed(): Boolean =
+        Build.VERSION.SDK_INT < 33 || ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
+
+    @SuppressLint("MissingPermission")
+    override fun ask(inboxId: String, raw: String, text: String, confirm: Boolean, expiresSec: Long) {
+        if (!allowed()) return
+        try {
+            manager.notify(ActionNotificationFactory.notificationId(inboxId), ActionNotificationFactory.build(context, inboxId, raw, text, confirm, expiresSec))
+        } catch (e: Exception) {
+            // A notification that cannot be shown is not worth a crash.
+        }
+    }
+
+    override fun cancel(inboxId: String) {
+        try {
+            manager.cancel(ActionNotificationFactory.notificationId(inboxId))
+        } catch (e: Exception) {
+            // nothing
+        }
+    }
+}

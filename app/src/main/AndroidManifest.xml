@@ -17,6 +17,12 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_REMOTE_MESSAGING" />
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
 
+    <!-- Phone actions (0.4): timers and alarms through the clock app, "Nicht stören" (the access itself is granted by the user in
+         the system settings). Deliberately NOT requested: CALL_PHONE, SEND_SMS, READ_CONTACTS, location, accessibility,
+         SYSTEM_ALERT_WINDOW, CAMERA (the torch needs none). -->
+    <uses-permission android:name="com.android.alarm.permission.SET_ALARM" />
+    <uses-permission android:name="android.permission.ACCESS_NOTIFICATION_POLICY" />
+
     <uses-feature android:name="android.hardware.camera" android:required="false" />
     <uses-feature android:name="android.hardware.microphone" android:required="false" />
 
@@ -28,6 +34,11 @@
         <!-- Is there an on-device speech recognizer? -->
         <intent>
             <action android:name="android.speech.RecognitionService" />
+        </intent>
+        <!-- Phone actions: "open app <name>" is matched against the apps the launcher shows (no QUERY_ALL_PACKAGES). -->
+        <intent>
+            <action android:name="android.intent.action.MAIN" />
+            <category android:name="android.intent.category.LAUNCHER" />
         </intent>
     </queries>
 
@@ -101,6 +112,20 @@
                 <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
             </intent-filter>
         </receiver>
+
+        <!-- Phone actions: the "Ausführen" button of an action notification (see-through, finishes at once). -->
+        <activity
+            android:name=".actions.ActionActivity"
+            android:exported="false"
+            android:theme="@style/Theme.Kiro.Action"
+            android:excludeFromRecents="true"
+            android:noHistory="true"
+            android:taskAffinity="" />
+
+        <!-- Phone actions: "Ablehnen" of a notification and the end of a timed "Nicht stören". -->
+        <receiver
+            android:name=".actions.ActionReceiver"
+            android:exported="false" />
 
         <provider
             android:name="androidx.core.content.FileProvider"

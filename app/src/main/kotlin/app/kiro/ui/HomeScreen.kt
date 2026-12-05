@@ -165,6 +165,7 @@ fun SettingsSheet(
     onLogout: () -> Unit,
     onDismiss: () -> Unit,
     push: PushSettingsUi? = null,
+    actions: ActionSettingsUi? = null,
 ) {
     var confirm by remember { mutableStateOf(false) }
     ModalBottomSheet(onDismissRequest = onDismiss, containerColor = KiroColors.Surface) {
@@ -183,6 +184,7 @@ fun SettingsSheet(
                 Switch(checked = lockEnabled && lockAvailable, onCheckedChange = onLockChange, enabled = lockAvailable)
             }
             if (push != null) PushSettings(push)
+            if (actions != null) ActionSettings(actions)
             InfoRow("Version", version)
             OutlinedButton(onClick = { confirm = true }, modifier = Modifier.fillMaxWidth()) { Text("Abmelden") }
         }
@@ -253,4 +255,57 @@ private fun PushSettings(p: PushSettingsUi) {
         OutlinedButton(onClick = p.onOpenBatterySettings, modifier = Modifier.fillMaxWidth()) { Text("Akku-Einstellungen öffnen") }
     }
     HorizontalDivider(color = KiroColors.Outline)
+}
+
+/** Everything the "Handy-Aktionen" block of the settings shows and does. */
+data class ActionSettingsUi(
+    val enabled: Boolean,
+    val direct: Boolean,
+    /** The "Nicht stören" access (system settings) is granted. */
+    val dndAccess: Boolean,
+    /** Push is switched off: actions arrive on the push stream, so none can come. */
+    val pushOff: Boolean,
+    val onEnabled: (Boolean) -> Unit,
+    val onDirect: (Boolean) -> Unit,
+    val onOpenDndSettings: () -> Unit,
+)
+
+@Composable
+private fun ActionSettings(a: ActionSettingsUi) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Column(Modifier.weight(1f)) {
+            Text("Handy-Aktionen erlauben")
+            Text("Kiro darf Timer, Wecker, Navigation und Entwürfe am Handy anstoßen", color = KiroColors.TextDim, style = MaterialTheme.typography.labelMedium)
+        }
+        Switch(checked = a.enabled, onCheckedChange = a.onEnabled)
+    }
+    if (a.enabled) {
+        if (a.pushOff) {
+            Text("Push-Nachrichten sind aus – dann kommen auch keine Aktionen an.", color = KiroColors.Danger, style = MaterialTheme.typography.labelMedium)
+        }
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Text("Harmlose Aktionen direkt ausführen")
+                Text("Aus: Kiro fragt vor jeder Aktion. Anrufen, SMS, Link und „Nicht stören“ fragen immer.", color = KiroColors.TextDim, style = MaterialTheme.typography.labelMedium)
+            }
+            Switch(checked = a.direct, onCheckedChange = a.onDirect)
+        }
+        if (!a.dndAccess) {
+            Text("Für „Nicht stören“ fehlt der Zugriff. Ohne ihn kann Kiro es nicht schalten.", color = KiroColors.TextDim, style = MaterialTheme.typography.labelMedium)
+            OutlinedButton(onClick = a.onOpenDndSettings, modifier = Modifier.fillMaxWidth()) { Text("„Nicht stören“-Zugriff erlauben") }
+        }
+    }
+    HorizontalDivider(color = KiroColors.Outline)
+}
+
+/** The question for an action that needs a yes while the app is open. Back or a tap outside means "Ablehnen". */
+@Composable
+fun ActionAskDialog(question: String, onRun: () -> Unit, onDecline: () -> Unit) {
+    AlertDialog(
+        onDismissRequest = onDecline,
+        title = { Text("Kiro möchte etwas tun") },
+        text = { Text(question) },
+        confirmButton = { TextButton(onClick = onRun) { Text("Ausführen") } },
+        dismissButton = { TextButton(onClick = onDecline) { Text("Ablehnen") } },
+    )
 }

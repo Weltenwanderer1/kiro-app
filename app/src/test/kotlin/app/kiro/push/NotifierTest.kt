@@ -98,7 +98,7 @@ class NotifierTest {
     @Test fun `creating the channels twice changes nothing`() {
         PushChannels.create(app)
         PushChannels.create(app)
-        assertEquals(3, nm.notificationChannels.count { it.id.startsWith("push_") })
+        assertEquals(4, nm.notificationChannels.count { it.id.startsWith("push_") })
     }
 
     @Test fun `the permanent notification is quiet, ongoing and secret`() {

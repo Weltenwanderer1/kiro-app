@@ -62,18 +62,18 @@ class NtfyParserTest {
 
     @Test fun `url uses the gateway host, the push port and the topic`() {
         val u = NtfyEndpoint.url("http://100.89.227.22:9120", 2586, null)!!
-        assertEquals("http://100.89.227.22:2586/kiro/json", u.toString())
+        assertEquals("http://100.89.227.22:2586/kiro,kiro-act/json", u.toString())
     }
 
     @Test fun `url carries since only when there is a cursor`() {
-        assertEquals("http://100.89.227.22:2586/kiro/json?since=wZgH7geLabFq", NtfyEndpoint.url("http://100.89.227.22:9120", 2586, "wZgH7geLabFq").toString())
-        assertEquals("http://100.89.227.22:2586/kiro/json?since=1796454285", NtfyEndpoint.url("http://100.89.227.22:9120", 2586, "1796454285").toString())
+        assertEquals("http://100.89.227.22:2586/kiro,kiro-act/json?since=wZgH7geLabFq", NtfyEndpoint.url("http://100.89.227.22:9120", 2586, "wZgH7geLabFq").toString())
+        assertEquals("http://100.89.227.22:2586/kiro,kiro-act/json?since=1796454285", NtfyEndpoint.url("http://100.89.227.22:9120", 2586, "1796454285").toString())
         assertFalse(NtfyEndpoint.url("http://100.89.227.22:9120", 2586, "").toString().contains("since"))
     }
 
     @Test fun `url keeps the scheme of the gateway and drops its path`() {
-        assertEquals("https://kiro.example/kiro/json", NtfyEndpoint.url("https://kiro.example:443/app/sub?x=1", 443, null).toString())
-        assertEquals("http://10.0.0.5:8080/kiro/json", NtfyEndpoint.url("http://10.0.0.5:9120/some/path", 8080, null).toString())
+        assertEquals("https://kiro.example/kiro,kiro-act/json", NtfyEndpoint.url("https://kiro.example:443/app/sub?x=1", 443, null).toString())
+        assertEquals("http://10.0.0.5:8080/kiro,kiro-act/json", NtfyEndpoint.url("http://10.0.0.5:9120/some/path", 8080, null).toString())
     }
 
     @Test fun `url is null for nonsense`() {

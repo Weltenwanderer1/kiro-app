@@ -24,6 +24,10 @@ data class InboxItem(
     val message: String,
     val priority: Int,
     val read: Boolean = false,
+    /** Phone actions (0.4): how the action ended up ([app.kiro.actions.ActionStatus.code]); null for a plain message. */
+    val status: String? = null,
+    /** Phone actions: when a waiting action runs out (epoch seconds), 0 = never. */
+    val expires: Long = 0L,
 )
 
 fun interface InboxStorage {
@@ -66,6 +70,8 @@ class FileInboxStorage(private val file: File) : InboxStorage {
                             put("message", it.message)
                             put("priority", it.priority)
                             put("read", it.read)
+                            it.status?.let { s -> put("status", s) }
+                            if (it.expires > 0) put("expires", it.expires)
                         }
                     },
                 ),
@@ -84,6 +90,8 @@ class FileInboxStorage(private val file: File) : InboxStorage {
                     message = o.str("message").orEmpty(),
                     priority = (o.long("priority")?.toInt() ?: 3).coerceIn(1, 5),
                     read = o.bool("read") ?: false,
+                    status = o.str("status")?.takeIf { it.isNotBlank() },
+                    expires = o.long("expires") ?: 0L,
                 )
             }
         }
@@ -134,6 +142,12 @@ class Inbox(
         }
         return added
     }
+
+    /** Phone actions: adds the entry, or replaces the one with the same id (its state changed). */
+    fun put(item: InboxItem) = change { cur -> cur.filterNot { it.id == item.id } + item }
+
+    /** Phone actions: changes one entry in place (the action ran, was declined, ran out). Unknown id: nothing. */
+    fun update(id: String, transform: (InboxItem) -> InboxItem) = change { cur -> cur.map { if (it.id == id) transform(it) else it } }
 
     fun markRead(id: String) = change { cur -> cur.map { if (it.id == id && !it.read) it.copy(read = true) else it } }
     fun markAllRead() = change { cur -> cur.map { if (it.read) it else it.copy(read = true) } }

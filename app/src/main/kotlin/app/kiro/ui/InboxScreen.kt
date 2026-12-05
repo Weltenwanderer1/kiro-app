@@ -38,6 +38,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.graphics.Color
+import app.kiro.actions.ActionStatus
 import app.kiro.push.InboxItem
 
 /**
@@ -120,6 +122,16 @@ private fun MessageCard(m: InboxItem, highlighted: Boolean, onRead: () -> Unit, 
             )
             Text(Format.whenShort(m.time.toDouble()), color = KiroColors.TextDim, style = MaterialTheme.typography.labelMedium)
             IconButton(onClick = onDelete) { Icon(Icons.Default.Delete, contentDescription = "Löschen", tint = KiroColors.TextDim) }
+        }
+        ActionStatus.of(m.status)?.let { st ->
+            // Phone actions: how the action ended up, in one word.
+            val color: Color = when (st) {
+                ActionStatus.Done -> KiroColors.Ok
+                ActionStatus.Failed, ActionStatus.Invalid -> KiroColors.Danger
+                ActionStatus.Pending -> KiroColors.Orange
+                else -> KiroColors.TextDim
+            }
+            Text(st.label, color = color, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold)
         }
         if (m.message.isNotBlank()) MarkdownView(m.message, Modifier.padding(end = 10.dp))
     }

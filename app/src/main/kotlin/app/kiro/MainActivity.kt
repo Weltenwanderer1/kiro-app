@@ -8,6 +8,8 @@ import android.provider.Settings as AndroidSettings
 import androidx.compose.material3.SnackbarResult
 import androidx.core.content.ContextCompat
 import app.kiro.ui.TalkMode
+import app.kiro.actions.ActionText
+import app.kiro.actions.AndroidPhone
 import app.kiro.voice.TalkIntent
 import android.net.Uri
 import android.os.Build
@@ -63,6 +65,8 @@ import app.kiro.ui.ConnectionBanner
 import app.kiro.ui.Format
 import app.kiro.ui.InboxScreen
 import app.kiro.ui.PushSettingsUi
+import app.kiro.ui.ActionAskDialog
+import app.kiro.ui.ActionSettingsUi
 import app.kiro.push.PushService
 import app.kiro.push.PushStatusText
 import androidx.core.app.NotificationManagerCompat
@@ -229,6 +233,22 @@ private fun HomeRoot(
             showInbox = true
             onInboxHandled()
         }
+    }
+
+    // Phone actions (0.4): the little confirmation of what Kiro just did, and the question for the ones that need a yes.
+    val askedActions by container.actions.asks.collectAsStateWithLifecycle()
+    LaunchedEffect(Unit) {
+        container.actions.notices.collect { n ->
+            val r = snackbar.showSnackbar(n.text, actionLabel = if (n.openDndSettings) "Einstellungen" else null)
+            if (r == SnackbarResult.ActionPerformed && n.openDndSettings) openDndAccessSettings(context)
+        }
+    }
+    askedActions.firstOrNull()?.let { ask ->
+        ActionAskDialog(
+            question = ActionText.ask(ask.action),
+            onRun = { container.actions.approve(ask.inboxId) },
+            onDecline = { container.actions.decline(ask.inboxId) },
+        )
     }
 
     LaunchedEffect(requestedProfile) {
@@ -447,6 +467,9 @@ private fun HomeRoot(
         var lockOn by remember { mutableStateOf(container.settings.lockEnabled) }
         var pushOn by remember { mutableStateOf(container.settings.pushEnabled) }
         var pushPort by remember { mutableStateOf(container.settings.pushPort) }
+        var actionsOn by remember { mutableStateOf(container.settings.actionsEnabled) }
+        var actionsDirect by remember { mutableStateOf(container.settings.actionsDirect) }
+        val dndAccess = remember { AndroidPhone(context).dndAccessGranted() }
         val pushStatus by container.push.status.collectAsStateWithLifecycle()
         val notificationsAllowed = remember { NotificationManagerCompat.from(context).areNotificationsEnabled() }
         val lastMessage = remember(inboxItems) { container.pushState.lastMessageAtMs()?.let { Format.whenShort(it / 1000.0) } }
@@ -473,8 +496,23 @@ private fun HomeRoot(
                 onOpenBatterySettings = { openBatterySettings(context) },
                 onOpenNotificationSettings = { openNotificationSettings(context) },
             ),
+            actions = ActionSettingsUi(
+                enabled = actionsOn, direct = actionsDirect, dndAccess = dndAccess, pushOff = !pushOn,
+                onEnabled = { actionsOn = it; container.settings.actionsEnabled = it },
+                onDirect = { actionsDirect = it; container.settings.actionsDirect = it },
+                onOpenDndSettings = { openDndAccessSettings(context) },
+            ),
         )
     }
+}
+
+/** The page where the user allows "Nicht stören" for Kiro; the app info if the phone has no such page. */
+private fun openDndAccessSettings(context: Context) {
+    val tries = listOf(
+        Intent(AndroidSettings.ACTION_NOTIFICATION_POLICY_ACCESS_SETTINGS),
+        Intent(AndroidSettings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:${context.packageName}")),
+    )
+    openFirst(context, tries, "Die Einstellungen lassen sich nicht öffnen")
 }
 
 /** App info (Akku → "Nicht eingeschränkt"); the list of battery-optimised apps if the device has no such page. */

@@ -29,6 +29,9 @@ object PushChannels {
     const val REPORTS = "push_reports"
     const val IMPORTANT = "push_important"
 
+    /** Phone actions of Kiro (0.4): "Kiro hat eine Aktion" with the Ausführen button. Apart from the messages, so it can be muted on its own. */
+    const val ACTIONS = "push_actions"
+
     /** Idempotent; Android keeps the user's changes to an existing channel. */
     fun create(context: Context) {
         val nm = context.getSystemService(NotificationManager::class.java) ?: return
@@ -43,6 +46,7 @@ object PushChannels {
                 channel(STATUS, "Verbindung", NotificationManager.IMPORTANCE_MIN, "Dauer-Hinweis „Kiro verbunden“. Kann ausgeblendet werden.", false),
                 channel(REPORTS, "Berichte", NotificationManager.IMPORTANCE_DEFAULT, "Nachrichten von Kiro und „Kiro ist fertig“.", true),
                 channel(IMPORTANT, "Wichtig", NotificationManager.IMPORTANCE_HIGH, "Wichtige Nachrichten und „braucht dich“.", true),
+                channel(ACTIONS, "Aktionen", NotificationManager.IMPORTANCE_HIGH, "Aktionen, die Kiro am Handy ausführen möchte (Timer, Navigation, Entwürfe …).", true),
             ),
         )
     }

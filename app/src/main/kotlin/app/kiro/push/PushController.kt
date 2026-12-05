@@ -26,9 +26,11 @@ class PushController(
     notifier: PushNotifier,
     vpn: VpnState,
     scope: CoroutineScope,
+    /** The phone actions of the `kiro-act` topic (0.4). */
+    actions: (NtfyMessage) -> Unit = {},
     client: OkHttpClient = defaultClient(vpn),
 ) {
-    private val processor = PushProcessor(state, inbox, notifier)
+    private val processor = PushProcessor(state, inbox, notifier, actions = actions)
     private val stream = NtfyStream(
         client = client,
         urlFor = { cursor -> NtfyEndpoint.url(settings.serverUrl, settings.pushPort, cursor) },
