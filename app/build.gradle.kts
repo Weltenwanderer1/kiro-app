@@ -1,4 +1,7 @@
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
+import java.net.URI
+import java.security.MessageDigest
+import java.util.zip.ZipFile
 
 plugins {
     alias(libs.plugins.android.application)
@@ -10,6 +13,49 @@ plugins {
 // The keystore never lives in the repository.
 val keystorePath: String? = System.getenv("KIRO_KEYSTORE_PATH")
 
+// "Hey Kiro" (0.6): sherpa-onnx keyword spotting. The library is the OFFICIAL release asset of k2-fsa/sherpa-onnx (Apache-2.0),
+// pinned by SHA-256 (see docs/KWS-0.6.md); only its Java/Kotlin classes and the arm64-v8a native library go into the app.
+// It is fetched once into the Gradle user home, verified, and unpacked into build/sherpa - never committed.
+val sherpaVersion = "2.0.3"
+val sherpaAarSha256 = "7744a3a8f08f017d59c2d8ed8d9b700345561f5abe9f4e06dc6eaef3a0b977b4"
+val sherpaAarUrl = "https://github.com/k2-fsa/sherpa-onnx/releases/download/v$sherpaVersion/sherpa-onnx-static-link-onnxruntime-$sherpaVersion.aar"
+val sherpaOut = layout.buildDirectory.dir("sherpa")
+val sherpaCache = File(gradle.gradleUserHomeDir, "kiro-cache/sherpa-onnx-static-link-onnxruntime-$sherpaVersion.aar")
+
+fun sha256Of(f: File): String {
+    val md = MessageDigest.getInstance("SHA-256")
+    f.inputStream().use { input ->
+        val buf = ByteArray(1 shl 16)
+        while (true) { val n = input.read(buf); if (n < 0) break; md.update(buf, 0, n) }
+    }
+    return md.digest().joinToString("") { "%02x".format(it) }
+}
+
+val fetchSherpa = tasks.register("fetchSherpaOnnx") {
+    inputs.property("sha256", sherpaAarSha256)
+    inputs.property("url", sherpaAarUrl)
+    outputs.dir(sherpaOut)
+    doLast {
+        if (!sherpaCache.exists() || sha256Of(sherpaCache) != sherpaAarSha256) {
+            sherpaCache.parentFile.mkdirs()
+            val tmp = File(sherpaCache.parentFile, sherpaCache.name + ".part")
+            URI(sherpaAarUrl).toURL().openStream().use { src -> tmp.outputStream().use { src.copyTo(it) } }
+            check(sha256Of(tmp) == sherpaAarSha256) { "sherpa-onnx AAR: SHA-256 stimmt nicht (erwartet $sherpaAarSha256)" }
+            tmp.renameTo(sherpaCache)
+        }
+        val out = sherpaOut.get().asFile
+        out.deleteRecursively()
+        File(out, "jni/arm64-v8a").mkdirs()
+        ZipFile(sherpaCache).use { zip ->
+            val wanted = mapOf("classes.jar" to File(out, "classes.jar"), "jni/arm64-v8a/libsherpa-onnx-jni.so" to File(out, "jni/arm64-v8a/libsherpa-onnx-jni.so"))
+            for ((name, target) in wanted) {
+                val entry = checkNotNull(zip.getEntry(name)) { "sherpa-onnx AAR: $name fehlt" }
+                zip.getInputStream(entry).use { src -> target.outputStream().use { src.copyTo(it) } }
+            }
+        }
+    }
+}
+
 android {
     namespace = "app.kiro"
     compileSdk = 36
@@ -20,7 +66,11 @@ android {
         targetSdk = 36
         versionCode = 500
         versionName = "0.5.0"
+        // The keyword spotter ships for 64-bit ARM only (every phone of the last years); nothing else has native code.
+        ndk { abiFilters += "arm64-v8a" }
     }
+
+    sourceSets.getByName("main").jniLibs.srcDir(sherpaOut.map { it.dir("jni") })
 
     signingConfigs {
         if (keystorePath != null) {
@@ -74,8 +124,13 @@ kotlin {
     compilerOptions { jvmTarget.set(JvmTarget.JVM_17) }
 }
 
+// Everything that packs or compiles against the library waits for the (verified) download.
+tasks.matching { it.name.matches(Regex("merge.*JniLibFolders|merge.*NativeLibs|strip.*DebugSymbols")) }
+    .configureEach { dependsOn(fetchSherpa) }
+
 dependencies {
     implementation(project(":protocol"))
+    implementation(files(sherpaOut.map { it.file("classes.jar") }).builtBy(fetchSherpa))
 
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.activity.compose)

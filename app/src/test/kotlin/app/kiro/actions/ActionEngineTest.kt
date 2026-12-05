@@ -60,7 +60,8 @@ class ActionEngineTest {
     private var visible = true
     private var enabled = true
     private var direct = true
-    private val engine = ActionEngine({ enabled }, { direct }, ledger, inbox, notifier, phone, { visible }, { clock })
+    private var locked = false
+    private val engine = ActionEngine({ enabled }, { direct }, ledger, inbox, notifier, phone, { visible }, { clock }, locked = { locked })
 
     private var n = 0
     private fun send(raw: String) = engine.handle(ActionFixtures.message("n${++n}", raw))
@@ -194,6 +195,21 @@ class ActionEngineTest {
         assertEquals(inbox.items.value.single().id, a.inboxId)
         engine.approve(a.inboxId, a.raw)
         assertEquals(Intent.ACTION_DIAL, phone.started.single().action)
+    }
+
+    // ---- locked phone (0.6: a conversation by "Hey Kiro" on a locked phone) ----
+
+    @Test fun `on a locked phone a confirmation neither runs from the dialog nor from the notification, and it stays open`() {
+        send(ActionFixtures.dial)
+        val id = inbox.items.value.single().id
+        val raw = engine.asks.value.single().raw
+        locked = true
+        assertNull(engine.approve(id))
+        assertNull(engine.approve(id, raw))
+        assertTrue(phone.started.isEmpty())
+        assertEquals("still waiting for the yes", 1, engine.asks.value.size)
+        locked = false
+        assertEquals(Intent.ACTION_DIAL, engine.approve(id)?.let { phone.started.single().action })
     }
 
     // ---- switches ----

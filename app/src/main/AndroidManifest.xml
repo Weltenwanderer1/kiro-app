@@ -23,6 +23,11 @@
     <uses-permission android:name="com.android.alarm.permission.SET_ALARM" />
     <uses-permission android:name="android.permission.ACCESS_NOTIFICATION_POLICY" />
 
+    <!-- Conversation with the screen off and "Hey Kiro" (0.6): a foreground service of type microphone (started only while the app
+         is visible) and the partial wake lock that keeps the CPU awake for it. Nothing else is new. -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MICROPHONE" />
+    <uses-permission android:name="android.permission.WAKE_LOCK" />
+
     <uses-feature android:name="android.hardware.camera" android:required="false" />
     <uses-feature android:name="android.hardware.microphone" android:required="false" />
 
@@ -116,6 +121,13 @@
             android:name=".push.PushService"
             android:exported="false"
             android:foregroundServiceType="remoteMessaging" />
+
+        <!-- Conversation outside the screen and the activation word. Not started after a reboot: Android allows a microphone
+             service only from a visible app, so the app has to be opened once. -->
+        <service
+            android:name=".voice.VoiceService"
+            android:exported="false"
+            android:foregroundServiceType="microphone" />
 
         <receiver
             android:name=".push.PushBootReceiver"

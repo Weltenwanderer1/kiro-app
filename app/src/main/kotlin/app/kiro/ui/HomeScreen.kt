@@ -35,6 +35,7 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -58,6 +59,8 @@ import androidx.compose.ui.unit.dp
 import app.kiro.Contact
 import app.kiro.Contacts
 import app.kiro.R
+import app.kiro.wake.WakeMode
+import app.kiro.wake.WakeThreshold
 import androidx.compose.ui.res.painterResource
 import app.kiro.protocol.ConnectionState
 import kotlinx.coroutines.delay
@@ -166,6 +169,7 @@ fun SettingsSheet(
     onDismiss: () -> Unit,
     push: PushSettingsUi? = null,
     actions: ActionSettingsUi? = null,
+    wake: WakeSettingsUi? = null,
 ) {
     var confirm by remember { mutableStateOf(false) }
     ModalBottomSheet(onDismissRequest = onDismiss, containerColor = KiroColors.Surface) {
@@ -185,6 +189,7 @@ fun SettingsSheet(
             }
             if (push != null) PushSettings(push)
             if (actions != null) ActionSettings(actions)
+            if (wake != null) WakeSettings(wake)
             InfoRow("Version", version)
             OutlinedButton(onClick = { confirm = true }, modifier = Modifier.fillMaxWidth()) { Text("Abmelden") }
         }
@@ -308,4 +313,72 @@ fun ActionAskDialog(question: String, onRun: () -> Unit, onDecline: () -> Unit) 
         confirmButton = { TextButton(onClick = onRun) { Text("Ausführen") } },
         dismissButton = { TextButton(onClick = onDecline) { Text("Ablehnen") } },
     )
+}
+
+/** Everything the "Hey Kiro" block of the settings shows and does. */
+data class WakeSettingsUi(
+    val enabled: Boolean,
+    val mode: WakeMode,
+    val whenLocked: Boolean,
+    val threshold: WakeThreshold,
+    val statusLine: String,
+    val falseStarts: Int,
+    val onEnabled: (Boolean) -> Unit,
+    val onMode: (WakeMode) -> Unit,
+    val onWhenLocked: (Boolean) -> Unit,
+    val onThreshold: (WakeThreshold) -> Unit,
+    val onOpenBatterySettings: () -> Unit,
+)
+
+@Composable
+private fun WakeSettings(w: WakeSettingsUi) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Column(Modifier.weight(1f)) {
+            Text("Hey Kiro")
+            Text(
+                "Kiro hört auf dem Handy auf das Wort und startet dann ein Gespräch – auch bei ausgeschaltetem Bildschirm. Es wird nichts gespeichert und nichts gesendet, bevor du es sagst.",
+                color = KiroColors.TextDim, style = MaterialTheme.typography.labelMedium,
+            )
+        }
+        Switch(checked = w.enabled, onCheckedChange = w.onEnabled)
+    }
+    if (w.enabled) {
+        Text(w.statusLine, color = KiroColors.TextDim, style = MaterialTheme.typography.bodyMedium)
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            WakeMode.entries.forEach { m ->
+                FilterChip(selected = w.mode == m, onClick = { w.onMode(m) }, label = { Text(m.label) })
+            }
+        }
+        Text(
+            if (w.mode == WakeMode.CHARGING) "Das Mikrofon hört nur zu, solange das Handy lädt." else "Das Mikrofon hört dauernd zu und braucht dafür etwas mehr Akku.",
+            color = KiroColors.TextDim, style = MaterialTheme.typography.labelMedium,
+        )
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Text("Auch bei gesperrtem Handy")
+                Text(
+                    "Aus: am gesperrten Handy gibt es nur einen Ton und den Hinweis zum Entsperren. An: Kiro redet auch dann mit dir – Aktionen mit Rückfrage und /restart warten, bis du entsperrt hast.",
+                    color = KiroColors.TextDim, style = MaterialTheme.typography.labelMedium,
+                )
+            }
+            Switch(checked = w.whenLocked, onCheckedChange = w.onWhenLocked)
+        }
+        Text("Schwelle", style = MaterialTheme.typography.bodyMedium)
+        Text(
+            "Niedrig: Kiro springt leichter an (mehr Fehlstarts). Hoch: erst bei deutlich gesprochenem Wort.",
+            color = KiroColors.TextDim, style = MaterialTheme.typography.labelMedium,
+        )
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            WakeThreshold.entries.forEach { t ->
+                FilterChip(selected = w.threshold == t, onClick = { w.onThreshold(t) }, label = { Text(t.label) })
+            }
+        }
+        Text("Fehlstarts bisher: ${w.falseStarts} (nur auf diesem Handy gezählt)", color = KiroColors.TextDim, style = MaterialTheme.typography.labelMedium)
+        Text(
+            "Nach einem Neustart des Handys einmal die App öffnen – erst dann darf Android das Mikrofon wieder für „Hey Kiro“ freigeben.",
+            color = KiroColors.TextDim, style = MaterialTheme.typography.labelMedium,
+        )
+        OutlinedButton(onClick = w.onOpenBatterySettings, modifier = Modifier.fillMaxWidth()) { Text("Akku-Einstellungen öffnen") }
+    }
+    HorizontalDivider(color = KiroColors.Outline)
 }

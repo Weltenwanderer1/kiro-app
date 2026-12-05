@@ -1,0 +1,238 @@
+package app.kiro.voice
+
+import app.kiro.protocol.ChatScreenState
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.advanceTimeBy
+import kotlinx.coroutines.test.runCurrent
+import kotlinx.coroutines.test.runTest
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+/** The conversation outside the screen: start, listen again, and every way it ends. Microphone, speaker, chat and system are fakes. */
+@OptIn(ExperimentalCoroutinesApi::class)
+class ConversationHostTest {
+    private class FakeChat : VoiceChat {
+        override val state: StateFlow<ChatScreenState> = MutableStateFlow(ChatScreenState())
+        val sent = mutableListOf<String>()
+        override suspend fun sendVoice(text: String, interrupted: Boolean): Boolean { sent += text; return true }
+        override suspend fun interrupt() {}
+    }
+
+    private class FakeListener : VoiceListener {
+        var starts = 0; var cancels = 0; var releases = 0
+        var sink: ((VoiceEvent) -> Unit)? = null
+        override fun start(sink: (VoiceEvent) -> Unit) { starts++; this.sink = sink }
+        override fun finish() {}
+        override fun cancel() { cancels++ }
+        override fun release() { releases++ }
+        fun say(e: VoiceEvent) = sink!!(e)
+    }
+
+    private class NoSpeaker : Speaker {
+        override fun open(onEvent: (SpeakerEvent) -> Unit): SpeakerSession = object : SpeakerSession {
+            override fun feed(text: String) {}
+            override fun end() {}
+            override fun cancel() {}
+        }
+    }
+
+    private class Svc : ServiceLink {
+        var asked = 0
+        override var foreground = true
+        override fun ensureRunning() { asked++ }
+    }
+
+    private class Hold : GatewayHold {
+        var held = 0; var released = 0
+        override fun hold() { held++ }
+        override fun release() { released++ }
+    }
+
+    private class Sounds : Chime {
+        val log = mutableListOf<String>()
+        override fun ack() { log += "ack" }
+        override fun ending() { log += "ending" }
+        override fun problem() { log += "problem" }
+    }
+
+    private class Notes : HeyKiroNotifier {
+        val log = mutableListOf<String>()
+        override fun problem(text: String) { log += text }
+        override fun unlockHint() { log += "unlock" }
+    }
+
+    private class Focus : FocusWatch {
+        var lost: (() -> Unit)? = null; var closed = 0
+        override fun open(onLost: () -> Unit): AutoCloseable? { lost = onLost; return AutoCloseable { closed++ } }
+    }
+
+    private inner class Rig(val scope: TestScope) {
+        val chat = FakeChat(); val listener = FakeListener(); val svc = Svc(); val hold = Hold()
+        val sounds = Sounds(); val notes = Notes(); val focus = Focus()
+        var connected = true; var mic = true; var ready = true; var falseStarts = 0; var changes = 0
+        val host = ConversationHost(
+            scope.backgroundScope, { ready }, { VoiceKit(listener, NoSpeaker()) }, { chat }, { connected }, { },
+            handsFree = { true }, bargeIn = { false }, micAllowed = { mic }, service = svc, gateway = hold, chime = sounds,
+            focus = focus, notifier = notes, onFalseStart = { falseStarts++ }, onChange = { changes++ },
+        )
+        fun begin(origin: Origin) = host.begin("default", origin).also { scope.runCurrent() }
+        fun ended() = host.state.value.ended
+    }
+
+    private fun TestScope.rig() = Rig(this)
+
+    private suspend fun TestScope.pass(ms: Long) { advanceTimeBy(ms); runCurrent() }
+
+    @Test fun `a wake start confirms with a tone, waits for the connection, then listens and holds the gateway and the service`() = runTest {
+        val r = rig()
+        assertTrue(r.begin(Origin.WAKE))
+        assertEquals(listOf("ack"), r.sounds.log)
+        assertEquals(1, r.svc.asked)
+        assertEquals(1, r.hold.held)
+        assertEquals(0, r.listener.starts)
+        pass(ConversationHost.GAP_MS + 10)
+        assertEquals(1, r.listener.starts)
+        assertTrue(r.host.active)
+        assertEquals(Origin.WAKE, r.host.state.value.origin)
+    }
+
+    @Test fun `no second conversation, none without sign-in, none without the microphone`() = runTest {
+        val r = rig()
+        assertTrue(r.begin(Origin.APP))
+        assertFalse(r.host.begin("default", Origin.WAKE))
+        val r2 = rig().also { it.ready = false }
+        assertFalse(r2.host.begin("default", Origin.WAKE))
+        val r3 = rig().also { it.mic = false }
+        assertFalse(r3.host.begin("default", Origin.APP))
+        assertEquals(0, r3.hold.held)
+    }
+
+    @Test fun `listening - hearing - listening again - the state machine goes round`() = runTest {
+        val r = rig(); r.begin(Origin.WAKE); pass(ConversationHost.GAP_MS + 10)
+        assertEquals(Phase.LISTENING, r.host.state.value.ui.phase)
+        r.listener.say(VoiceEvent.Heard("Wie spät ist es"))
+        r.scope.runCurrent()
+        assertEquals(listOf("Wie spät ist es"), r.chat.sent)
+        assertEquals(Phase.THINKING, r.host.state.value.ui.phase)
+    }
+
+    @Test fun `the Beenden button ends it with a calm tone and releases everything`() = runTest {
+        val r = rig(); r.begin(Origin.WAKE); pass(ConversationHost.GAP_MS + 10)
+        r.host.end(EndReason.USER); r.scope.runCurrent()
+        assertFalse(r.host.active)
+        assertEquals(EndReason.USER, r.ended()?.reason)
+        assertEquals(listOf("ack", "ending"), r.sounds.log)
+        assertEquals(1, r.hold.released)
+        assertEquals(1, r.focus.closed)
+        assertTrue(r.listener.releases >= 1)
+        assertTrue("no notice for a calm end", r.notes.log.isEmpty())
+    }
+
+    @Test fun `the spoken farewell ends it and sends nothing to the server`() = runTest {
+        val r = rig(); r.begin(Origin.WAKE); pass(ConversationHost.GAP_MS + 10)
+        r.listener.say(VoiceEvent.Heard("Tschüss Kiro"))
+        r.scope.runCurrent()
+        assertFalse(r.host.active)
+        assertEquals(EndReason.USER, r.ended()?.reason)
+        assertTrue(r.chat.sent.isEmpty())
+    }
+
+    @Test fun `two minutes without speech in the background end it`() = runTest {
+        val r = rig(); r.begin(Origin.WAKE); pass(ConversationHost.GAP_MS + 10)
+        r.host.setBackground(true); r.scope.runCurrent()
+        pass(ConversationHost.IDLE_MS - 1_000)
+        assertTrue(r.host.active)
+        pass(2_000)
+        assertFalse(r.host.active)
+        assertEquals(EndReason.IDLE, r.ended()?.reason)
+        assertEquals("ending", r.sounds.log.last())
+    }
+
+    @Test fun `speech restarts the two minutes`() = runTest {
+        val r = rig(); r.begin(Origin.WAKE); pass(ConversationHost.GAP_MS + 10)
+        r.host.setBackground(true); r.scope.runCurrent()
+        pass(ConversationHost.IDLE_MS - 10_000)
+        r.listener.say(VoiceEvent.Partial("hallo")); r.scope.runCurrent()
+        pass(60_000)
+        assertTrue("somebody is talking: no timeout", r.host.active)
+    }
+
+    @Test fun `with the app on screen there is no timeout - the old pause-by-tap rules apply`() = runTest {
+        val r = rig(); r.begin(Origin.APP)
+        r.host.setBackground(false)
+        pass(ConversationHost.IDLE_MS * 3)
+        assertTrue(r.host.active)
+    }
+
+    @Test fun `a call taking the audio ends it silently`() = runTest {
+        val r = rig(); r.begin(Origin.WAKE); pass(ConversationHost.GAP_MS + 10)
+        r.focus.lost!!.invoke(); r.scope.runCurrent()
+        assertFalse(r.host.active)
+        assertEquals(EndReason.FOCUS, r.ended()?.reason)
+        assertEquals("only the confirmation tone, nothing over the call", listOf("ack"), r.sounds.log)
+        assertTrue(r.notes.log.isEmpty())
+    }
+
+    @Test fun `signing out ends it`() = runTest {
+        val r = rig(); r.begin(Origin.WAKE); pass(ConversationHost.GAP_MS + 10)
+        r.host.end(EndReason.SIGN_OUT); r.scope.runCurrent()
+        assertEquals(EndReason.SIGN_OUT, r.ended()?.reason)
+        assertEquals(1, r.hold.released)
+    }
+
+    @Test fun `no connection after the wake word - problem tone, a notice, no crash`() = runTest {
+        val r = rig().also { it.connected = false }
+        r.begin(Origin.WAKE)
+        pass(ConversationHost.CONNECT_MS + 500)
+        assertFalse(r.host.active)
+        assertEquals(EndReason.NO_CONNECTION, r.ended()?.reason)
+        assertEquals("problem", r.sounds.log.last())
+        assertEquals(listOf("Keine Verbindung zu Kiro"), r.notes.log)
+        assertEquals(0, r.listener.starts)
+    }
+
+    @Test fun `a microphone or recognizer failure in the background ends it with a tone and a notice instead of waiting for a tap`() = runTest {
+        val r = rig(); r.begin(Origin.WAKE); pass(ConversationHost.GAP_MS + 10)
+        r.host.setBackground(true); r.scope.runCurrent()
+        r.listener.say(VoiceEvent.ListenFailed("Die Spracherkennung ist gerade nicht verfügbar", fatal = true))
+        r.scope.runCurrent()
+        assertFalse(r.host.active)
+        assertEquals(EndReason.PROBLEM, r.ended()?.reason)
+        assertEquals("problem", r.sounds.log.last())
+        assertEquals(1, r.notes.log.size)
+        assertNotNull(r.ended()?.notice)
+    }
+
+    @Test fun `the app going to the background without a running service ends it - no microphone without the service`() = runTest {
+        val r = rig(); r.begin(Origin.APP)
+        r.svc.foreground = false
+        r.host.setBackground(true); r.scope.runCurrent()
+        assertFalse(r.host.active)
+        assertEquals(EndReason.NO_BACKGROUND, r.ended()?.reason)
+    }
+
+    @Test fun `a wake conversation that nobody used counts as a Fehlstart, a used one does not`() = runTest {
+        val r = rig(); r.begin(Origin.WAKE); pass(ConversationHost.GAP_MS + 10)
+        r.host.setBackground(true); r.scope.runCurrent()
+        pass(ConversationHost.IDLE_MS + 1_000)
+        assertEquals(1, r.falseStarts)
+
+        val u = rig(); u.begin(Origin.WAKE); u.scope.run { pass(ConversationHost.GAP_MS + 10) }
+        u.listener.say(VoiceEvent.Heard("Hallo")); u.scope.runCurrent()
+        u.host.end(EndReason.USER); u.scope.runCurrent()
+        assertEquals(0, u.falseStarts)
+    }
+
+    @Test fun `nothing is written anywhere - the host has no file or storage dependency`() {
+        // The host and the wake listener only receive callbacks and frames; this pins that the constructor takes nothing that stores audio.
+        val params = ConversationHost::class.java.declaredConstructors.flatMap { it.parameterTypes.toList() }.map { it.name }
+        assertTrue(params.none { it.contains("File") || it.contains("OutputStream") || it.contains("Storage") })
+    }
+}

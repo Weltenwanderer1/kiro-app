@@ -2,10 +2,13 @@ package app.kiro.data
 
 import android.content.Context
 import android.content.SharedPreferences
+import app.kiro.wake.WakeConfig
+import app.kiro.wake.WakeMode
+import app.kiro.wake.WakeThreshold
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 
 /** Non-secret preferences. The password is never stored; the session cookies live in [PersistentCookieJar]. */
-class Settings(val prefs: SharedPreferences) {
+class Settings(val prefs: SharedPreferences) : WakeConfig {
     constructor(context: Context) : this(context.getSharedPreferences("kiro_settings", Context.MODE_PRIVATE))
 
     var serverUrl: String
@@ -49,6 +52,32 @@ class Settings(val prefs: SharedPreferences) {
     var actionsDirect: Boolean
         get() = prefs.getBoolean("actions_direct", true)
         set(v) = prefs.edit().putBoolean("actions_direct", v).apply()
+
+    // ---- "Hey Kiro" (0.6) ----
+
+    /** The activation word. Default OFF: nothing listens until the user switches it on. */
+    override var wakeEnabled: Boolean
+        get() = prefs.getBoolean("wake_enabled", false)
+        set(v) = prefs.edit().putBoolean("wake_enabled", v).apply()
+
+    /** Only while charging (default) or always. */
+    override var wakeMode: WakeMode
+        get() = WakeMode.of(prefs.getString("wake_mode", null))
+        set(v) = prefs.edit().putString("wake_mode", v.code).apply()
+
+    /** "Auch bei gesperrtem Handy": default OFF. Off: a locked phone only gets a hint to unlock. */
+    override var wakeWhenLocked: Boolean
+        get() = prefs.getBoolean("wake_when_locked", false)
+        set(v) = prefs.edit().putBoolean("wake_when_locked", v).apply()
+
+    override var wakeThreshold: WakeThreshold
+        get() = WakeThreshold.of(prefs.getString("wake_threshold", null))
+        set(v) = prefs.edit().putString("wake_threshold", v.code).apply()
+
+    /** Conversations the activation word started that nobody used. Stays on the phone. */
+    override var wakeFalseStarts: Int
+        get() = prefs.getInt("wake_false_starts", 0).coerceAtLeast(0)
+        set(v) = prefs.edit().putInt("wake_false_starts", v.coerceAtLeast(0)).apply()
 
     /** The notification permission was asked once; after a refusal the settings explain instead of asking again. */
     var notificationPermissionAsked: Boolean

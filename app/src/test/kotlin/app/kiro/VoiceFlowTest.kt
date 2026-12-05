@@ -241,23 +241,54 @@ class VoiceFlowTest {
         assertEquals(1, listener.releases)
     }
 
+    private class FakeLink(override var foreground: Boolean) : app.kiro.voice.ServiceLink {
+        var asked = 0
+        override fun ensureRunning() { asked++ }
+    }
+
     @Test
-    fun leavingTheAppEndsTheTalkModeAndFreesTheMicrophone() {
+    fun withoutTheMicrophoneServiceLeavingTheAppStillEndsTheTalkModeAndFreesTheMicrophone() {
+        val link = FakeLink(foreground = false) // Android refused the service: no microphone behind the screen
+        container.serviceLink = link
+        signIn()
+        grantMic()
+        waitFor("microphone button") { described("Mit Batman sprechen") }
+        compose.onNodeWithContentDescription("Mit Batman sprechen").performClick()
+        waitFor("talk mode") { shown("Ich höre …") }
+        assertEquals("the service is asked for while the app is visible", 1, link.asked)
+
+        compose.runOnUiThread { container.onBackground() } // home button / screen off
+        compose.waitForIdle()
+        waitFor("microphone released") { listener.releases == 1 }
+        assertTrue(listener.cancels >= 1)
+        assertFalse(container.talk.active)
+    }
+
+    @Test
+    fun withTheMicrophoneServiceTheConversationCarriesOnWhenTheAppLeavesTheScreenAndBeendenEndsIt() {
+        val link = FakeLink(foreground = true)
+        container.serviceLink = link
         signIn()
         grantMic()
         waitFor("microphone button") { described("Mit Batman sprechen") }
         compose.onNodeWithContentDescription("Mit Batman sprechen").performClick()
         waitFor("talk mode") { shown("Ich höre …") }
 
-        compose.activityRule.scenario.moveToState(Lifecycle.State.CREATED) // home button / screen off: onStop
+        compose.runOnUiThread { container.onBackground() }
         compose.waitForIdle()
-        assertEquals("microphone released on stop", 1, listener.releases)
-        assertTrue(listener.cancels >= 1)
+        assertTrue("still going: the microphone stays open", container.talk.active)
+        assertEquals(0, listener.releases)
 
-        compose.activityRule.scenario.moveToState(Lifecycle.State.RESUMED)
+        // Back on screen it is the same conversation: no second microphone start.
+        compose.runOnUiThread { container.onForeground() }
         compose.waitForIdle()
-        assertFalse("no automatic restart in the background-returned app", shown("Ich höre …"))
+        assertTrue(shown("Ich höre …"))
         assertEquals(1, listener.starts)
+
+        compose.onNodeWithText("Beenden").performClick()
+        waitFor("talk mode gone") { !shown("Ich höre …") }
+        assertEquals(1, listener.releases)
+        assertFalse(container.talk.active)
     }
 
     @Test

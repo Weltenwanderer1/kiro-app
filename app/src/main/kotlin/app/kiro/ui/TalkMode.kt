@@ -1,67 +1,61 @@
 package app.kiro.ui
 
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.ui.platform.LocalContext
+import androidx.compose.runtime.setValue
 import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.kiro.AppContainer
 import app.kiro.AppSession
 import app.kiro.Contact
-import app.kiro.voice.ControllerVoiceChat
-import app.kiro.voice.Phase
-import app.kiro.voice.VoiceConversation
+import app.kiro.Contacts
+import app.kiro.voice.Origin
 
 /**
- * Hosts one talk-mode conversation for [contact]. Lives exactly as long as it is composed: leaving the screen,
- * the app lock, or [onEnded] drop it and with it the microphone, the speaker and every job. When the app is no
- * longer visible (home, screen off, another app) the conversation ends on ON_STOP; there is no background microphone.
+ * The window onto the one conversation that [AppContainer.talk] owns. It does not own the microphone: leaving the screen
+ * (home, screen off, lock) no longer ends the conversation - the host keeps it going inside the microphone foreground service
+ * and ends it itself (Beenden, "Tschüss Kiro"/"Ende", two minutes without speech, a call, a failure, sign-out). Only the end of
+ * the conversation closes this overlay ([onEnded]). A conversation that "Hey Kiro" started appears here when the app is opened.
  */
 @Composable
 fun TalkMode(
     container: AppContainer,
-    session: AppSession,
+    @Suppress("UNUSED_PARAMETER") session: AppSession,
     contact: Contact,
     onEnded: (notice: String?) -> Unit,
 ) {
-    val context = LocalContext.current
-    val scope = rememberCoroutineScope() // main thread; cancelled with the composition
-    val conv = remember(session, contact.profile) {
-        val kit = container.voiceFactory(session, scope)
-        VoiceConversation(scope, ControllerVoiceChat(session.hub.controller(contact.profile)), kit.listener, kit.speaker,
-            handsFree = container.settings.talkHandsFree, bargeIn = container.settings.talkBargeIn, bargeDetector = kit.bargeDetector,
-        )
-    }
-    val ui by conv.ui.collectAsStateWithLifecycle()
-
-    LaunchedEffect(conv) { conv.start() }
-    LaunchedEffect(ui.phase) { if (ui.phase == Phase.ENDED) onEnded(ui.notice) }
-
+    val host = container.talk
+    val state by host.state.collectAsStateWithLifecycle()
     val owner = LocalLifecycleOwner.current
-    DisposableEffect(owner, conv) {
-        val observer = LifecycleEventObserver { _, e -> if (e == Lifecycle.Event.ON_STOP) conv.end() }
-        owner.lifecycle.addObserver(observer)
-        // Already stopped when this was composed (rare): never open the microphone then.
-        if (!owner.lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)) conv.end()
-        onDispose {
-            owner.lifecycle.removeObserver(observer)
-            conv.end() // frees the microphone and the speaker, whichever way the screen goes away
-        }
+
+    // Only a conversation that was running while this window was open can end it (the state may still carry the last one's end).
+    var seenActive by remember { mutableStateOf(host.active) }
+    val alreadyRunning = remember { host.active }
+
+    LaunchedEffect(host) {
+        if (alreadyRunning) return@LaunchedEffect
+        // Never open the microphone for a screen that is not visible (rare: the app went away between the tap and here).
+        val visible = owner.lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)
+        if (!visible) onEnded(null)
+        else if (host.begin(contact.profile, Origin.APP)) seenActive = true // even if it ended again at once, `ended` says so
+        else onEnded("Das Gespräch konnte nicht gestartet werden")
+    }
+    LaunchedEffect(state.active, state.ended) {
+        if (state.active) seenActive = true
+        else if (seenActive) onEnded(state.ended?.notice)
     }
 
     VoiceOverlay(
-        contact = contact,
-        ui = ui,
-        onTap = conv::tap,
-        onEnd = conv::end,
-        onHandsFree = { on -> container.settings.talkHandsFree = on; conv.setHandsFree(on) },
-        onBargeIn = { on -> container.settings.talkBargeIn = on; conv.setBargeIn(on) },
-        onAcceptOffer = conv::acceptModelOffer,
+        contact = Contacts.byProfile(state.profile ?: contact.profile),
+        ui = state.ui,
+        onTap = host::tap,
+        onEnd = { host.end() },
+        onHandsFree = { on -> container.settings.talkHandsFree = on; host.setHandsFree(on) },
+        onBargeIn = { on -> container.settings.talkBargeIn = on; host.setBargeIn(on) },
+        onAcceptOffer = host::acceptModelOffer,
     )
 }

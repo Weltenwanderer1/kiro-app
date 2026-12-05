@@ -46,6 +46,11 @@ class ActionEngine(
     /** The app is on screen and not behind its own lock. */
     private val visible: () -> Boolean,
     private val clock: () -> Long = System::currentTimeMillis,
+    /**
+     * The phone is locked (lock screen up). Whatever waits for a yes - the dialog or a notification button - is not run
+     * then, whoever got the phone to listen (0.6: a conversation by "Hey Kiro" on a locked phone). It stays pending.
+     */
+    private val locked: () -> Boolean = { false },
 ) {
     private val _notices = MutableSharedFlow<ActionNotice>(extraBufferCapacity = 16, onBufferOverflow = BufferOverflow.DROP_OLDEST)
     val notices: SharedFlow<ActionNotice> = _notices.asSharedFlow()
@@ -98,6 +103,7 @@ class ActionEngine(
 
     /** The dialog's "Ausführen". Returns what happened, or null if there is nothing (anymore) to run. */
     fun approve(inboxId: String): ActionOutcome? {
+        if (blockedWhileLocked()) return null
         val ask = _asks.value.firstOrNull { it.inboxId == inboxId } ?: return null
         _asks.update { list -> list.filterNot { it.inboxId == inboxId } }
         return approve(inboxId, ask.raw, phone)
@@ -105,12 +111,18 @@ class ActionEngine(
 
     /** "Ausführen" of a notification (or any other holder of the original message) on [on]: re-checked in full, runs at most once. */
     fun approve(inboxId: String, raw: String, on: PhoneControl = phone): ActionOutcome? = try {
-        when (val p = ActionParser.parse(raw)) {
+        if (blockedWhileLocked()) null else when (val p = ActionParser.parse(raw)) {
             is ParsedAction.Invalid -> { update(inboxId, ActionStatus.Invalid, "Verworfen: ${p.reason}"); null }
             is ParsedAction.Valid -> finish(inboxId, p.envelope, on)
         }
     } catch (e: Exception) {
         null
+    }
+
+    private fun blockedWhileLocked(): Boolean {
+        if (!locked()) return false
+        _notices.tryEmit(ActionNotice("Erst das Handy entsperren", ok = false))
+        return true
     }
 
     /** "Ablehnen" (dialog or notification). */

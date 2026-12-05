@@ -30,8 +30,26 @@ import app.kiro.push.PushNotifier
 import app.kiro.push.PushService
 import app.kiro.push.TurnSnapshot
 import app.kiro.push.TurnTracker
+import app.kiro.voice.AndroidChime
+import app.kiro.voice.AndroidHeyKiroNotifier
+import app.kiro.voice.AndroidServiceLink
 import app.kiro.voice.AndroidVoice
+import app.kiro.voice.AudioModeWatch
+import app.kiro.voice.ControllerVoiceChat
+import app.kiro.voice.ConversationHost
+import app.kiro.voice.DeviceState
+import app.kiro.voice.EndReason
+import app.kiro.voice.GatewayHold
+import app.kiro.voice.Origin
+import app.kiro.voice.AudioRecordSource
+import app.kiro.voice.ServiceLink
+import app.kiro.voice.VoiceChannels
 import app.kiro.voice.VoiceKit
+import app.kiro.wake.AudioWakeListener
+import app.kiro.wake.SherpaKeywordEngine
+import app.kiro.wake.WakeController
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.withTimeoutOrNull
 import app.kiro.protocol.AuthException
 import app.kiro.protocol.ChatBackend
 import app.kiro.protocol.ChatItem
@@ -115,6 +133,74 @@ class AppContainer(
     val attachments = AttachmentReader(app)
     val lock = AppLock(enabled = { settings.lockEnabled })
 
+    // ---- conversation outside the screen (0.6): the talk mode and "Hey Kiro" are one conversation, owned here ----
+    @Volatile private var foreground = false
+
+    /** The microphone foreground service; tests swap it out. */
+    var serviceLink: ServiceLink = AndroidServiceLink(app)
+
+    private val serviceProxy = object : ServiceLink {
+        override fun ensureRunning() = serviceLink.ensureRunning()
+        override val foreground: Boolean get() = serviceLink.foreground
+    }
+
+    private val chime = AndroidChime()
+    private val heyKiroNotifier = AndroidHeyKiroNotifier(app)
+    private var gatewayHolds = 0
+
+    /** While a conversation runs the gateway connection stays, whatever the screen does (the app would let it go after 45 s). */
+    private val gatewayHold = object : GatewayHold {
+        override fun hold() {
+            gatewayHolds++
+            stopJob?.cancel()
+            _session.value?.let { it.client.start(); it.client.nudge(); network.start() }
+        }
+
+        override fun release() {
+            gatewayHolds = (gatewayHolds - 1).coerceAtLeast(0)
+            if (!foreground) scheduleGatewayRelease()
+        }
+    }
+
+    private fun micAllowed() = androidx.core.content.ContextCompat.checkSelfPermission(app, android.Manifest.permission.RECORD_AUDIO) ==
+        android.content.pm.PackageManager.PERMISSION_GRANTED
+
+    val talk = ConversationHost(
+        scope = scope,
+        ready = { _session.value != null },
+        kit = { sc -> voiceFactory(_session.value!!, sc) },
+        chat = { profile -> ControllerVoiceChat(_session.value!!.hub.controller(profile), { DeviceState.locked(app) }) },
+        awaitConnected = { ms -> _session.value?.let { s -> withTimeoutOrNull(ms) { s.client.state.first { it is ConnectionState.Connected } } != null } ?: false },
+        openChat = { profile -> _session.value?.hub?.ensureOpen(profile) ?: Unit },
+        handsFree = { settings.talkHandsFree },
+        bargeIn = { settings.talkBargeIn },
+        micAllowed = ::micAllowed,
+        service = serviceProxy,
+        gateway = gatewayHold,
+        chime = chime,
+        focus = AudioModeWatch(app),
+        notifier = heyKiroNotifier,
+        onFalseStart = { settings.wakeFalseStarts = settings.wakeFalseStarts + 1 },
+        onChange = { wake.refresh() },
+    )
+
+    /** "Hey Kiro": the keyword listener. Off until the user switches it on. */
+    val wake: WakeController = WakeController(
+        scope = scope,
+        config = settings,
+        signedIn = { _auth.value == AuthState.SignedIn && _session.value != null },
+        visible = { foreground },
+        charging = { DeviceState.charging(app) },
+        locked = { DeviceState.locked(app) },
+        conversationActive = { talk.active },
+        micAllowed = ::micAllowed,
+        listener = AudioWakeListener(engine = { t -> SherpaKeywordEngine.create(app, t) }, source = { AudioRecordSource() }),
+        service = serviceProxy,
+        chime = chime,
+        notifier = heyKiroNotifier,
+        converse = { _ -> talk.begin(Contacts.all.first().profile, Origin.WAKE) },
+    )
+
     private val _auth = MutableStateFlow<AuthState>(AuthState.Checking)
     val auth: StateFlow<AuthState> = _auth.asStateFlow()
 
@@ -130,7 +216,6 @@ class AppContainer(
     val notifier: PushNotifier = AndroidNotifier(app)
 
     // ---- phone actions (0.4): the `kiro-act` topic of the same stream ----
-    @Volatile private var foreground = false
 
     /** The app is on screen and not behind its own fingerprint lock: then Kiro's actions may run in front of the user. */
     val visibleToUser: Boolean get() = foreground && !lock.locked.value
@@ -138,6 +223,8 @@ class AppContainer(
         enabled = { settings.actionsEnabled }, direct = { settings.actionsDirect },
         ledger = PrefsActionLedger(app.getSharedPreferences("kiro_actions", android.content.Context.MODE_PRIVATE)),
         inbox = inbox, notifier = AndroidActionNotifier(app), phone = AndroidPhone(app), visible = { visibleToUser },
+        // A locked phone approves nothing: the buttons of a notification want the unlock anyway, this is the second lock.
+        locked = { DeviceState.locked(app) },
     )
 
     // ---- offline queue (0.5): written messages wait here while there is no connection ----
@@ -173,6 +260,7 @@ class AppContainer(
     init {
         // Channels exist from the first start on, so a "fertig" notice works even if Android refused the service.
         runCatching { PushChannels.create(app) }
+        runCatching { VoiceChannels.create(app) }
         // The inbox file is read off the main thread; messages that arrive before that stay (see Inbox.load).
         scope.launch(Dispatchers.IO) {
             inbox.load(inboxStorage.load())
@@ -188,8 +276,7 @@ class AppContainer(
                 if (holding) {
                     holdJob = scope.launch { delay(turns.maxHoldMs); turns.expire() }
                 } else if (!foreground) {
-                    stopJob?.cancel()
-                    stopJob = scope.launch { delay(HOLD_RELEASE_MS); if (!foreground && !turns.holding.value) stopGateway() }
+                    scheduleGatewayRelease()
                 }
             }
         }
@@ -236,6 +323,7 @@ class AppContainer(
     }
 
     private fun closeSession(s: AppSession) {
+        talk.end(EndReason.SIGN_OUT) // a conversation belongs to the session it was started in
         watchJob?.cancel()
         turnJob?.cancel()
         turns.update(emptyList())
@@ -274,6 +362,7 @@ class AppContainer(
             openSession(url)
             _auth.value = AuthState.SignedIn
             if (pushWanted) pushStarter()
+            wake.refresh()
             null
         } catch (e: AuthException) {
             LoginFailure(e.message ?: "Anmeldung fehlgeschlagen")
@@ -323,6 +412,7 @@ class AppContainer(
         cookieJar.clear()
         clearCaches()
         _auth.value = AuthState.SignedOut(message)
+        wake.refresh() // nobody signed in: "Hey Kiro" goes quiet and the microphone service ends
     }
 
     /** Downloaded media, staged outgoing files and camera shots: nothing of the old account stays behind. */
@@ -335,6 +425,9 @@ class AppContainer(
     fun onForeground() {
         foreground = true
         runCatching { actions.sweepExpired() }
+        talk.setBackground(false)
+        // The microphone service may only be started while the app is visible: this is the moment (also after a reboot).
+        runCatching { wake.refresh() }
         turns.setForeground(true)
         if (pushWanted) pushStarter()
         stopJob?.cancel()
@@ -351,12 +444,21 @@ class AppContainer(
         runCatching { actions.onBackgrounded() }
         lock.onBackgrounded()
         turns.setForeground(false)
+        talk.setBackground(true)
         stopJob?.cancel()
         // Short app switches keep the socket; after a while a phone would kill it anyway, so close cleanly.
-        // Not while a turn is being watched for "Kiro ist fertig": then the socket stays (see [turns]).
+        // Not while a turn is being watched for "Kiro ist fertig" or a conversation is running: then the socket stays.
         stopJob = scope.launch {
             delay(45_000)
-            if (!foreground && !turns.holding.value) stopGateway()
+            if (!foreground && !turns.holding.value && gatewayHolds == 0) stopGateway()
+        }
+    }
+
+    private fun scheduleGatewayRelease() {
+        stopJob?.cancel()
+        stopJob = scope.launch {
+            delay(HOLD_RELEASE_MS)
+            if (!foreground && !turns.holding.value && gatewayHolds == 0) stopGateway()
         }
     }
 

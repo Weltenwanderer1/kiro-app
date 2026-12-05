@@ -383,3 +383,48 @@ class VoiceMachineTest {
         assertFalse(l.ui.bargeIn)
     }
 }
+
+/** 0.6: the rules for a conversation that nobody can tap (screen off, locked). */
+class VoiceMachineBackgroundTest {
+    private fun bg(handsFree: Boolean = true): VoiceUi = VoiceMachine.reduce(VoiceUi(handsFree = handsFree), VoiceEvent.Begin).ui
+        .let { VoiceMachine.reduce(it, VoiceEvent.SetBackground(true)).ui }
+
+    @Test fun `silence keeps listening - even when hands-free is off and after many rounds`() {
+        var ui = bg(handsFree = false)
+        repeat(10) {
+            val step = VoiceMachine.reduce(ui, VoiceEvent.Heard(""))
+            assertEquals(Phase.LISTENING, step.ui.phase)
+            assertEquals(listOf<VoiceEffect>(StartListening), step.effects)
+            ui = step.ui
+        }
+    }
+
+    @Test fun `on screen silence still pauses after the usual rounds`() {
+        var ui = VoiceMachine.reduce(VoiceUi(handsFree = false), VoiceEvent.Begin).ui
+        ui = VoiceMachine.reduce(ui, VoiceEvent.Heard("")).ui
+        assertEquals(Phase.PAUSED, ui.phase)
+    }
+
+    @Test fun `a failure that would wait for a tap ends the conversation with its notice`() {
+        val step = VoiceMachine.reduce(bg(), VoiceEvent.ListenFailed("Das Mikrofon ist belegt", fatal = true))
+        assertEquals(Phase.ENDED, step.ui.phase)
+        assertEquals("Das Mikrofon ist belegt", step.ui.notice)
+        assertTrue(VoiceEffect.Release in step.effects)
+    }
+
+    @Test fun `the idle timeout ends it`() {
+        val step = VoiceMachine.reduce(bg(), VoiceEvent.IdleTimeout)
+        assertEquals(Phase.ENDED, step.ui.phase)
+        assertTrue(VoiceEffect.Release in step.effects)
+    }
+
+    @Test fun `farewell commands end it, longer sentences do not`() {
+        for (w in listOf("Tschüss Kiro", "tschüss, Kiro!", "Ende", "Auf Wiedersehen", "Gespräch beenden")) {
+            assertTrue(w, VoiceCommands.isEnd(w))
+            val step = VoiceMachine.reduce(bg(), VoiceEvent.Heard(w))
+            assertEquals(w, Phase.ENDED, step.ui.phase)
+            assertTrue(step.effects.none { it is VoiceEffect.Submit })
+        }
+        for (w in listOf("das Ende der Welt", "Wie spät ist es", "tschüss sagen auf Italienisch")) assertFalse(w, VoiceCommands.isEnd(w))
+    }
+}

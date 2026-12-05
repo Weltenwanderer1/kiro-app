@@ -41,6 +41,11 @@ data class VoiceUi(
     val sent: String = "",
     /** The German offline language pack is missing and can be downloaded. */
     val modelOffer: Boolean = false,
+    /**
+     * The app is not on screen (home, screen off, locked): nobody can tap. Silence then does not pause the mode (it keeps
+     * listening until the host's two-minute timer ends it) and a failure ends it with a notice instead of waiting for a tap.
+     */
+    val background: Boolean = false,
 )
 
 sealed interface VoiceEvent {
@@ -54,6 +59,12 @@ sealed interface VoiceEvent {
     data object End : VoiceEvent
     data class SetHandsFree(val on: Boolean) : VoiceEvent
     data class SetBargeIn(val on: Boolean) : VoiceEvent
+
+    /** The app went to the background / came back to the screen (see [VoiceUi.background]). */
+    data class SetBackground(val on: Boolean) : VoiceEvent
+
+    /** Two minutes without anyone speaking while nobody looks at the app: the host ends the conversation. */
+    data object IdleTimeout : VoiceEvent
 
     /** The detector heard the user talk over the reading. Only means something while SPEAKING. */
     data object BargeIn : VoiceEvent
@@ -115,7 +126,7 @@ object VoiceMachine {
 
     fun reduce(s: VoiceUi, e: VoiceEvent): Step {
         if (s.phase == Phase.ENDED) return Step(s) // nothing revives a finished conversation
-        val step = transition(s, e)
+        val step = unattended(s, transition(s, e))
         val wasWatching = s.phase == Phase.SPEAKING && s.bargeIn
         val watching = step.ui.phase == Phase.SPEAKING && step.ui.bargeIn
         return when {
@@ -126,6 +137,17 @@ object VoiceMachine {
         }
     }
 
+    /**
+     * Nobody can tap in the background: a transition that would wait for a tap because something went wrong (microphone,
+     * recognizer, sending) ends the conversation instead, with the notice that came with it.
+     */
+    private fun unattended(before: VoiceUi, step: Step): Step {
+        val now = step.ui
+        if (!now.background || now.phase != Phase.PAUSED || before.phase == Phase.PAUSED) return step
+        if (now.notice == null) return step
+        return Step(now.copy(phase = Phase.ENDED, partial = "", recognizing = false), step.effects + VoiceEffect.Release)
+    }
+
     private fun transition(s: VoiceUi, e: VoiceEvent): Step {
         return when (e) {
             VoiceEvent.Begin -> if (s.phase == Phase.IDLE) listen(s, reset = true) else Step(s)
@@ -133,6 +155,8 @@ object VoiceMachine {
             VoiceEvent.End -> Step(s.copy(phase = Phase.ENDED, partial = "", recognizing = false), listOf(VoiceEffect.Release))
             is VoiceEvent.SetHandsFree -> Step(s.copy(handsFree = e.on))
             is VoiceEvent.SetBargeIn -> Step(s.copy(bargeIn = e.on))
+            is VoiceEvent.SetBackground -> Step(s.copy(background = e.on))
+            VoiceEvent.IdleTimeout -> Step(s.copy(phase = Phase.ENDED, partial = "", recognizing = false), listOf(VoiceEffect.Release))
             VoiceEvent.BargeIn -> onBargeIn(s)
             is VoiceEvent.Partial -> if (s.phase == Phase.LISTENING) Step(s.copy(partial = e.text, recognizing = false)) else Step(s)
             VoiceEvent.Recognizing -> if (s.phase == Phase.LISTENING) Step(s.copy(recognizing = true)) else Step(s)
@@ -190,6 +214,8 @@ object VoiceMachine {
         if (s.phase != Phase.LISTENING) return Step(s)
         val clean = text.trim()
         if (clean.isEmpty()) return onNoSpeech(s)
+        // "Tschüss Kiro" / "Ende": the whole utterance is the farewell, nothing goes to the server.
+        if (VoiceCommands.isEnd(clean)) return Step(s.copy(phase = Phase.ENDED, partial = "", recognizing = false, notice = null), listOf(VoiceEffect.Release))
         return Step(
             s.copy(phase = Phase.THINKING, partial = "", recognizing = false, sent = clean, notice = null, silentRounds = 0, interruptedNext = false),
             listOf(VoiceEffect.Submit(clean, s.interruptedNext)),
@@ -199,7 +225,8 @@ object VoiceMachine {
     private fun onNoSpeech(s: VoiceUi): Step {
         if (s.phase != Phase.LISTENING) return Step(s)
         val rounds = s.silentRounds + 1
-        return if (s.handsFree && rounds < MAX_SILENT_ROUNDS) {
+        // Unattended (screen off) there is nobody to tap: keep listening, the host's idle timer ends it after two minutes.
+        return if (s.background || (s.handsFree && rounds < MAX_SILENT_ROUNDS)) {
             Step(s.copy(silentRounds = rounds, partial = "", recognizing = false), listOf(VoiceEffect.StartListening))
         } else {
             Step(s.copy(phase = Phase.PAUSED, silentRounds = rounds, partial = "", recognizing = false), listOf(VoiceEffect.CancelListening))
@@ -222,5 +249,18 @@ object VoiceMachine {
         if (!s.handsFree) return Step(next.copy(phase = Phase.PAUSED, partial = ""))
         // No turn limit (Günther's call, 0.2.1): hands-free goes on until silence, a tap or "Beenden".
         return listen(next, reset = false)
+    }
+}
+
+/** Spoken commands that end the conversation (only the whole utterance counts, so "das Ende der Welt" is just a sentence). */
+object VoiceCommands {
+    private val END = setOf(
+        "ende", "ende kiro", "tschüss", "tschüss kiro", "tschüs", "tschüs kiro", "tschuess", "tschuess kiro",
+        "auf wiedersehen", "auf wiedersehen kiro", "gespräch beenden", "kiro beenden", "beenden",
+    )
+
+    fun isEnd(text: String): Boolean {
+        val norm = text.lowercase().replace(Regex("[^\\p{L}\\p{N} ]"), " ").trim().replace(Regex("\\s+"), " ")
+        return norm in END
     }
 }

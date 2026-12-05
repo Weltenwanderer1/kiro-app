@@ -30,13 +30,25 @@ object AndroidVoice {
     }
 }
 
-/** The chat of one contact as the talk mode sees it: spoken turns go in with `voice_turn`, nothing else changes. */
-class ControllerVoiceChat(private val controller: ChatController) : VoiceChat {
+/**
+ * The chat of one contact as the talk mode sees it: spoken turns go in with `voice_turn`, nothing else changes.
+ * [locked]: the phone is locked (a conversation by "Hey Kiro" with "Auch bei gesperrtem Handy"). Then no spoken line may
+ * be a command: whatever the recognizer heard that starts with "/" (such as `/restart`) is refused until the phone is unlocked.
+ */
+class ControllerVoiceChat(private val controller: ChatController, locked: () -> Boolean = { false }) : VoiceChat by LockGuardedChat(object : VoiceChat {
     override val state: StateFlow<ChatScreenState> get() = controller.state
     override suspend fun sendVoice(text: String, interrupted: Boolean): Boolean =
         controller.send(text, emptyList(), VoiceTurn(interrupted = interrupted))
 
     override suspend fun interrupt() = controller.interrupt()
+}, locked)
+
+/** Refuses spoken slash commands (such as `/restart`) while the phone is locked; everything else passes. */
+class LockGuardedChat(private val inner: VoiceChat, private val locked: () -> Boolean) : VoiceChat by inner {
+    override suspend fun sendVoice(text: String, interrupted: Boolean): Boolean {
+        if (text.trimStart().startsWith("/") && locked()) return false
+        return inner.sendVoice(text, interrupted)
+    }
 }
 
 /** Entry from the launcher shortcut and the quick-settings tile: the Kiro chat, straight into the talk mode. */

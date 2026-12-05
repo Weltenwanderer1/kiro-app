@@ -69,6 +69,8 @@ import app.kiro.ui.InboxScreen
 import app.kiro.ui.PushSettingsUi
 import app.kiro.ui.ActionAskDialog
 import app.kiro.ui.ActionSettingsUi
+import app.kiro.ui.WakeSettingsUi
+import app.kiro.wake.WakeStatusText
 import app.kiro.push.PushService
 import app.kiro.push.PushStatusText
 import androidx.core.app.NotificationManagerCompat
@@ -214,6 +216,15 @@ private fun HomeRoot(
     var talking by remember { mutableStateOf(false) }
     val snackbar = remember { SnackbarHostState() }
 
+    // A conversation that is already running (the activation word started it, or it carried on while the screen was off) gets its window.
+    val hostState by container.talk.state.collectAsStateWithLifecycle()
+    LaunchedEffect(hostState.active) {
+        if (hostState.active) {
+            hostState.profile?.let { selected = it }
+            talking = true
+        }
+    }
+
     // Talk mode: the microphone permission is asked for at the first tap, with an explanation when it is refused.
     val askMic = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
         if (granted) talking = true else scope.launch { micRefused(context, snackbar) }
@@ -221,6 +232,11 @@ private fun HomeRoot(
     fun startTalk() {
         if (ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) talking = true
         else askMic.launch(Manifest.permission.RECORD_AUDIO)
+    }
+    // "Hey Kiro": switching it on needs the microphone permission, asked at that moment with the reason.
+    var wakeOn by remember { mutableStateOf(container.settings.wakeEnabled) }
+    val askMicForWake = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        if (granted) { wakeOn = true; container.wake.enable() } else { wakeOn = false; scope.launch { micRefusedForWake(context, snackbar) } }
     }
     // Push: the notification permission is asked for once (Android 13+). A refusal is explained, never fatal.
     val askNotifications = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
@@ -500,6 +516,11 @@ private fun HomeRoot(
         var pushPort by remember { mutableStateOf(container.settings.pushPort) }
         var actionsOn by remember { mutableStateOf(container.settings.actionsEnabled) }
         var actionsDirect by remember { mutableStateOf(container.settings.actionsDirect) }
+        var wakeMode by remember { mutableStateOf(container.settings.wakeMode) }
+        var wakeLocked by remember { mutableStateOf(container.settings.wakeWhenLocked) }
+        var wakeThreshold by remember { mutableStateOf(container.settings.wakeThreshold) }
+        val wakeState by container.wake.state.collectAsStateWithLifecycle()
+        val falseStarts = container.settings.wakeFalseStarts
         val dndAccess = remember { AndroidPhone(context).dndAccessGranted() }
         val pushStatus by container.push.status.collectAsStateWithLifecycle()
         val notificationsAllowed = remember { NotificationManagerCompat.from(context).areNotificationsEnabled() }
@@ -532,6 +553,23 @@ private fun HomeRoot(
                 onEnabled = { actionsOn = it; container.settings.actionsEnabled = it },
                 onDirect = { actionsDirect = it; container.settings.actionsDirect = it },
                 onOpenDndSettings = { openDndAccessSettings(context) },
+            ),
+            wake = WakeSettingsUi(
+                enabled = wakeOn, mode = wakeMode, whenLocked = wakeLocked, threshold = wakeThreshold,
+                statusLine = WakeStatusText.settingsLine(wakeState, wakeOn), falseStarts = falseStarts,
+                onEnabled = { on ->
+                    if (!on) { wakeOn = false; container.wake.turnOff() }
+                    else if (ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) {
+                        wakeOn = true; container.wake.enable()
+                    } else {
+                        wakeOn = true
+                        askMicForWake.launch(Manifest.permission.RECORD_AUDIO)
+                    }
+                },
+                onMode = { wakeMode = it; container.settings.wakeMode = it; container.wake.settingsChanged() },
+                onWhenLocked = { wakeLocked = it; container.settings.wakeWhenLocked = it },
+                onThreshold = { wakeThreshold = it; container.settings.wakeThreshold = it; container.wake.settingsChanged() },
+                onOpenBatterySettings = { openBatterySettings(context) },
             ),
         )
     }
@@ -574,6 +612,16 @@ private fun openFirst(context: Context, intents: List<Intent>, failure: String) 
         }
     }
     Toast.makeText(context, failure, Toast.LENGTH_LONG).show()
+}
+
+/** "Hey Kiro" needs the microphone: the switch stays off after a refusal. */
+private suspend fun micRefusedForWake(context: Context, snackbar: SnackbarHostState) {
+    val r = snackbar.showSnackbar(
+        "Für „Hey Kiro“ braucht Kiro das Mikrofon. Es hört nur auf das Wort; erst danach beginnt ein Gespräch.",
+        actionLabel = "Einstellungen",
+        duration = androidx.compose.material3.SnackbarDuration.Long,
+    )
+    if (r == SnackbarResult.ActionPerformed) openFirst(context, listOf(Intent(AndroidSettings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:${context.packageName}"))), "Die Einstellungen lassen sich nicht öffnen")
 }
 
 /** The microphone permission was refused: say why it is needed, and offer the Android settings (a second refusal is silent). */
