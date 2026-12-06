@@ -31,7 +31,6 @@ import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -41,7 +40,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -55,7 +53,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import app.kiro.Contact
 import app.kiro.Contacts
 import app.kiro.R
@@ -84,7 +84,7 @@ fun ContactBar(
     onInbox: () -> Unit = {},
 ) {
     var menu by remember { mutableStateOf(false) }
-    Row(Modifier.fillMaxWidth().background(KiroColors.Surface).statusBarsPadding().padding(start = 8.dp, end = 4.dp, top = 6.dp, bottom = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+    Row(Modifier.fillMaxWidth().background(KiroColors.Ground).statusBarsPadding().hairlineBottom().padding(start = 8.dp, end = 4.dp, top = 6.dp, bottom = 6.dp), verticalAlignment = Alignment.CenterVertically) {
         Row(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             Contacts.all.forEach { c -> ContactTab(c, c.profile == selected, c.profile in busy) { onSelect(c.profile) } }
         }
@@ -92,7 +92,7 @@ fun ContactBar(
             Icon(painterResource(R.drawable.ic_chats), contentDescription = "Gespräche", tint = KiroColors.TextDim)
         }
         IconButton(onClick = onInbox) {
-            BadgedBox(badge = { if (unread > 0) Badge { Text(if (unread > 99) "99+" else unread.toString()) } }) {
+            BadgedBox(badge = { if (unread > 0) Badge(containerColor = KiroColors.AccentFill, contentColor = KiroColors.OnUser) { Text(if (unread > 99) "99+" else unread.toString()) } }) {
                 Icon(Icons.Default.Notifications, contentDescription = if (unread > 0) "Mitteilungen, $unread ungelesen" else "Mitteilungen", tint = KiroColors.TextDim)
             }
         }
@@ -111,14 +111,14 @@ fun ContactBar(
 @Composable
 private fun ContactTab(c: Contact, selected: Boolean, busy: Boolean, onClick: () -> Unit) {
     Row(
-        Modifier.background(if (selected) c.color.copy(alpha = 0.2f) else KiroColors.Ground.copy(alpha = 0f), RoundedCornerShape(20.dp))
-            .border(1.dp, if (selected) c.color else KiroColors.Outline, RoundedCornerShape(20.dp))
-            .clickable(onClick = onClick).padding(horizontal = 12.dp, vertical = 7.dp),
+        Modifier.background(if (selected) c.color.copy(alpha = 0.2f) else KiroColors.Ground.copy(alpha = 0f), RoundedCornerShape(50))
+            .border(1.dp, if (selected) c.color else KiroColors.Outline, RoundedCornerShape(50))
+            .clickable(onClick = onClick).padding(horizontal = 10.dp, vertical = 7.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Box(Modifier.size(8.dp).background(if (busy) c.color else KiroColors.Outline, CircleShape))
         Spacer(Modifier.width(7.dp))
-        Text(c.name, color = if (selected) KiroColors.Text else KiroColors.TextDim, style = MaterialTheme.typography.labelLarge, maxLines = 1)
+        Text(c.name, color = if (selected) KiroColors.Text else KiroColors.TextDim, style = MaterialTheme.typography.labelLarge.copy(fontSize = 14.sp, fontWeight = FontWeight.Medium), maxLines = 1)
     }
 }
 
@@ -126,12 +126,12 @@ private fun ContactTab(c: Contact, selected: Boolean, busy: Boolean, onClick: ()
 fun ConnectionBanner(state: ConnectionState, onRetry: () -> Unit, restarting: Boolean = false) {
     // After `/restart` the drop is expected: say so instead of "Keine Verbindung" and its retry countdown.
     if (restarting && state !is ConnectionState.AuthRequired) {
-        Banner("Server startet neu …", null, KiroColors.SurfaceHigh, onRetry)
+        Banner("Server startet neu …", null, false, onRetry)
         return
     }
     when (state) {
         is ConnectionState.Connected, ConnectionState.Idle -> Unit
-        is ConnectionState.Connecting -> Banner("Verbinde …", null, KiroColors.SurfaceHigh, onRetry)
+        is ConnectionState.Connecting -> Banner("Verbinde …", null, false, onRetry)
         is ConnectionState.Waiting -> {
             val left by produceState(state.retryInMs / 1000, state) {
                 var ms = state.retryInMs
@@ -140,21 +140,19 @@ fun ConnectionBanner(state: ConnectionState, onRetry: () -> Unit, restarting: Bo
             }
             if (state.vpnRequired) {
                 val context = LocalContext.current
-                Banner("Tailscale ist aus – ohne VPN verbindet sich Kiro nicht", "Tailscale", Color3) { Tailscale.open(context) }
+                Banner("Tailscale ist aus – ohne VPN verbindet sich Kiro nicht", "Tailscale", true) { Tailscale.open(context) }
             } else {
-                Banner("Keine Verbindung – ${state.reason}. Neuer Versuch in $left s", "Jetzt", Color3, onRetry)
+                Banner("Keine Verbindung – ${state.reason}. Neuer Versuch in $left s", "Jetzt", true, onRetry)
             }
         }
-        is ConnectionState.AuthRequired -> Banner("Anmeldung abgelaufen", null, Color3, onRetry)
+        is ConnectionState.AuthRequired -> Banner("Anmeldung abgelaufen", null, true, onRetry)
     }
 }
 
-private val Color3 = androidx.compose.ui.graphics.Color(0xFF4A2A1A)
-
 @Composable
-private fun Banner(text: String, action: String?, bg: androidx.compose.ui.graphics.Color, onAction: () -> Unit) {
-    Row(Modifier.fillMaxWidth().background(bg).padding(horizontal = 14.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-        Text(text, style = MaterialTheme.typography.labelMedium, color = KiroColors.OnUser, modifier = Modifier.weight(1f), maxLines = 2, overflow = TextOverflow.Ellipsis)
+private fun Banner(text: String, action: String?, warn: Boolean, onAction: () -> Unit) {
+    Row(Modifier.fillMaxWidth().background(KiroColors.SurfaceHigh).padding(horizontal = 14.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+        Text(text, style = MaterialTheme.typography.labelMedium, color = if (warn) KiroColors.Warn else KiroColors.Text, modifier = Modifier.weight(1f), maxLines = 2, overflow = TextOverflow.Ellipsis)
         if (action != null) TextButton(onClick = onAction) { Text(action) }
     }
 }
@@ -180,7 +178,7 @@ fun SettingsSheet(
     var confirm by remember { mutableStateOf(false) }
     var licenses by remember { mutableStateOf(false) }
     if (licenses) LicensesDialog(onDismiss = { licenses = false })
-    ModalBottomSheet(onDismissRequest = onDismiss, containerColor = KiroColors.Surface) {
+    ModalBottomSheet(onDismissRequest = onDismiss, containerColor = KiroColors.Ground) {
         Column(Modifier.verticalScroll(rememberScrollState()).padding(horizontal = 20.dp).padding(bottom = 28.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Text("Einstellungen", style = MaterialTheme.typography.titleMedium)
             InfoRow("Server", serverUrl)
@@ -203,7 +201,7 @@ fun SettingsSheet(
             if (updates != null) UpdateSettings(updates)
             InfoRow("Version", version)
             TextButton(onClick = { licenses = true }) { Text("Lizenzen (Open Source)") }
-            OutlinedButton(onClick = { confirm = true }, modifier = Modifier.fillMaxWidth()) { Text("Abmelden") }
+            SecondaryButton(onClick = { confirm = true }, modifier = Modifier.fillMaxWidth()) { Text("Abmelden") }
         }
     }
     if (confirm) {
@@ -272,7 +270,7 @@ private fun ChatDisplaySettings(c: ChatDisplaySettingsUi) {
         }
         Switch(checked = c.showToolCalls, onCheckedChange = c.onShowToolCalls)
     }
-    HorizontalDivider(color = KiroColors.Outline)
+    KiroDivider()
 }
 
 /** Everything the "Push-Nachrichten" block of the settings shows and does; the screen holds no logic of its own. */
@@ -289,7 +287,7 @@ data class PushSettingsUi(
 
 @Composable
 private fun PushSettings(p: PushSettingsUi) {
-    HorizontalDivider(color = KiroColors.Outline)
+    KiroDivider()
     Row(verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(1f)) {
             Text("Push-Nachrichten")
@@ -313,15 +311,15 @@ private fun PushSettings(p: PushSettingsUi) {
         )
         if (!p.notificationsAllowed) {
             Text("Benachrichtigungen sind für Kiro ausgeschaltet – Nachrichten landen nur unter „Mitteilungen“.", color = KiroColors.Danger, style = MaterialTheme.typography.labelMedium)
-            OutlinedButton(onClick = p.onOpenNotificationSettings, modifier = Modifier.fillMaxWidth()) { Text("Benachrichtigungen erlauben") }
+            SecondaryButton(onClick = p.onOpenNotificationSettings, modifier = Modifier.fillMaxWidth()) { Text("Benachrichtigungen erlauben") }
         }
         Text(
             "Damit Android den Dienst nicht einschläft: Akku auf „Nicht eingeschränkt“ stellen (Einstellungen → Akku).",
             color = KiroColors.TextDim, style = MaterialTheme.typography.labelMedium,
         )
-        OutlinedButton(onClick = p.onOpenBatterySettings, modifier = Modifier.fillMaxWidth()) { Text("Akku-Einstellungen öffnen") }
+        SecondaryButton(onClick = p.onOpenBatterySettings, modifier = Modifier.fillMaxWidth()) { Text("Akku-Einstellungen öffnen") }
     }
-    HorizontalDivider(color = KiroColors.Outline)
+    KiroDivider()
 }
 
 /** Everything the "Handy-Aktionen" block of the settings shows and does. */
@@ -359,10 +357,10 @@ private fun ActionSettings(a: ActionSettingsUi) {
         }
         if (!a.dndAccess) {
             Text("Für „Nicht stören“ fehlt der Zugriff. Ohne ihn kann Kiro es nicht schalten.", color = KiroColors.TextDim, style = MaterialTheme.typography.labelMedium)
-            OutlinedButton(onClick = a.onOpenDndSettings, modifier = Modifier.fillMaxWidth()) { Text("„Nicht stören“-Zugriff erlauben") }
+            SecondaryButton(onClick = a.onOpenDndSettings, modifier = Modifier.fillMaxWidth()) { Text("„Nicht stören“-Zugriff erlauben") }
         }
     }
-    HorizontalDivider(color = KiroColors.Outline)
+    KiroDivider()
 }
 
 /** The question for an action that needs a yes while the app is open. Back or a tap outside means "Ablehnen". */
@@ -406,8 +404,8 @@ private fun AssistSettings(a: AssistSettingsUi) {
         "Wähle Kiro als „Digitaler Assistent“ (Standard-Apps). Dann startet die lange Seitentaste (am Samsung: Einstellungen → Erweiterte Funktionen → Seitentaste → Lang drücken → Digitaler Assistent) oder ein langer Druck auf die Kopfhörer-Taste ein Gespräch mit Kiro. Bei gesperrtem Handy oder aktiver App-Sperre öffnet sich nur die Entsperrung – ein Gespräch beginnt erst, wenn du die Taste danach nochmal drückst. Im Gespräch unterbricht ein kurzer Druck auf die Kopfhörer-Taste Kiro.",
         color = KiroColors.TextDim, style = MaterialTheme.typography.labelMedium,
     )
-    OutlinedButton(onClick = a.onOpenAssistantSettings, modifier = Modifier.fillMaxWidth()) { Text("Standard-App „Digitaler Assistent“ wählen") }
-    HorizontalDivider(color = KiroColors.Outline)
+    SecondaryButton(onClick = a.onOpenAssistantSettings, modifier = Modifier.fillMaxWidth()) { Text("Standard-App „Digitaler Assistent“ wählen") }
+    KiroDivider()
 }
 
 @Composable
@@ -425,9 +423,9 @@ private fun WakeSettings(w: WakeSettingsUi) {
     if (w.enabled) {
         val d = w.diagnosis
         val bad = d != null && d.why != WakeWhy.LISTENING && d.why != WakeWhy.CONVERSATION && d.why != WakeWhy.TESTING
-        Text(d?.text ?: w.statusLine, color = if (bad) KiroColors.OrangeSoft else KiroColors.TextDim, style = MaterialTheme.typography.bodyMedium)
-        if (d?.fix != null) OutlinedButton(onClick = { w.onFix(d.fix) }, modifier = Modifier.fillMaxWidth()) { Text(d.fix.label) }
-        OutlinedButton(onClick = w.onTest, modifier = Modifier.fillMaxWidth()) { Text("Testen: Wird „Hey Kiro“ erkannt?") }
+        Text(d?.text ?: w.statusLine, color = if (bad) KiroColors.Warn else KiroColors.TextDim, style = MaterialTheme.typography.bodyMedium)
+        if (d?.fix != null) SecondaryButton(onClick = { w.onFix(d.fix) }, modifier = Modifier.fillMaxWidth()) { Text(d.fix.label) }
+        SecondaryButton(onClick = w.onTest, modifier = Modifier.fillMaxWidth()) { Text("Testen: Wird „Hey Kiro“ erkannt?") }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             WakeMode.entries.forEach { m ->
                 FilterChip(selected = w.mode == m, onClick = { w.onMode(m) }, label = { Text(m.label) })
@@ -462,7 +460,7 @@ private fun WakeSettings(w: WakeSettingsUi) {
             "Nach einem Neustart des Handys einmal die App öffnen – erst dann darf Android das Mikrofon wieder für „Hey Kiro“ freigeben.",
             color = KiroColors.TextDim, style = MaterialTheme.typography.labelMedium,
         )
-        OutlinedButton(onClick = w.onOpenBatterySettings, modifier = Modifier.fillMaxWidth()) { Text("Akku-Einstellungen öffnen") }
+        SecondaryButton(onClick = w.onOpenBatterySettings, modifier = Modifier.fillMaxWidth()) { Text("Akku-Einstellungen öffnen") }
     }
-    HorizontalDivider(color = KiroColors.Outline)
+    KiroDivider()
 }

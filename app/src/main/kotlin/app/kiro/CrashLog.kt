@@ -3,8 +3,8 @@ package app.kiro
 import android.content.Context
 import android.content.Intent
 import android.os.Build
+import app.kiro.ui.PrimaryButton
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -53,7 +53,7 @@ fun CrashReportDialog() {
         title = { Text("Kiro ist abgestürzt") },
         text = { Text("Beim letzten Mal ist Kiro abgestürzt. Schick den Fehlerbericht an Kiro (z. B. per Telegram), dann kann er es reparieren. Der Bericht enthält keine Chats und keine Passwörter.") },
         confirmButton = {
-            Button(onClick = {
+            PrimaryButton(onClick = {
                 report = null
                 val send = Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, "Kiro-Absturzbericht\n\n$r")
                 context.startActivity(Intent.createChooser(send, "Fehlerbericht senden").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))

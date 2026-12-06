@@ -1,6 +1,7 @@
 package app.kiro.ui
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
@@ -184,12 +185,12 @@ fun ChatScreen(
     Column(modifier.fillMaxSize()) {
         if (modelChip != null) {
             Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 5.dp), horizontalArrangement = Arrangement.Center) {
-                ModelChip(modelChip, if (screen.pending != null) KiroColors.OrangeSoft else contact.color, actions.onOpenModel)
+                ModelChip(modelChip, if (screen.pending != null) KiroColors.Warn else contact.color, actions.onOpenModel)
             }
         }
         Box(Modifier.weight(1f).fillMaxWidth().pointerInput(Unit) { detectTapGestures { } }) {
             when {
-                screen.loading -> CircularProgressIndicator(Modifier.align(Alignment.Center), color = KiroColors.Orange)
+                screen.loading -> CircularProgressIndicator(Modifier.align(Alignment.Center), color = KiroColors.Accent)
                 rows.isEmpty() && queued.isEmpty() && chat.items.isEmpty() -> EmptyState(contact)
                 else -> LazyColumn(
                     state = listState,
@@ -226,8 +227,8 @@ fun ChatScreen(
                 }
             }
             if (screen.syncing) Text(
-                "Gleiche ab …", color = KiroColors.TextDim, style = MaterialTheme.typography.labelSmall,
-                modifier = Modifier.align(Alignment.TopCenter).padding(top = 4.dp).background(KiroColors.Surface, RoundedCornerShape(10.dp)).padding(horizontal = 10.dp, vertical = 3.dp),
+                "Gleiche ab …", color = KiroColors.TextSoft, style = MaterialTheme.typography.labelSmall,
+                modifier = Modifier.align(Alignment.TopCenter).padding(top = 4.dp).background(KiroColors.SurfaceHigh, RoundedCornerShape(50)).padding(horizontal = 10.dp, vertical = 3.dp),
             )
         }
         screen.error?.let { ErrorBar(it, actions.onReload, actions.onDismissError) }
@@ -240,12 +241,12 @@ fun ChatScreen(
 /** A chat of another surface (Telegram) is read here; carrying on starts a new app chat with a short reference. */
 @Composable
 private fun ReadOnlyBar(origin: String, onContinue: () -> Unit) {
-    Column(Modifier.fillMaxWidth().background(KiroColors.Surface).navigationBarsPadding().padding(horizontal = 14.dp, vertical = 8.dp)) {
+    Column(Modifier.fillMaxWidth().background(KiroColors.Ground).hairlineTop().navigationBarsPadding().padding(horizontal = 14.dp, vertical = 8.dp)) {
         Text(
             "Dieses $origin-Gespräch ist hier nur zum Lesen – so bleibt es in $origin ungestört.",
             color = KiroColors.TextDim, style = MaterialTheme.typography.labelMedium, modifier = Modifier.padding(bottom = 6.dp),
         )
-        androidx.compose.material3.Button(onClick = onContinue, modifier = Modifier.fillMaxWidth()) { Text("Hier weitermachen") }
+        PrimaryButton(onClick = onContinue, modifier = Modifier.fillMaxWidth()) { Text("Hier weitermachen") }
     }
 }
 
@@ -255,23 +256,23 @@ private fun SlashSuggestions(commands: SlashCatalogState, typed: String, onPick:
     val list = remember(typed, commands.catalog) { (commands.catalog ?: SlashCatalog.EMPTY).suggest(typed) }
     if (list.isEmpty() && !typed.trimStart().startsWith("/")) return
     if (typed.any { it.isWhitespace() }) return
-    Column(Modifier.fillMaxWidth().padding(bottom = 6.dp).background(KiroColors.SurfaceHigh, RoundedCornerShape(14.dp))) {
+    Column(Modifier.fillMaxWidth().padding(bottom = 6.dp).background(KiroColors.SurfaceHigh, RoundedCornerShape(16.dp))) {
         LazyColumn(Modifier.heightIn(max = 232.dp)) {
             if (list.isEmpty()) item(key = "none") {
-                Text("Kein passender Befehl", color = KiroColors.TextDim, modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp), style = MaterialTheme.typography.bodyMedium)
+                Text("Kein passender Befehl", color = KiroColors.TextSoft, modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp), style = MaterialTheme.typography.bodyMedium)
             }
             items(list, key = { it.name }) { c ->
                 Column(Modifier.fillMaxWidth().clickable { onPick(c.name) }.padding(horizontal = 14.dp, vertical = 7.dp)) {
-                    Text(c.name, color = KiroColors.Orange, style = MaterialTheme.typography.bodyLarge, maxLines = 1)
+                    Text(c.name, color = KiroColors.Accent, style = MaterialTheme.typography.bodyLarge, maxLines = 1)
                     val d = listOfNotNull(c.description.takeIf { it.isNotBlank() }, c.usage?.let { "Aufruf: $it" }).joinToString(" · ")
-                    if (d.isNotBlank()) Text(d, color = KiroColors.TextDim, style = MaterialTheme.typography.labelMedium, maxLines = 2, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+                    if (d.isNotBlank()) Text(d, color = KiroColors.TextSoft, style = MaterialTheme.typography.labelMedium, maxLines = 2, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
                 }
             }
         }
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Text(
                 commands.error ?: if (commands.loading) "Befehle werden geladen …" else if (commands.catalog == null) "Befehlsliste noch nicht geladen" else "",
-                color = KiroColors.TextDim, style = MaterialTheme.typography.labelSmall, modifier = Modifier.weight(1f).padding(start = 14.dp), maxLines = 1,
+                color = KiroColors.TextSoft, style = MaterialTheme.typography.labelSmall, modifier = Modifier.weight(1f).padding(start = 14.dp), maxLines = 1,
             )
             TextButton(onClick = onReload) { Text("Befehle neu laden") }
         }
@@ -291,14 +292,17 @@ private fun EmptyState(contact: Contact) {
 
 @Composable
 private fun TypingDots() {
-    Box(Modifier.background(KiroColors.Surface, RoundedCornerShape(18.dp)).padding(horizontal = 16.dp, vertical = 12.dp)) {
-        CircularProgressIndicator(Modifier.size(16.dp), strokeWidth = 2.dp, color = KiroColors.Orange)
+    Box(Modifier.padding(horizontal = 4.dp, vertical = 8.dp)) {
+        CircularProgressIndicator(Modifier.size(16.dp), strokeWidth = 2.dp, color = KiroColors.Accent)
     }
 }
 
 @Composable
 private fun ErrorBar(text: String, onReload: () -> Unit, onDismiss: () -> Unit) {
-    Row(Modifier.fillMaxWidth().background(Color(0xFF3B1D1D)).padding(horizontal = 14.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+    Row(
+        Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp).border(1.dp, KiroColors.Danger.copy(alpha = 0.5f), RoundedCornerShape(16.dp)).padding(start = 14.dp, end = 4.dp, top = 2.dp, bottom = 2.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
         Text(text, color = KiroColors.Danger, style = MaterialTheme.typography.labelLarge, modifier = Modifier.weight(1f))
         TextButton(onClick = onReload) { Text("Neu laden") }
         TextButton(onClick = onDismiss) { Text("OK") }
@@ -318,7 +322,7 @@ private fun Composer(contact: Contact, draft: Draft, running: Boolean, actions: 
         }
     }
     val hasContent = draft.text.isNotBlank() || draft.attachments.isNotEmpty()
-    Column(Modifier.fillMaxWidth().background(KiroColors.Surface).navigationBarsPadding().imePadding().padding(horizontal = 8.dp, vertical = 6.dp)) {
+    Column(Modifier.fillMaxWidth().background(KiroColors.Ground).hairlineTop().navigationBarsPadding().imePadding().padding(horizontal = 8.dp, vertical = 6.dp)) {
         // Only while the line is a lone "/word" (no space yet): the list narrows as the user types and disappears at the first space.
         if (draft.text.startsWith("/") && draft.attachments.isEmpty()) {
             SlashSuggestions(commands, draft.text, onPick = { actions.onDraftText("$it ") }, onReload = actions.onReloadCommands)
@@ -338,27 +342,27 @@ private fun Composer(contact: Contact, draft: Draft, running: Boolean, actions: 
                 }
             }
             Box(
-                Modifier.weight(1f).background(KiroColors.SurfaceHigh, RoundedCornerShape(22.dp)).padding(horizontal = 14.dp, vertical = 10.dp),
+                Modifier.weight(1f).background(KiroColors.SurfaceHigh, RoundedCornerShape(20.dp)).padding(horizontal = 14.dp, vertical = 10.dp),
             ) {
-                if (draft.text.isEmpty()) Text("Nachricht an ${contact.name}", color = KiroColors.TextDim, style = MaterialTheme.typography.bodyLarge)
+                if (draft.text.isEmpty()) Text("Nachricht an ${contact.name}", color = KiroColors.TextSoft, style = MaterialTheme.typography.bodyLarge)
                 BasicTextField(
                     value = draft.text, onValueChange = actions.onDraftText,
-                    textStyle = TextStyle(color = KiroColors.Text, fontSize = MaterialTheme.typography.bodyLarge.fontSize, lineHeight = MaterialTheme.typography.bodyLarge.lineHeight),
-                    cursorBrush = SolidColor(KiroColors.Orange), maxLines = 6,
+                    textStyle = TextStyle(fontFamily = Inter, color = KiroColors.Text, fontSize = MaterialTheme.typography.bodyLarge.fontSize, lineHeight = MaterialTheme.typography.bodyLarge.lineHeight),
+                    cursorBrush = SolidColor(KiroColors.Accent), maxLines = 6,
                     keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
                     modifier = Modifier.fillMaxWidth().focusRequester(focus),
                 )
             }
             if (running && !hasContent) {
-                // Stop: a square on an orange disc, the usual "cancel generation" sign.
-                IconButton(onClick = actions.onStop, colors = IconButtonDefaults.iconButtonColors(containerColor = KiroColors.Orange)) {
-                    Box(Modifier.size(14.dp).background(KiroColors.Ground, RoundedCornerShape(2.dp)))
+                // Stop: a square on a blue disc, the usual "cancel generation" sign.
+                IconButton(onClick = actions.onStop, colors = IconButtonDefaults.iconButtonColors(containerColor = KiroColors.AccentFill)) {
+                    Box(Modifier.size(14.dp).background(KiroColors.OnUser, RoundedCornerShape(2.dp)))
                 }
             } else if (!hasContent) {
                 // Empty field: the microphone starts the talk mode (the send button would be disabled anyway).
                 IconButton(
                     onClick = actions.onMic,
-                    colors = IconButtonDefaults.iconButtonColors(containerColor = KiroColors.Orange, contentColor = KiroColors.Ground),
+                    colors = IconButtonDefaults.iconButtonColors(containerColor = KiroColors.AccentFill, contentColor = KiroColors.OnUser),
                 ) { Icon(painterResource(R.drawable.ic_mic), contentDescription = "Mit ${contact.name} sprechen") }
             } else {
                 if (running && draft.text.isNotBlank()) {
@@ -366,7 +370,7 @@ private fun Composer(contact: Contact, draft: Draft, running: Boolean, actions: 
                 }
                 IconButton(
                     onClick = actions.onSend, enabled = hasContent,
-                    colors = IconButtonDefaults.iconButtonColors(containerColor = KiroColors.Orange, disabledContainerColor = KiroColors.SurfaceHigh, contentColor = KiroColors.Ground, disabledContentColor = KiroColors.TextDim),
+                    colors = IconButtonDefaults.iconButtonColors(containerColor = KiroColors.AccentFill, disabledContainerColor = KiroColors.SurfaceHigh, contentColor = KiroColors.OnUser, disabledContentColor = KiroColors.TextSoft),
                 ) { Icon(Icons.Default.Send, contentDescription = if (running) "In Warteschlange" else "Senden") }
             }
         }

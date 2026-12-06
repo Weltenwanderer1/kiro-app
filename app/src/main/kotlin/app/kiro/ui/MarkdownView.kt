@@ -58,19 +58,19 @@ private fun BlockView(b: Block) {
             b.spans,
             MaterialTheme.typography.bodyLarge.copy(
                 fontWeight = FontWeight.Bold,
-                fontSize = when (b.level) { 1 -> 22.sp; 2 -> 19.sp; 3 -> 17.sp; else -> 16.sp },
+                fontSize = when (b.level) { 1 -> 20.sp; 2 -> 18.sp; 3 -> 17.sp; else -> 15.sp },
             ),
         )
         is Block.Paragraph -> SpanText(b.spans, MaterialTheme.typography.bodyLarge)
         is Block.ListItem -> Row(Modifier.padding(start = (b.depth * 14).dp)) {
-            Text(b.marker, color = KiroColors.OrangeSoft, modifier = Modifier.width(24.dp), style = MaterialTheme.typography.bodyLarge)
+            Text(b.marker, color = KiroColors.Accent, modifier = Modifier.width(24.dp), style = MaterialTheme.typography.bodyLarge)
             SpanText(b.spans, MaterialTheme.typography.bodyLarge)
         }
         is Block.Quote -> Row(Modifier.height(IntrinsicSize.Min)) {
-            Box(Modifier.width(3.dp).fillMaxHeight().background(KiroColors.Orange, RoundedCornerShape(2.dp)))
+            Box(Modifier.width(3.dp).fillMaxHeight().background(KiroColors.Accent, RoundedCornerShape(2.dp)))
             SpanText(b.spans, MaterialTheme.typography.bodyLarge.copy(fontStyle = FontStyle.Italic), Modifier.padding(start = 10.dp))
         }
-        Block.Rule -> HorizontalDivider(color = KiroColors.Outline)
+        Block.Rule -> KiroDivider()
         is Block.Code -> CodeBlock(b)
         is Block.Table -> TableView(b)
     }
@@ -79,10 +79,10 @@ private fun BlockView(b: Block) {
 @Composable
 private fun CodeBlock(b: Block.Code) {
     Column(
-        Modifier.fillMaxWidth().background(KiroColors.CodeBg, RoundedCornerShape(10.dp)).border(1.dp, KiroColors.Outline, RoundedCornerShape(10.dp)),
+        Modifier.fillMaxWidth().background(KiroColors.CodeBg, RoundedCornerShape(12.dp)).border(1.dp, KiroColors.Outline, RoundedCornerShape(12.dp)),
     ) {
         if (b.lang.isNotBlank()) {
-            Text(b.lang, color = KiroColors.TextDim, style = CodeStyle.copy(fontSize = 11.sp), modifier = Modifier.padding(start = 12.dp, top = 6.dp))
+            Text(b.lang, color = KiroColors.TextSoft, style = CodeStyle.copy(fontSize = 11.sp), modifier = Modifier.padding(start = 12.dp, top = 6.dp))
         }
         Box(Modifier.horizontalScroll(rememberScrollState()).padding(12.dp)) {
             Text(b.text, style = CodeStyle, color = KiroColors.Text, softWrap = false)
@@ -110,7 +110,7 @@ private fun TableView(t: Block.Table) {
                         )
                     }
                 }
-                HorizontalDivider(color = KiroColors.Outline)
+                KiroDivider()
             }
             row(t.header, true)
             t.rows.forEach { row(it, false) }
@@ -139,7 +139,7 @@ fun toAnnotated(spans: List<Span>): AnnotatedString = buildAnnotatedString {
             fontStyle = if (s.italic) FontStyle.Italic else null,
             fontFamily = if (s.code) FontFamily.Monospace else null,
             background = if (s.code) KiroColors.CodeBg else androidx.compose.ui.graphics.Color.Unspecified,
-            color = if (s.link != null) KiroColors.OrangeSoft else androidx.compose.ui.graphics.Color.Unspecified,
+            color = if (s.link != null) KiroColors.Accent else androidx.compose.ui.graphics.Color.Unspecified,
             textDecoration = when {
                 s.link != null -> TextDecoration.Underline
                 s.strike -> TextDecoration.LineThrough

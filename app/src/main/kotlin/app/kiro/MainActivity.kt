@@ -37,10 +37,12 @@ import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
+import androidx.activity.SystemBarStyle
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
@@ -120,7 +122,11 @@ class MainActivity : FragmentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        enableEdgeToEdge()
+        // Black status and navigation bars with light icons, like X "Lights out".
+        enableEdgeToEdge(
+            statusBarStyle = SystemBarStyle.dark(android.graphics.Color.BLACK),
+            navigationBarStyle = SystemBarStyle.dark(android.graphics.Color.BLACK),
+        )
         requestedProfile = Contacts.sanitize(intent?.getStringExtra(EXTRA_PROFILE))
         // Only a fresh start counts: a rotation re-delivers the old intent and must not reopen the microphone.
         if (savedInstanceState == null && wantsTalk(intent)) requestedTalk = true
@@ -205,7 +211,7 @@ fun AppRoot(
     val locked by container.lock.locked.collectAsStateWithLifecycle()
     val session by container.session.collectAsStateWithLifecycle()
     when (val a = auth) {
-        AuthState.Checking -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator(color = KiroColors.Orange) }
+        AuthState.Checking -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator(color = KiroColors.Accent) }
         is AuthState.SignedOut -> LoginScreen(
             initialServer = container.settings.serverUrl,
             initialUser = container.settings.username,
@@ -512,7 +518,10 @@ private fun HomeRoot(
         drawerState = drawer,
         gesturesEnabled = !talking,
         drawerContent = {
-            ModalDrawerSheet(drawerContainerColor = KiroColors.Surface) {
+            ModalDrawerSheet(
+                drawerContainerColor = KiroColors.Ground,
+                modifier = Modifier.border(androidx.compose.ui.unit.Dp.Hairline, KiroColors.Outline, androidx.compose.foundation.shape.RoundedCornerShape(topEnd = 16.dp, bottomEnd = 16.dp)),
+            ) {
                 ChatListPanel(contact, listState, screen.sessionId ?: screen.readOnly?.sourceId, chatList)
             }
         },

@@ -132,7 +132,7 @@ private fun BigButton(ui: VoiceUi, contact: Contact, onTap: () -> Unit) {
             .clickable(onClick = onTap),
         contentAlignment = Alignment.Center,
     ) {
-        val tint = if (active) KiroColors.Ground else KiroColors.Orange
+        val tint = if (active) KiroColors.Ground else KiroColors.Accent
         when {
             ui.phase == Phase.THINKING || ui.phase == Phase.SPEAKING ->
                 Box(Modifier.size(34.dp).background(tint, RoundedCornerShape(5.dp))) // the same square as the chat's stop button

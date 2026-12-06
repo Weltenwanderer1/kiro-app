@@ -11,7 +11,9 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.lazy.LazyColumn
@@ -22,6 +24,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
@@ -83,7 +86,7 @@ fun InboxScreen(
     }
     Column(Modifier.fillMaxSize().background(KiroColors.Ground)) {
         Row(
-            Modifier.fillMaxWidth().background(KiroColors.Surface).statusBarsPadding().padding(start = 4.dp, end = 8.dp, top = 4.dp, bottom = 4.dp),
+            Modifier.fillMaxWidth().background(KiroColors.Ground).statusBarsPadding().hairlineBottom().padding(start = 4.dp, end = 8.dp, top = 4.dp, bottom = 4.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Zurück", tint = KiroColors.TextDim) }
@@ -112,11 +115,10 @@ fun InboxScreen(
             LazyColumn(
                 state = list,
                 modifier = Modifier.fillMaxSize().navigationBarsPadding(),
-                contentPadding = androidx.compose.foundation.layout.PaddingValues(12.dp),
-                verticalArrangement = Arrangement.spacedBy(10.dp),
             ) {
                 items(shown, key = { it.id }) { m ->
                     MessageCard(m, highlighted = m.id == focusId, onRead = { onRead(m.id) }, onDelete = { onDelete(m.id) })
+                    KiroDivider()
                 }
             }
         }
@@ -125,36 +127,40 @@ fun InboxScreen(
 
 @Composable
 private fun MessageCard(m: InboxItem, highlighted: Boolean, onRead: () -> Unit, onDelete: () -> Unit) {
-    val shape = RoundedCornerShape(14.dp)
-    Column(
+    // Timeline row, flat on black (0.8): round symbol on the left; the unread dot and the bold title carry "new".
+    Row(
         Modifier.fillMaxWidth()
-            .background(KiroColors.Surface, shape)
-            .border(1.dp, if (highlighted) KiroColors.Orange else KiroColors.Outline, shape)
+            .background(if (highlighted) KiroColors.SurfaceHigh else Color.Transparent)
             .clickable(onClick = onRead)
-            .padding(start = 14.dp, top = 8.dp, end = 4.dp, bottom = 12.dp),
-        verticalArrangement = Arrangement.spacedBy(6.dp),
+            .padding(start = 16.dp, top = 8.dp, end = 4.dp, bottom = 12.dp),
     ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            if (!m.read) Box(Modifier.padding(end = 8.dp).size(9.dp).background(KiroColors.Orange, CircleShape))
-            if (m.isReport) Icon(painterResource(R.drawable.ic_report), contentDescription = "Bericht", tint = KiroColors.OrangeSoft, modifier = Modifier.padding(end = 6.dp).size(16.dp))
-            Text(
-                m.title, modifier = Modifier.weight(1f), maxLines = 2, overflow = TextOverflow.Ellipsis,
-                fontWeight = if (m.read) FontWeight.Normal else FontWeight.Bold, style = MaterialTheme.typography.titleSmall,
-            )
-            Text(Format.whenShort(m.time.toDouble()), color = KiroColors.TextDim, style = MaterialTheme.typography.labelMedium)
-            IconButton(onClick = onDelete) { Icon(Icons.Default.Delete, contentDescription = "Löschen", tint = KiroColors.TextDim) }
+        Box(Modifier.padding(top = 4.dp).size(40.dp).background(KiroColors.SurfaceHigh, CircleShape), contentAlignment = Alignment.Center) {
+            if (m.isReport) Icon(painterResource(R.drawable.ic_report), contentDescription = "Bericht", tint = KiroColors.Accent, modifier = Modifier.size(20.dp))
+            else Icon(Icons.Default.Notifications, contentDescription = null, tint = KiroColors.Accent, modifier = Modifier.size(20.dp))
         }
-        ActionStatus.of(m.status)?.let { st ->
-            // Phone actions: how the action ended up, in one word.
-            val color: Color = when (st) {
-                ActionStatus.Done -> KiroColors.Ok
-                ActionStatus.Failed, ActionStatus.Invalid -> KiroColors.Danger
-                ActionStatus.Pending -> KiroColors.Orange
-                else -> KiroColors.TextDim
+        Spacer(Modifier.width(12.dp))
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                if (!m.read) Box(Modifier.padding(end = 8.dp).size(9.dp).background(KiroColors.Accent, CircleShape))
+                Text(
+                    m.title, modifier = Modifier.weight(1f), maxLines = 2, overflow = TextOverflow.Ellipsis,
+                    fontWeight = if (m.read) FontWeight.Medium else FontWeight.Bold, style = MaterialTheme.typography.titleSmall,
+                )
+                Text(Format.whenShort(m.time.toDouble()), color = KiroColors.TextDim, style = MaterialTheme.typography.labelMedium)
+                IconButton(onClick = onDelete) { Icon(Icons.Default.Delete, contentDescription = "Löschen", tint = KiroColors.TextDim) }
             }
-            Text(st.label, color = color, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold)
+            ActionStatus.of(m.status)?.let { st ->
+                // Phone actions: how the action ended up, in one word.
+                val color: Color = when (st) {
+                    ActionStatus.Done -> KiroColors.Ok
+                    ActionStatus.Failed, ActionStatus.Invalid -> KiroColors.Danger
+                    ActionStatus.Pending -> KiroColors.Accent
+                    else -> KiroColors.TextDim
+                }
+                Text(st.label, color = color, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold)
+            }
+            if (m.message.isNotBlank()) MarkdownView(m.message, Modifier.padding(end = 10.dp))
         }
-        if (m.message.isNotBlank()) MarkdownView(m.message, Modifier.padding(end = 10.dp))
     }
 }
 

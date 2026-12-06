@@ -6,12 +6,10 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -32,7 +30,7 @@ import app.kiro.wake.WakeThreshold
 fun WakeTestSheet(state: WakeTestState, current: WakeThreshold, onStart: () -> Unit, onStop: () -> Unit, onUse: (WakeThreshold) -> Unit, onDismiss: () -> Unit) {
     // Closing the sheet in any way (also the system back, also a rotation) ends the microphone.
     DisposableEffect(Unit) { onDispose { onStop() } }
-    ModalBottomSheet(onDismissRequest = onDismiss, containerColor = KiroColors.Surface) {
+    ModalBottomSheet(onDismissRequest = onDismiss, containerColor = KiroColors.Ground) {
         Column(Modifier.verticalScroll(rememberScrollState()).padding(horizontal = 20.dp).padding(bottom = 28.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Text("„Hey Kiro“ testen", style = MaterialTheme.typography.titleMedium)
             Text(
@@ -43,7 +41,7 @@ fun WakeTestSheet(state: WakeTestState, current: WakeThreshold, onStart: () -> U
             if (state.running) {
                 LinearProgressIndicator(
                     progress = { state.level }, modifier = Modifier.fillMaxWidth().semantics { contentDescription = "Lautstärke" },
-                    color = if (state.speech) KiroColors.Orange else KiroColors.OrangeSoft,
+                    color = if (state.speech) KiroColors.Ok else KiroColors.Accent,
                 )
                 Text(if (state.speech) "Ich höre dich …" else "Ich höre zu – sag „Hey Kiro“", color = KiroColors.TextDim, style = MaterialTheme.typography.bodyMedium)
             }
@@ -64,7 +62,7 @@ fun WakeTestSheet(state: WakeTestState, current: WakeThreshold, onStart: () -> U
                         else "Alle bisherigen Versuche erkennt schon die Stufe „${best.label}“ (jetzt gewählt: „${current.label}“).",
                         style = MaterialTheme.typography.bodyMedium,
                     )
-                    if (best != current) OutlinedButton(onClick = { onUse(best) }, modifier = Modifier.fillMaxWidth()) { Text("Stufe „${best.label}“ übernehmen") }
+                    if (best != current) SecondaryButton(onClick = { onUse(best) }, modifier = Modifier.fillMaxWidth()) { Text("Stufe „${best.label}“ übernehmen") }
                 } else if (state.attempts.any { it.event is ProbeEvent.Missed }) {
                     Text(
                         "Bei keiner Stufe erkannt: näher ans Mikrofon, langsamer und deutlich „Hey Kiro“ sagen. Hilft das nicht, passt das Erkennungsmodell (Englisch) nicht zu deiner Aussprache.",
@@ -72,8 +70,8 @@ fun WakeTestSheet(state: WakeTestState, current: WakeThreshold, onStart: () -> U
                     )
                 }
             }
-            if (state.running) OutlinedButton(onClick = onStop, modifier = Modifier.fillMaxWidth()) { Text("Test beenden") }
-            else Button(onClick = onStart, modifier = Modifier.fillMaxWidth()) { Text(if (state.attempts.isEmpty()) "Test starten" else "Nochmal testen") }
+            if (state.running) SecondaryButton(onClick = onStop, modifier = Modifier.fillMaxWidth()) { Text("Test beenden") }
+            else PrimaryButton(onClick = onStart, modifier = Modifier.fillMaxWidth()) { Text(if (state.attempts.isEmpty()) "Test starten" else "Nochmal testen") }
         }
     }
 }

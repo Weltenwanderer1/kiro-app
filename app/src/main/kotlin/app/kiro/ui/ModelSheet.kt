@@ -45,7 +45,7 @@ import app.kiro.protocol.ModelSelection
 @Composable
 fun ModelChip(text: String, tint: androidx.compose.ui.graphics.Color, onClick: () -> Unit, modifier: Modifier = Modifier) {
     Row(
-        modifier.background(KiroColors.SurfaceHigh, RoundedCornerShape(14.dp)).clickable(onClick = onClick).padding(horizontal = 12.dp, vertical = 5.dp),
+        modifier.background(KiroColors.SurfaceHigh, RoundedCornerShape(50)).clickable(onClick = onClick).padding(horizontal = 12.dp, vertical = 5.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Box(Modifier.size(7.dp).background(tint, RoundedCornerShape(4.dp)))
@@ -72,7 +72,7 @@ fun ModelSheet(
     LaunchedEffect(contact.profile) { onRefresh() }
     ModalBottomSheet(
         onDismissRequest = onDismiss,
-        containerColor = KiroColors.Surface,
+        containerColor = KiroColors.Ground,
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
     ) {
         ModelSheetContent(contact, catalogState, selection, pendingNote, onPickModel, onPickEffort, onRefresh)
@@ -95,11 +95,11 @@ fun ModelSheetContent(
     Column(Modifier.padding(horizontal = 16.dp)) {
         Row(Modifier.fillMaxWidth().padding(bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
             Text("Modell – ${contact.name}", style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
-            if (catalogState.loading) CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp, color = KiroColors.Orange)
+            if (catalogState.loading) CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp, color = KiroColors.Accent)
         }
         Text("Gilt nur für dieses Gespräch.", color = KiroColors.TextDim, style = MaterialTheme.typography.labelMedium)
         if (pendingNote) {
-            Text("Vorgemerkt – wird nach der Antwort übernommen.", color = KiroColors.OrangeSoft, style = MaterialTheme.typography.labelMedium, modifier = Modifier.padding(top = 4.dp))
+            Text("Vorgemerkt – wird nach der Antwort übernommen.", color = KiroColors.Accent, style = MaterialTheme.typography.labelMedium, modifier = Modifier.padding(top = 4.dp))
         }
         catalogState.error?.let {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
@@ -115,12 +115,12 @@ fun ModelSheetContent(
                 catalog.default?.let { d ->
                     item(key = "default") {
                         ModelRow("Standard für ${contact.name}", d.name, catalog.matches(d, selection.model, selection.provider)) { onPickModel(d) }
-                        HorizontalDivider(color = KiroColors.Outline)
+                        KiroDivider()
                     }
                 }
                 catalog.groups.forEach { g ->
                     item(key = "h:${g.slug}") {
-                        Text(g.title, color = KiroColors.OrangeSoft, style = MaterialTheme.typography.labelLarge, modifier = Modifier.padding(top = 14.dp, bottom = 2.dp))
+                        Text(g.title, color = KiroColors.Accent, style = MaterialTheme.typography.labelLarge, modifier = Modifier.padding(top = 14.dp, bottom = 2.dp))
                     }
                     g.main.forEach { o ->
                         item(key = "m:${o.provider}:${o.id}") { ModelRow(o.name, null, catalog.matches(o, selection.model, selection.provider)) { onPickModel(o) } }
@@ -147,7 +147,6 @@ fun ModelSheetContent(
                                 selected = selection.effort == e,
                                 onClick = { onPickEffort(e) },
                                 label = { Text(ModelNames.effortChoiceLabel(e)) },
-                                colors = FilterChipDefaults.filterChipColors(selectedContainerColor = KiroColors.UserBubble, selectedLabelColor = KiroColors.OnUser),
                             )
                         }
                     }
@@ -161,9 +160,9 @@ fun ModelSheetContent(
 private fun ModelRow(title: String, subtitle: String?, active: Boolean, onClick: () -> Unit) {
     Row(Modifier.fillMaxWidth().clickable(onClick = onClick).padding(vertical = 11.dp), verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(1f)) {
-            Text(title, color = if (active) KiroColors.Orange else KiroColors.Text, style = MaterialTheme.typography.bodyLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(title, color = if (active) KiroColors.Accent else KiroColors.Text, style = MaterialTheme.typography.bodyLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
             if (subtitle != null) Text(subtitle, color = KiroColors.TextDim, style = MaterialTheme.typography.labelMedium)
         }
-        if (active) Icon(Icons.Default.Check, contentDescription = "Aktiv", tint = KiroColors.Orange)
+        if (active) Icon(Icons.Default.Check, contentDescription = "Aktiv", tint = KiroColors.Accent)
     }
 }

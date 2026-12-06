@@ -63,28 +63,28 @@ fun HeuteCard(
     // Nothing known yet and nothing loading: no empty card in the way (a first start without a connection to the server).
     val data = state.data
     if (data == null && !state.loading && brief == null) return
-    Surface(modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 6.dp), shape = RoundedCornerShape(14.dp), color = KiroColors.Surface) {
+    Surface(modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 6.dp), shape = RoundedCornerShape(16.dp), color = KiroColors.Surface, border = androidx.compose.foundation.BorderStroke(androidx.compose.ui.unit.Dp.Hairline, KiroColors.Outline)) {
         Column {
             Row(
                 Modifier.fillMaxWidth().clickable(onClick = actions.onToggle).padding(start = 14.dp, top = 4.dp, bottom = 4.dp, end = 2.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Column(Modifier.weight(1f)) {
-                    Text("Heute", style = MaterialTheme.typography.titleSmall, color = KiroColors.OrangeSoft)
+                    Text("Heute", style = MaterialTheme.typography.titleSmall, color = KiroColors.Accent)
                     val stand = data?.let { HeutePlan.stand(it, state.fetchedAtMs) }
                     val sub = listOfNotNull(
                         stand?.let { if (state.offline) "$it (offline)" else it },
                         data?.takeIf { HeutePlan.outdated(it, today) }?.let { "Daten vom ${it.datum}" },
                     ).joinToString(" · ")
-                    if (sub.isNotEmpty()) Text(sub, style = MaterialTheme.typography.labelSmall, color = KiroColors.TextDim)
+                    if (sub.isNotEmpty()) Text(sub, style = MaterialTheme.typography.labelSmall, color = KiroColors.TextSoft)
                 }
                 IconButton(onClick = actions.onRefresh, enabled = !state.loading) {
-                    Icon(Icons.Default.Refresh, contentDescription = if (state.loading) "Lädt …" else "Heute aktualisieren", tint = KiroColors.TextDim)
+                    Icon(Icons.Default.Refresh, contentDescription = if (state.loading) "Lädt …" else "Heute aktualisieren", tint = KiroColors.TextSoft)
                 }
                 Icon(
                     if (collapsed) Icons.Default.KeyboardArrowDown else Icons.Default.KeyboardArrowUp,
                     contentDescription = if (collapsed) "Ausklappen" else "Einklappen",
-                    tint = KiroColors.TextDim, modifier = Modifier.padding(end = 10.dp),
+                    tint = KiroColors.TextSoft, modifier = Modifier.padding(end = 10.dp),
                 )
             }
             if (!collapsed) {
@@ -93,19 +93,19 @@ fun HeuteCard(
                         Modifier.heightIn(max = 260.dp).verticalScroll(rememberScrollState()).padding(horizontal = 14.dp).padding(bottom = 10.dp),
                         verticalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
-                        if (data != null) HeuteBody(data, hour) else if (!state.loading) Text("Noch nichts geladen", color = KiroColors.TextDim, style = MaterialTheme.typography.bodyMedium)
+                        if (data != null) HeuteBody(data, hour) else if (!state.loading) Text("Noch nichts geladen", color = KiroColors.TextSoft, style = MaterialTheme.typography.bodyMedium)
                         if (brief != null) {
                             Section("Morgenbrief") {
                                 Text(
                                     brief.title.ifBlank { "Morgenbrief" } + " · " + Format.whenShort(brief.time.toDouble()),
-                                    style = MaterialTheme.typography.bodyMedium, color = KiroColors.OrangeSoft, maxLines = 2, overflow = TextOverflow.Ellipsis,
+                                    style = MaterialTheme.typography.bodyMedium, color = KiroColors.Accent, maxLines = 2, overflow = TextOverflow.Ellipsis,
                                     modifier = Modifier.fillMaxWidth().clickable { actions.onOpenBrief(brief) }.padding(vertical = 4.dp)
                                         .semantics { contentDescription = "Letzten Morgenbrief öffnen" },
                                 )
                             }
                         }
                         if (data != null && data.fehler.isNotEmpty()) {
-                            Text(data.fehler.joinToString(" · "), style = MaterialTheme.typography.labelSmall, color = KiroColors.TextDim)
+                            Text(data.fehler.joinToString(" · "), style = MaterialTheme.typography.labelSmall, color = KiroColors.TextSoft)
                         }
                     }
                 }
@@ -131,22 +131,22 @@ private fun HeuteBody(d: HeuteData, hour: Int) {
 @Composable
 private fun Section(title: String, content: @Composable () -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-        Text(title, style = MaterialTheme.typography.labelMedium, color = KiroColors.TextDim)
+        Text(title, style = MaterialTheme.typography.labelMedium, color = KiroColors.TextSoft)
         content()
     }
 }
 
 @Composable
-private fun Dim(text: String) = Text(text, style = MaterialTheme.typography.bodyMedium, color = KiroColors.TextDim)
+private fun Dim(text: String) = Text(text, style = MaterialTheme.typography.bodyMedium, color = KiroColors.TextSoft)
 
 @Composable
 private fun TerminRow(t: Termin) {
     Row {
-        Text(t.zeit.ifBlank { "–" }, style = MaterialTheme.typography.bodyMedium, color = KiroColors.OrangeSoft, modifier = Modifier.width(92.dp))
+        Text(t.zeit.ifBlank { "–" }, style = MaterialTheme.typography.bodyMedium, color = KiroColors.Accent, modifier = Modifier.width(92.dp))
         Column(Modifier.weight(1f)) {
             Text(t.titel, style = MaterialTheme.typography.bodyMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
             val sub = listOfNotNull(t.ort, t.kalender).joinToString(" · ")
-            if (sub.isNotEmpty()) Text(sub, style = MaterialTheme.typography.labelSmall, color = KiroColors.TextDim, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            if (sub.isNotEmpty()) Text(sub, style = MaterialTheme.typography.labelSmall, color = KiroColors.TextSoft, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
     }
 }
@@ -154,7 +154,7 @@ private fun TerminRow(t: Termin) {
 @Composable
 private fun AufgabeRow(a: Aufgabe) {
     Row {
-        Text(if (a.nr.isBlank()) "•" else "#${a.nr}", style = MaterialTheme.typography.bodyMedium, color = KiroColors.TextDim, modifier = Modifier.width(44.dp))
+        Text(if (a.nr.isBlank()) "•" else "#${a.nr}", style = MaterialTheme.typography.bodyMedium, color = KiroColors.TextSoft, modifier = Modifier.width(44.dp))
         Text(a.titel, style = MaterialTheme.typography.bodyMedium, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
     }
 }

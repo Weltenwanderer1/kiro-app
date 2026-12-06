@@ -15,8 +15,6 @@ import android.app.Activity
 import android.content.Context
 import android.content.ContextWrapper
 import android.view.WindowManager
-import androidx.compose.material3.Button
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.ui.platform.LocalContext
 import app.kiro.LoginFailure
@@ -76,7 +74,7 @@ fun LoginScreen(
         Modifier.fillMaxSize().statusBarsPadding().imePadding().verticalScroll(rememberScrollState()).padding(28.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp, androidx.compose.ui.Alignment.CenterVertically),
     ) {
-        Text("Kiro", style = MaterialTheme.typography.displayMedium, color = KiroColors.Orange)
+        Text("Kiro", style = MaterialTheme.typography.displayMedium, color = KiroColors.Accent)
         Text("Melde dich an deinem Hermes-Server an.", color = KiroColors.TextDim)
         OutlinedTextField(
             value = server, onValueChange = { server = it }, label = { Text("Server") }, singleLine = true, modifier = Modifier.fillMaxWidth(),
@@ -94,9 +92,9 @@ fun LoginScreen(
         )
         error?.let { e ->
             Text(e.message, color = KiroColors.Danger)
-            if (e.vpnRequired) OutlinedButton(onClick = { Tailscale.open(context) }, modifier = Modifier.fillMaxWidth()) { Text("Tailscale öffnen") }
+            if (e.vpnRequired) SecondaryButton(onClick = { Tailscale.open(context) }, modifier = Modifier.fillMaxWidth()) { Text("Tailscale öffnen") }
         }
-        Button(onClick = ::submit, enabled = !busy, modifier = Modifier.fillMaxWidth()) {
+        PrimaryButton(onClick = ::submit, enabled = !busy, modifier = Modifier.fillMaxWidth()) {
             if (busy) CircularProgressIndicator(Modifier.padding(2.dp), strokeWidth = 2.dp, color = KiroColors.Ground) else Text("Anmelden")
         }
         Text(
@@ -115,9 +113,9 @@ internal tailrec fun Context.findActivity(): Activity? = when (this) {
 @Composable
 fun LockScreen(onUnlock: () -> Unit, hint: String?) {
     Column(Modifier.fillMaxSize().padding(32.dp), verticalArrangement = Arrangement.spacedBy(14.dp, androidx.compose.ui.Alignment.CenterVertically), horizontalAlignment = androidx.compose.ui.Alignment.CenterHorizontally) {
-        Text("Kiro", style = MaterialTheme.typography.displayMedium, color = KiroColors.Orange)
+        Text("Kiro", style = MaterialTheme.typography.displayMedium, color = KiroColors.Accent)
         Text("Gesperrt", color = KiroColors.TextDim)
         hint?.let { Text(it, color = KiroColors.Danger, style = MaterialTheme.typography.labelMedium) }
-        Button(onClick = onUnlock) { Text("Entsperren") }
+        PrimaryButton(onClick = onUnlock) { Text("Entsperren") }
     }
 }

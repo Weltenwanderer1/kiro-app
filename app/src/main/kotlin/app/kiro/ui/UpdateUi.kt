@@ -7,11 +7,9 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -56,7 +54,7 @@ object UpdateText {
 
 @Composable
 fun UpdateSettings(u: UpdateUi) {
-    HorizontalDivider(color = KiroColors.Outline)
+    KiroDivider()
     Text("Updates")
     Text(
         "Kiro sucht beim Öffnen höchstens alle 6 Stunden nach einer neuen Version auf deinem Server. Geladen und installiert wird nur, wenn du tippst.",
@@ -66,22 +64,22 @@ fun UpdateSettings(u: UpdateUi) {
     when (val s = u.state) {
         is UpdateState.Downloading -> {
             LinearProgressIndicator(progress = { if (s.info.size > 0) (s.bytes.toFloat() / s.info.size).coerceIn(0f, 1f) else 0f }, modifier = Modifier.fillMaxWidth())
-            OutlinedButton(onClick = u.onCancel, modifier = Modifier.fillMaxWidth()) { Text("Abbrechen") }
+            SecondaryButton(onClick = u.onCancel, modifier = Modifier.fillMaxWidth()) { Text("Abbrechen") }
         }
         is UpdateState.Verifying -> LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
         is UpdateState.Available -> {
             if (s.info.notes.isNotBlank()) Text(s.info.notes, style = MaterialTheme.typography.bodyMedium)
-            Button(onClick = u.onInstall, modifier = Modifier.fillMaxWidth()) { Text("Laden & installieren") }
+            PrimaryButton(onClick = u.onInstall, modifier = Modifier.fillMaxWidth()) { Text("Laden & installieren") }
         }
-        is UpdateState.Ready -> Button(onClick = u.onInstall, modifier = Modifier.fillMaxWidth()) { Text("Jetzt installieren") }
+        is UpdateState.Ready -> PrimaryButton(onClick = u.onInstall, modifier = Modifier.fillMaxWidth()) { Text("Jetzt installieren") }
         is UpdateState.Failed -> {
-            if (s.info != null) Button(onClick = u.onInstall, modifier = Modifier.fillMaxWidth()) { Text("Nochmal laden & installieren") }
-            OutlinedButton(onClick = u.onCheck, modifier = Modifier.fillMaxWidth()) { Text("Nach Updates suchen") }
+            if (s.info != null) PrimaryButton(onClick = u.onInstall, modifier = Modifier.fillMaxWidth()) { Text("Nochmal laden & installieren") }
+            SecondaryButton(onClick = u.onCheck, modifier = Modifier.fillMaxWidth()) { Text("Nach Updates suchen") }
         }
         UpdateState.Checking -> Unit
-        else -> OutlinedButton(onClick = u.onCheck, modifier = Modifier.fillMaxWidth()) { Text("Nach Updates suchen") }
+        else -> SecondaryButton(onClick = u.onCheck, modifier = Modifier.fillMaxWidth()) { Text("Nach Updates suchen") }
     }
-    HorizontalDivider(color = KiroColors.Outline)
+    KiroDivider()
 }
 
 /** The hint that shows up when the app opened and found a newer version. "Später" only hides it; the settings keep the button. */
@@ -92,9 +90,9 @@ fun UpdateDialog(info: UpdateInfo, installed: String, onInstall: () -> Unit, onL
         title = { Text("Neue Version ${info.versionName}") },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text("Installiert ist $installed. Größe: ${Format.fileSize(info.size)}.", color = KiroColors.TextDim, style = MaterialTheme.typography.bodyMedium)
+                Text("Installiert ist $installed. Größe: ${Format.fileSize(info.size)}.", color = KiroColors.TextSoft, style = MaterialTheme.typography.bodyMedium)
                 if (info.notes.isNotBlank()) Text(info.notes)
-                Text("Kiro prüft die Datei (Größe, Prüfsumme, Signatur), bevor Android dich zur Installation fragt.", color = KiroColors.TextDim, style = MaterialTheme.typography.labelMedium)
+                Text("Kiro prüft die Datei (Größe, Prüfsumme, Signatur), bevor Android dich zur Installation fragt.", color = KiroColors.TextSoft, style = MaterialTheme.typography.labelMedium)
             }
         },
         confirmButton = { TextButton(onClick = onInstall) { Text("Laden & installieren") } },
@@ -116,7 +114,7 @@ fun UpdateProgressDialog(state: UpdateState, onCancel: () -> Unit) {
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 LinearProgressIndicator(progress = { if (info.size > 0) (bytes.toFloat() / info.size).coerceIn(0f, 1f) else 0f }, modifier = Modifier.fillMaxWidth())
-                Text(UpdateText.line(state, null), color = KiroColors.TextDim, style = MaterialTheme.typography.bodyMedium)
+                Text(UpdateText.line(state, null), color = KiroColors.TextSoft, style = MaterialTheme.typography.bodyMedium)
             }
         },
         confirmButton = { if (state is UpdateState.Downloading) TextButton(onClick = onCancel) { Text("Abbrechen") } },

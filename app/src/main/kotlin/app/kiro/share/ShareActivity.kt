@@ -101,7 +101,7 @@ class ShareActivity : ComponentActivity() {
 @Composable
 private fun Picker(req: ShareRequest, onPick: (Contact) -> Unit) {
     Column(
-        Modifier.fillMaxWidth().background(KiroColors.Surface, RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp)).clickable(enabled = false) {}.padding(20.dp),
+        Modifier.fillMaxWidth().background(KiroColors.Surface, RoundedCornerShape(topStart = 16.dp, topEnd = 16.dp)).clickable(enabled = false) {}.padding(20.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         Text("Senden an …", style = MaterialTheme.typography.titleMedium)
@@ -110,11 +110,11 @@ private fun Picker(req: ShareRequest, onPick: (Contact) -> Unit) {
                 if (req.text.isNotBlank()) append(req.text.take(80).replace('\n', ' '))
                 if (req.uris.isNotEmpty()) append(if (isEmpty()) "" else " · ").append("${req.uris.size} Datei(en)")
             },
-            color = KiroColors.TextDim, style = MaterialTheme.typography.bodyMedium, maxLines = 2,
+            color = KiroColors.TextSoft, style = MaterialTheme.typography.bodyMedium, maxLines = 2,
         )
         Contacts.all.forEach { c ->
             Row(
-                Modifier.fillMaxWidth().background(KiroColors.SurfaceHigh, RoundedCornerShape(14.dp)).clickable { onPick(c) }.padding(14.dp),
+                Modifier.fillMaxWidth().background(KiroColors.SurfaceHigh, RoundedCornerShape(16.dp)).clickable { onPick(c) }.padding(14.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Box(Modifier.size(36.dp).background(c.color.copy(alpha = 0.2f), CircleShape), contentAlignment = Alignment.Center) {
@@ -122,7 +122,7 @@ private fun Picker(req: ShareRequest, onPick: (Contact) -> Unit) {
                 }
                 Column(Modifier.padding(start = 12.dp)) {
                     Text(c.name, style = MaterialTheme.typography.bodyLarge)
-                    Text(c.tagline, color = KiroColors.TextDim, style = MaterialTheme.typography.labelMedium)
+                    Text(c.tagline, color = KiroColors.TextSoft, style = MaterialTheme.typography.labelMedium)
                 }
             }
         }

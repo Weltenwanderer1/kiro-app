@@ -21,14 +21,12 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -66,7 +64,7 @@ import java.io.File
 fun UserBubble(item: ChatItem.User, onRetry: () -> Unit) {
     Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.End) {
         Column(
-            Modifier.widthIn(max = 320.dp).background(KiroColors.UserBubble, RoundedCornerShape(18.dp, 18.dp, 4.dp, 18.dp)).padding(horizontal = 14.dp, vertical = 10.dp),
+            Modifier.widthIn(max = 320.dp).background(KiroColors.UserBubble, RoundedCornerShape(20.dp, 20.dp, 4.dp, 20.dp)).padding(horizontal = 14.dp, vertical = 10.dp),
         ) {
             if (item.attachmentNames.isNotEmpty()) {
                 FlowRowOf(item.attachmentNames) { AttachmentChip(it) }
@@ -98,7 +96,7 @@ fun QueuedBubble(m: QueuedMessage, onSendNow: () -> Unit, onEdit: () -> Unit, on
         Box {
             Column(
                 Modifier.widthIn(max = 320.dp)
-                    .background(KiroColors.UserBubble.copy(alpha = 0.55f), RoundedCornerShape(18.dp, 18.dp, 4.dp, 18.dp))
+                    .background(KiroColors.UserBubble.copy(alpha = 0.55f), RoundedCornerShape(20.dp, 20.dp, 4.dp, 20.dp))
                     .combinedClickable(onClick = {}, onLongClick = { menu = true })
                     .padding(horizontal = 14.dp, vertical = 10.dp),
             ) {
@@ -148,7 +146,7 @@ private fun <T> FlowRowOf(items: List<T>, content: @Composable (T) -> Unit) {
 @Composable
 fun AttachmentChip(name: String, onRemove: (() -> Unit)? = null) {
     Row(
-        Modifier.background(KiroColors.Ground.copy(alpha = 0.35f), RoundedCornerShape(12.dp)).padding(horizontal = 10.dp, vertical = 5.dp),
+        Modifier.background(KiroColors.SurfaceHigh, RoundedCornerShape(50)).padding(horizontal = 10.dp, vertical = 5.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text("📎 $name", color = KiroColors.OnUser, style = MaterialTheme.typography.labelMedium, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.widthIn(max = 200.dp))
@@ -162,13 +160,13 @@ fun AssistantBubble(item: ChatItem.Assistant, media: MediaCache) {
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         if (parsed.text.isNotBlank()) {
             Column(
-                Modifier.widthIn(max = 560.dp).background(KiroColors.Surface, RoundedCornerShape(4.dp, 18.dp, 18.dp, 18.dp)).padding(horizontal = 14.dp, vertical = 10.dp),
+                Modifier.widthIn(max = 560.dp).padding(horizontal = 4.dp, vertical = 2.dp),
             ) {
                 MarkdownView(parsed.text)
             }
         } else if (item.streaming && parsed.media.isEmpty()) {
-            Box(Modifier.background(KiroColors.Surface, RoundedCornerShape(18.dp)).padding(14.dp)) {
-                CircularProgressIndicator(Modifier.size(16.dp), strokeWidth = 2.dp, color = KiroColors.Orange)
+            Box(Modifier.padding(4.dp)) {
+                CircularProgressIndicator(Modifier.size(16.dp), strokeWidth = 2.dp, color = KiroColors.Accent)
             }
         }
         parsed.media.forEach { MediaCard(it, media) }
@@ -184,11 +182,11 @@ fun AssistantBubble(item: ChatItem.Assistant, media: MediaCache) {
 fun SystemBubble(item: ChatItem.System) {
     Column(
         Modifier.fillMaxWidth().widthIn(max = 560.dp)
-            .background(KiroColors.Ground, RoundedCornerShape(12.dp))
-            .border(1.dp, if (item.isError) KiroColors.Danger.copy(alpha = 0.6f) else KiroColors.Outline, RoundedCornerShape(12.dp))
+            .background(KiroColors.Ground, RoundedCornerShape(16.dp))
+            .border(1.dp, if (item.isError) KiroColors.Danger.copy(alpha = 0.6f) else KiroColors.Outline, RoundedCornerShape(16.dp))
             .padding(horizontal = 12.dp, vertical = 8.dp),
     ) {
-        item.title?.let { Text(it, color = if (item.isError) KiroColors.Danger else KiroColors.OrangeSoft, style = MaterialTheme.typography.labelMedium, modifier = Modifier.padding(bottom = 4.dp)) }
+        item.title?.let { Text(it, color = if (item.isError) KiroColors.Danger else KiroColors.Accent, style = MaterialTheme.typography.labelMedium, modifier = Modifier.padding(bottom = 4.dp)) }
         if (item.isError) Text(item.text, color = KiroColors.TextDim, style = MaterialTheme.typography.bodyMedium) else MarkdownView(item.text)
     }
 }
@@ -204,17 +202,17 @@ fun ToolChips(tools: List<ChatItem.Tool>) {
     FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
         tools.forEach { t ->
             Row(
-                Modifier.background(KiroColors.SurfaceHigh, RoundedCornerShape(12.dp)).padding(horizontal = 10.dp, vertical = 5.dp),
+                Modifier.background(KiroColors.SurfaceHigh, RoundedCornerShape(50)).padding(horizontal = 10.dp, vertical = 5.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 when (t.state) {
-                    ToolState.RUNNING -> CircularProgressIndicator(Modifier.size(11.dp), strokeWidth = 1.5.dp, color = KiroColors.Orange)
+                    ToolState.RUNNING -> CircularProgressIndicator(Modifier.size(11.dp), strokeWidth = 1.5.dp, color = KiroColors.Accent)
                     ToolState.DONE -> Text("✓", color = KiroColors.Ok, fontSize = 11.sp)
                     ToolState.ERROR -> Text("!", color = KiroColors.Danger, fontSize = 12.sp)
                 }
                 Text(
                     "  " + t.name + (t.context?.takeIf { it.isNotBlank() }?.let { " · " + it.lineSequence().first().take(40) } ?: ""),
-                    color = KiroColors.TextDim, style = MaterialTheme.typography.labelMedium, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.widthIn(max = 260.dp),
+                    color = KiroColors.TextSoft, style = MaterialTheme.typography.labelMedium, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.widthIn(max = 260.dp),
                 )
             }
         }
@@ -227,25 +225,25 @@ fun ToolChips(tools: List<ChatItem.Tool>) {
 @Composable
 fun PromptCard(item: ChatItem.Prompt, onAnswer: (String) -> Unit) {
     val open = item.state == PromptState.OPEN
-    val border = if (item.isApproval) KiroColors.Orange else KiroColors.Outline
+    val border = if (item.isApproval) KiroColors.Accent else KiroColors.Outline
     Column(
-        Modifier.fillMaxWidth().background(KiroColors.Surface, RoundedCornerShape(16.dp)).border(1.5.dp, if (open) border else KiroColors.Outline, RoundedCornerShape(16.dp)).padding(14.dp),
+        Modifier.fillMaxWidth().background(KiroColors.Surface, RoundedCornerShape(16.dp)).border(1.dp, if (open) border else KiroColors.Outline, RoundedCornerShape(16.dp)).padding(14.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-        Text(if (item.isApproval) "🔐 ${item.title}" else "❓ ${item.title}", style = MaterialTheme.typography.titleSmall, color = if (item.isApproval) KiroColors.OrangeSoft else KiroColors.Text)
+        Text(if (item.isApproval) "🔐 ${item.title}" else "❓ ${item.title}", style = MaterialTheme.typography.titleSmall, color = if (item.isApproval) KiroColors.Accent else KiroColors.Text)
         val detail = item.detail
         if (item.isApproval && detail != null) {
             val parts = detail.split("\n", limit = 2)
             Text(
                 parts[0], fontFamily = FontFamily.Monospace, fontSize = 13.sp, color = KiroColors.Text,
-                modifier = Modifier.fillMaxWidth().background(KiroColors.CodeBg, RoundedCornerShape(8.dp)).padding(10.dp),
+                modifier = Modifier.fillMaxWidth().background(KiroColors.Ground, RoundedCornerShape(8.dp)).padding(10.dp),
             )
-            parts.getOrNull(1)?.takeIf { it.isNotBlank() }?.let { Text(it, color = KiroColors.TextDim, style = MaterialTheme.typography.bodyMedium) }
+            parts.getOrNull(1)?.takeIf { it.isNotBlank() }?.let { Text(it, color = KiroColors.TextSoft, style = MaterialTheme.typography.bodyMedium) }
         }
         when (item.state) {
             PromptState.OPEN -> if (item.isApproval) ApprovalButtons(item, onAnswer) else ClarifyInput(item, onAnswer)
             PromptState.ANSWERED -> Text("Antwort: ${item.answer?.let { if (item.isApproval) Format.approvalLabel(it) else it }}", color = KiroColors.Ok, style = MaterialTheme.typography.labelLarge)
-            PromptState.SETTLED -> Text("Nicht mehr offen", color = KiroColors.TextDim, style = MaterialTheme.typography.labelLarge)
+            PromptState.SETTLED -> Text("Nicht mehr offen", color = KiroColors.TextSoft, style = MaterialTheme.typography.labelLarge)
         }
     }
 }
@@ -257,11 +255,11 @@ private fun ApprovalButtons(item: ChatItem.Prompt, onAnswer: (String) -> Unit) {
         item.choices.forEach { c ->
             val label = Format.approvalLabel(c)
             if (c == "deny") {
-                OutlinedButton(onClick = { onAnswer(c) }, colors = ButtonDefaults.outlinedButtonColors(contentColor = KiroColors.Danger)) { Text(label) }
+                SecondaryButton(onClick = { onAnswer(c) }, colors = ButtonDefaults.outlinedButtonColors(contentColor = KiroColors.Danger)) { Text(label) }
             } else if (c == "once") {
-                Button(onClick = { onAnswer(c) }) { Text(label) }
+                PrimaryButton(onClick = { onAnswer(c) }) { Text(label) }
             } else {
-                OutlinedButton(onClick = { onAnswer(c) }) { Text(label) }
+                SecondaryButton(onClick = { onAnswer(c) }) { Text(label) }
             }
         }
     }
@@ -283,13 +281,13 @@ private fun ClarifyInput(item: ChatItem.Prompt, onAnswer: (String) -> Unit) {
                         Text(label)
                     }
                 } else if (raw == recommended) {
-                    Button(onClick = { onAnswer(label) }) { Text(label) }
+                    PrimaryButton(onClick = { onAnswer(label) }) { Text(label) }
                 } else {
-                    OutlinedButton(onClick = { onAnswer(label) }) { Text(label) }
+                    SecondaryButton(onClick = { onAnswer(label) }) { Text(label) }
                 }
             }
         }
-        if (item.multiSelect) Button(onClick = { onAnswer(picked.joinToString(", ")) }, enabled = picked.isNotEmpty()) { Text("Auswahl senden") }
+        if (item.multiSelect) PrimaryButton(onClick = { onAnswer(picked.joinToString(", ")) }, enabled = picked.isNotEmpty()) { Text("Auswahl senden") }
     }
     Row(verticalAlignment = Alignment.CenterVertically) {
         OutlinedTextField(
@@ -332,7 +330,7 @@ fun MediaCard(ref: MediaRef, media: MediaCache) {
                 }
             },
             confirmButton = {
-                Button(enabled = c.sha256 != null, onClick = { apkCheck = null; MediaActions.installApk(context, c.file) }) { Text("Installieren") }
+                PrimaryButton(enabled = c.sha256 != null, onClick = { apkCheck = null; MediaActions.installApk(context, c.file) }) { Text("Installieren") }
             },
             dismissButton = { TextButton(onClick = { apkCheck = null }) { Text("Abbrechen") } },
         )
@@ -367,7 +365,7 @@ fun MediaCard(ref: MediaRef, media: MediaCache) {
     }
 
     Column(
-        Modifier.widthIn(max = 420.dp).background(KiroColors.Surface, RoundedCornerShape(14.dp)).border(1.dp, KiroColors.Outline, RoundedCornerShape(14.dp)).padding(10.dp),
+        Modifier.widthIn(max = 420.dp).background(KiroColors.Ground, RoundedCornerShape(16.dp)).border(1.dp, KiroColors.Outline, RoundedCornerShape(16.dp)).padding(10.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         val s = state
@@ -382,7 +380,7 @@ fun MediaCard(ref: MediaRef, media: MediaCache) {
             when (s) {
                 MediaState.Loading -> CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp)
                 is MediaState.Ready -> {
-                    if (ref.kind == MediaKind.APK) Button(onClick = { askInstall(s.file) }) { Text("Installieren") }
+                    if (ref.kind == MediaKind.APK) PrimaryButton(onClick = { askInstall(s.file) }) { Text("Installieren") }
                     else TextButton(onClick = { MediaActions.open(context, s.file) }) { Text("Öffnen mit") }
                     TextButton(onClick = { MediaActions.share(context, s.file) }) { Text("Teilen") }
                 }

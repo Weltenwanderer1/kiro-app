@@ -9,9 +9,9 @@ data class Contact(val profile: String, val name: String, val tagline: String, v
 
 object Contacts {
     val all = listOf(
-        Contact("default", "Kiro", "Assistent", Color(0xFFF97316)),
-        Contact("willie", "Willie", "Willhaben", Color(0xFF14B8A6)),
-        Contact("batman", "Batman", "Fitness", Color(0xFFFACC15)),
+        Contact("default", "Kiro", "Assistent", Color(0xFF1D9BF0)),
+        Contact("willie", "Willie", "Willhaben", Color(0xFF00BA7C)),
+        Contact("batman", "Batman", "Fitness", Color(0xFFFFD400)),
     )
 
     /** Profile name from an Intent extra: null stays null (no request), anything unknown falls back to Kiro. */

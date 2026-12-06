@@ -2,8 +2,8 @@
 <resources>
     <style name="Theme.Kiro" parent="android:Theme.Material.NoActionBar">
         <item name="android:windowBackground">@color/kiro_background</item>
-        <item name="android:statusBarColor">@android:color/transparent</item>
-        <item name="android:navigationBarColor">@android:color/transparent</item>
+        <item name="android:statusBarColor">@color/kiro_background</item>
+        <item name="android:navigationBarColor">@color/kiro_background</item>
         <item name="android:windowLightStatusBar">false</item>
         <item name="android:enforceNavigationBarContrast">false</item>
     </style>
@@ -11,6 +11,8 @@
         <item name="android:windowIsTranslucent">true</item>
         <item name="android:windowBackground">@android:color/transparent</item>
         <item name="android:backgroundDimEnabled">true</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
     </style>
     <!-- The see-through Activity behind an action notification's "Ausführen": nothing to see, nothing dimmed. -->
     <style name="Theme.Kiro.Action" parent="Theme.Kiro">
@@ -18,5 +20,7 @@
         <item name="android:windowBackground">@android:color/transparent</item>
         <item name="android:backgroundDimEnabled">false</item>
         <item name="android:windowAnimationStyle">@null</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
     </style>
 </resources>

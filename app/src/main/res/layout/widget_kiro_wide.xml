@@ -28,7 +28,7 @@
         android:gravity="center"
         android:singleLine="true"
         android:text="@string/widget_talk"
-        android:textColor="#1B1612"
+        android:textColor="#000000"
         android:textSize="13sp"
         android:textStyle="bold" />
 
@@ -43,7 +43,7 @@
         android:gravity="center"
         android:singleLine="true"
         android:text="@string/widget_write"
-        android:textColor="#F3E9DF"
+        android:textColor="#E7E9EA"
         android:textSize="13sp"
         android:textStyle="bold" />
 
@@ -56,6 +56,6 @@
         android:gravity="center_vertical|end"
         android:maxLines="2"
         android:text="@string/widget_count_none"
-        android:textColor="#FDBA74"
+        android:textColor="#8B98A5"
         android:textSize="11sp" />
 </LinearLayout>

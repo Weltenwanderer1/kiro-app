@@ -2,6 +2,7 @@ package app.kiro.ui
 
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -20,7 +21,6 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -91,21 +91,24 @@ fun ChatListPanel(
             Text("Gespräche – ${contact.name}", style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
             IconButton(onClick = actions.onSearch) { Icon(androidx.compose.material.icons.Icons.Default.Search, contentDescription = "Suchen", tint = KiroColors.TextDim) }
         }
-        Button(onClick = actions.onNew, modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp)) { Text("Neues Gespräch") }
+        PrimaryButton(onClick = actions.onNew, modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp)) { Text("Neues Gespräch") }
         // A text button, not a switch: the label says what a tap does, and the drawer stays out of the way of the settings' switches.
         TextButton(onClick = { actions.onShowAutomatic(!state.showAutomatic) }, modifier = Modifier.padding(horizontal = 8.dp)) {
             Text(if (state.showAutomatic) "Automatische Läufe ausblenden" else "Automatische Läufe zeigen")
         }
-        HorizontalDivider(color = KiroColors.Outline)
+        KiroDivider()
         state.error?.let {
-            Row(Modifier.fillMaxWidth().background(androidx.compose.ui.graphics.Color(0xFF3B1D1D)).padding(horizontal = 16.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+            Row(
+                Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp).border(1.dp, KiroColors.Danger.copy(alpha = 0.5f), RoundedCornerShape(16.dp)).padding(start = 14.dp, end = 2.dp, top = 2.dp, bottom = 2.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
                 Text(it, color = KiroColors.Danger, style = MaterialTheme.typography.labelMedium, modifier = Modifier.weight(1f))
                 TextButton(onClick = actions.onDismissError) { Text("OK") }
             }
         }
         Box(Modifier.weight(1f).fillMaxWidth()) {
             when {
-                !state.loaded && state.loading -> CircularProgressIndicator(Modifier.align(Alignment.Center), color = KiroColors.Orange)
+                !state.loaded && state.loading -> CircularProgressIndicator(Modifier.align(Alignment.Center), color = KiroColors.Accent)
                 rows.isEmpty() -> Text(
                     if (state.loaded) "Noch keine Gespräche." else "Gespräche werden geladen …",
                     color = KiroColors.TextDim, modifier = Modifier.align(Alignment.Center).padding(24.dp),
@@ -127,11 +130,11 @@ fun ChatListPanel(
                                 DropdownMenuItem(text = { Text("Löschen") }, onClick = { menuFor = null; deleting = r })
                             }
                         }
-                        HorizontalDivider(color = KiroColors.Outline)
+                        KiroDivider()
                     }
                     if (state.loadingMore) item(key = "more") {
                         Box(Modifier.fillMaxWidth().padding(12.dp), contentAlignment = Alignment.Center) {
-                            CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp, color = KiroColors.Orange)
+                            CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp, color = KiroColors.Accent)
                         }
                     }
                 }
@@ -167,18 +170,23 @@ fun ChatListPanel(
 
 @Composable
 private fun ChatListRow(r: SessionRow, current: Boolean, contact: Contact, modifier: Modifier) {
+    // Timeline row, flat on black (0.8): round avatar on the left, bold title, grey meta. The open conversation is the lifted row.
     Row(
-        modifier.fillMaxWidth().background(if (current) contact.color.copy(alpha = 0.14f) else androidx.compose.ui.graphics.Color.Transparent)
-            .padding(horizontal = 16.dp, vertical = 10.dp),
+        modifier.fillMaxWidth().background(if (current) KiroColors.SurfaceHigh else androidx.compose.ui.graphics.Color.Transparent)
+            .padding(horizontal = 16.dp, vertical = 12.dp),
         verticalAlignment = Alignment.Top,
     ) {
-        Box(Modifier.padding(top = 7.dp).size(8.dp).background(if (r.running) contact.color else androidx.compose.ui.graphics.Color.Transparent, CircleShape))
-        Spacer(Modifier.width(8.dp))
+        Box {
+            Avatar(contact.initial, contact.color)
+            // Still running: X's green "online" dot on the avatar.
+            if (r.running) Box(Modifier.align(Alignment.BottomEnd).size(12.dp).background(KiroColors.Ok, CircleShape).border(2.dp, if (current) KiroColors.SurfaceHigh else KiroColors.Ground, CircleShape))
+        }
+        Spacer(Modifier.width(12.dp))
         Column(Modifier.weight(1f)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
                     r.displayTitle, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f),
-                    color = if (current) contact.color else KiroColors.Text, style = MaterialTheme.typography.bodyLarge,
+                    color = if (current) contact.color else KiroColors.Text, style = MaterialTheme.typography.titleSmall,
                 )
                 Spacer(Modifier.width(8.dp))
                 Text(Format.whenShort(r.sortKey), color = KiroColors.TextDim, style = MaterialTheme.typography.labelMedium)
@@ -196,8 +204,8 @@ private fun ChatListRow(r: SessionRow, current: Boolean, contact: Contact, modif
 private fun OriginTag(label: String, own: Boolean) {
     Text(
         label,
-        color = if (own) KiroColors.TextDim else KiroColors.OrangeSoft,
+        color = if (own) KiroColors.TextSoft else KiroColors.Accent,
         style = MaterialTheme.typography.labelSmall,
-        modifier = Modifier.padding(top = 3.dp).background(KiroColors.SurfaceHigh, RoundedCornerShape(8.dp)).padding(horizontal = 7.dp, vertical = 2.dp),
+        modifier = Modifier.padding(top = 4.dp).border(1.dp, KiroColors.Outline, RoundedCornerShape(50)).padding(horizontal = 8.dp, vertical = 2.dp),
     )
 }
