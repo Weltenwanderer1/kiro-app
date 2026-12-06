@@ -71,6 +71,8 @@ class WakeController(
     private var failures = 0
     private var unavailable = false
     private var wasConversation = false
+    private var lastFailure: String? = null
+    private var testing = false
 
     /** The switch in the settings. */
     fun enable() {
@@ -78,6 +80,7 @@ class WakeController(
         paused = false
         unavailable = false
         failures = 0
+        lastFailure = null
         refresh()
     }
 
@@ -89,6 +92,25 @@ class WakeController(
 
     fun pause() { paused = true; refresh() }
     fun resume() { paused = false; refresh() }
+
+    /**
+     * The "Testen" sheet is open and owns the microphone: the listener steps aside until it is closed (0.7). Not stored: a restart
+     * of the app never leaves it stuck.
+     */
+    fun setTesting(on: Boolean) {
+        testing = on
+        if (on) stopCapture()
+        refresh()
+    }
+
+    /** The reason for the status line of the settings (see [WakeStatusText.diagnose]). */
+    fun diagnose(notificationsAllowed: Boolean): WakeDiagnosis = WakeStatusText.diagnose(
+        WakeFacts(
+            enabled = config.wakeEnabled, signedIn = signedIn(), conversation = conversationActive(), micAllowed = micAllowed(),
+            engineFailed = unavailable, lastFailure = lastFailure, paused = paused, mode = config.wakeMode, charging = charging(),
+            serviceRunning = service.foreground, appVisible = visible(), notificationsAllowed = notificationsAllowed, testing = testing,
+        ),
+    )
 
     /** The mode or the sensitivity changed: the running listener starts over with the new values. */
     fun settingsChanged() {
@@ -111,7 +133,7 @@ class WakeController(
             else -> WakeState.LISTENING
         }
         if (wanted && !service.foreground && visible()) runCatching { service.ensureRunning() }
-        val listen = target == WakeState.LISTENING && !cooling && micAllowed() && service.foreground
+        val listen = target == WakeState.LISTENING && !cooling && !testing && micAllowed() && service.foreground
         if (!listen) stopCapture() else startCapture()
         _state.value = if (target == WakeState.LISTENING && !micAllowed()) WakeState.UNAVAILABLE else target
     }
@@ -130,6 +152,7 @@ class WakeController(
 
     private fun onFailed(message: String) {
         stopCapture()
+        lastFailure = message
         failures++
         if (failures >= MAX_FAILURES) {
             unavailable = true

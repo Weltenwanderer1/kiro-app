@@ -50,6 +50,12 @@ data class HostState(
     val ended: EndInfo? = null,
 )
 
+/** No headset button handling (tests, and the default). */
+object NoHeadsetButtons : HeadsetButtons {
+    override fun open(onPress: () -> Unit) = Unit
+    override fun close() = Unit
+}
+
 /** The foreground service (type microphone) that lets the microphone stay open when the screen is off. */
 interface ServiceLink {
     /** Asks for the service to run. Only works while the app is visible (Android's rule for microphone services). */
@@ -108,6 +114,8 @@ class ConversationHost(
     private val chime: Chime,
     private val focus: FocusWatch,
     private val notifier: HeyKiroNotifier,
+    /** The headset's button while a conversation runs (0.7): a short press is a tap. */
+    private val headset: HeadsetButtons = NoHeadsetButtons,
     /** A conversation started by the activation word that never heard anyone: counted on the phone only. */
     private val onFalseStart: () -> Unit = {},
     /** The conversation started or ended: the keyword listener decides again whether the microphone is its. */
@@ -162,6 +170,7 @@ class ConversationHost(
         runCatching { service.ensureRunning() }
         focusHandle = runCatching { focus.open { end(EndReason.FOCUS) } }.getOrNull()
         c.post(VoiceEvent.SetBackground(background))
+        runCatching { headset.open { tap() } }
         cs.launch { c.ui.collect { u -> onUi(u) } }
         if (origin == Origin.WAKE) {
             runCatching { chime.ack() }
@@ -233,6 +242,7 @@ class ConversationHost(
         runCatching { focusHandle?.close() }
         focusHandle = null
         runCatching { gateway.release() }
+        runCatching { headset.close() }
         val wasWake = origin == Origin.WAKE
         val unattended = background
         conv = null

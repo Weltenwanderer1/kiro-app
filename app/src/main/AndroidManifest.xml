@@ -69,6 +69,17 @@
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
+            <!-- Assistant key (side key long press set to "Digitaler Assistent") and headset long press (0.7): Kiro can be chosen
+                 under Standard-Apps -> Digitaler Assistent. The activity is NOT shown over the lock screen:
+                 a locked phone or an app lock only asks for the unlock, see AssistPolicy. No VoiceInteractionService, no new permission. -->
+            <intent-filter>
+                <action android:name="android.intent.action.ASSIST" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.VOICE_COMMAND" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
         </activity>
 
         <!-- Android share sheet target: text and files go to one of the three contacts. -->

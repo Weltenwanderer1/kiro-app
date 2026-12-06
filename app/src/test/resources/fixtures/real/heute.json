@@ -1,0 +1,25 @@
+{
+ "version": 1,
+ "erstellt": "2026-12-06T11:06:18+01:00",
+ "datum": "2026-12-06",
+ "termine_heute": [],
+ "termine_morgen": [],
+ "aufgaben_aktuell": [],
+ "aufgaben_warten": [
+  {
+   "nr": "",
+   "titel": "GitHub Actions: 0-Dollar-Ausgabensperre und kürzere Artefakt-Aufbewah…"
+  },
+  {
+   "nr": "41",
+   "titel": "📱 Kiro App"
+  },
+  {
+   "nr": "40",
+   "titel": "🎙️ Kiro Voice"
+  }
+ ],
+ "fehler": [
+  "Kalender nicht lesbar"
+ ]
+}

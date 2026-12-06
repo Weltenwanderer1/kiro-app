@@ -38,6 +38,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -130,11 +131,35 @@ fun ChatScreen(
     queued: List<QueuedMessage> = emptyList(),
     /** Raised by the widget's "Schreiben": every increase puts the cursor in the composer and opens the keyboard. */
     focusRequest: Int = 0,
+    /** Search hit (0.7): the start of a message to scroll to once the chat is open; older pages are loaded on the way, a few at most. */
+    findText: String? = null,
+    /** The conversation the hit belongs to: nothing is looked for in another one (the chat opens a moment after the tap). */
+    findSession: String? = null,
+    onFindDone: () -> Unit = {},
 ) {
     val chat = screen.chat
     val rows = remember(chat.items) { groupRows(chat.items) }
     val listState = rememberLazyListState()
     var stick by remember { mutableStateOf(true) }
+    var findTries by remember(findText) { mutableIntStateOf(0) }
+    LaunchedEffect(findText, findSession, rows, screen.loading, screen.olderLoading, screen.sessionId) {
+        if (findText == null || screen.loading || screen.olderLoading) return@LaunchedEffect
+        if (findSession != null && findSession != (screen.sessionId ?: screen.readOnly?.sourceId)) return@LaunchedEffect
+        val needle = app.kiro.search.SearchText.fold(findText, loose = false)
+        val at = rows.indexOfFirst { r ->
+            val t = ((r as? Row_.One)?.item).let { (it as? ChatItem.User)?.text ?: (it as? ChatItem.Assistant)?.text }
+            t != null && app.kiro.search.SearchText.fold(t.trim().replace(Regex("\\s+"), " "), loose = false).startsWith(needle)
+        }
+        when {
+            at >= 0 -> {
+                stick = false
+                listState.scrollToItem(at + if (screen.historyCursor != null) 1 else 0)
+                onFindDone()
+            }
+            screen.historyCursor != null && findTries < 4 -> { findTries++; actions.onLoadOlder() }
+            else -> onFindDone()
+        }
+    }
     val atBottom by remember {
         derivedStateOf {
             val info = listState.layoutInfo
@@ -146,7 +171,7 @@ fun ChatScreen(
     }
     val tailLen = (chat.items.lastOrNull() as? ChatItem.Assistant)?.text?.length ?: 0
     LaunchedEffect(rows.size, tailLen, screen.loading, queued.size) {
-        if (stick && (rows.isNotEmpty() || queued.isNotEmpty())) listState.scrollToItem(rows.size + queued.size - 1)
+        if (stick && findText == null && (rows.isNotEmpty() || queued.isNotEmpty())) listState.scrollToItem(rows.size + queued.size - 1)
     }
     val lastUser = chat.items.count { it is ChatItem.User }
     LaunchedEffect(lastUser) { stick = true }

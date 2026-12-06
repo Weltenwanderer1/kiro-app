@@ -59,7 +59,10 @@ import androidx.compose.ui.unit.dp
 import app.kiro.Contact
 import app.kiro.Contacts
 import app.kiro.R
+import app.kiro.wake.WakeDiagnosis
+import app.kiro.wake.WakeFix
 import app.kiro.wake.WakeMode
+import app.kiro.wake.WakeWhy
 import app.kiro.wake.WakeThreshold
 import androidx.compose.ui.res.painterResource
 import app.kiro.protocol.ConnectionState
@@ -170,6 +173,8 @@ fun SettingsSheet(
     push: PushSettingsUi? = null,
     actions: ActionSettingsUi? = null,
     wake: WakeSettingsUi? = null,
+    updates: UpdateUi? = null,
+    assist: AssistSettingsUi? = null,
 ) {
     var confirm by remember { mutableStateOf(false) }
     var licenses by remember { mutableStateOf(false) }
@@ -192,6 +197,8 @@ fun SettingsSheet(
             if (push != null) PushSettings(push)
             if (actions != null) ActionSettings(actions)
             if (wake != null) WakeSettings(wake)
+            if (assist != null) AssistSettings(assist)
+            if (updates != null) UpdateSettings(updates)
             InfoRow("Version", version)
             TextButton(onClick = { licenses = true }) { Text("Lizenzen (Open Source)") }
             OutlinedButton(onClick = { confirm = true }, modifier = Modifier.fillMaxWidth()) { Text("Abmelden") }
@@ -363,7 +370,25 @@ data class WakeSettingsUi(
     val onWhenLocked: (Boolean) -> Unit,
     val onThreshold: (WakeThreshold) -> Unit,
     val onOpenBatterySettings: () -> Unit,
+    /** Why it is (not) listening, with the button that fixes it (0.7). Null: only [statusLine]. */
+    val diagnosis: WakeDiagnosis? = null,
+    val onFix: (WakeFix) -> Unit = {},
+    val onTest: () -> Unit = {},
 )
+
+/** The "Assistent- und Kopfhörer-Taste" block (0.7): a short guide and the button to Android's assistant choice. */
+data class AssistSettingsUi(val onOpenAssistantSettings: () -> Unit)
+
+@Composable
+private fun AssistSettings(a: AssistSettingsUi) {
+    Text("Assistent- und Kopfhörer-Taste")
+    Text(
+        "Wähle Kiro als „Digitaler Assistent“ (Standard-Apps). Dann startet die lange Seitentaste (am Samsung: Einstellungen → Erweiterte Funktionen → Seitentaste → Lang drücken → Digitaler Assistent) oder ein langer Druck auf die Kopfhörer-Taste ein Gespräch mit Kiro. Bei gesperrtem Handy oder aktiver App-Sperre öffnet sich nur die Entsperrung – ein Gespräch beginnt erst, wenn du die Taste danach nochmal drückst. Im Gespräch unterbricht ein kurzer Druck auf die Kopfhörer-Taste Kiro.",
+        color = KiroColors.TextDim, style = MaterialTheme.typography.labelMedium,
+    )
+    OutlinedButton(onClick = a.onOpenAssistantSettings, modifier = Modifier.fillMaxWidth()) { Text("Standard-App „Digitaler Assistent“ wählen") }
+    HorizontalDivider(color = KiroColors.Outline)
+}
 
 @Composable
 private fun WakeSettings(w: WakeSettingsUi) {
@@ -378,7 +403,11 @@ private fun WakeSettings(w: WakeSettingsUi) {
         Switch(checked = w.enabled, onCheckedChange = w.onEnabled)
     }
     if (w.enabled) {
-        Text(w.statusLine, color = KiroColors.TextDim, style = MaterialTheme.typography.bodyMedium)
+        val d = w.diagnosis
+        val bad = d != null && d.why != WakeWhy.LISTENING && d.why != WakeWhy.CONVERSATION && d.why != WakeWhy.TESTING
+        Text(d?.text ?: w.statusLine, color = if (bad) KiroColors.OrangeSoft else KiroColors.TextDim, style = MaterialTheme.typography.bodyMedium)
+        if (d?.fix != null) OutlinedButton(onClick = { w.onFix(d.fix) }, modifier = Modifier.fillMaxWidth()) { Text(d.fix.label) }
+        OutlinedButton(onClick = w.onTest, modifier = Modifier.fillMaxWidth()) { Text("Testen: Wird „Hey Kiro“ erkannt?") }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             WakeMode.entries.forEach { m ->
                 FilterChip(selected = w.mode == m, onClick = { w.onMode(m) }, label = { Text(m.label) })

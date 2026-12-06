@@ -39,12 +39,24 @@ import app.kiro.voice.ControllerVoiceChat
 import app.kiro.voice.ConversationHost
 import app.kiro.voice.DeviceState
 import app.kiro.voice.EndReason
+import app.kiro.voice.AndroidHeadsetButtons
 import app.kiro.voice.GatewayHold
+import app.kiro.voice.HeadsetButtons
 import app.kiro.voice.Origin
 import app.kiro.voice.AudioRecordSource
 import app.kiro.voice.ServiceLink
 import app.kiro.voice.VoiceChannels
 import app.kiro.voice.VoiceKit
+import app.kiro.dist.DistEndpoint
+import app.kiro.dist.DistHttp
+import app.kiro.dist.forDist
+import app.kiro.heute.EncryptedHeuteStorage
+import app.kiro.heute.HeuteRepository
+import app.kiro.update.AndroidApkInspector
+import app.kiro.update.AndroidApkInstaller
+import app.kiro.update.UpdateManager
+import app.kiro.wake.AudioWakeProbe
+import app.kiro.wake.WakeTester
 import app.kiro.wake.AudioWakeListener
 import app.kiro.wake.SherpaKeywordEngine
 import app.kiro.wake.WakeController
@@ -145,6 +157,16 @@ class AppContainer(
     }
 
     private val chime = AndroidChime()
+
+    /** The headset's button during a conversation (0.7); tests swap it out. */
+    var headsetButtons: HeadsetButtons = AndroidHeadsetButtons(app)
+    private val headsetProxy = object : HeadsetButtons {
+        override fun open(onPress: () -> Unit) = headsetButtons.open(onPress)
+        override fun close() = headsetButtons.close()
+    }
+
+    /** The phone's lock screen is up; the assistant button asks this (tests swap it out). */
+    var deviceLocked: () -> Boolean = { DeviceState.locked(app) }
     private val heyKiroNotifier = AndroidHeyKiroNotifier(app)
     private var gatewayHolds = 0
 
@@ -180,6 +202,7 @@ class AppContainer(
         chime = chime,
         focus = AudioModeWatch(app),
         notifier = heyKiroNotifier,
+        headset = headsetProxy,
         onFalseStart = { settings.wakeFalseStarts = settings.wakeFalseStarts + 1 },
         onChange = { wake.refresh() },
     )
@@ -200,6 +223,25 @@ class AppContainer(
         chime = chime,
         notifier = heyKiroNotifier,
         converse = { _ -> talk.begin(Contacts.all.first().profile, Origin.WAKE) },
+    )
+
+    /** The "Testen" of "Hey Kiro" (0.7): own microphone loop while the sheet is on screen; the listener steps aside meanwhile. */
+    val wakeTester = WakeTester(
+        probe = AudioWakeProbe(engine = { t -> SherpaKeywordEngine.create(app, t) }, source = { AudioRecordSource() }),
+        onActive = { wake.setTesting(it) },
+    )
+
+    // ---- the home server's static side (0.7): updates and the "Heute" card, port 8766 next to the gateway ----
+    private val dist = DistHttp(okHttp.forDist())
+    private fun distBase() = DistEndpoint.base(settings.serverUrl)
+    val updates = UpdateManager(
+        scope = scope, http = { dist }, base = ::distBase, prefs = settings,
+        inspector = AndroidApkInspector(app), installer = AndroidApkInstaller(app),
+        dir = java.io.File(app.cacheDir, "update"), visible = { foreground },
+    )
+    val heute = HeuteRepository(
+        scope = scope, http = { dist }, base = ::distBase,
+        storage = EncryptedHeuteStorage(java.io.File(app.filesDir, "heute.bin"), box),
     )
 
     private val _auth = MutableStateFlow<AuthState>(AuthState.Checking)
@@ -271,6 +313,8 @@ class AppContainer(
             inbox.unread.collect { n -> KiroWidget.refresh(app, n) }
         }
         scope.launch(Dispatchers.IO) { outbox.load(outboxStorage.load()) }
+        updates.cleanup()
+        heute.loadSaved()
         // A background turn keeps the gateway connection open, then lets go again.
         scope.launch {
             turns.holding.collect { holding ->
@@ -413,6 +457,8 @@ class AppContainer(
         _session.value = null
         cookieJar.clear()
         clearCaches()
+        wakeTester.stop()
+        heute.clear() // calendar and tasks are not for the login screen, nor for the next account
         _auth.value = AuthState.SignedOut(message)
         wake.refresh() // nobody signed in: "Hey Kiro" goes quiet and the microphone service ends
     }
@@ -434,6 +480,10 @@ class AppContainer(
         if (pushWanted) pushStarter()
         stopJob?.cancel()
         lock.onForegrounded()
+        if (_auth.value == AuthState.SignedIn) {
+            updates.checkOnOpen() // at most every 6 h, quiet when the server does not answer
+            heute.refresh()
+        }
         _session.value?.let {
             it.client.start()
             it.client.nudge()
@@ -445,6 +495,7 @@ class AppContainer(
         foreground = false
         runCatching { actions.onBackgrounded() }
         lock.onBackgrounded()
+        wakeTester.stop() // the test listens only while the screen is on
         turns.setForeground(false)
         talk.setBackground(true)
         stopJob?.cancel()

@@ -3,4 +3,5 @@
     <cache-path name="media" path="media/" />
     <cache-path name="outgoing" path="outgoing/" />
     <cache-path name="camera" path="camera/" />
+    <cache-path name="update" path="update/" />
 </paths>

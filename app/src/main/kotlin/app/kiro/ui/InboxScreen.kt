@@ -22,6 +22,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -59,6 +60,8 @@ fun InboxScreen(
     onDelete: (String) -> Unit,
     onAllRead: () -> Unit,
     onBack: () -> Unit,
+    /** The magnifier (0.7): the search over conversations and reports. */
+    onSearch: () -> Unit = {},
 ) {
     BackHandler(onBack = onBack)
     val list = rememberLazyListState()
@@ -91,6 +94,7 @@ fun InboxScreen(
                     color = KiroColors.TextDim, style = MaterialTheme.typography.labelMedium,
                 )
             }
+            IconButton(onClick = onSearch) { Icon(Icons.Default.Search, contentDescription = "Suchen", tint = KiroColors.TextDim) }
             TextButton(onClick = onAllRead, enabled = unread > 0) { Text("Alle gelesen") }
         }
         Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {

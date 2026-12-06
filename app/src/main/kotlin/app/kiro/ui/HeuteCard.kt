@@ -1,0 +1,163 @@
+package app.kiro.ui
+
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.KeyboardArrowDown
+import androidx.compose.material.icons.filled.KeyboardArrowUp
+import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.pulltorefresh.PullToRefreshBox
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import app.kiro.heute.Aufgabe
+import app.kiro.heute.HeuteData
+import app.kiro.heute.HeutePlan
+import app.kiro.heute.HeuteState
+import app.kiro.heute.Termin
+import app.kiro.push.InboxItem
+import java.time.LocalDate
+
+/** What the card does outside itself. */
+data class HeuteActions(
+    val onRefresh: () -> Unit,
+    val onToggle: () -> Unit,
+    val onOpenBrief: (InboxItem) -> Unit,
+)
+
+/**
+ * "Heute" (0.7): appointments, what waits for you, what is in progress, the last morning brief. Only drawn inside the unlocked app
+ * (nothing of it goes to the widget, a notification or the lock screen). [hour] is the hour of the day (from 18 on: also tomorrow).
+ * Pulling the card down fetches again, like the symbol in its header.
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun HeuteCard(
+    state: HeuteState,
+    brief: InboxItem?,
+    collapsed: Boolean,
+    hour: Int,
+    today: String,
+    actions: HeuteActions,
+    modifier: Modifier = Modifier,
+) {
+    // Nothing known yet and nothing loading: no empty card in the way (a first start without a connection to the server).
+    val data = state.data
+    if (data == null && !state.loading && brief == null) return
+    Surface(modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 6.dp), shape = RoundedCornerShape(14.dp), color = KiroColors.Surface) {
+        Column {
+            Row(
+                Modifier.fillMaxWidth().clickable(onClick = actions.onToggle).padding(start = 14.dp, top = 4.dp, bottom = 4.dp, end = 2.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Column(Modifier.weight(1f)) {
+                    Text("Heute", style = MaterialTheme.typography.titleSmall, color = KiroColors.OrangeSoft)
+                    val stand = data?.let { HeutePlan.stand(it, state.fetchedAtMs) }
+                    val sub = listOfNotNull(
+                        stand?.let { if (state.offline) "$it (offline)" else it },
+                        data?.takeIf { HeutePlan.outdated(it, today) }?.let { "Daten vom ${it.datum}" },
+                    ).joinToString(" · ")
+                    if (sub.isNotEmpty()) Text(sub, style = MaterialTheme.typography.labelSmall, color = KiroColors.TextDim)
+                }
+                IconButton(onClick = actions.onRefresh, enabled = !state.loading) {
+                    Icon(Icons.Default.Refresh, contentDescription = if (state.loading) "Lädt …" else "Heute aktualisieren", tint = KiroColors.TextDim)
+                }
+                Icon(
+                    if (collapsed) Icons.Default.KeyboardArrowDown else Icons.Default.KeyboardArrowUp,
+                    contentDescription = if (collapsed) "Ausklappen" else "Einklappen",
+                    tint = KiroColors.TextDim, modifier = Modifier.padding(end = 10.dp),
+                )
+            }
+            if (!collapsed) {
+                PullToRefreshBox(isRefreshing = state.loading, onRefresh = actions.onRefresh) {
+                    Column(
+                        Modifier.heightIn(max = 260.dp).verticalScroll(rememberScrollState()).padding(horizontal = 14.dp).padding(bottom = 10.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        if (data != null) HeuteBody(data, hour) else if (!state.loading) Text("Noch nichts geladen", color = KiroColors.TextDim, style = MaterialTheme.typography.bodyMedium)
+                        if (brief != null) {
+                            Section("Morgenbrief") {
+                                Text(
+                                    brief.title.ifBlank { "Morgenbrief" } + " · " + Format.whenShort(brief.time.toDouble()),
+                                    style = MaterialTheme.typography.bodyMedium, color = KiroColors.OrangeSoft, maxLines = 2, overflow = TextOverflow.Ellipsis,
+                                    modifier = Modifier.fillMaxWidth().clickable { actions.onOpenBrief(brief) }.padding(vertical = 4.dp)
+                                        .semantics { contentDescription = "Letzten Morgenbrief öffnen" },
+                                )
+                            }
+                        }
+                        if (data != null && data.fehler.isNotEmpty()) {
+                            Text(data.fehler.joinToString(" · "), style = MaterialTheme.typography.labelSmall, color = KiroColors.TextDim)
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun HeuteBody(d: HeuteData, hour: Int) {
+    Section("Termine heute") {
+        if (d.termineHeute.isEmpty()) Dim("Keine Termine") else d.termineHeute.forEach { TerminRow(it) }
+    }
+    if (HeutePlan.showTomorrow(hour)) {
+        Section("Morgen") {
+            if (d.termineMorgen.isEmpty()) Dim("Keine Termine") else d.termineMorgen.forEach { TerminRow(it) }
+        }
+    }
+    if (d.aufgabenWarten.isNotEmpty()) Section("Wartet auf dich") { d.aufgabenWarten.forEach { AufgabeRow(it) } }
+    if (d.aufgabenAktuell.isNotEmpty()) Section("In Arbeit") { d.aufgabenAktuell.forEach { AufgabeRow(it) } }
+}
+
+@Composable
+private fun Section(title: String, content: @Composable () -> Unit) {
+    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+        Text(title, style = MaterialTheme.typography.labelMedium, color = KiroColors.TextDim)
+        content()
+    }
+}
+
+@Composable
+private fun Dim(text: String) = Text(text, style = MaterialTheme.typography.bodyMedium, color = KiroColors.TextDim)
+
+@Composable
+private fun TerminRow(t: Termin) {
+    Row {
+        Text(t.zeit.ifBlank { "–" }, style = MaterialTheme.typography.bodyMedium, color = KiroColors.OrangeSoft, modifier = Modifier.width(92.dp))
+        Column(Modifier.weight(1f)) {
+            Text(t.titel, style = MaterialTheme.typography.bodyMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            val sub = listOfNotNull(t.ort, t.kalender).joinToString(" · ")
+            if (sub.isNotEmpty()) Text(sub, style = MaterialTheme.typography.labelSmall, color = KiroColors.TextDim, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        }
+    }
+}
+
+@Composable
+private fun AufgabeRow(a: Aufgabe) {
+    Row {
+        Text(if (a.nr.isBlank()) "•" else "#${a.nr}", style = MaterialTheme.typography.bodyMedium, color = KiroColors.TextDim, modifier = Modifier.width(44.dp))
+        Text(a.titel, style = MaterialTheme.typography.bodyMedium, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+    }
+}
+
+/** Today as the server writes the date in `heute.json`. */
+fun todayIso(): String = LocalDate.now().toString()

@@ -241,6 +241,77 @@ class VoiceFlowTest {
         assertEquals(1, listener.releases)
     }
 
+    private fun assistIntent(action: String) = android.content.Intent(action).setClassName(compose.activity.packageName, MainActivity::class.java.name)
+
+    /** Gives a tapped-away conversation a moment to (not) start: nothing may happen by itself after the unlock. */
+    private fun settle() = repeat(10) { Thread.sleep(100); compose.waitForIdle() }
+
+    @Test
+    fun assistantKeyAndHeadsetStartTheTalkModeWhenNothingIsLocked() {
+        for (action in listOf(android.content.Intent.ACTION_ASSIST, android.content.Intent.ACTION_VOICE_COMMAND)) {
+            listener.starts = 0
+            signInOnce()
+            grantMic()
+            container.deviceLocked = { false }
+            compose.activityRule.scenario.onActivity { it.handleIntent(assistIntent(action)) }
+            waitFor("talk mode from $action") { shown("Ich höre …") }
+            assertEquals(1, listener.starts)
+            assertTrue("the Kiro contact", shown("Kiro"))
+            compose.onNodeWithText("Beenden").performClick()
+            waitFor("talk mode gone") { !shown("Ich höre …") }
+        }
+        assertTrue(crashes.isEmpty())
+    }
+
+    @Test
+    fun assistantKeyWithALockedPhoneOnlyUnlocksAndNeverStartsAConversation() {
+        signInOnce()
+        grantMic()
+        container.deviceLocked = { true }
+        compose.activityRule.scenario.onActivity { it.handleIntent(assistIntent(android.content.Intent.ACTION_ASSIST)) }
+        settle()
+        assertFalse("no conversation behind the lock", shown("Ich höre …"))
+        assertEquals("the microphone was never opened", 0, listener.starts)
+        // the phone gets unlocked afterwards: still nothing starts by itself
+        container.deviceLocked = { false }
+        compose.runOnUiThread { container.onForeground() }
+        settle()
+        assertFalse(shown("Ich höre …"))
+        assertEquals(0, listener.starts)
+        // the same for the headset's long press
+        container.deviceLocked = { true }
+        compose.activityRule.scenario.onActivity { it.handleIntent(assistIntent(android.content.Intent.ACTION_VOICE_COMMAND)) }
+        settle()
+        assertFalse(shown("Ich höre …"))
+        assertEquals(0, listener.starts)
+        assertTrue(crashes.isEmpty())
+    }
+
+    @Test
+    fun assistantKeyBehindTheAppLockOnlyUnlocksToo() {
+        signInOnce()
+        grantMic()
+        container.deviceLocked = { false }
+        // The fingerprint lock is on and would ask right now (the state the app is in after its grace time).
+        container.settings.lockEnabled = true
+        val f = app.kiro.lock.AppLock::class.java.getDeclaredField("_locked").apply { isAccessible = true }
+        @Suppress("UNCHECKED_CAST") (f.get(container.lock) as kotlinx.coroutines.flow.MutableStateFlow<Boolean>).value = true
+        assertTrue(container.lock.needsUnlock())
+        compose.activityRule.scenario.onActivity { it.handleIntent(assistIntent(android.content.Intent.ACTION_ASSIST)) }
+        settle()
+        assertFalse("no conversation while the app lock asks", shown("Ich höre …"))
+        assertEquals(0, listener.starts)
+        // The fingerprint succeeds afterwards: the unlock is all the key did; no conversation is waiting behind it.
+        compose.runOnUiThread { container.lock.unlock() }
+        settle()
+        assertFalse("nothing starts by itself after the unlock", shown("Ich höre …"))
+        assertEquals(0, listener.starts)
+        container.settings.lockEnabled = false
+    }
+
+    private var signedIn = false
+    private fun signInOnce() { if (!signedIn) { signIn(); signedIn = true } }
+
     private class FakeLink(override var foreground: Boolean) : app.kiro.voice.ServiceLink {
         var asked = 0
         override fun ensureRunning() { asked++ }

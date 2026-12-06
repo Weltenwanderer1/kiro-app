@@ -1,0 +1,9 @@
+{
+ "versionName": "0.6.0",
+ "versionCode": 600,
+ "apk": "kiro-v0.6.0.apk",
+ "size": 56815534,
+ "sha256": "7c5ffb8068c4033f6310a83689668169900d9f302bd3f7cb36c5e21dffaeb2da",
+ "certSha256": "412cd4ce6fd52c0e7f1e37c11ca62e981a5e74094829abefeaf7515d16f6d94e",
+ "notes": "Gespräch bei Bildschirm aus, Hey Kiro"
+}

@@ -2,13 +2,14 @@ package app.kiro.data
 
 import android.content.Context
 import android.content.SharedPreferences
+import app.kiro.update.UpdatePrefs
 import app.kiro.wake.WakeConfig
 import app.kiro.wake.WakeMode
 import app.kiro.wake.WakeThreshold
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 
 /** Non-secret preferences. The password is never stored; the session cookies live in [PersistentCookieJar]. */
-class Settings(val prefs: SharedPreferences) : WakeConfig {
+class Settings(val prefs: SharedPreferences) : WakeConfig, UpdatePrefs {
     constructor(context: Context) : this(context.getSharedPreferences("kiro_settings", Context.MODE_PRIVATE))
 
     var serverUrl: String
@@ -78,6 +79,25 @@ class Settings(val prefs: SharedPreferences) : WakeConfig {
     override var wakeFalseStarts: Int
         get() = prefs.getInt("wake_false_starts", 0).coerceAtLeast(0)
         set(v) = prefs.edit().putInt("wake_false_starts", v.coerceAtLeast(0)).apply()
+
+    /** The "Heute" card is folded (0.7). */
+    var heuteCollapsed: Boolean
+        get() = prefs.getBoolean("heute_collapsed", false)
+        set(v) = prefs.edit().putBoolean("heute_collapsed", v).apply()
+
+    // ---- updates inside the app (0.7) ----
+
+    override var lastCheckAtMs: Long
+        get() = prefs.getLong("update_last_check", 0L).coerceAtLeast(0L)
+        set(v) = prefs.edit().putLong("update_last_check", v).apply()
+
+    override var lastJson: String?
+        get() = prefs.getString("update_last_json", null)
+        set(v) = prefs.edit().apply { if (v == null) remove("update_last_json") else putString("update_last_json", v) }.apply()
+
+    override var pendingCode: Long
+        get() = prefs.getLong("update_pending_code", 0L).coerceAtLeast(0L)
+        set(v) = prefs.edit().putLong("update_pending_code", v).apply()
 
     /** The notification permission was asked once; after a refusal the settings explain instead of asking again. */
     var notificationPermissionAsked: Boolean

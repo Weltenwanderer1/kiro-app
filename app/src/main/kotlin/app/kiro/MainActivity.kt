@@ -10,6 +10,24 @@ import androidx.core.content.ContextCompat
 import app.kiro.ui.TalkMode
 import app.kiro.actions.ActionText
 import app.kiro.actions.AndroidPhone
+import app.kiro.heute.HeutePlan
+import app.kiro.search.HitKind
+import app.kiro.search.SearchIndex
+import app.kiro.ui.AssistSettingsUi
+import app.kiro.ui.HeuteActions
+import app.kiro.ui.HeuteCard
+import app.kiro.ui.SearchScreen
+import app.kiro.ui.UpdateDialog
+import app.kiro.ui.UpdateProgressDialog
+import app.kiro.ui.UpdateUi
+import app.kiro.ui.WakeTestSheet
+import app.kiro.ui.todayIso
+import app.kiro.update.UpdateState
+import app.kiro.voice.AssistIntent as AssistIntents
+import app.kiro.wake.WakeFix
+import app.kiro.voice.AssistAction
+import app.kiro.voice.AssistIntent
+import app.kiro.voice.AssistPolicy
 import app.kiro.voice.TalkIntent
 import app.kiro.widget.WriteIntent
 import android.net.Uri
@@ -104,7 +122,7 @@ class MainActivity : FragmentActivity() {
         enableEdgeToEdge()
         requestedProfile = Contacts.sanitize(intent?.getStringExtra(EXTRA_PROFILE))
         // Only a fresh start counts: a rotation re-delivers the old intent and must not reopen the microphone.
-        if (savedInstanceState == null && TalkIntent.isTalk(intent)) requestedTalk = true
+        if (savedInstanceState == null && wantsTalk(intent)) requestedTalk = true
         if (savedInstanceState == null && WriteIntent.isWrite(intent)) requestedWrite = true
         if (savedInstanceState == null) requestedInbox = intent?.getStringExtra(EXTRA_INBOX)
         val container = (application as KiroApplication).container
@@ -139,9 +157,21 @@ class MainActivity : FragmentActivity() {
     /** What an intent asks for: a contact (notification-style extra) and/or the talk mode (shortcut, tile). */
     internal fun handleIntent(intent: Intent) {
         requestedProfile = Contacts.sanitize(intent.getStringExtra(EXTRA_PROFILE))
-        if (TalkIntent.isTalk(intent)) requestedTalk = true
+        if (wantsTalk(intent)) requestedTalk = true
         if (WriteIntent.isWrite(intent)) requestedWrite = true
         intent.getStringExtra(EXTRA_INBOX)?.let { requestedInbox = it }
+    }
+
+    /**
+     * The talk mode is asked for by the shortcut / tile / widget (they wait behind the app lock, the user tapped them on a
+     * screen that is on) and by the assistant key or a headset (0.7). The latter two are different: the key also works with the
+     * phone locked, so a locked phone or an app lock that would ask means "only unlock" - nothing starts by itself afterwards.
+     */
+    private fun wantsTalk(intent: Intent?): Boolean {
+        if (TalkIntent.isTalk(intent)) return true
+        if (!AssistIntent.isAssist(intent)) return false
+        val c = (application as KiroApplication).container
+        return AssistPolicy.decide(phoneLocked = c.deviceLocked(), appNeedsUnlock = c.lock.needsUnlock()) == AssistAction.TALK
     }
 
     companion object {
@@ -238,6 +268,10 @@ private fun HomeRoot(
     val askMicForWake = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
         if (granted) { wakeOn = true; container.wake.enable() } else { wakeOn = false; scope.launch { micRefusedForWake(context, snackbar) } }
     }
+    // The test of "Hey Kiro" needs the microphone as well; a refusal is explained like everywhere else.
+    val askMicForWakeTest = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        if (granted) container.wakeTester.start() else scope.launch { micRefusedForWake(context, snackbar) }
+    }
     // Push: the notification permission is asked for once (Android 13+). A refusal is explained, never fatal.
     val askNotifications = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
         if (!granted) scope.launch { snackbar.showSnackbar("Ohne Erlaubnis zeigt Kiro keine Benachrichtigungen. Nachrichten findest du trotzdem unter „Mitteilungen“.") }
@@ -263,6 +297,28 @@ private fun HomeRoot(
             onInboxHandled()
         }
     }
+
+    // Search (0.7): the index lives as long as this session (memory only); it loads when the search opens, and stops when it closes.
+    var showSearch by remember { mutableStateOf(false) }
+    val searchIndex = remember(session) { SearchIndex(session.api, Contacts.all.map { it.profile }) }
+    val searchProgress by searchIndex.progress.collectAsStateWithLifecycle()
+    LaunchedEffect(showSearch) { if (showSearch) searchIndex.load() }
+    var findText by remember { mutableStateOf<String?>(null) }
+    var findSession by remember { mutableStateOf<String?>(null) }
+
+    // "Heute" (0.7): fetched when the app opens (the container does that) and on pull-to-refresh; shown only here, in the unlocked app.
+    val heuteState by container.heute.state.collectAsStateWithLifecycle()
+    var heuteCollapsed by remember { mutableStateOf(container.settings.heuteCollapsed) }
+    val morningBrief = remember(inboxItems) { HeutePlan.lastMorningBrief(inboxItems) }
+
+    // Updates (0.7): a newer version found at app start is offered once per start; the settings keep the button.
+    val updateState by container.updates.state.collectAsStateWithLifecycle()
+    val lastUpdateCheck by container.updates.lastCheckAtMs.collectAsStateWithLifecycle()
+    var updateDeferred by rememberSaveable { mutableStateOf(false) }
+
+    // "Hey Kiro" test (0.7): the sheet owns the microphone while it is open (and only while the app is on screen).
+    var showWakeTest by remember { mutableStateOf(false) }
+    val wakeTest by container.wakeTester.state.collectAsStateWithLifecycle()
 
     // Phone actions (0.4): the little confirmation of what Kiro just did, and the question for the ones that need a yes.
     val askedActions by container.actions.asks.collectAsStateWithLifecycle()
@@ -445,6 +501,7 @@ private fun HomeRoot(
         onRename = { row, title -> scope.launch { hub.browser(selected).rename(row, title) } },
         onDelete = { row -> hub.deleteRow(selected, row) },
         onDismissError = hub.browser(selected)::dismissError,
+        onSearch = { scope.launch { drawer.close() }; showSearch = true },
     )
 
     // Swipe from the left edge (or the header symbol) opens "Gespräche". A drawer, not a screen: the chat stays where it is behind it.
@@ -468,9 +525,19 @@ private fun HomeRoot(
                 unread = unread, onInbox = { inboxFocus = null; showInbox = true },
             )
             ConnectionBanner(connection, { session.client.nudge() }, restarting = restartState is RestartState.Requesting || restartState is RestartState.Restarting)
+            HeuteCard(
+                state = heuteState, brief = morningBrief, collapsed = heuteCollapsed,
+                hour = java.time.LocalTime.now().hour, today = todayIso(),
+                actions = HeuteActions(
+                    onRefresh = { container.heute.refresh(force = true) },
+                    onToggle = { heuteCollapsed = !heuteCollapsed; container.settings.heuteCollapsed = heuteCollapsed },
+                    onOpenBrief = { m -> inboxFocus = m.id; showInbox = true },
+                ),
+            )
             ChatScreen(
                 contact, screen, draft, container.media, actions, Modifier.weight(1f),
                 modelChip = screen.chipText(catalogState.catalog), commands = slashState, queued = queued, focusRequest = focusRequest,
+                findText = findText, findSession = findSession, onFindDone = { findText = null; findSession = null },
             )
         }
         SnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(bottom = 76.dp))
@@ -479,6 +546,25 @@ private fun HomeRoot(
                 items = inboxItems, unread = unread, focusId = inboxFocus,
                 onRead = container.inbox::markRead, onDelete = container.inbox::delete, onAllRead = container.inbox::markAllRead,
                 onBack = { showInbox = false; inboxFocus = null },
+                onSearch = { showSearch = true },
+            )
+        }
+        if (showSearch) {
+            SearchScreen(
+                progress = searchProgress,
+                search = { q -> searchIndex.search(q, inboxItems) },
+                onBack = { showSearch = false },
+                onOpen = { hit ->
+                    showSearch = false
+                    if (hit.kind == HitKind.INBOX) {
+                        inboxFocus = hit.inboxId; showInbox = true
+                    } else if (hit.row != null && hit.profile != null) {
+                        showInbox = false
+                        selected = hit.profile
+                        findText = hit.needle; findSession = hit.row.id
+                        hub.openRow(hit.profile, hit.row)
+                    }
+                },
             )
         }
         if (talking) {
@@ -488,6 +574,31 @@ private fun HomeRoot(
             }
         }
     }
+    }
+
+    (updateState as? UpdateState.Available)?.takeIf { !updateDeferred && !showSettings && !talking }?.let { a ->
+        UpdateDialog(a.info, BuildConfig.VERSION_NAME, onInstall = { updateDeferred = true; container.updates.downloadAndInstall() }, onLater = { updateDeferred = true })
+    }
+
+    if (!showSettings && (updateState is UpdateState.Downloading || updateState is UpdateState.Verifying)) {
+        UpdateProgressDialog(updateState, onCancel = { container.updates.cancel() })
+    }
+    // A failed download or a file that did not pass the checks: said once, here (the settings show it inline).
+    LaunchedEffect(updateState) {
+        (updateState as? UpdateState.Failed)?.let { if (!showSettings) snackbar.showSnackbar(it.message) }
+    }
+
+    if (showWakeTest) {
+        WakeTestSheet(
+            state = wakeTest, current = container.settings.wakeThreshold,
+            onStart = {
+                if (ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) container.wakeTester.start()
+                else askMicForWakeTest.launch(Manifest.permission.RECORD_AUDIO)
+            },
+            onStop = { container.wakeTester.stop() },
+            onUse = { t -> container.settings.wakeThreshold = t; container.wake.settingsChanged() },
+            onDismiss = { container.wakeTester.stop(); showWakeTest = false },
+        )
     }
 
     if (confirmRestart) {
@@ -524,6 +635,7 @@ private fun HomeRoot(
         val dndAccess = remember { AndroidPhone(context).dndAccessGranted() }
         val pushStatus by container.push.status.collectAsStateWithLifecycle()
         val notificationsAllowed = remember { NotificationManagerCompat.from(context).areNotificationsEnabled() }
+        val wakeDiag = notificationsAllowed
         val lastMessage = remember(inboxItems) { container.pushState.lastMessageAtMs()?.let { Format.whenShort(it / 1000.0) } }
         SettingsSheet(
             serverUrl = session.baseUrl, username = container.settings.username, lockEnabled = lockOn,
@@ -570,9 +682,35 @@ private fun HomeRoot(
                 onWhenLocked = { wakeLocked = it; container.settings.wakeWhenLocked = it },
                 onThreshold = { wakeThreshold = it; container.settings.wakeThreshold = it; container.wake.settingsChanged() },
                 onOpenBatterySettings = { openBatterySettings(context) },
+                diagnosis = container.wake.diagnose(notificationsAllowed),
+                onFix = { fix ->
+                    when (fix) {
+                        WakeFix.MIC_PERMISSION -> openAppDetails(context)
+                        WakeFix.NOTIFICATIONS -> openNotificationSettings(context)
+                        WakeFix.RETRY -> container.wake.enable()
+                        WakeFix.RESUME -> container.wake.enable()
+                        WakeFix.ALWAYS_MODE -> { wakeMode = app.kiro.wake.WakeMode.ALWAYS; container.settings.wakeMode = wakeMode; container.wake.settingsChanged() }
+                    }
+                },
+                onTest = {
+                    if (container.talk.active) scope.launch { snackbar.showSnackbar("Gerade läuft ein Gespräch – der Test geht danach.") }
+                    else { showSettings = false; showWakeTest = true }
+                },
+            ),
+            assist = AssistSettingsUi(onOpenAssistantSettings = { openFirst(context, AssistIntents.settingsIntents(context), "Die Einstellungen lassen sich nicht öffnen") }),
+            updates = UpdateUi(
+                installed = BuildConfig.VERSION_NAME, state = updateState, lastCheckAtMs = lastUpdateCheck,
+                onCheck = { updateDeferred = false; container.updates.checkNow() },
+                onInstall = { container.updates.let { u -> if (updateState is UpdateState.Ready) u.install() else u.downloadAndInstall() } },
+                onCancel = { container.updates.cancel() },
             ),
         )
     }
+}
+
+/** App info: the page with "Berechtigungen" (microphone). */
+private fun openAppDetails(context: Context) {
+    openFirst(context, listOf(Intent(AndroidSettings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:${context.packageName}"))), "Die Einstellungen lassen sich nicht öffnen")
 }
 
 /** The page where the user allows "Nicht stören" for Kiro; the app info if the phone has no such page. */

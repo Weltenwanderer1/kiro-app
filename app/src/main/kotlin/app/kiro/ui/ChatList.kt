@@ -21,6 +21,9 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material.icons.filled.Search
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -53,6 +56,8 @@ class ChatListActions(
     val onRename: (SessionRow, String) -> Unit,
     val onDelete: (SessionRow) -> Unit,
     val onDismissError: () -> Unit,
+    /** The magnifier in the header (0.7): opens the search over conversations and reports. */
+    val onSearch: () -> Unit = {},
 )
 
 /**
@@ -82,7 +87,10 @@ fun ChatListPanel(
     }
 
     Column(modifier.fillMaxSize().statusBarsPadding().padding(top = 12.dp)) {
-        Text("Gespräche – ${contact.name}", style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(horizontal = 16.dp))
+        Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+            Text("Gespräche – ${contact.name}", style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
+            IconButton(onClick = actions.onSearch) { Icon(androidx.compose.material.icons.Icons.Default.Search, contentDescription = "Suchen", tint = KiroColors.TextDim) }
+        }
         Button(onClick = actions.onNew, modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp)) { Text("Neues Gespräch") }
         // A text button, not a switch: the label says what a tap does, and the drawer stays out of the way of the settings' switches.
         TextButton(onClick = { actions.onShowAutomatic(!state.showAutomatic) }, modifier = Modifier.padding(horizontal = 8.dp)) {
