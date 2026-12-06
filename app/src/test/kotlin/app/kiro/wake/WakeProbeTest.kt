@@ -130,7 +130,7 @@ class WakeProbeAudioTest {
     }
 
     private fun probe(src: PcmSource, engineAt: Int = 3, nullFor: WakeThreshold? = null): AudioWakeProbe =
-        AudioWakeProbe(engine = { t -> if (t == nullFor) null else HitEngine(engineAt) }, source = { src }, main = { it() }, frameSamples = 160)
+        AudioWakeProbe(engine = { t -> if (t == nullFor) null else HitEngine(engineAt) }, source = { src }, main = { it() }, frameSamples = 160, background = { it() })
 
     @Test fun `a try is detected at every threshold, the microphone is closed on stop`() {
         val src = OneShotSource(40)
@@ -158,6 +158,22 @@ class WakeProbeAudioTest {
         assertTrue(failed.await(5, TimeUnit.SECONDS))
         assertTrue(msg!!.contains("nicht verfügbar"))
         assertFalse(src.opened)
+    }
+
+    @Test fun `stop returns at once - closing and joining are handed to the background`() {
+        val src = OneShotSource(1_000_000)
+        val queued = mutableListOf<() -> Unit>()
+        val p = AudioWakeProbe(engine = { HitEngine(Int.MAX_VALUE) }, source = { src }, main = { it() }, frameSamples = 160, background = { queued += it })
+        p.start({}, {}, { error(it) })
+        val end = System.currentTimeMillis() + 5_000
+        while (!src.opened && System.currentTimeMillis() < end) Thread.sleep(10)
+        assertTrue(src.opened)
+        val t0 = System.nanoTime()
+        p.stop()
+        assertTrue("stop took ${(System.nanoTime() - t0) / 1_000_000} ms", (System.nanoTime() - t0) < 100_000_000L)
+        assertEquals("the close/join work was handed over, not done inline", 1, queued.size)
+        queued.single()()
+        assertTrue(src.closed)
     }
 
     @Test fun `stop without start and double stop do nothing`() {

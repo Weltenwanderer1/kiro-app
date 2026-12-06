@@ -8,6 +8,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -123,7 +124,9 @@ class UpdateManager(
                 when (val c = UpdateDecision.of(inspector.installedVersionCode, info)) {
                     is UpdateCheck.Available -> {
                         stamp(text)
-                        _state.value = UpdateState.Available(c.info)
+                        // The same version is already downloaded and checked: stay at "Ready", do not fetch 57 MB again.
+                        val kept = (before as? UpdateState.Ready)?.takeIf { it.info.versionCode == c.info.versionCode && stillValid(it) }
+                        _state.value = kept ?: UpdateState.Available(c.info)
                     }
                     UpdateCheck.UpToDate -> {
                         stamp(text)
@@ -141,6 +144,9 @@ class UpdateManager(
             }
         }
     }
+
+    /** The file of a "Ready" is still there in the announced size (the full chain runs again right before the install anyway). */
+    private suspend fun stillValid(r: UpdateState.Ready): Boolean = withContext(io) { r.file.isFile && r.file.length() == r.info.size }
 
     /** A quiet failure leaves the state as it was (a transient "Checking" never stays). */
     private fun UpdateState.quiet(): UpdateState = if (this is UpdateState.Checking) UpdateState.Idle else this
@@ -235,10 +241,11 @@ class UpdateManager(
                 throw e
             } catch (e: DistException) {
                 withContext(kotlinx.coroutines.NonCancellable) { runCatching { part.delete(); apk.delete() } }
-                _state.value = UpdateState.Failed(e.message ?: "Download fehlgeschlagen", info)
+                // A user's cancel closes the connection: the read that fails because of it is no failure.
+                _state.value = if (isActive) UpdateState.Failed(e.message ?: "Download fehlgeschlagen", info) else UpdateState.Available(info)
             } catch (e: Exception) {
                 withContext(kotlinx.coroutines.NonCancellable) { runCatching { part.delete(); apk.delete() } }
-                _state.value = UpdateState.Failed("Download fehlgeschlagen", info)
+                _state.value = if (isActive) UpdateState.Failed("Download fehlgeschlagen", info) else UpdateState.Available(info)
             }
         }
     }

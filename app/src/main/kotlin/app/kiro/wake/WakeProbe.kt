@@ -123,6 +123,8 @@ class AudioWakeProbe(
     private val source: () -> PcmSource,
     private val main: (() -> Unit) -> Unit = { r -> Handler(Looper.getMainLooper()).post(r) },
     private val frameSamples: Int = AudioWakeListener.FRAME_SAMPLES,
+    /** Where [stop] closes the microphone and joins the loop: never the caller's (main) thread. */
+    private val background: (() -> Unit) -> Unit = { r -> Thread(r, "kiro-wake-test-stop").apply { isDaemon = true }.start() },
 ) : WakeProbing {
     private class Run {
         @Volatile var active = true
@@ -186,11 +188,21 @@ class AudioWakeProbe(
         }
     }
 
+    /**
+     * Returns at once (it is called on the main thread when the app goes to the background or the sheet closes): the probe is
+     * marked as ended here, closing the microphone and waiting for the loop to end happen on a short-lived background thread.
+     */
     override fun stop() {
         val r = synchronized(lock) { run.also { run = null } } ?: return
         r.active = false
-        runCatching { r.src?.close() }
-        runCatching { r.thread?.join(1_500L) }
+        try {
+            background {
+                runCatching { r.src?.close() }
+                runCatching { r.thread?.join(1_500L) }
+            }
+        } catch (e: Throwable) {
+            runCatching { r.src?.close() } // the loop's own cleanup follows anyway
+        }
     }
 }
 

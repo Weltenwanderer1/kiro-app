@@ -3,6 +3,8 @@ package app.kiro.dist
 import app.kiro.protocol.isVpnRequired
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
 import okhttp3.Call
@@ -42,8 +44,15 @@ object DistEndpoint {
 /** A request to the static server failed; [message] is a short German sentence for the settings. */
 class DistException(message: String, val vpnRequired: Boolean = false, cause: Throwable? = null) : Exception(message, cause)
 
-/** The client for the static server: the app's own client (VPN guard, timeouts) but without the gateway's session cookies. */
-fun OkHttpClient.forDist(): OkHttpClient = newBuilder().cookieJar(CookieJar.NO_COOKIES).build()
+/**
+ * The client for the static server: the app's own client (VPN guard, timeouts) but without the gateway's session cookies and
+ * without following redirects (the server never redirects; a redirect would only lead to somewhere that was not asked for).
+ */
+fun OkHttpClient.forDist(): OkHttpClient = newBuilder()
+    .cookieJar(CookieJar.NO_COOKIES)
+    .followRedirects(false)
+    .followSslRedirects(false)
+    .build()
 
 /**
  * GET with OkHttp's own dispatcher thread for the call and the IO dispatcher for reading, so nothing here ever touches a
@@ -63,23 +72,32 @@ class DistHttp(private val client: OkHttpClient, private val io: CoroutineDispat
         String(bytes, Charsets.UTF_8)
     }
 
-    /** Runs [block] on the IO dispatcher with the open 200-response; closes it afterwards. */
+    /**
+     * Runs [block] on the IO dispatcher with the open 200-response; closes it afterwards. [block] reads the body with blocking
+     * calls, which a coroutine cancellation cannot interrupt by itself: so the call is bound to this coroutine and cancelled the
+     * moment the coroutine is (the blocked read then fails at once and the transfer stops).
+     */
     suspend fun <T> open(url: HttpUrl, block: (Response) -> T): T = withContext(io) {
-        val response = execute(Request.Builder().url(url).get().build())
+        val call = client.newCall(Request.Builder().url(url).get().build())
+        val watcher = launch { try { awaitCancellation() } finally { runCatching { call.cancel() } } }
         try {
-            response.use {
-                if (!it.isSuccessful) throw DistException(if (it.code == 404) "Auf dem Server liegt dazu nichts" else "Server antwortet mit HTTP ${it.code}")
-                block(it)
+            val response = execute(call)
+            try {
+                response.use {
+                    if (!it.isSuccessful) throw DistException(if (it.code == 404) "Auf dem Server liegt dazu nichts" else "Server antwortet mit HTTP ${it.code}")
+                    block(it)
+                }
+            } catch (e: DistException) {
+                throw e
+            } catch (e: IOException) {
+                throw describe(e)
             }
-        } catch (e: DistException) {
-            throw e
-        } catch (e: IOException) {
-            throw describe(e)
+        } finally {
+            watcher.cancel()
         }
     }
 
-    private suspend fun execute(request: Request): Response = suspendCancellableCoroutine { cont ->
-        val call = client.newCall(request)
+    private suspend fun execute(call: Call): Response = suspendCancellableCoroutine { cont ->
         cont.invokeOnCancellation { runCatching { call.cancel() } }
         call.enqueue(object : Callback {
             override fun onFailure(call: Call, e: IOException) {

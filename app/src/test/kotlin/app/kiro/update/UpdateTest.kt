@@ -1,6 +1,11 @@
 package app.kiro.update
 
+import app.kiro.dist.DistException
 import app.kiro.dist.DistHttp
+import app.kiro.dist.forDist
+import kotlinx.coroutines.runBlocking
+import org.junit.Assert.fail
+import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -398,10 +403,96 @@ class UpdateManagerTest {
         assertEquals(0L, p.pendingCode)
     }
 
+    @Test fun `cancel during the download stops the transfer at once and leaves no file`() = testBlock {
+        val big = ByteArray(1_500_000) { (it % 251).toByte() }
+        latest = latestJson(size = big.size.toLong(), sha = sha(big))
+        // about 2.4 s for the whole file: if cancel only took effect at the end, the state would stay "Downloading" that long
+        apkBody = { MockResponse().setBody(Buffer().write(big)).throttleBody(64 * 1024, 100, TimeUnit.MILLISECONDS) }
+        val m = setup(this)
+        m.checkNow(); m.awaitState { it is UpdateState.Available }
+        m.download()
+        m.awaitState { it is UpdateState.Downloading && it.bytes > 0 }
+        val t0 = System.nanoTime()
+        m.cancel()
+        val s = m.awaitState(2_000) { it !is UpdateState.Downloading }
+        val ms = (System.nanoTime() - t0) / 1_000_000
+        assertTrue("left Downloading in $ms ms", ms < 500)
+        assertTrue("back to Available, not a failure: $s", s is UpdateState.Available)
+        assertEquals("no .part and no apk stay", emptyList<String>(), File(tmp.root, "update").listFiles().orEmpty().map { it.name })
+        Thread.sleep(300)
+        assertTrue("nothing is written after the cancel", File(tmp.root, "update").listFiles().orEmpty().isEmpty())
+        assertTrue(installer.installed.isEmpty())
+    }
+
+    @Test fun `checking again keeps a finished download at Ready and does not fetch the file again`() = testBlock {
+        val m = setup(this, visible = false)
+        m.checkNow(); m.awaitState { it is UpdateState.Available }
+        m.downloadAndInstall()
+        val ready = m.awaitState { it is UpdateState.Ready } as UpdateState.Ready
+        m.checkNow()
+        m.awaitState { it !is UpdateState.Checking }
+        assertEquals("still the same finished download", ready, m.state.value)
+        assertEquals(2, hits.count { it == "/latest.json" })
+        assertEquals("the apk was fetched once", 1, hits.count { it == "/kiro-v0.7.0.apk" })
+        assertTrue(ready.file.isFile)
+    }
+
+    @Test fun `a Ready whose file is gone becomes Available again on the next check`() = testBlock {
+        val m = setup(this, visible = false)
+        m.checkNow(); m.awaitState { it is UpdateState.Available }
+        m.downloadAndInstall()
+        val ready = m.awaitState { it is UpdateState.Ready } as UpdateState.Ready
+        assertTrue(ready.file.delete())
+        m.checkNow()
+        assertTrue(m.awaitState { it !is UpdateState.Checking } is UpdateState.Available)
+    }
+
+    @Test fun `a newer version than the finished download replaces Ready`() = testBlock {
+        val m = setup(this, visible = false)
+        m.checkNow(); m.awaitState { it is UpdateState.Available }
+        m.downloadAndInstall()
+        m.awaitState { it is UpdateState.Ready }
+        latest = latestJson(code = 701)
+        m.checkNow()
+        val s = m.awaitState { it !is UpdateState.Checking }
+        assertEquals(701L, (s as UpdateState.Available).info.versionCode)
+    }
+
     @Test fun `a hint found earlier survives a restart without asking the server`() = testBlock {
         val p = Prefs().also { it.lastJson = latestJson(); it.lastCheckAtMs = 1L }
         val m = setup(this, prefs = p)
         assertTrue(m.state.value is UpdateState.Available)
         assertTrue(hits.isEmpty())
+    }
+}
+
+/** The static server never redirects: the dist client refuses to follow one (nothing leaves for a host that was not asked for). */
+class DistRedirectTest {
+    private val server = MockWebServer()
+    @After fun stop() = runCatching { server.shutdown() }.let { }
+
+    @Test fun `the dist client does not follow redirects`() {
+        val c = OkHttpClient().forDist()
+        assertFalse(c.followRedirects)
+        assertFalse(c.followSslRedirects)
+    }
+
+    @Test fun `a redirect is an error and the target is never asked`() {
+        val elsewhere = MockWebServer().also { it.enqueue(MockResponse().setBody("{}")); it.start() }
+        try {
+            server.enqueue(MockResponse().setResponseCode(302).setHeader("Location", elsewhere.url("/latest.json").toString()))
+            server.start()
+            val http = DistHttp(OkHttpClient().forDist(), Dispatchers.IO)
+            try {
+                runBlocking { http.text(server.url("/latest.json")) }
+                fail("a redirect must not be followed")
+            } catch (e: DistException) {
+                assertTrue(e.message!!, e.message!!.contains("302"))
+            }
+            assertEquals(1, server.requestCount)
+            assertEquals("the redirect target got no request", 0, elsewhere.requestCount)
+        } finally {
+            runCatching { elsewhere.shutdown() }
+        }
     }
 }

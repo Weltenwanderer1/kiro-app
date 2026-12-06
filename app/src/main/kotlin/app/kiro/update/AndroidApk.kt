@@ -5,6 +5,7 @@ import android.content.pm.PackageInfo
 import android.content.pm.PackageManager
 import android.content.pm.Signature
 import android.os.Build
+import app.kiro.BuildConfig
 import app.kiro.media.MediaActions
 import java.io.File
 import java.security.MessageDigest
@@ -15,8 +16,13 @@ class AndroidApkInspector(private val context: Context) : ApkInspector {
 
     override val installedPackage: String get() = context.packageName
 
-    override val installedVersionCode: Long
-        get() = try { installedInfo()?.longVersionCode ?: 0L } catch (e: Throwable) { 0L }
+    /**
+     * Read on the main thread (the manager's constructor and every check): the running process is the installed app (an update
+     * ends it), so the compiled-in code is the installed one and costs no package-manager call.
+     */
+    override val installedVersionCode: Long get() = BuildConfig.VERSION_CODE.toLong()
+
+    @Volatile private var signersCache: Set<String>? = null
 
     override fun inspect(file: File): ApkFacts? = try {
         archiveInfo(file.absolutePath)?.let { ApkFacts(it.packageName, it.longVersionCode, signers(it)) }
@@ -24,7 +30,12 @@ class AndroidApkInspector(private val context: Context) : ApkInspector {
         null
     }
 
-    override fun installedSigners(): Set<String> = try { installedInfo()?.let(::signers).orEmpty() } catch (e: Throwable) { emptySet() }
+    /** Needs the package manager's certificate lookup (slow): only called on IO by the manager, computed once per process. */
+    override fun installedSigners(): Set<String> = signersCache ?: try {
+        installedInfo()?.let(::signers).orEmpty().also { if (it.isNotEmpty()) signersCache = it }
+    } catch (e: Throwable) {
+        emptySet()
+    }
 
     @Suppress("DEPRECATION")
     private fun archiveInfo(path: String): PackageInfo? =
