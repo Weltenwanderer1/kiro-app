@@ -1,6 +1,8 @@
 package app.kiro.protocol
 
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -50,8 +52,11 @@ class SessionBrowser(
     suspend fun refresh() = lock.withLock {
         _state.update { it.copy(loading = true, error = null) }
         try {
-            val page = backend.listSessionsPage(profile, pageSize, null)
-            _state.update { it.copy(rows = sorted(page.rows), nextCursor = page.nextCursor, loading = false, loaded = true) }
+            val (page, live) = coroutineScope {
+                val liveAsync = async { liveOrEmpty() }
+                backend.listSessionsPage(profile, pageSize, null) to liveAsync.await()
+            }
+            _state.update { it.copy(rows = sorted(merge(live, page.rows)), nextCursor = page.nextCursor, loading = false, loaded = true) }
             fillUp()
         } catch (e: CancellationException) {
             throw e
@@ -151,6 +156,21 @@ class SessionBrowser(
         return false
     }
 
+    /** Open sessions; the stored list does not have them until they are closed. Any failure (old server too) means none, quietly. */
+    private suspend fun liveOrEmpty(): List<SessionRow> = try {
+        backend.listLiveSessions(profile, LIVE_LIMIT)
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: Exception) {
+        emptyList()
+    }
+
+    /** Live rows win over a stored row with the same id (they are newer); each id once. */
+    private fun merge(live: List<SessionRow>, stored: List<SessionRow>): List<SessionRow> {
+        val seen = HashSet<String>()
+        return (live + stored).filter { seen.add(it.id) }
+    }
+
     private fun sorted(rows: List<SessionRow>) = rows.sortedByDescending { it.sortKey }
 
     private fun describe(e: Exception, fallback: String) = when (e) {
@@ -161,6 +181,7 @@ class SessionBrowser(
 
     companion object {
         const val MIN_VISIBLE = 12
+        const val LIVE_LIMIT = 50
         const val MAX_TITLE = 100 // the server refuses longer titles
     }
 }

@@ -127,6 +127,14 @@ class SearchIndex(
 
     private suspend fun listAll(profile: String): List<Entry> {
         val out = LinkedHashMap<String, Entry>()
+        // Open conversations are not in the stored list yet; they come first so they win over a stored row with the same id.
+        try {
+            for (r in backend.listLiveSessions(profile, LIVE_LIMIT)) if (r.id.isNotBlank()) out.putIfAbsent(r.id, Entry(profile, r))
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            // old server or a failed call: the stored list still counts
+        }
         var cursor: String? = null
         var pages = 0
         do {
@@ -195,6 +203,7 @@ class SearchIndex(
 
     companion object {
         const val PER_CONTACT = 30
+        const val LIVE_LIMIT = 50
         const val PER_SESSION_HITS = 3
         const val MAX_HITS = 120
         const val MIN_QUERY = 2

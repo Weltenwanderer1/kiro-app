@@ -26,8 +26,10 @@ class SessionBrowserTest {
     private fun row(id: String, source: String?, at: Double, title: String = "T $id") = SessionRow(id, title, source, at, at, 3, false, "vorschau", "antwort")
 
     /** Serves pages from a list; records the cursors it was asked with and the mutations. */
-    private class PagedBackend(val pages: List<List<SessionRow>>) : StubBackend() {
+    private class PagedBackend(val pages: List<List<SessionRow>>, val live: List<SessionRow> = emptyList()) : StubBackend() {
         val asked = mutableListOf<String?>()
+        var liveCalls = 0
+        var failLive: Exception? = null
         val mutations = mutableListOf<String>()
         var conflictOnce: RpcException? = null
         var failList: Exception? = null
@@ -37,6 +39,12 @@ class SessionBrowserTest {
             asked += cursor
             val i = cursor?.removePrefix("c")?.toInt() ?: 0
             return SessionPage(pages[i], if (i + 1 < pages.size) "c${i + 1}" else null)
+        }
+
+        override suspend fun listLiveSessions(profile: String, limit: Int): List<SessionRow> {
+            liveCalls++
+            failLive?.let { throw it }
+            return live
         }
 
         override suspend fun mutate(profile: String, sessionId: String, operation: String, payload: JsonObject, revision: Long, generation: Long, requestId: String): MutateResult {
@@ -82,6 +90,79 @@ class SessionBrowserTest {
         val b = SessionBrowser("default", PagedBackend(listOf(listOf(row("a", "local", 10.0), row("b", "telegram", 30.0), row("c", "gui", 20.0)))))
         b.refresh()
         assertEquals(listOf("b", "c", "a"), b.state.value.visible.map { it.id })
+    }
+
+    // ---- open (live) sessions ------------------------------------------------------------------------------------------
+
+    @Test
+    fun theRealLiveListParsesAndTheRequestIsLivePickerWithoutCursor() {
+        val (live, cursor) = rowsOf("22_sessions_live", 0)
+        assertEquals(4, live.size)
+        assertNull(cursor) // the live feed has no paging
+        assertTrue(live.count { it.source == "local" && it.isOwn } == 3)
+        assertTrue(live.all { it.id.isNotBlank() })
+        val p = Rpc.sessionListLive("default", 50)
+        assertEquals("live", (p["scope"] as kotlinx.serialization.json.JsonPrimitive).content)
+        assertEquals("true", (p["picker"] as kotlinx.serialization.json.JsonPrimitive).content)
+        assertEquals("50", (p["limit"] as kotlinx.serialization.json.JsonPrimitive).content)
+        assertFalse(p.containsKey("cursor"))
+    }
+
+    @Test
+    fun openChatsAreMergedWithTheStoredPageEachOnceAndTheLiveRowWins() = runTest {
+        val stored = listOf(row("s1", "local", 50.0), row("shared", "telegram", 40.0, title = "alt"), row("s2", "cron", 30.0))
+        val live = listOf(row("open1", "local", 90.0), row("shared", "telegram", 45.0, title = "neu"))
+        val b = SessionBrowser("default", PagedBackend(listOf(stored), live))
+        b.refresh()
+        val s = b.state.value
+        assertEquals(listOf("open1", "s1", "shared", "s2"), s.rows.map { it.id }) // sorted by sortKey: 90, 50, 45 (live), 30
+        assertEquals("neu", s.rows.first { it.id == "shared" }.title)
+        assertEquals(s.rows.size, s.rows.map { it.id }.toSet().size)
+        assertNull(s.error)
+        assertTrue(s.rows.first { it.id == "open1" }.isOwn) // rename/delete rules apply to live local rows too
+    }
+
+    @Test
+    fun loadMoreNeverBringsAnOpenChatBackAsADuplicate() = runTest {
+        val p1 = (1..14).map { row("a$it", "local", 100.0 - it) }
+        val p2 = listOf(row("open1", "local", 10.0, title = "stale"), row("b1", "local", 5.0))
+        val be = PagedBackend(listOf(p1, p2), live = listOf(row("open1", "local", 200.0, title = "frisch")))
+        val b = SessionBrowser("default", be)
+        b.refresh()
+        assertEquals(15, b.state.value.rows.size)
+        b.loadMore()
+        assertEquals(1, be.liveCalls) // paging stays stored-only
+        assertEquals(listOf<String?>(null, "c1"), be.asked)
+        val ids = b.state.value.rows.map { it.id }
+        assertEquals(16, ids.size)
+        assertEquals(1, ids.count { it == "open1" })
+        assertEquals("frisch", b.state.value.rows.first { it.id == "open1" }.title)
+        assertFalse(b.state.value.hasMore)
+    }
+
+    @Test
+    fun aFailingLiveCallStillShowsTheStoredListWithoutAnError() = runTest {
+        val be = PagedBackend(listOf(listOf(row("a", "local", 2.0), row("b", "local", 1.0))))
+        be.failLive = RpcException(-32601, "unknown scope")
+        val b = SessionBrowser("default", be)
+        b.refresh()
+        assertEquals(listOf("a", "b"), b.state.value.rows.map { it.id })
+        assertNull(b.state.value.error)
+        assertTrue(b.state.value.loaded)
+        be.failLive = ConnectionLostException("weg")
+        b.refresh()
+        assertEquals(2, b.state.value.rows.size)
+        assertNull(b.state.value.error)
+    }
+
+    @Test
+    fun aChangeElsewhereReloadsTheOpenChatsToo() = runTest {
+        val be = PagedBackend(listOf(listOf(row("a", "local", 1.0))), live = listOf(row("open1", "local", 9.0)))
+        val b = SessionBrowser("default", be)
+        b.refresh()
+        assertEquals(1, be.liveCalls)
+        b.changedElsewhere()
+        assertEquals(2, be.liveCalls)
     }
 
     // ---- paging --------------------------------------------------------------------------------------------------------

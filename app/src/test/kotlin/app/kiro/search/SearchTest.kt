@@ -209,6 +209,23 @@ class SearchIndexTest {
         assertEquals(1, ix.search("rezepte", emptyList()).size)
     }
 
+    @Test fun `open conversations are searched too and a failing live call changes nothing`() = runBlocking {
+        val open = row("open1", "Offenes Gespräch Kaffeemaschine", 400.0, source = "local")
+        val withLive = object : ChatBackend by Backend(sessions, transcripts) {
+            override suspend fun listLiveSessions(profile: String, limit: Int) = if (profile == "default") listOf(open) else emptyList()
+        }
+        val ix = index(withLive); ix.load()
+        assertEquals(1, ix.search("kaffeemaschine", emptyList()).size)
+        assertFalse(ix.progress.value.incomplete)
+
+        val failing = object : ChatBackend by Backend(sessions, transcripts) {
+            override suspend fun listLiveSessions(profile: String, limit: Int): List<SessionRow> = throw java.io.IOException("old server")
+        }
+        val ix2 = index(failing); ix2.load()
+        assertFalse(ix2.progress.value.incomplete)
+        assertEquals(1, ix2.search("rezepte", emptyList()).size)
+    }
+
     @Test fun `a second load keeps what did not change`() = runBlocking {
         val b = Backend(sessions, transcripts)
         val ix = index(b); ix.load()

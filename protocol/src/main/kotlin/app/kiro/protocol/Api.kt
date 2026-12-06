@@ -13,6 +13,12 @@ interface ChatBackend {
     suspend fun listSessionsPage(profile: String, limit: Int, cursor: String?): SessionPage =
         SessionPage(listSessions(profile, limit), null)
 
+    /**
+     * The open (live) sessions (`session.list` scope `live`): they are not in the stored list until they are closed. No cursor,
+     * newest first, at most [limit]. A server that does not know the scope may fail; callers treat that as "none".
+     */
+    suspend fun listLiveSessions(profile: String, limit: Int): List<SessionRow> = emptyList()
+
     /** The "/" commands of this profile (`commands.catalog`). */
     suspend fun commandCatalog(profile: String, sessionId: String?): SlashCatalog = SlashCatalog.EMPTY
 
@@ -73,6 +79,12 @@ class GatewayApi(private val client: GatewayClient, private val appVersion: Stri
         val rows = r.arr("sessions")?.mapNotNull { (it as? JsonObject)?.let(SessionRow::parse) }?.filter { it.id.isNotBlank() } ?: emptyList()
         return SessionPage(rows, r.str("next_cursor")?.takeIf { it.isNotBlank() })
     }
+
+    override suspend fun listLiveSessions(profile: String, limit: Int): List<SessionRow> =
+        obj(Rpc.Method.SESSION_LIST, Rpc.sessionListLive(profile, limit)).arr("sessions")
+            ?.mapNotNull { (it as? JsonObject)?.let(SessionRow::parse) }
+            ?.filter { it.id.isNotBlank() }
+            ?: emptyList()
 
     override suspend fun commandCatalog(profile: String, sessionId: String?): SlashCatalog =
         SlashCatalog.parse(obj(Rpc.Method.COMMANDS_CATALOG, Rpc.commandsCatalog(profile, sessionId), 20_000))

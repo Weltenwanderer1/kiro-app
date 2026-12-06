@@ -77,6 +77,14 @@ object Rpc {
         if (cursor != null) put("cursor", cursor)
     }
 
+    /** The open sessions: `stored` leaves out every local session that is still open (verified, fixture 22). No cursor. */
+    fun sessionListLive(profile: String, limit: Int): JsonObject = buildJsonObject {
+        put("profile", profile)
+        put("scope", "live")
+        put("picker", true)
+        put("limit", limit)
+    }
+
     fun commandsCatalog(profile: String, sessionId: String?): JsonObject = buildJsonObject {
         put("profile", profile)
         if (sessionId != null) put("session_id", sessionId)
