@@ -10,18 +10,14 @@ import androidx.core.content.ContextCompat
 import app.kiro.ui.TalkMode
 import app.kiro.actions.ActionText
 import app.kiro.actions.AndroidPhone
-import app.kiro.heute.HeutePlan
 import app.kiro.search.HitKind
 import app.kiro.search.SearchIndex
 import app.kiro.ui.AssistSettingsUi
-import app.kiro.ui.HeuteActions
-import app.kiro.ui.HeuteCard
 import app.kiro.ui.SearchScreen
 import app.kiro.ui.UpdateDialog
 import app.kiro.ui.UpdateProgressDialog
 import app.kiro.ui.UpdateUi
 import app.kiro.ui.WakeTestSheet
-import app.kiro.ui.todayIso
 import app.kiro.update.UpdateState
 import app.kiro.voice.AssistIntent as AssistIntents
 import app.kiro.wake.WakeFix
@@ -313,12 +309,9 @@ private fun HomeRoot(
     var findText by remember { mutableStateOf<String?>(null) }
     var findSession by remember { mutableStateOf<String?>(null) }
 
-    // "Heute" (0.7): fetched when the app opens (the container does that) and on pull-to-refresh; shown only here, in the unlocked app.
-    val heuteState by container.heute.state.collectAsStateWithLifecycle()
-    var heuteCollapsed by remember { mutableStateOf(container.settings.heuteCollapsed) }
+    // "Heute" (0.7): the container still fetches the data when the app opens; since 0.8.1 the card is not shown in the chat (HeuteCard.kt stays, unused).
     // Tool chips in the chat (0.7.2, default off): kept here so an open chat redraws at once when the switch is flipped.
     var showToolCalls by remember { mutableStateOf(container.settings.showToolCalls) }
-    val morningBrief = remember(inboxItems) { HeutePlan.lastMorningBrief(inboxItems) }
 
     // Updates (0.7): a newer version found at app start is offered once per start; the settings keep the button.
     val updateState by container.updates.state.collectAsStateWithLifecycle()
@@ -527,33 +520,26 @@ private fun HomeRoot(
         },
     ) {
     Box(Modifier.fillMaxSize()) {
-        Column(Modifier.fillMaxSize()) {
-            ContactBar(
-                selected = selected, busy = busy, onSelect = { selected = it },
-                onChats = { scope.launch { drawer.open() } },
-                onNewChat = { hub.openSession(selected, null) },
-                onReload = { scope.launch { controller.reload() } },
-                onSettings = { showSettings = true },
-                unread = unread, onInbox = { inboxFocus = null; showInbox = true },
-            )
-            ConnectionBanner(connection, { session.client.nudge() }, restarting = restartState is RestartState.Requesting || restartState is RestartState.Restarting)
-            HeuteCard(
-                state = heuteState, brief = morningBrief, collapsed = heuteCollapsed,
-                hour = java.time.LocalTime.now().hour, today = todayIso(),
-                actions = HeuteActions(
-                    onRefresh = { container.heute.refresh(force = true) },
-                    onToggle = { heuteCollapsed = !heuteCollapsed; container.settings.heuteCollapsed = heuteCollapsed },
-                    onOpenBrief = { m -> inboxFocus = m.id; showInbox = true },
-                ),
-            )
-            ChatScreen(
-                contact, screen, draft, container.media, actions, Modifier.weight(1f),
-                modelChip = screen.chipText(catalogState.catalog), commands = slashState, queued = queued, focusRequest = focusRequest,
-                findText = findText, findSession = findSession, onFindDone = { findText = null; findSession = null },
-                showToolCalls = showToolCalls,
-            )
-        }
-        SnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(bottom = 76.dp))
+        // 0.8.1: the chat fills the whole area; the contact bar (with the connection banner) and the composer are glass bars
+        // inside it, over the list. The "Heute" card is no longer drawn here (code, data and the morning brief are untouched).
+        ChatScreen(
+            contact, screen, draft, container.media, actions, Modifier.fillMaxSize(),
+            modelChip = screen.chipText(catalogState.catalog), commands = slashState, queued = queued, focusRequest = focusRequest,
+            findText = findText, findSession = findSession, onFindDone = { findText = null; findSession = null },
+            showToolCalls = showToolCalls,
+            topBar = {
+                ContactBar(
+                    selected = selected, busy = busy, onSelect = { selected = it },
+                    onChats = { scope.launch { drawer.open() } },
+                    onNewChat = { hub.openSession(selected, null) },
+                    onReload = { scope.launch { controller.reload() } },
+                    onSettings = { showSettings = true },
+                    unread = unread, onInbox = { inboxFocus = null; showInbox = true },
+                )
+                ConnectionBanner(connection, { session.client.nudge() }, restarting = restartState is RestartState.Requesting || restartState is RestartState.Restarting)
+            },
+            snackbarHost = { SnackbarHost(snackbar) },
+        )
         if (showInbox) {
             InboxScreen(
                 items = inboxItems, unread = unread, focusId = inboxFocus,

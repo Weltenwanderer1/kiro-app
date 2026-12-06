@@ -32,6 +32,10 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.kiro.R
+import dev.chrisbanes.haze.HazeInputScale
+import dev.chrisbanes.haze.HazeState
+import dev.chrisbanes.haze.HazeTint
+import dev.chrisbanes.haze.hazeEffect
 
 /**
  * The look of X's "Lights out" (0.8): pure black ground, flat lists, hairlines instead of shadows, X blue as the one accent,
@@ -198,3 +202,33 @@ fun Avatar(initial: String, color: Color, modifier: Modifier = Modifier, size: D
         Text(initial, color = color, style = MaterialTheme.typography.titleSmall)
     }
 }
+
+
+/**
+ * 0.8.1 "glass" bars (contact bar on top, composer at the bottom): the chat runs behind them, they are black at [Tint] opacity
+ * over a light background blur (Haze, a real blur of what is behind, not of the bar itself).
+ *
+ * Legibility comes first: even if the blurred content behind were pure white (the worst case), the bar is #333333 there, so
+ * [KiroColors.Text] has 10:1 and icons in [KiroColors.TextSoft] 4.3:1 (they need 3:1). Secondary text in a bar therefore never
+ * uses TextDim. `GlassTest` keeps these numbers. Without blur (Haze reports it as unavailable) the bar is [Fallback], almost solid black.
+ */
+object Glass {
+    const val TINT_ALPHA = 0.80f
+    const val FALLBACK_ALPHA = 0.96f
+    val Tint = Color.Black.copy(alpha = TINT_ALPHA)
+    val Fallback = Color.Black.copy(alpha = FALLBACK_ALPHA)
+    val BlurRadius = 16.dp
+}
+
+/** The glass fill of a bar: blur of [state]'s source behind it plus the black tint. With no [state] the nearly solid fallback. */
+@Composable
+fun Modifier.glassBar(state: HazeState?): Modifier =
+    if (state == null) background(Glass.Fallback)
+    else hazeEffect(state) {
+        blurRadius = Glass.BlurRadius
+        backgroundColor = Color.Black
+        tints = listOf(HazeTint(Glass.Tint))
+        fallbackTint = HazeTint(Glass.Fallback)
+        noiseFactor = 0f
+        inputScale = HazeInputScale.Auto
+    }

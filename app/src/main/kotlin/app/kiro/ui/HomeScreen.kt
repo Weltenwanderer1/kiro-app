@@ -84,20 +84,21 @@ fun ContactBar(
     onInbox: () -> Unit = {},
 ) {
     var menu by remember { mutableStateOf(false) }
-    Row(Modifier.fillMaxWidth().background(KiroColors.Ground).statusBarsPadding().hairlineBottom().padding(start = 8.dp, end = 4.dp, top = 6.dp, bottom = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+    // No background of its own: the host draws the glass bar behind it (ChatScreen, 0.8.1). Icons use TextSoft: 4.3:1 even over pure white.
+    Row(Modifier.fillMaxWidth().statusBarsPadding().padding(start = 8.dp, end = 4.dp, top = 6.dp, bottom = 6.dp), verticalAlignment = Alignment.CenterVertically) {
         Row(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             Contacts.all.forEach { c -> ContactTab(c, c.profile == selected, c.profile in busy) { onSelect(c.profile) } }
         }
         IconButton(onClick = onChats) {
-            Icon(painterResource(R.drawable.ic_chats), contentDescription = "Gespräche", tint = KiroColors.TextDim)
+            Icon(painterResource(R.drawable.ic_chats), contentDescription = "Gespräche", tint = KiroColors.TextSoft)
         }
         IconButton(onClick = onInbox) {
             BadgedBox(badge = { if (unread > 0) Badge(containerColor = KiroColors.AccentFill, contentColor = KiroColors.OnUser) { Text(if (unread > 99) "99+" else unread.toString()) } }) {
-                Icon(Icons.Default.Notifications, contentDescription = if (unread > 0) "Mitteilungen, $unread ungelesen" else "Mitteilungen", tint = KiroColors.TextDim)
+                Icon(Icons.Default.Notifications, contentDescription = if (unread > 0) "Mitteilungen, $unread ungelesen" else "Mitteilungen", tint = KiroColors.TextSoft)
             }
         }
         Box {
-            IconButton(onClick = { menu = true }) { Icon(Icons.Default.MoreVert, contentDescription = "Menü", tint = KiroColors.TextDim) }
+            IconButton(onClick = { menu = true }) { Icon(Icons.Default.MoreVert, contentDescription = "Menü", tint = KiroColors.TextSoft) }
             DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
                 DropdownMenuItem(text = { Text("Neues Gespräch") }, onClick = { menu = false; onNewChat() })
                 DropdownMenuItem(text = { Text("Gespräche") }, onClick = { menu = false; onChats() })
@@ -118,7 +119,7 @@ private fun ContactTab(c: Contact, selected: Boolean, busy: Boolean, onClick: ()
     ) {
         Box(Modifier.size(8.dp).background(if (busy) c.color else KiroColors.Outline, CircleShape))
         Spacer(Modifier.width(7.dp))
-        Text(c.name, color = if (selected) KiroColors.Text else KiroColors.TextDim, style = MaterialTheme.typography.labelLarge.copy(fontSize = 14.sp, fontWeight = FontWeight.Medium), maxLines = 1)
+        Text(c.name, color = KiroColors.Text, style = MaterialTheme.typography.labelLarge.copy(fontSize = 14.sp, fontWeight = FontWeight.Medium), maxLines = 1)
     }
 }
 

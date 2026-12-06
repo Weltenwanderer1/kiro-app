@@ -30,6 +30,11 @@ Die Erkennung läuft vollständig auf dem Handy: kein Audio verlässt es, nichts
    Urheber: The Inter Project Authors
    Lizenz: SIL Open Font License 1.1 (Volltext unten).
 
+5. Haze 1.7.2 (Hintergrund-Unschärfe der durchscheinenden Leisten im Chat, Kotlin-Bibliothek)
+   Quelle: https://github.com/chrisbanes/haze (Maven Central: dev.chrisbanes.haze:haze)
+   Urheber: Chris Banes (Copyright 2023 Chris Banes)
+   Lizenz: Apache License 2.0 (Volltext unten), unverändert eingebunden.
+
 Die Texte der Lizenzen folgen unverändert.
 
 ------------------------------------------------------------------------------------------------------------------------
@@ -59,7 +64,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 ------------------------------------------------------------------------------------------------------------------------
-Apache License 2.0 (sherpa-onnx, Keyword-Spotting-Modell)
+Apache License 2.0 (sherpa-onnx, Keyword-Spotting-Modell, Haze)
 ------------------------------------------------------------------------------------------------------------------------
 
 

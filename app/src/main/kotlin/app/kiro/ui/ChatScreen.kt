@@ -1,5 +1,11 @@
 package app.kiro.ui
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -7,10 +13,17 @@ import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
@@ -25,6 +38,7 @@ import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.Send
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
@@ -42,6 +56,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
@@ -50,6 +65,18 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
+import dev.chrisbanes.haze.HazeState
+import dev.chrisbanes.haze.hazeSource
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.launch
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.res.painterResource
@@ -119,6 +146,38 @@ fun groupRows(items: List<ChatItem>, showTools: Boolean): List<Row_> {
     return out
 }
 
+/** Programmatic scrolling in progress: the "did the user scroll away?" tracker must not read our own scrolls as the user's. */
+internal class AutoScroll {
+    var running = false
+    var animating = false
+}
+
+/** What the chat last showed of the user's own messages, to tell "I just sent something" from older pages or a reload. */
+internal class SentTracker {
+    private var users = -1
+    private var lastId: String? = null
+    private var queued = 0
+
+    /**
+     * True when this state is the result of the user sending a message: one more user message at the END of the chat, or a new
+     * message in the offline queue. Older pages (prepended), a reload with other ids, and a queued message that leaves the outbox
+     * (it is the same message, sent earlier) do not count.
+     */
+    fun consume(users: Int, lastUserId: String?, queued: Int): Boolean {
+        val own = (users > this.users && lastUserId != this.lastId && queued >= this.queued) || queued > this.queued
+        this.users = users; this.lastId = lastUserId; this.queued = queued
+        return own
+    }
+}
+
+/** Up to this many rows away the jump to the newest message is animated, farther away it is direct (a long animation is just waiting). */
+internal const val SMOOTH_ROWS = 4
+
+internal fun smoothToEnd(lastVisibleIndex: Int, endIndex: Int): Boolean = endIndex - lastVisibleIndex in 1..SMOOTH_ROWS
+
+/** The "to the newest message" button only appears when the list has been away from the bottom this long: streaming flickers it for a frame or two. */
+internal const val AWAY_BEFORE_BUTTON_MS = 180L
+
 @Composable
 fun ChatScreen(
     contact: Contact,
@@ -142,12 +201,37 @@ fun ChatScreen(
     onFindDone: () -> Unit = {},
     /** "Werkzeug-Aufrufe anzeigen" (settings, default off): the tool chips between the messages. */
     showToolCalls: Boolean = false,
+    /** 0.8.1: the contact bar and connection banner. Drawn in a glass bar over the list, which runs behind it. */
+    topBar: @Composable ColumnScope.() -> Unit = {},
+    /** 0.8.1: where the snackbar sits: directly above the composer bar (and above it the "to the newest message" button). */
+    snackbarHost: @Composable () -> Unit = {},
 ) {
     val chat = screen.chat
     val rows = remember(chat.items, showToolCalls) { groupRows(chat.items, showToolCalls) }
     val listState = rememberLazyListState()
+    val scope = rememberCoroutineScope()
     var stick by remember { mutableStateOf(true) }
+    var newBelow by remember { mutableStateOf(false) }
+    val auto = remember { AutoScroll() }
+    val sent = remember { SentTracker() }
     var findTries by remember(findText) { mutableIntStateOf(0) }
+
+    // Glass bars (0.8.1): the list fills the whole area and is the blur source; the bars are measured and the list keeps its content clear of them.
+    val haze = remember { HazeState() }
+    val density = LocalDensity.current
+    var topPx by remember { mutableIntStateOf(0) }
+    var barPx by remember { mutableIntStateOf(0) }
+    // The keyboard lifts the composer bar; the list keeps its last message above the whole stack (bar + keyboard).
+    val bottomPx = barPx + WindowInsets.ime.getBottom(density)
+    val topDp = with(density) { topPx.toDp() }
+    val bottomDp = with(density) { bottomPx.toDp() }
+
+    // The list: [older] rows queued [typing] [end]. The 1 dp "end" item is what we scroll to: it is always last, so the list
+    // lands with the bottom of the last message at the bottom edge, however tall that message is.
+    val showTyping = chat.running && chat.items.lastOrNull() !is ChatItem.Assistant && !chat.hasOpenPrompt
+    val endIndex = (if (screen.historyCursor != null) 1 else 0) + rows.size + queued.size + (if (showTyping) 1 else 0)
+    val listShown = !screen.loading && !(rows.isEmpty() && queued.isEmpty() && chat.items.isEmpty())
+
     LaunchedEffect(findText, findSession, rows, screen.loading, screen.olderLoading, screen.sessionId) {
         if (findText == null || screen.loading || screen.olderLoading) return@LaunchedEffect
         if (findSession != null && findSession != (screen.sessionId ?: screen.readOnly?.sourceId)) return@LaunchedEffect
@@ -159,43 +243,76 @@ fun ChatScreen(
         when {
             at >= 0 -> {
                 stick = false
-                listState.scrollToItem(at + if (screen.historyCursor != null) 1 else 0)
+                auto.running = true
+                try { listState.scrollToItem(at + if (screen.historyCursor != null) 1 else 0) } finally { auto.running = false }
                 onFindDone()
             }
             screen.historyCursor != null && findTries < 4 -> { findTries++; actions.onLoadOlder() }
             else -> onFindDone()
         }
     }
-    val atBottom by remember {
-        derivedStateOf {
-            val info = listState.layoutInfo
-            info.totalItemsCount == 0 || (info.visibleItemsInfo.lastOrNull()?.index ?: -1) >= info.totalItemsCount - 1
-        }
-    }
-    LaunchedEffect(listState) {
-        snapshotFlow { listState.isScrollInProgress to atBottom }.collect { (scrolling, bottom) -> if (scrolling) stick = bottom }
-    }
-    val tailLen = (chat.items.lastOrNull() as? ChatItem.Assistant)?.text?.length ?: 0
-    LaunchedEffect(rows.size, tailLen, screen.loading, queued.size) {
-        if (stick && findText == null && (rows.isNotEmpty() || queued.isNotEmpty())) listState.scrollToItem(rows.size + queued.size - 1)
-    }
-    val lastUser = chat.items.count { it is ChatItem.User }
-    LaunchedEffect(lastUser) { stick = true }
 
-    Column(modifier.fillMaxSize()) {
-        if (modelChip != null) {
-            Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 5.dp), horizontalArrangement = Arrangement.Center) {
-                ModelChip(modelChip, if (screen.pending != null) KiroColors.Warn else contact.color, actions.onOpenModel)
-            }
+    // At the bottom = nothing more to scroll forward (the end item counts, so a tall last message must be fully in view).
+    val atBottom by remember { derivedStateOf { !listState.canScrollForward } }
+
+    // The user dragging or flinging decides whether the list keeps following: away from the bottom = stop, back at the bottom = follow again.
+    LaunchedEffect(listState) {
+        snapshotFlow { listState.isScrollInProgress to atBottom }.collect { (scrolling, bottom) -> if (scrolling && !auto.running) stick = bottom }
+    }
+
+    // Another conversation (or contact) opens at the newest message.
+    val chatKey = contact.profile + "/" + (screen.sessionId ?: screen.readOnly?.sourceId)
+    LaunchedEffect(chatKey) { if (findText == null) { stick = true; newBelow = false } }
+
+    // New row at the end while the user is reading further up: a dot on the button.
+    val lastKey = rows.lastOrNull()?.key ?: queued.lastOrNull()?.id
+    LaunchedEffect(lastKey) { if (!stick && findText == null && lastKey != null) newBelow = true }
+
+    // Follow the newest text, and after the user's own send always go all the way down (also from far up).
+    val tailLen = (chat.items.lastOrNull() as? ChatItem.Assistant)?.text?.length ?: 0
+    val users = chat.items.count { it is ChatItem.User }
+    val lastUserId = chat.items.lastOrNull { it is ChatItem.User }?.id
+    LaunchedEffect(endIndex, tailLen, screen.loading, queued.size, bottomPx, users, lastUserId, chatKey) {
+        val own = sent.consume(users, lastUserId, queued.size)
+        if (own && findText == null) { stick = true; newBelow = false }
+        if (!stick || findText != null || (rows.isEmpty() && queued.isEmpty())) return@LaunchedEffect
+        if (auto.animating) return@LaunchedEffect // a smooth jump is on its way; it ends at the end item
+        val lastVisible = listState.layoutInfo.visibleItemsInfo.lastOrNull()?.index ?: -1
+        if (own && smoothToEnd(lastVisible, endIndex)) {
+            scope.launch { listState.animateToEnd(auto, endIndex) }
+        } else {
+            auto.running = true
+            try { listState.scrollToItem(endIndex) } finally { auto.running = false }
         }
-        Box(Modifier.weight(1f).fillMaxWidth().pointerInput(Unit) { detectTapGestures { } }) {
+    }
+
+    // The button: shown after being away from the bottom for a moment, gone the instant we are back.
+    var showButton by remember { mutableStateOf(false) }
+    LaunchedEffect(listState) {
+        snapshotFlow { !atBottom }.collectLatest { away ->
+            if (away) { delay(AWAY_BEFORE_BUTTON_MS); showButton = true } else { showButton = false; newBelow = false }
+        }
+    }
+    val toNewest: () -> Unit = {
+        stick = true
+        newBelow = false
+        scope.launch {
+            val lastVisible = listState.layoutInfo.visibleItemsInfo.lastOrNull()?.index ?: -1
+            if (smoothToEnd(lastVisible, endIndex)) listState.animateToEnd(auto, endIndex)
+            else { auto.running = true; try { listState.scrollToItem(endIndex) } finally { auto.running = false } }
+        }
+    }
+
+    val readOnly = screen.readOnly
+    Box(modifier.fillMaxSize()) {
+        Box(Modifier.fillMaxSize().hazeSource(haze).pointerInput(Unit) { detectTapGestures { } }) {
             when {
                 screen.loading -> CircularProgressIndicator(Modifier.align(Alignment.Center), color = KiroColors.Accent)
-                rows.isEmpty() && queued.isEmpty() && chat.items.isEmpty() -> EmptyState(contact)
+                !listShown -> EmptyState(contact, Modifier.padding(top = topDp, bottom = bottomDp))
                 else -> LazyColumn(
                     state = listState,
                     modifier = Modifier.fillMaxSize(),
-                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 12.dp),
+                    contentPadding = PaddingValues(start = 12.dp, end = 12.dp, top = topDp + 8.dp, bottom = bottomDp + 4.dp),
                     verticalArrangement = Arrangement.spacedBy(10.dp),
                 ) {
                     if (screen.historyCursor != null) {
@@ -221,30 +338,89 @@ fun ChatScreen(
                     items(queued, key = { "o:" + it.id }) { m ->
                         QueuedBubble(m, onSendNow = { actions.onQueuedSendNow(m.id) }, onEdit = { actions.onQueuedEdit(m.id) }, onDiscard = { actions.onQueuedDiscard(m.id) })
                     }
-                    if (chat.running && chat.items.lastOrNull() !is ChatItem.Assistant && !chat.hasOpenPrompt) {
+                    if (showTyping) {
                         item(key = "typing") { TypingDots() }
                     }
+                    item(key = "end") { Spacer(Modifier.height(1.dp)) }
                 }
             }
-            if (screen.syncing) Text(
-                "Gleiche ab …", color = KiroColors.TextSoft, style = MaterialTheme.typography.labelSmall,
-                modifier = Modifier.align(Alignment.TopCenter).padding(top = 4.dp).background(KiroColors.SurfaceHigh, RoundedCornerShape(50)).padding(horizontal = 10.dp, vertical = 3.dp),
-            )
         }
-        screen.error?.let { ErrorBar(it, actions.onReload, actions.onDismissError) }
-        val readOnly = screen.readOnly
-        if (readOnly != null) ReadOnlyBar(readOnly.origin, actions.onContinueHere)
-        else Composer(contact, draft, running = chat.running, actions = actions, commands = commands, focusRequest = focusRequest)
+        if (screen.syncing) Text(
+            "Gleiche ab …", color = KiroColors.TextSoft, style = MaterialTheme.typography.labelSmall,
+            modifier = Modifier.align(Alignment.TopCenter).padding(top = topDp + 4.dp).background(KiroColors.SurfaceHigh, RoundedCornerShape(50)).padding(horizontal = 10.dp, vertical = 3.dp),
+        )
+
+        // Top glass bar: contact bar, connection banner, model chip.
+        Column(Modifier.align(Alignment.TopCenter).fillMaxWidth().onSizeChanged { topPx = it.height }.glassBar(haze).hairlineBottom()) {
+            topBar()
+            if (modelChip != null) {
+                Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 5.dp), horizontalArrangement = Arrangement.Center) {
+                    ModelChip(modelChip, if (screen.pending != null) KiroColors.Warn else contact.color, actions.onOpenModel)
+                }
+            }
+        }
+
+        // Bottom: what floats over the list (button, snackbar, "/" suggestions) and under it the glass bar with the composer.
+        Column(Modifier.align(Alignment.BottomCenter).fillMaxWidth().imePadding()) {
+            Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.CenterEnd) {
+                ScrollToNewestButton(visible = showButton, dot = newBelow, onClick = toNewest)
+            }
+            snackbarHost()
+            if (readOnly == null && draft.text.startsWith("/") && draft.attachments.isEmpty()) {
+                // Only while the line is a lone "/word" (no space yet): the list narrows as the user types and disappears at the first space.
+                Box(Modifier.padding(horizontal = 8.dp)) {
+                    SlashSuggestions(commands, draft.text, onPick = { actions.onDraftText("$it ") }, onReload = actions.onReloadCommands)
+                }
+            }
+            // imePadding is on the whole stack above, so the blur only covers the bar itself, never the area under the keyboard.
+            Column(Modifier.fillMaxWidth().onSizeChanged { barPx = it.height }.glassBar(haze).hairlineTop().navigationBarsPadding()) {
+                screen.error?.let { ErrorBar(it, actions.onReload, actions.onDismissError) }
+                if (readOnly != null) ReadOnlyBar(readOnly.origin, actions.onContinueHere)
+                else Composer(contact, draft, running = chat.running, actions = actions, focusRequest = focusRequest)
+            }
+        }
+    }
+}
+
+/** Smooth jump to the end item; a user drag cancels it (the scroll mutex lets the user win), and the flags are always reset. */
+internal suspend fun LazyListState.animateToEnd(auto: AutoScroll, endIndex: Int) {
+    auto.running = true
+    auto.animating = true
+    try { animateScrollToItem(endIndex) } finally { auto.animating = false; auto.running = false }
+}
+
+/**
+ * Round "to the newest message" button, bottom right above the composer (48 dp, X style: dark disc, 1 px border, chevron).
+ * A small blue dot says that something new arrived below while the user was reading further up.
+ */
+@Composable
+internal fun ScrollToNewestButton(visible: Boolean, dot: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier) {
+    AnimatedVisibility(
+        visible = visible, modifier = modifier,
+        enter = fadeIn(tween(140)) + scaleIn(tween(140), initialScale = 0.8f),
+        exit = fadeOut(tween(120)) + scaleOut(tween(120), targetScale = 0.8f),
+    ) {
+        Box(Modifier.padding(end = 12.dp, bottom = 8.dp).size(48.dp)) {
+            Box(
+                Modifier.size(48.dp).clip(CircleShape).background(KiroColors.Surface).border(1.dp, KiroColors.OutlineStrong, CircleShape)
+                    .clickable(role = Role.Button, onClick = onClick)
+                    .semantics { contentDescription = "Zur neuesten Nachricht"; if (dot) stateDescription = "Neue Nachrichten" },
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(Icons.Default.KeyboardArrowDown, contentDescription = null, tint = KiroColors.Text, modifier = Modifier.size(28.dp))
+            }
+            if (dot) Box(Modifier.align(Alignment.TopEnd).offset(x = (-1).dp, y = 1.dp).size(12.dp).background(KiroColors.Accent, CircleShape).border(2.dp, KiroColors.Ground, CircleShape))
+        }
     }
 }
 
 /** A chat of another surface (Telegram) is read here; carrying on starts a new app chat with a short reference. */
 @Composable
 private fun ReadOnlyBar(origin: String, onContinue: () -> Unit) {
-    Column(Modifier.fillMaxWidth().background(KiroColors.Ground).hairlineTop().navigationBarsPadding().padding(horizontal = 14.dp, vertical = 8.dp)) {
+    Column(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 8.dp)) {
         Text(
             "Dieses $origin-Gespräch ist hier nur zum Lesen – so bleibt es in $origin ungestört.",
-            color = KiroColors.TextDim, style = MaterialTheme.typography.labelMedium, modifier = Modifier.padding(bottom = 6.dp),
+            color = KiroColors.TextSoft, style = MaterialTheme.typography.labelMedium, modifier = Modifier.padding(bottom = 6.dp),
         )
         PrimaryButton(onClick = onContinue, modifier = Modifier.fillMaxWidth()) { Text("Hier weitermachen") }
     }
@@ -280,8 +456,8 @@ private fun SlashSuggestions(commands: SlashCatalogState, typed: String, onPick:
 }
 
 @Composable
-private fun EmptyState(contact: Contact) {
-    Column(Modifier.fillMaxSize().padding(32.dp), verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally) {
+private fun EmptyState(contact: Contact, modifier: Modifier = Modifier) {
+    Column(modifier.fillMaxSize().padding(32.dp), verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally) {
         Box(Modifier.size(72.dp).background(contact.color.copy(alpha = 0.18f), CircleShape), contentAlignment = Alignment.Center) {
             Text(contact.initial, style = MaterialTheme.typography.headlineMedium, color = contact.color)
         }
@@ -310,7 +486,7 @@ private fun ErrorBar(text: String, onReload: () -> Unit, onDismiss: () -> Unit) 
 }
 
 @Composable
-private fun Composer(contact: Contact, draft: Draft, running: Boolean, actions: ChatActions, commands: SlashCatalogState, focusRequest: Int) {
+private fun Composer(contact: Contact, draft: Draft, running: Boolean, actions: ChatActions, focusRequest: Int) {
     var menu by remember { mutableStateOf(false) }
     val focus = remember { FocusRequester() }
     val keyboard = LocalSoftwareKeyboardController.current
@@ -322,11 +498,8 @@ private fun Composer(contact: Contact, draft: Draft, running: Boolean, actions: 
         }
     }
     val hasContent = draft.text.isNotBlank() || draft.attachments.isNotEmpty()
-    Column(Modifier.fillMaxWidth().background(KiroColors.Ground).hairlineTop().navigationBarsPadding().imePadding().padding(horizontal = 8.dp, vertical = 6.dp)) {
-        // Only while the line is a lone "/word" (no space yet): the list narrows as the user types and disappears at the first space.
-        if (draft.text.startsWith("/") && draft.attachments.isEmpty()) {
-            SlashSuggestions(commands, draft.text, onPick = { actions.onDraftText("$it ") }, onReload = actions.onReloadCommands)
-        }
+    // The glass bar (fill, hairline, system bar and keyboard insets) belongs to ChatScreen; this is its content.
+    Column(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 6.dp)) {
         if (draft.attachments.isNotEmpty()) {
             androidx.compose.foundation.lazy.LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.padding(bottom = 6.dp)) {
                 items(draft.attachments, key = { it.id }) { a -> AttachmentChip(a.displayName) { actions.onRemoveAttachment(a.id) } }
@@ -334,7 +507,7 @@ private fun Composer(contact: Contact, draft: Draft, running: Boolean, actions: 
         }
         Row(verticalAlignment = Alignment.Bottom) {
             Box {
-                IconButton(onClick = { menu = true }) { Icon(Icons.Default.Add, contentDescription = "Anhang hinzufügen", tint = KiroColors.TextDim) }
+                IconButton(onClick = { menu = true }) { Icon(Icons.Default.Add, contentDescription = "Anhang hinzufügen", tint = KiroColors.TextSoft) }
                 DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
                     DropdownMenuItem(text = { Text("Foto aus Galerie") }, onClick = { menu = false; actions.onPickImage() })
                     DropdownMenuItem(text = { Text("Foto aufnehmen") }, onClick = { menu = false; actions.onCamera() })
