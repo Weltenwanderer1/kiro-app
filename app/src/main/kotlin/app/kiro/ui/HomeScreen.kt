@@ -175,6 +175,7 @@ fun SettingsSheet(
     wake: WakeSettingsUi? = null,
     updates: UpdateUi? = null,
     assist: AssistSettingsUi? = null,
+    chat: ChatDisplaySettingsUi? = null,
 ) {
     var confirm by remember { mutableStateOf(false) }
     var licenses by remember { mutableStateOf(false) }
@@ -198,6 +199,7 @@ fun SettingsSheet(
             if (actions != null) ActionSettings(actions)
             if (wake != null) WakeSettings(wake)
             if (assist != null) AssistSettings(assist)
+            if (chat != null) ChatDisplaySettings(chat)
             if (updates != null) UpdateSettings(updates)
             InfoRow("Version", version)
             TextButton(onClick = { licenses = true }) { Text("Lizenzen (Open Source)") }
@@ -253,6 +255,24 @@ private fun InfoRow(label: String, value: String) {
         Text(label, color = KiroColors.TextDim, modifier = Modifier.width(88.dp))
         Text(value, maxLines = 2, overflow = TextOverflow.Ellipsis)
     }
+}
+
+/** The "Chat" block of the settings: what the conversation draws. */
+data class ChatDisplaySettingsUi(val showToolCalls: Boolean, val onShowToolCalls: (Boolean) -> Unit)
+
+@Composable
+private fun ChatDisplaySettings(c: ChatDisplaySettingsUi) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Column(Modifier.weight(1f)) {
+            Text("Werkzeug-Aufrufe anzeigen")
+            Text(
+                "Zeigt im Chat die Werkzeug-Chips (z. B. Websuche) zwischen den Nachrichten. Aus: nur Text, Bilder, Fragen und Fehler.",
+                color = KiroColors.TextDim, style = MaterialTheme.typography.labelMedium,
+            )
+        }
+        Switch(checked = c.showToolCalls, onCheckedChange = c.onShowToolCalls)
+    }
+    HorizontalDivider(color = KiroColors.Outline)
 }
 
 /** Everything the "Push-Nachrichten" block of the settings shows and does; the screen holds no logic of its own. */

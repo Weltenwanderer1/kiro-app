@@ -125,11 +125,14 @@ object Rpc {
         submissionId: String,
         images: List<StagedImage> = emptyList(),
         voice: VoiceTurn? = null,
+        queued: Boolean = false,
     ): JsonObject = buildJsonObject {
         put("session_id", sessionId)
         put("profile", profile)
         put("text", text)
         put("submission_id", submissionId)
+        // `/queue`: the server holds the prompt behind a running turn and never redirects or steers with it.
+        if (queued) put("queued", true)
         // A spoken turn: the server answers shorter and sayable, and runs it on the chat's own model pick.
         if (voice != null) {
             put("voice_turn", true)

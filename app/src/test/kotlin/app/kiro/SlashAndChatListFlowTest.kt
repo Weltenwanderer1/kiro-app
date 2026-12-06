@@ -181,12 +181,13 @@ class SlashAndChatListFlowTest {
     fun slashCommandsSuggestRouteAndAnswerInTheChatAndTheRestartAsksFirst() {
         signInAndConnect()
 
-        // 1. a lone "/" lists the offered commands (the two the app answers itself, the catalogue's runnable ones, runnable extras);
-        //    `/queue` is registered but the gateway cannot run it here, so it is not offered
+        // 1. a lone "/" lists the offered commands (the three the app answers itself, the catalogue's runnable ones, runnable extras);
+        //    `/queue` is registered slash_exec:false, the app runs it itself and offers it (0.7.2). The list scrolls, so /status
+        //    (far down) is reached by narrowing in step 2.
         field().performTextInput("/")
         waitFor("suggestions") { shown("/plan") }
-        for (n in listOf("/new", "/restart", "/title", "/status")) assertTrue("$n offered", shown(n))
-        assertFalse(shown("/queue"))
+        for (n in listOf("/new", "/restart", "/queue", "/title")) assertTrue("$n offered", shown(n))
+        assertTrue(shown("Nachricht nach der laufenden Antwort senden", sub = true))
         assertTrue(shown("Befehle neu laden"))
 
         // 2. typing narrows the list; a tap puts the name into the field

@@ -96,7 +96,10 @@ class ChatActions(
     val onQueuedDiscard: (String) -> Unit = {},
 )
 
-/** One visual row: a single item, or a run of consecutive tool chips shown together. */
+/**
+ * One visual row: a single item, or a run of consecutive tool chips shown together. With [showTools] off the tool items
+ * are left out of the list (only what is drawn; the chat state, the running dots and the prompts are untouched).
+ */
 sealed interface Row_ {
     val key: String
 
@@ -104,12 +107,12 @@ sealed interface Row_ {
     data class Tools(val tools: List<ChatItem.Tool>) : Row_ { override val key get() = "tools:" + tools.first().id }
 }
 
-fun groupRows(items: List<ChatItem>): List<Row_> {
+fun groupRows(items: List<ChatItem>, showTools: Boolean): List<Row_> {
     val out = mutableListOf<Row_>()
     var run = mutableListOf<ChatItem.Tool>()
     fun flush() { if (run.isNotEmpty()) { out += Row_.Tools(run); run = mutableListOf() } }
     for (i in items) {
-        if (i is ChatItem.Tool) run += i else { flush(); out += Row_.One(i) }
+        if (i is ChatItem.Tool) { if (showTools) run += i } else { flush(); out += Row_.One(i) }
     }
     flush()
     return out
@@ -136,9 +139,11 @@ fun ChatScreen(
     /** The conversation the hit belongs to: nothing is looked for in another one (the chat opens a moment after the tap). */
     findSession: String? = null,
     onFindDone: () -> Unit = {},
+    /** "Werkzeug-Aufrufe anzeigen" (settings, default off): the tool chips between the messages. */
+    showToolCalls: Boolean = false,
 ) {
     val chat = screen.chat
-    val rows = remember(chat.items) { groupRows(chat.items) }
+    val rows = remember(chat.items, showToolCalls) { groupRows(chat.items, showToolCalls) }
     val listState = rememberLazyListState()
     var stick by remember { mutableStateOf(true) }
     var findTries by remember(findText) { mutableIntStateOf(0) }
@@ -185,7 +190,7 @@ fun ChatScreen(
         Box(Modifier.weight(1f).fillMaxWidth().pointerInput(Unit) { detectTapGestures { } }) {
             when {
                 screen.loading -> CircularProgressIndicator(Modifier.align(Alignment.Center), color = KiroColors.Orange)
-                rows.isEmpty() && queued.isEmpty() -> EmptyState(contact)
+                rows.isEmpty() && queued.isEmpty() && chat.items.isEmpty() -> EmptyState(contact)
                 else -> LazyColumn(
                     state = listState,
                     modifier = Modifier.fillMaxSize(),

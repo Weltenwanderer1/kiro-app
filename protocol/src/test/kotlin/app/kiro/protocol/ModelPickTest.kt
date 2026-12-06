@@ -199,7 +199,7 @@ class ModelPickTest {
         override suspend fun listSessions(profile: String, limit: Int) = emptyList<SessionRow>()
         override suspend fun transcript(profile: String, sessionId: String, limit: Int, cursor: String?) = TranscriptPage(emptyList(), null, true)
         override suspend fun detach(sessionId: String, subscriptionId: String) = Unit
-        override suspend fun submit(profile: String, sessionId: String, text: String, submissionId: String, images: List<StagedImage>, voice: VoiceTurn?): Admission {
+        override suspend fun submit(profile: String, sessionId: String, text: String, submissionId: String, images: List<StagedImage>, voice: VoiceTurn?, queued: Boolean): Admission {
             log += "submit"; return Admission("adm", "started", 1)
         }
         override suspend fun interrupt(profile: String, sessionId: String, generation: Long) = Unit

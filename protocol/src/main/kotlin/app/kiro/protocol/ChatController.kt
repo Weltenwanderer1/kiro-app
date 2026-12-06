@@ -125,7 +125,7 @@ class ChatController(
     @Volatile private var needsLoad = false
 
     /** Sends that failed and can be retried: local item id -> (text, attachments, submissionId). */
-    private data class Retry(val text: String, val attachments: List<OutgoingAttachment>, val submissionId: String, val voice: VoiceTurn?)
+    private data class Retry(val text: String, val attachments: List<OutgoingAttachment>, val submissionId: String, val voice: VoiceTurn?, val queued: Boolean = false)
 
     private val retryable = mutableMapOf<String, Retry>()
 
@@ -337,7 +337,7 @@ class ChatController(
      * "send during streaming" path. Returns when the gateway accepted (or refused) the prompt: true = accepted, false =
      * not sent (the bubble shows the error and a retry). [voice] marks a spoken turn (`voice_turn`, optional `interrupted`).
      */
-    suspend fun send(text: String, attachments: List<OutgoingAttachment> = emptyList(), voice: VoiceTurn? = null, shownAs: String? = null): Boolean {
+    suspend fun send(text: String, attachments: List<OutgoingAttachment> = emptyList(), voice: VoiceTurn? = null, shownAs: String? = null, queued: Boolean = false): Boolean {
         val clean = text.trim()
         if (clean.isEmpty() && attachments.isEmpty()) return false
         if (_state.value.readOnly != null) return false
@@ -356,22 +356,22 @@ class ChatController(
                 error = null,
             )
         }
-        return deliver(localId, clean, attachments, submissionId, voice)
+        return deliver(localId, clean, attachments, submissionId, voice, queued)
     }
 
     suspend fun retry(localId: String) {
         val r = retryable[localId] ?: return
         setUserState(localId, SendState.SENDING, null)
-        deliver(localId, r.text, r.attachments, r.submissionId, r.voice)
+        deliver(localId, r.text, r.attachments, r.submissionId, r.voice, r.queued)
     }
 
-    private suspend fun deliver(localId: String, text: String, attachments: List<OutgoingAttachment>, submissionId: String, voice: VoiceTurn?): Boolean {
-        retryable[localId] = Retry(text, attachments, submissionId, voice)
+    private suspend fun deliver(localId: String, text: String, attachments: List<OutgoingAttachment>, submissionId: String, voice: VoiceTurn?, queued: Boolean = false): Boolean {
+        retryable[localId] = Retry(text, attachments, submissionId, voice, queued)
         try {
             val sid = ensureSession()
             // A model/depth picked before the first message of a new chat goes in before the prompt does.
             if (_state.value.pending != null) flushPicks()
-            val adm = submitTo(sid, text, attachments, submissionId, voice)
+            val adm = submitTo(sid, text, attachments, submissionId, voice, queued)
             retryable.remove(localId)
             setUserState(localId, if (adm.queued && _state.value.chat.running) SendState.QUEUED else SendState.SENT, null)
             return true
@@ -391,7 +391,7 @@ class ChatController(
     }
 
     /** Uploads the attachments and submits the prompt; the one place where a message goes to the gateway. */
-    private suspend fun submitTo(sid: String, text: String, attachments: List<OutgoingAttachment>, submissionId: String, voice: VoiceTurn?): Admission {
+    private suspend fun submitTo(sid: String, text: String, attachments: List<OutgoingAttachment>, submissionId: String, voice: VoiceTurn?, queued: Boolean = false): Admission {
         val images = mutableListOf<StagedImage>()
         val refs = mutableListOf<String>()
         for (a in attachments) {
@@ -402,7 +402,7 @@ class ChatController(
         }
         val body = listOf(text).plus(refs).filter { it.isNotBlank() }.joinToString("\n")
             .ifBlank { "Siehe Anhang." }
-        return backend.submit(profile, sid, body, submissionId, images, voice)
+        return backend.submit(profile, sid, body, submissionId, images, voice, queued)
     }
 
     // ---- offline queue --------------------------------------------------------------------------------------------------
@@ -584,6 +584,13 @@ class ChatController(
         if (name == "new") return CommandResult.NewChat
         if (name == "restart") return CommandResult.RestartRequested
         if (_state.value.readOnly != null) return CommandResult.Failed("Dieses Gespräch ist nur zum Lesen – erst „Hier weitermachen“.")
+        if (name == "queue") {
+            // The server marks `/queue` slash_exec:false, so the app does it: while a turn runs the message goes out with
+            // `queued:true` (the server holds it behind the turn, never steers with it); otherwise it is an ordinary message.
+            if (cmd.arg.isBlank()) return CommandResult.Failed("Benutzung: /queue <Nachricht> – wird nach der laufenden Antwort gesendet.")
+            send(cmd.arg, queued = _state.value.chat.running)
+            return CommandResult.Handled
+        }
         if (cat != null && !cat.isKnown(cmd.name)) return CommandResult.Unknown(cmd.name)
         if (cat != null && cat.find(cmd.name) == null) {
             addSystem("/$name", "Dieser Befehl läuft nur im Terminal oder bei Telegram, nicht in der App.", isError = true)

@@ -87,6 +87,7 @@ import app.kiro.ui.InboxScreen
 import app.kiro.ui.PushSettingsUi
 import app.kiro.ui.ActionAskDialog
 import app.kiro.ui.ActionSettingsUi
+import app.kiro.ui.ChatDisplaySettingsUi
 import app.kiro.ui.WakeSettingsUi
 import app.kiro.wake.WakeStatusText
 import app.kiro.push.PushService
@@ -309,6 +310,8 @@ private fun HomeRoot(
     // "Heute" (0.7): fetched when the app opens (the container does that) and on pull-to-refresh; shown only here, in the unlocked app.
     val heuteState by container.heute.state.collectAsStateWithLifecycle()
     var heuteCollapsed by remember { mutableStateOf(container.settings.heuteCollapsed) }
+    // Tool chips in the chat (0.7.2, default off): kept here so an open chat redraws at once when the switch is flipped.
+    var showToolCalls by remember { mutableStateOf(container.settings.showToolCalls) }
     val morningBrief = remember(inboxItems) { HeutePlan.lastMorningBrief(inboxItems) }
 
     // Updates (0.7): a newer version found at app start is offered once per start; the settings keep the button.
@@ -538,6 +541,7 @@ private fun HomeRoot(
                 contact, screen, draft, container.media, actions, Modifier.weight(1f),
                 modelChip = screen.chipText(catalogState.catalog), commands = slashState, queued = queued, focusRequest = focusRequest,
                 findText = findText, findSession = findSession, onFindDone = { findText = null; findSession = null },
+                showToolCalls = showToolCalls,
             )
         }
         SnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(bottom = 76.dp))
@@ -643,6 +647,7 @@ private fun HomeRoot(
             onLockChange = { lockOn = it; container.settings.lockEnabled = it; container.lock.settingChanged() },
             onLogout = { showSettings = false; container.logout() },
             onDismiss = { showSettings = false },
+            chat = ChatDisplaySettingsUi(showToolCalls) { on -> showToolCalls = on; container.settings.showToolCalls = on },
             push = PushSettingsUi(
                 enabled = pushOn, port = pushPort,
                 statusLine = PushStatusText.settingsLine(pushStatus, pushOn, lastMessage),

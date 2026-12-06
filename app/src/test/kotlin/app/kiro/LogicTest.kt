@@ -8,6 +8,7 @@ import app.kiro.ui.Format
 import app.kiro.ui.Row_
 import app.kiro.ui.groupRows
 import app.kiro.protocol.ChatItem
+import app.kiro.protocol.PromptState
 import app.kiro.protocol.ToolState
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -159,9 +160,23 @@ class FormatTest {
     @Test
     fun consecutiveToolsAreGroupedIntoOneRow() {
         fun tool(i: Int) = ChatItem.Tool("t$i", "terminal", null, ToolState.DONE)
-        val rows = groupRows(listOf(ChatItem.User("u", "hi"), tool(1), tool(2), ChatItem.Assistant("a", "ok", false), tool(3)))
+        val items = listOf(ChatItem.User("u", "hi"), tool(1), tool(2), ChatItem.Assistant("a", "ok", false), tool(3))
+        val rows = groupRows(items, showTools = true)
         assertEquals(4, rows.size)
         assertEquals(2, (rows[1] as Row_.Tools).tools.size)
         assertEquals(1, (rows[3] as Row_.Tools).tools.size)
+    }
+
+    @Test
+    fun hiddenToolsLeaveTheListAndNothingElse() {
+        val prompt = ChatItem.Prompt("p", "approval", 1, "Ok?", null, listOf("once", "deny"), false, PromptState.OPEN)
+        val items = listOf(
+            ChatItem.User("u", "hi"), ChatItem.Tool("t1", "terminal", null, ToolState.DONE), ChatItem.Tool("t2", "web", null, ToolState.RUNNING),
+            ChatItem.Assistant("a", "ok", false), ChatItem.Notice("n", "Hinweis"), ChatItem.System("s", null, "Fehler", true), prompt,
+            ChatItem.Tool("t3", "terminal", null, ToolState.ERROR),
+        )
+        val rows = groupRows(items, showTools = false)
+        assertTrue(rows.none { it is Row_.Tools })
+        assertEquals(listOf("u", "a", "n", "s", "p"), rows.map { (it as Row_.One).item.id })
     }
 }

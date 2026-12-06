@@ -1,0 +1,119 @@
+package app.kiro.ui
+
+import android.content.Context
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.assertIsOff
+import androidx.compose.ui.test.isToggleable
+import androidx.compose.ui.test.performClick
+import androidx.test.core.app.ApplicationProvider
+import app.kiro.Contacts
+import app.kiro.Draft
+import app.kiro.data.Settings
+import app.kiro.media.MediaCache
+import app.kiro.protocol.ChatItem
+import app.kiro.protocol.ChatScreenState
+import app.kiro.protocol.ChatState
+import app.kiro.protocol.PromptState
+import app.kiro.protocol.ToolState
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+
+private val noActions = ChatActions({}, {}, {}, {}, {}, {}, {}, {}, { _, _ -> }, {}, {}, {}, {})
+
+/** 0.7.2: the tool chips in the chat can be switched off (default) without hiding anything else. */
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [34], qualifiers = "w411dp-h1100dp-xxhdpi")
+class ToolCallsUiTest {
+    @get:Rule val compose = createComposeRule()
+
+    private val ctx: Context get() = ApplicationProvider.getApplicationContext()
+
+    private fun shown(t: String) = compose.onAllNodesWithText(t, substring = true).fetchSemanticsNodes().isNotEmpty()
+
+    private val items = listOf(
+        ChatItem.User("u1", "Wie ist das Wetter?"),
+        ChatItem.Tool("t1", "web_search", "Wetter Wien", ToolState.DONE),
+        ChatItem.Assistant("a1", "Es ist sonnig.", streaming = false),
+        ChatItem.System("s1", null, "Verbindung verloren", true),
+        ChatItem.Prompt("p1", "approval", 1, "Befehl ausführen?", "ls", listOf("once", "deny"), false, PromptState.OPEN),
+    )
+
+    @Test
+    fun theSettingIsOffByDefaultAndIsKept() {
+        val prefs = ctx.getSharedPreferences("t_toolcalls", Context.MODE_PRIVATE).also { it.edit().clear().commit() }
+        val a = Settings(prefs)
+        assertFalse(a.showToolCalls)
+        a.showToolCalls = true
+        assertTrue(Settings(prefs).showToolCalls)
+        a.showToolCalls = false
+        assertFalse(Settings(prefs).showToolCalls)
+    }
+
+    @Test
+    fun offHidesOnlyTheChips() {
+        val state = ChatScreenState(chat = ChatState(items = items), sessionId = "local-1")
+        compose.setContent { KiroTheme { ChatScreen(Contacts.all.first(), state, Draft(), MediaCache(ctx) { null }, noActions) } }
+        assertFalse(shown("web_search"))
+        assertTrue(shown("Wie ist das Wetter?"))
+        assertTrue(shown("Es ist sonnig."))
+        assertTrue(shown("Verbindung verloren"))
+        assertTrue(shown("Befehl ausführen?"))
+        assertTrue(shown("Einmal erlauben"))
+    }
+
+    @Test
+    fun onShowsTheChips() {
+        val state = ChatScreenState(chat = ChatState(items = items), sessionId = "local-1")
+        compose.setContent { KiroTheme { ChatScreen(Contacts.all.first(), state, Draft(), MediaCache(ctx) { null }, noActions, showToolCalls = true) } }
+        assertTrue(shown("web_search"))
+        assertTrue(shown("Es ist sonnig."))
+    }
+
+    @Test
+    fun flippingTheSwitchChangesAnOpenChatAtOnce() {
+        val on = mutableStateOf(false)
+        val state = ChatScreenState(chat = ChatState(items = items), sessionId = "local-1")
+        compose.setContent { KiroTheme { ChatScreen(Contacts.all.first(), state, Draft(), MediaCache(ctx) { null }, noActions, showToolCalls = on.value) } }
+        assertFalse(shown("web_search"))
+        compose.runOnIdle { on.value = true }
+        compose.waitForIdle()
+        assertTrue(shown("web_search"))
+        compose.runOnIdle { on.value = false }
+        compose.waitForIdle()
+        assertFalse(shown("web_search"))
+        assertTrue(shown("Es ist sonnig."))
+    }
+
+    @Test
+    fun aRunningChatWithOnlyHiddenToolsIsNotShownAsEmpty() {
+        val only = listOf(ChatItem.Tool("t1", "terminal", null, ToolState.RUNNING))
+        val state = ChatScreenState(chat = ChatState(items = only, running = true), sessionId = "local-1")
+        compose.setContent { KiroTheme { ChatScreen(Contacts.all[1], state, Draft(), MediaCache(ctx) { null }, noActions) } }
+        assertFalse(shown("terminal"))
+        assertFalse(shown("Schreib etwas, um ein neues Gespräch zu beginnen."))
+    }
+
+    @Test
+    fun theSettingsSwitchReportsTheChoice() {
+        val log = mutableListOf<Boolean>()
+        compose.setContent {
+            KiroTheme {
+                SettingsSheet("http://x", "u", true, true, "0.7.2", {}, {}, {}, chat = ChatDisplaySettingsUi(false) { log += it })
+            }
+        }
+        assertTrue(shown("Werkzeug-Aufrufe anzeigen"))
+        // switches in the sheet: "App-Sperre" first, then ours
+        val switches = compose.onAllNodes(isToggleable())
+        assertEquals(2, switches.fetchSemanticsNodes().size)
+        switches[1].assertIsOff().performClick()
+        assertEquals(listOf(true), log)
+    }
+}

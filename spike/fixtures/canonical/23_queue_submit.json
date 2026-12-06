@@ -1,0 +1,492 @@
+{
+ "scenario": "23_queue_submit",
+ "hermes": "0.23.5",
+ "recorded": "2026-12-06T19:06:46+0100",
+ "notes": "prompt.submit queued:true while a turn runs (and idle); own probe session, mistral-small-latest, deleted afterwards",
+ "frames": [
+  {
+   "dir": "recv",
+   "frame": {
+    "jsonrpc": "2.0",
+    "method": "event",
+    "params": {
+     "type": "gateway.ready",
+     "payload": {
+      "skin": "<dropped>",
+      "change_events": true,
+      "heartbeat": true,
+      "replay_epoch": "d5aa90f9b1f44da39e5385f679cd488d",
+      "session_authority": true
+     }
+    }
+   }
+  },
+  {
+   "dir": "send",
+   "frame": {
+    "jsonrpc": "2.0",
+    "id": 1,
+    "method": "client.capabilities",
+    "params": {
+     "server_requests": true
+    }
+   }
+  },
+  {
+   "dir": "recv",
+   "frame": {
+    "jsonrpc": "2.0",
+    "id": 1,
+    "result": {
+     "server_requests": [
+      "approval",
+      "clarify",
+      "display.install.sudo",
+      "preview.act",
+      "preview.read",
+      "secret",
+      "setup_beat",
+      "sudo",
+      "terminal.read",
+      "theme.apply",
+      "theme.pick",
+      "tour",
+      "vault.code",
+      "vault.save_login",
+      "vault.unlock_prompt",
+      "window.read"
+     ],
+     "declines_not_shown": true,
+     "canonical_clarify_batch": true,
+     "client_activity": true,
+     "project_sessions_paging": true
+    }
+   }
+  },
+  {
+   "dir": "send",
+   "frame": {
+    "jsonrpc": "2.0",
+    "id": 2,
+    "method": "session.create",
+    "params": {
+     "profile": "default",
+     "source": "gui",
+     "client": {
+      "name": "kiro-app",
+      "version": "0.1.0",
+      "kind": "mobile"
+     },
+     "title": "Kiro-App Probe queue 04dc"
+    }
+   }
+  },
+  {
+   "dir": "recv",
+   "frame": {
+    "jsonrpc": "2.0",
+    "id": 2,
+    "result": {
+     "session_id": "local-8df81944fb356363a1b7b8be270423aa56e47c2074a7ed6320b872efe8de5ce2",
+     "stored_session_id": "local-8df81944fb356363a1b7b8be270423aa56e47c2074a7ed6320b872efe8de5ce2",
+     "messages": [],
+     "message_count": 0,
+     "todo_state": null,
+     "running": false,
+     "authority_epoch": 22,
+     "replay_epoch": "50d490292de3444487f5a3fc8e9b4e32",
+     "last_sequence": 0,
+     "subscription_id": "df9a25952d2b4ab8bf6b6ab0d06abf9e",
+     "revision": 0,
+     "execution_generation": 0,
+     "pending": [],
+     "queue_held": false,
+     "prompts": [],
+     "info": {
+      "tools": "<dropped>",
+      "skills": "<dropped>",
+      "mcp_servers": "<dropped>",
+      "version": "0.23.6",
+      "release_date": "2026.9.24",
+      "update_behind": 1,
+      "update_command": "hermes update",
+      "branch": "",
+      "project": null,
+      "provider": "claude-subscription-directsdk-experimental",
+      "enabled_toolsets": "<dropped>",
+      "tool_availability": "<dropped>",
+      "source": "gui",
+      "model": "claude-sonnet-5-5[1m]",
+      "lazy": true,
+      "profile_id": "/home/gsus/.hermes",
+      "desktop_protocol": "hermes-gateway-v1",
+      "profile_name": "default",
+      "cwd": "/home/gsus/kiro",
+      "reasoning_effort": "high",
+      "reasoning_effort_wire": "high",
+      "service_tier": "",
+      "fast": false,
+      "launch_request": "<dropped>",
+      "client": {
+       "kind": "mobile",
+       "name": "kiro-app",
+       "version": "0.1.0"
+      },
+      "title": "Kiro-App Probe queue 04dc",
+      "started_at": 1796580388.476334,
+      "last_active_at": 1796580388.476334,
+      "yolo": false,
+      "archived": false,
+      "api_mode": "chat_completions",
+      "tool_count": 35,
+      "credential_hint": null,
+      "usage": {
+       "model": "claude-sonnet-5-5[1m]",
+       "input": 0,
+       "output": 0,
+       "reasoning": 0,
+       "prompt": 0,
+       "completion": 0,
+       "total": 0,
+       "calls": 0
+      }
+     },
+     "pending_connection": null,
+     "open_requests": []
+    }
+   }
+  },
+  {
+   "dir": "send",
+   "frame": {
+    "jsonrpc": "2.0",
+    "id": 3,
+    "method": "session.mutate",
+    "params": {
+     "session_id": "local-8df81944fb356363a1b7b8be270423aa56e47c2074a7ed6320b872efe8de5ce2",
+     "profile": "default",
+     "request_id": "0f8cff0a-d940-46c7-8957-c4dd22fb51af",
+     "expected_revision": 0,
+     "expected_generation": 0,
+     "operation": "model",
+     "payload": {
+      "model": "mistral-small-latest",
+      "provider": "mistral"
+     }
+    }
+   }
+  },
+  {
+   "dir": "recv",
+   "frame": {
+    "jsonrpc": "2.0",
+    "method": "event",
+    "params": {
+     "type": "sessions.changed",
+     "session_id": "",
+     "payload": {
+      "profiles": [
+       "default"
+      ],
+      "changes": [
+       {
+        "profile": "default",
+        "seq": 417,
+        "full_refresh": false,
+        "tree_changed": true,
+        "session_ids": [
+         "local-8df81944fb356363a1b7b8be270423aa56e47c2074a7ed6320b872efe8de5ce2"
+        ]
+       }
+      ],
+      "broadcast_id": "d5aa90f9b1f44da39e5385f679cd488d:417"
+     }
+    }
+   }
+  },
+  {
+   "dir": "recv",
+   "frame": {
+    "jsonrpc": "2.0",
+    "id": 3,
+    "result": {
+     "session_id": "local-8df81944fb356363a1b7b8be270423aa56e47c2074a7ed6320b872efe8de5ce2",
+     "revision": 1,
+     "execution_generation": 1,
+     "operation": "model",
+     "model": "mistral-small-latest",
+     "provider": "mistral"
+    }
+   }
+  },
+  {
+   "dir": "send",
+   "frame": {
+    "jsonrpc": "2.0",
+    "id": 4,
+    "method": "prompt.submit",
+    "params": {
+     "session_id": "local-8df81944fb356363a1b7b8be270423aa56e47c2074a7ed6320b872efe8de5ce2",
+     "profile": "default",
+     "text": "Zähle langsam von 1 bis 40, jede Zahl in einer eigenen Zeile, ohne weiteren Text.",
+     "submission_id": "5cc62230-bdd1-4bb5-9055-7c32c13d030c"
+    }
+   }
+  },
+  {
+   "dir": "recv",
+   "frame": {
+    "jsonrpc": "2.0",
+    "id": 4,
+    "result": {
+     "admission_id": "87f188f1a3ff484e9d70c09d276fbce6",
+     "ref": {
+      "profile_id": "/home/gsus/.hermes",
+      "session_id": "local-8df81944fb356363a1b7b8be270423aa56e47c2074a7ed6320b872efe8de5ce2"
+     },
+     "sequence": 961,
+     "status": "queued",
+     "outcome": null,
+     "authority_epoch": 22,
+     "execution_generation": null
+    }
+   }
+  },
+  {
+   "dir": "recv",
+   "frame": {
+    "jsonrpc": "2.0",
+    "method": "event",
+    "params": {
+     "type": "sessions.changed",
+     "session_id": "",
+     "payload": {
+      "profiles": [
+       "default"
+      ],
+      "changes": [
+       {
+        "profile": "default",
+        "seq": 418,
+        "full_refresh": false,
+        "tree_changed": false,
+        "session_ids": [
+         "local-8df81944fb356363a1b7b8be270423aa56e47c2074a7ed6320b872efe8de5ce2"
+        ]
+       }
+      ],
+      "broadcast_id": "d5aa90f9b1f44da39e5385f679cd488d:418"
+     }
+    }
+   }
+  },
+  {
+   "dir": "recv",
+   "frame": {
+    "jsonrpc": "2.0",
+    "method": "event",
+    "params": {
+     "type": "sessions.changed",
+     "session_id": "",
+     "payload": {
+      "profiles": [
+       "default"
+      ],
+      "changes": [
+       {
+        "profile": "default",
+        "seq": 419,
+        "full_refresh": false,
+        "tree_changed": true,
+        "session_ids": [
+         "local-8df81944fb356363a1b7b8be270423aa56e47c2074a7ed6320b872efe8de5ce2"
+        ]
+       }
+      ],
+      "broadcast_id": "d5aa90f9b1f44da39e5385f679cd488d:419"
+     }
+    }
+   }
+  },
+  {
+   "dir": "send",
+   "frame": {
+    "jsonrpc": "2.0",
+    "id": 5,
+    "method": "prompt.submit",
+    "params": {
+     "session_id": "local-8df81944fb356363a1b7b8be270423aa56e47c2074a7ed6320b872efe8de5ce2",
+     "profile": "default",
+     "text": "Antworte nur mit dem Wort: QUEUEPROBE",
+     "submission_id": "a8a4c543-e1c1-4440-a4dc-a5c3d4e1efdb",
+     "queued": true
+    }
+   }
+  },
+  {
+   "dir": "recv",
+   "frame": {
+    "jsonrpc": "2.0",
+    "id": 5,
+    "result": {
+     "admission_id": "f664fdd7011543a3ab057fea5b6ff35d",
+     "ref": {
+      "profile_id": "/home/gsus/.hermes",
+      "session_id": "local-8df81944fb356363a1b7b8be270423aa56e47c2074a7ed6320b872efe8de5ce2"
+     },
+     "sequence": 962,
+     "status": "queued",
+     "outcome": null,
+     "authority_epoch": 22,
+     "execution_generation": null
+    }
+   }
+  },
+  {
+   "dir": "recv",
+   "frame": {
+    "jsonrpc": "2.0",
+    "method": "event",
+    "params": {
+     "type": "sessions.changed",
+     "session_id": "",
+     "payload": {
+      "profiles": [
+       "default"
+      ],
+      "changes": [
+       {
+        "profile": "default",
+        "seq": 420,
+        "full_refresh": false,
+        "tree_changed": true,
+        "session_ids": [
+         "local-8df81944fb356363a1b7b8be270423aa56e47c2074a7ed6320b872efe8de5ce2"
+        ]
+       }
+      ],
+      "broadcast_id": "d5aa90f9b1f44da39e5385f679cd488d:420"
+     }
+    }
+   }
+  },
+  {
+   "dir": "recv",
+   "frame": {
+    "jsonrpc": "2.0",
+    "method": "event",
+    "params": {
+     "type": "sessions.changed",
+     "session_id": "",
+     "payload": {
+      "profiles": [
+       "default"
+      ],
+      "changes": [
+       {
+        "profile": "default",
+        "seq": 421,
+        "full_refresh": false,
+        "tree_changed": false,
+        "session_ids": [
+         "local-b454ffa24b9a1dc73cc3c65507e5a795ba4b948c074604c683b4639c7d1a3e31"
+        ]
+       }
+      ],
+      "broadcast_id": "d5aa90f9b1f44da39e5385f679cd488d:421"
+     }
+    }
+   }
+  },
+  {
+   "dir": "recv",
+   "frame": {
+    "jsonrpc": "2.0",
+    "method": "event",
+    "params": {
+     "type": "sessions.changed",
+     "session_id": "",
+     "payload": {
+      "profiles": [
+       "default"
+      ],
+      "changes": [
+       {
+        "profile": "default",
+        "seq": 422,
+        "full_refresh": false,
+        "tree_changed": false,
+        "session_ids": [
+         "local-8df81944fb356363a1b7b8be270423aa56e47c2074a7ed6320b872efe8de5ce2"
+        ]
+       }
+      ],
+      "broadcast_id": "d5aa90f9b1f44da39e5385f679cd488d:422"
+     }
+    }
+   }
+  },
+  {
+   "dir": "send",
+   "frame": {
+    "jsonrpc": "2.0",
+    "id": 6,
+    "method": "prompt.submit",
+    "params": {
+     "session_id": "local-8df81944fb356363a1b7b8be270423aa56e47c2074a7ed6320b872efe8de5ce2",
+     "profile": "default",
+     "text": "Antworte nur mit dem Wort: IDLEPROBE",
+     "submission_id": "4ad0da3b-9348-4d52-9046-b81f7e121c56",
+     "queued": true
+    }
+   }
+  },
+  {
+   "dir": "recv",
+   "frame": {
+    "jsonrpc": "2.0",
+    "id": 6,
+    "result": {
+     "admission_id": "e52a7f3152f04d94a6dd97291057bca4",
+     "ref": {
+      "profile_id": "/home/gsus/.hermes",
+      "session_id": "local-8df81944fb356363a1b7b8be270423aa56e47c2074a7ed6320b872efe8de5ce2"
+     },
+     "sequence": 963,
+     "status": "queued",
+     "outcome": null,
+     "authority_epoch": 22,
+     "execution_generation": null
+    }
+   }
+  },
+  {
+   "dir": "recv",
+   "frame": {
+    "jsonrpc": "2.0",
+    "method": "event",
+    "params": {
+     "type": "sessions.changed",
+     "session_id": "",
+     "payload": {
+      "profiles": [
+       "default"
+      ],
+      "changes": [
+       {
+        "profile": "default",
+        "seq": 423,
+        "full_refresh": false,
+        "tree_changed": false,
+        "session_ids": [
+         "local-8df81944fb356363a1b7b8be270423aa56e47c2074a7ed6320b872efe8de5ce2"
+        ]
+       }
+      ],
+      "broadcast_id": "d5aa90f9b1f44da39e5385f679cd488d:423"
+     }
+    }
+   }
+  }
+ ]
+}

@@ -34,7 +34,7 @@ class OutboxTest {
         override suspend fun listSessions(profile: String, limit: Int) = emptyList<SessionRow>()
         override suspend fun transcript(profile: String, sessionId: String, limit: Int, cursor: String?) = TranscriptPage(emptyList(), null, true)
         override suspend fun detach(sessionId: String, subscriptionId: String) { log += "detach:$sessionId" }
-        override suspend fun submit(profile: String, sessionId: String, text: String, submissionId: String, images: List<StagedImage>, voice: VoiceTurn?): Admission {
+        override suspend fun submit(profile: String, sessionId: String, text: String, submissionId: String, images: List<StagedImage>, voice: VoiceTurn?, queued: Boolean): Admission {
             log += "submit:$text"
             submitFailures.removeFirstOrNull()?.let { throw it }
             sent += Sent(sessionId, submissionId, text)

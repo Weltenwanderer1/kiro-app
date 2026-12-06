@@ -34,6 +34,11 @@ class Settings(val prefs: SharedPreferences) : WakeConfig, UpdatePrefs {
         get() = prefs.getBoolean("talk_barge_in", true)
         set(v) = prefs.edit().putBoolean("talk_barge_in", v).apply()
 
+    /** Chat: show the tool chips ("web_search · …") between the messages. Default OFF; hiding changes only what is drawn. */
+    var showToolCalls: Boolean
+        get() = prefs.getBoolean("show_tool_calls", false)
+        set(v) = prefs.edit().putBoolean("show_tool_calls", v).apply()
+
     /** Push messages (ntfy stream in a foreground service) and the "Kiro ist fertig" notices that ride on it. */
     var pushEnabled: Boolean
         get() = prefs.getBoolean("push_enabled", true)

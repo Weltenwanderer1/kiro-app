@@ -44,6 +44,8 @@ open class StubBackend : ChatBackend {
     var snapshot = SessionSnapshot("local-1", "local-1", false, 1, 0, "e1", "sub1", emptyList(), emptyList(), 0)
     var transcriptRows = emptyList<TranscriptRow>()
     val submitted = mutableListOf<String>()
+    /** The `queued` flag of each submit, parallel to [submitted]. */
+    val queuedFlags = mutableListOf<Boolean>()
 
     override suspend fun createSession(profile: String): SessionSnapshot { log += "create"; return snapshot }
     override suspend fun resumeSession(profile: String, sessionId: String): SessionSnapshot { log += "resume:$sessionId"; return snapshot }
@@ -52,8 +54,8 @@ open class StubBackend : ChatBackend {
         log += "transcript:$sessionId"; return TranscriptPage(transcriptRows, null, true)
     }
     override suspend fun detach(sessionId: String, subscriptionId: String) { log += "detach" }
-    override suspend fun submit(profile: String, sessionId: String, text: String, submissionId: String, images: List<StagedImage>, voice: VoiceTurn?): Admission {
-        log += "submit"; submitted += text; return Admission("adm-${submitted.size}", "queued", 1)
+    override suspend fun submit(profile: String, sessionId: String, text: String, submissionId: String, images: List<StagedImage>, voice: VoiceTurn?, queued: Boolean): Admission {
+        log += "submit"; submitted += text; queuedFlags += queued; return Admission("adm-${submitted.size}", "queued", 1)
     }
     override suspend fun interrupt(profile: String, sessionId: String, generation: Long) = Unit
     override suspend fun steer(profile: String, sessionId: String, generation: Long, text: String) = "queued"
@@ -100,17 +102,24 @@ class SlashTest {
     fun theRealCatalogueOffersWhatSlashExecCanRunAndKeepsTheRestKnown() {
         val c = catalogOfFixture()
         val names = c.offered.map { it.name }
-        // The app's own two come first and are local.
-        assertEquals(listOf("/new", "/restart"), names.take(2))
-        assertTrue(c.offered.take(2).all { it.kind == CommandKind.LOCAL })
+        // The app's own three come first and are local.
+        assertEquals(listOf("/new", "/restart", "/queue"), names.take(3))
+        assertTrue(c.offered.take(3).all { it.kind == CommandKind.LOCAL })
         assertTrue("/plan" in names)
         assertTrue("/title" in names)
         // runnable commands the palette lists elsewhere (`/status`) are offered too, by name; aliases (`/ctx`) are not
         assertTrue("/status" in names)
         assertTrue("/ctx" !in names)
         assertTrue("/context" in names)
-        // `/queue` is registered but slash_exec is false: known (not "unbekannt"), not offered.
-        assertTrue("/queue" !in names)
+        // `/queue` is registered with slash_exec false: the app offers and runs it itself (once, not twice).
+        assertEquals(1, names.count { it == "/queue" })
+        val queue = c.offered.first { it.name == "/queue" }
+        assertEquals("Nachricht nach der laufenden Antwort senden", queue.description)
+        assertEquals("/queue <Nachricht>", queue.usage)
+        assertEquals("queue", c.canonical("q"))
+        assertEquals("queue", c.canonical("Q"))
+        assertTrue(c.isKnown("q"))
+        assertEquals(queue, c.find("q"))
         assertTrue(c.isKnown("queue"))
         assertTrue(c.isKnown("QUEUE"))
         assertFalse(c.isKnown("nonsense_xyz"))
@@ -121,6 +130,17 @@ class SlashTest {
         val title = c.offered.first { it.name == "/title" }
         assertEquals("Set a title for the current session", title.description)
         assertEquals("/title [name]", title.usage)
+    }
+
+    @Test
+    fun queueIsOfferedWithoutACatalogueAndQIsItsAlias() {
+        val c = SlashCatalog.EMPTY
+        assertTrue("/queue" in c.offered.map { it.name })
+        assertEquals("queue", c.canonical("q"))
+        assertTrue(c.isKnown("q"))
+        assertEquals(listOf("/queue"), c.suggest("/qu").map { it.name })
+        // `/q` typed: the list shows /queue (its name starts with q)
+        assertTrue("/queue" in c.suggest("/q").map { it.name })
     }
 
     @Test
@@ -263,11 +283,98 @@ class SlashTest {
     fun aCommandTheGatewayCannotRunHereGetsAnHonestNoteNotACall() = runTest {
         val r = Rig(this, catalogOfFixture())
         r.controller.open("local-1")
-        assertEquals(CommandResult.Handled, r.controller.command("/queue Antworte nur mit OK"))
+        assertEquals(CommandResult.Handled, r.controller.command("/compress"))
         val b = r.items.last() as ChatItem.System
         assertTrue(b.isError)
-        assertEquals("/queue", b.title)
+        assertEquals("/compress", b.title)
         assertTrue(r.backend.sent.isEmpty())
+    }
+
+    @Test
+    fun queueDuringARunningTurnSubmitsWithQueuedTrue() = runTest {
+        val r = Rig(this, catalogOfFixture())
+        r.backend.snapshot = r.backend.snapshot.copy(running = true)
+        r.controller.open("local-1")
+        assertTrue(r.controller.state.value.chat.running)
+        assertEquals(CommandResult.Handled, r.controller.command("/queue Danach bitte zusammenfassen"))
+        assertEquals(listOf("Danach bitte zusammenfassen"), r.backend.submitted)
+        assertEquals(listOf(true), r.backend.queuedFlags)
+        assertTrue(r.backend.sent.isEmpty()) // never slash.exec
+        val user = r.items.last() as ChatItem.User
+        assertEquals("Danach bitte zusammenfassen", user.text)
+        assertEquals(SendState.QUEUED, user.sendState)
+    }
+
+    @Test
+    fun theAliasQueuesToo() = runTest {
+        val r = Rig(this, catalogOfFixture())
+        r.backend.snapshot = r.backend.snapshot.copy(running = true)
+        r.controller.open("local-1")
+        assertEquals(CommandResult.Handled, r.controller.command("/q  Noch eine Frage "))
+        assertEquals(listOf("Noch eine Frage"), r.backend.submitted)
+        assertEquals(listOf(true), r.backend.queuedFlags)
+    }
+
+    @Test
+    fun queueWhileKiroIsFreeSendsAnOrdinaryMessage() = runTest {
+        val r = Rig(this, catalogOfFixture())
+        r.controller.open("local-1")
+        assertFalse(r.controller.state.value.chat.running)
+        assertEquals(CommandResult.Handled, r.controller.command("/queue Hallo"))
+        assertEquals(listOf("Hallo"), r.backend.submitted)
+        assertEquals(listOf(false), r.backend.queuedFlags)
+    }
+
+    @Test
+    fun queueWithoutTextExplainsTheUsageAndSendsNothing() = runTest {
+        val r = Rig(this, catalogOfFixture())
+        r.backend.snapshot = r.backend.snapshot.copy(running = true)
+        r.controller.open("local-1")
+        for (line in listOf("/queue", "/queue   ", "/q")) {
+            val res = r.controller.command(line)
+            assertTrue(res is CommandResult.Failed)
+            assertTrue((res as CommandResult.Failed).text.startsWith("Benutzung: /queue"))
+        }
+        assertTrue(r.backend.submitted.isEmpty())
+        assertTrue(r.backend.sent.isEmpty())
+    }
+
+    @Test
+    fun queueWorksWithoutACatalogueToo() = runTest {
+        val r = Rig(this, null)
+        r.backend.snapshot = r.backend.snapshot.copy(running = true)
+        r.controller.open("local-1")
+        assertEquals(CommandResult.Handled, r.controller.command("/q Test"))
+        assertEquals(listOf(true), r.backend.queuedFlags)
+        assertTrue(r.backend.sent.isEmpty())
+    }
+
+    @Test
+    fun anOrdinaryMessageNeverCarriesTheQueuedFlag() = runTest {
+        val r = Rig(this, catalogOfFixture())
+        r.backend.snapshot = r.backend.snapshot.copy(running = true)
+        r.controller.open("local-1")
+        r.controller.send("Eine Korrektur")
+        assertEquals(listOf(false), r.backend.queuedFlags)
+    }
+
+    @Test
+    fun theRecordedGatewayHoldsAQueuedSubmitBehindTheRunningTurn() {
+        // fixture 23 (live probe, Mistral probe session): first prompt streams, then `queued:true` -> status queued.
+        val calls = Recording("23_queue_submit").calls("prompt.submit")
+        assertNull(calls[0].params["queued"])
+        assertEquals(JsonPrimitive(true), calls[1].params["queued"])
+        val adm = calls[1].result!!.let { Admission(it.str("admission_id") ?: "", it.str("status") ?: "", it.long("sequence")) }
+        assertEquals("queued", adm.status)
+        assertTrue(adm.queued)
+    }
+
+    @Test
+    fun theSubmitRequestCarriesQueuedOnlyWhenAsked() {
+        val plain = Rpc.promptSubmit("default", "s1", "x", "id1")
+        assertNull(plain["queued"])
+        val q = Rpc.promptSubmit("default", "s1", "x", "id1", queued = true)
+        assertEquals(JsonPrimitive(true), q["queued"])
     }
 
     @Test

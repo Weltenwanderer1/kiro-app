@@ -203,7 +203,7 @@ class VoiceProtocolTest {
         val sent = mutableListOf<VoiceTurn?>()
         var fail = false
         val backend = object : ChatBackend by StubBackend() {
-            override suspend fun submit(profile: String, sessionId: String, text: String, submissionId: String, images: List<StagedImage>, voice: VoiceTurn?): Admission {
+            override suspend fun submit(profile: String, sessionId: String, text: String, submissionId: String, images: List<StagedImage>, voice: VoiceTurn?, queued: Boolean): Admission {
                 if (fail) throw ConnectionLostException("weg")
                 sent += voice
                 return Admission("a", "streaming", 1)
@@ -233,7 +233,7 @@ class VoiceProtocolTest {
         override suspend fun listSessions(profile: String, limit: Int) = emptyList<SessionRow>()
         override suspend fun transcript(profile: String, sessionId: String, limit: Int, cursor: String?) = TranscriptPage(emptyList(), null, true)
         override suspend fun detach(sessionId: String, subscriptionId: String) = Unit
-        override suspend fun submit(profile: String, sessionId: String, text: String, submissionId: String, images: List<StagedImage>, voice: VoiceTurn?) = Admission("a", "streaming", 1)
+        override suspend fun submit(profile: String, sessionId: String, text: String, submissionId: String, images: List<StagedImage>, voice: VoiceTurn?, queued: Boolean) = Admission("a", "streaming", 1)
         override suspend fun interrupt(profile: String, sessionId: String, generation: Long) = Unit
         override suspend fun steer(profile: String, sessionId: String, generation: Long, text: String) = "queued"
         override suspend fun answerClarify(profile: String, sessionId: String, p: ChatItem.Prompt, answer: String) = Unit

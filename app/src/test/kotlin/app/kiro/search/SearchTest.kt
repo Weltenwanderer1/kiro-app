@@ -94,7 +94,7 @@ abstract class UnusedBackend : ChatBackend {
     override suspend fun listSessions(profile: String, limit: Int): List<SessionRow> = throw UnsupportedOperationException()
     override suspend fun transcript(profile: String, sessionId: String, limit: Int, cursor: String?): TranscriptPage = throw UnsupportedOperationException()
     override suspend fun detach(sessionId: String, subscriptionId: String) = throw UnsupportedOperationException()
-    override suspend fun submit(profile: String, sessionId: String, text: String, submissionId: String, images: List<app.kiro.protocol.StagedImage>, voice: app.kiro.protocol.VoiceTurn?) = throw UnsupportedOperationException()
+    override suspend fun submit(profile: String, sessionId: String, text: String, submissionId: String, images: List<app.kiro.protocol.StagedImage>, voice: app.kiro.protocol.VoiceTurn?, queued: Boolean) = throw UnsupportedOperationException()
     override suspend fun interrupt(profile: String, sessionId: String, generation: Long) = throw UnsupportedOperationException()
     override suspend fun steer(profile: String, sessionId: String, generation: Long, text: String) = throw UnsupportedOperationException()
     override suspend fun answerClarify(profile: String, sessionId: String, p: app.kiro.protocol.ChatItem.Prompt, answer: String) = throw UnsupportedOperationException()
