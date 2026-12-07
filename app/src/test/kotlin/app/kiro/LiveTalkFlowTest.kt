@@ -40,6 +40,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.shadows.ShadowNetworkCapabilities
+import kotlinx.coroutines.launch
 import java.util.Collections
 
 /**
@@ -290,7 +291,9 @@ class LiveTalkFlowTest {
         compose.onNodeWithContentDescription("Live-Gespräch starten").performClick()
         waitFor("talk mode") { shown("Ich höre …") }
         waitFor("model and depth set") { mutates().size == 2 }
-        kotlinx.coroutines.runBlocking { container.session.value!!.hub.controller("default").send("Hallo", emptyList(), app.kiro.protocol.VoiceTurn(interrupted = false)) }
+        // Not runBlocking: `send` waits for the main thread, which the test thread is (Robolectric) - that deadlocked the gate.
+        container.scope.launch { container.session.value!!.hub.controller("default").send("Hallo", emptyList(), app.kiro.protocol.VoiceTurn(interrupted = false)) }
+        waitFor("the spoken sentence is sent") { calls("prompt.submit").isNotEmpty() }
         compose.onNodeWithText("Beenden").performClick()
         waitFor("talk mode gone") { !shown("Ich höre …") }
         repeat(10) { Thread.sleep(100); compose.waitForIdle() }
