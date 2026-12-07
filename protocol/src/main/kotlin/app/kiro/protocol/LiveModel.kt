@@ -21,8 +21,8 @@ data class LiveModelResolution(
 )
 
 object LiveModel {
-    /** "none" = thinking off (the server takes it as `reasoning`=none, see session.mutate); live talk wants the first word fast. */
-    const val DEFAULT_EFFORT = "none"
+    /** "low" again since 0.9.1: "none" (thinking off, `reasoning`=none) is still pickable but measured no latency gain with Haiku. */
+    const val DEFAULT_EFFORT = "low"
 
     /** The provider the default model lives with (the Claude subscription). */
     const val DEFAULT_PROVIDER = "claude-subscription-directsdk-experimental"

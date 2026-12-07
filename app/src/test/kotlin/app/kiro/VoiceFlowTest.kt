@@ -186,7 +186,7 @@ class VoiceFlowTest {
         assertTrue("screen stays on while talking", keepScreenOn())
         assertTrue(shown("Freihändig"))
         assertTrue(shown("Reinreden unterbricht"))
-        assertTrue("barge-in is on by default", container.settings.talkBargeIn)
+        assertFalse("barge-in is off by default (0.9.1)", container.settings.talkBargeIn)
 
         compose.onNodeWithText("Beenden").performClick()
         waitFor("talk mode gone") { !shown("Ich höre …") }

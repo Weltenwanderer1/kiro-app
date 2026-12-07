@@ -12,13 +12,15 @@ class LiveModelTest {
     private val catalog get() = ModelCatalog.parse(Fixtures.resultOf("13_model", "model.options"))
 
     @Test
-    fun theDefaultIsClaudeHaikuWithThinkingOff() {
+    fun theDefaultIsClaudeHaikuWithLowDepth() {
         val r = LiveModel.resolve(catalog, LiveModelChoice())
         assertEquals(ModelOption(claude, "claude-haiku-5-5[1m]"), r.option)
-        assertEquals("none", r.effort)
+        assertEquals("low", r.effort)
+        assertEquals("low", LiveModel.DEFAULT_EFFORT)
         assertNull(r.notice)
-        assertEquals("Claude Haiku 5.5 (schnell) · Denken aus", LiveModel.summary(catalog, LiveModelChoice()))
-        assertEquals("a chosen depth is still named", "Claude Haiku 5.5 (schnell) · Denktiefe niedrig", LiveModel.summary(catalog, LiveModelChoice(effort = "low")))
+        assertEquals("Claude Haiku 5.5 (schnell) · Denktiefe niedrig", LiveModel.summary(catalog, LiveModelChoice()))
+        assertEquals("thinking off is still pickable and named", "Claude Haiku 5.5 (schnell) · Denken aus", LiveModel.summary(catalog, LiveModelChoice(effort = "none")))
+        assertEquals("a chosen \"none\" is kept", "none", LiveModel.resolve(catalog, LiveModelChoice(effort = "none")).effort)
     }
 
     @Test
@@ -64,9 +66,10 @@ class LiveModelTest {
     }
 
     @Test
-    fun anUnknownDepthBecomesThinkingOff() {
-        assertEquals("none", LiveModel.resolve(catalog, LiveModelChoice(effort = "turbo")).effort)
-        assertEquals("none", LiveModel.effortOrDefault(null))
+    fun anUnknownDepthBecomesLow() {
+        assertEquals("low", LiveModel.resolve(catalog, LiveModelChoice(effort = "turbo")).effort)
+        assertEquals("low", LiveModel.effortOrDefault(null))
+        assertEquals("none", LiveModel.effortOrDefault("none"))
         assertEquals("a depth the user picked survives", "low", LiveModel.effortOrDefault("low"))
         assertEquals("thinking off is what the server calls reasoning=none", listOf("none", "low", "medium", "high"), ModelNames.liveEfforts)
         assertEquals("the chat sheet keeps its three depths", listOf("low", "medium", "high"), ModelNames.efforts)

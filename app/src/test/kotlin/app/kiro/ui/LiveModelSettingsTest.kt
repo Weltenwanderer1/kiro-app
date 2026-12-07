@@ -46,11 +46,13 @@ class LiveModelSettingsTest {
         LiveModelSettingsUi(state, choice, pick, effort, onRefresh = {})
 
     @Test
-    fun theDefaultsAreHaikuAndThinkingOff() {
+    fun theDefaultsAreHaikuAndLow() {
         val s = Settings(ctx)
         assertNull(s.liveModel)
-        assertEquals("none", s.liveEffort)
-        assertEquals(LiveModelChoice(null, null, "none"), s.liveChoice())
+        assertEquals("low", s.liveEffort)
+        assertEquals(LiveModelChoice(null, null, "low"), s.liveChoice())
+        s.liveEffort = "none"
+        assertEquals("thinking off stays choosable and is kept", "none", Settings(ctx).liveEffort)
     }
 
     @Test
@@ -61,7 +63,7 @@ class LiveModelSettingsTest {
         val again = Settings(ctx)
         assertEquals(LiveModelChoice("mistral", "mistral-large-4", "high"), again.liveChoice())
         again.liveEffort = "turbo"
-        assertEquals("an unknown depth is thinking off", "none", again.liveEffort)
+        assertEquals("an unknown depth is low", "low", again.liveEffort)
         again.prefs.edit().putString("live_model", "kaputt").apply()
         assertNull("a value without provider is ignored", again.liveModel)
         again.liveModel = null
@@ -69,10 +71,23 @@ class LiveModelSettingsTest {
     }
 
     @Test
+    fun interruptingByTalkingIsOffByDefaultAndADeliberateChoiceStays() {
+        val s = Settings(ctx)
+        assertTrue("no stored value: the 0.9.1 default applies", !s.prefs.contains("talk_barge_in"))
+        assertEquals(false, s.talkBargeIn)
+        s.talkBargeIn = true // the user switched it on (e.g. with headphones)
+        assertEquals(true, Settings(ctx).talkBargeIn)
+        Settings(ctx).talkBargeIn = false
+        assertEquals("an explicit off stays off", false, Settings(ctx).talkBargeIn)
+        s.prefs.edit().clear().putBoolean("talk_barge_in", true).apply() // a value saved by 0.9.0 is not overwritten
+        assertEquals(true, Settings(ctx).talkBargeIn)
+    }
+
+    @Test
     fun theRowNamesTheModelAndTheDepth() {
         rule.setContent { KiroTheme { Column { LiveModelSettings(ui(LiveModelChoice())) } } }
         rule.onNodeWithText("Modell für Live-Gespräche").assertIsDisplayed()
-        rule.onNodeWithText("Claude Haiku 5.5 (schnell) · Denken aus").assertIsDisplayed()
+        rule.onNodeWithText("Claude Haiku 5.5 (schnell) · Denktiefe niedrig").assertIsDisplayed()
         assertTrue("no warning while the model exists", !shown("gibt es am Server nicht mehr"))
     }
 

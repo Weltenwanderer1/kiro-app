@@ -35,9 +35,13 @@ class Settings(val prefs: SharedPreferences) : WakeConfig, UpdatePrefs {
         get() = prefs.getBoolean("talk_hands_free", true)
         set(v) = prefs.edit().putBoolean("talk_hands_free", v).apply()
 
-    /** Talk mode: talking over Kiro's reading interrupts it. */
+    /**
+     * Talk mode: talking over Kiro's reading interrupts it. Off by default since 0.9.1: without headphones the microphone hears
+     * Kiro's own voice and the reading interrupts itself. The key is only ever written by the switch in the live overlay, so a
+     * stored value is a deliberate choice and stays; with no key the default applies (no migration needed).
+     */
     var talkBargeIn: Boolean
-        get() = prefs.getBoolean("talk_barge_in", true)
+        get() = prefs.getBoolean("talk_barge_in", false)
         set(v) = prefs.edit().putBoolean("talk_barge_in", v).apply()
 
     // ---- Spracherkennung (0.9) ----
@@ -72,7 +76,7 @@ class Settings(val prefs: SharedPreferences) : WakeConfig, UpdatePrefs {
         get() = prefs.getString("live_model", null)?.takeIf { it.contains('|') }
         set(v) = prefs.edit().apply { if (v == null) remove("live_model") else putString("live_model", v) }.apply()
 
-    /** The thinking depth of a new live conversation: none = thinking off (default), low, medium or high. */
+    /** The thinking depth of a new live conversation: low (default), none = thinking off, medium or high. */
     var liveEffort: String
         get() = LiveModel.effortOrDefault(prefs.getString("live_effort", null))
         set(v) = prefs.edit().putString("live_effort", LiveModel.effortOrDefault(v)).apply()

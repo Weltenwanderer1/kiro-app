@@ -206,14 +206,14 @@ class LiveTalkFlowTest {
         assertEquals("a NEW session", 1, calls("session.create").size)
         val (model, depth) = mutates()
         assertTrue(model, "\"operation\":\"model\"" in model && "\"model\":\"claude-haiku-5-5[1m]\"" in model && "\"provider\":\"$claude\"" in model)
-        assertTrue(depth, "\"operation\":\"reasoning\"" in depth && "\"effort\":\"none\"" in depth)
+        assertTrue(depth, "\"operation\":\"reasoning\"" in depth && "\"effort\":\"low\"" in depth)
         assertTrue("on the new session, not on the old one", "\"session_id\":\"local-2\"" in model && "\"session_id\":\"local-2\"" in depth)
         assertEquals("per session only: never config.set", 0, synchronized(rpc) { rpc.count { "config.set" in it } })
         assertEquals(1, listener.starts)
         val c = container.session.value!!.hub.controller("default").state.value
         assertEquals("local-2", c.sessionId)
         assertEquals("claude-haiku-5-5[1m]", c.chat.selection.model)
-        assertEquals("none", c.chat.selection.effort)
+        assertEquals("low", c.chat.selection.effort)
         assertEquals("nothing is sent before the user speaks", 0, calls("prompt.submit").size)
         assertTrue(crashes.isEmpty())
     }

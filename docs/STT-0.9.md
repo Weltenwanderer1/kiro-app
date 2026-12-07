@@ -57,11 +57,19 @@ Server-TTS (`/api/audio/speak-stream`, ohne LLM): vom Senden des Texts bis zum e
 ## Was am Server liegt (nur gemessen, nicht geändert)
 Siehe Handoff der Karte t_8e9c565a: Zeit bis zum ersten Token (1,5–2 s auch bei Haiku/low), Kaltstart der ersten Antwort einer Session, 250-KB-Kontext ohne Cache (6,3 s bis zum ersten Token), TTS-Anlauf von 0,9 s je Antwort.
 
-## Live-Gespräche: Denken aus als Standard (07.12.)
-`LiveModel.DEFAULT_EFFORT = "none"` (Server-Wort für Thinking aus, `session.mutate reasoning`). In der Einstellung „Modell für Live-Gespräche“ steht „Aus“ als erste Tiefe (`ModelNames.liveEfforts`); die Tiefen-Chips im Chat bleiben bei Niedrig/Mittel/Hoch, zeigen „Aus“ nur, wenn die Sitzung so läuft.
+## Live-Gespräche: Denken aus (07.12.) – Standard seit 0.9.1 wieder „low“
+Günther hat nach der Messung unten entschieden: Standard ist wieder `LiveModel.DEFAULT_EFFORT = "low"`, „Aus“ bleibt wählbar. Der Rest dieses Abschnitts beschreibt 0.9.0.
+`"none"` (Server-Wort für Thinking aus, `session.mutate reasoning`). In der Einstellung „Modell für Live-Gespräche“ steht „Aus“ als erste Tiefe (`ModelNames.liveEfforts`); die Tiefen-Chips im Chat bleiben bei Niedrig/Mittel/Hoch, zeigen „Aus“ nur, wenn die Sitzung so läuft.
 Messung gegen :9120 (`spike/probe_thinking.py`, je Lauf eine frische Haiku-5.5-Session, ein kurzer Turn, Sekunden bis zum ersten Token, 3 Läufe je Wert, abwechselnd):
 | Frage | low | none |
 |---|---|---|
 | Haferflocken (2 Sätze) | 2,53 / 2,67 / 2,49 (Ø 2,56) | 2,81 / 2,66 / 2,57 (Ø 2,68) |
 | 17×23 (1 Satz) | 2,15 / 2,62 / 2,71 (Ø 2,50) | 2,60 / 2,55 / 2,58 (Ø 2,58) |
 Ergebnis: Der Wert kommt an (Session meldet `reasoning_effort=none`, `reasoning_effort_wire` leer = Thinking aus), aber **kein messbarer Gewinn** bei Haiku (Unterschied im Rauschen, none eher +0,1 s). Haiku emittiert bei low auf solche Fragen ohnehin keine Reasoning-Tokens (`reasoning_tokens: 0`). `thinking.delta` kommt weiter: das sind keine Gedanken des Modells, sondern Spinner-Texte des Gateways („musing…“) und kommen bei jedem Wert. Echte Gedanken wären `reasoning.delta`; die kamen weder bei low noch bei none.
+
+## 0.9.1: Reinreden standardmäßig aus, Stand der Echounterdrückung
+`Settings.talkBargeIn` (Pref `talk_barge_in`) hat den Standard `false`. Die Pref wird nur vom Schalter „Reinreden unterbricht“ im Live-Fenster geschrieben (`TalkMode.kt`); ein gespeicherter Wert ist also eine bewusste Wahl und bleibt, ohne Eintrag gilt der neue Standard. Keine Migration nötig.
+Befund zur Echounterdrückung (nur Codeprüfung, nicht am Gerät gemessen):
+- Reinreden-Detektor (`AndroidBargeDetector`): Quelle `VOICE_COMMUNICATION`, dazu `AcousticEchoCanceler` und `NoiseSuppressor`, wenn das Gerät sie hat (`isAvailable()`, sonst still ohne). Er läuft nur in der Phase SPEAKING und nur bei eingeschaltetem Reinreden. Der Audiomodus bleibt unverändert (kein `MODE_IN_COMMUNICATION`, kein `setCommunicationDevice`). Die Wiedergabe (`AndroidAudio`, AudioTrack) ist `USAGE_ASSISTANT`/`CONTENT_TYPE_SPEECH`, nicht `USAGE_VOICE_COMMUNICATION`.
+- Erkennung nach dem Sprechen (`AudioRecordSource`, auch für die lokale Parakeet/Whisper-Erkennung): Quelle `VOICE_RECOGNITION`, **ohne** AEC und NS.
+- Folge: Ob der AEC am S25 mit Lautsprecher die TTS wirklich als Gegenstelle sieht, ist ungeprüft. Der Detektor hat keine Rückmeldung, ob der AEC aktiv wurde. Basis für ein späteres Reinreden mit Lautsprecher wäre: AEC-Status prüfen/loggen, Wiedergabe als `USAGE_VOICE_COMMUNICATION` oder Audiomodus kommunikativ, Messung am Gerät.
