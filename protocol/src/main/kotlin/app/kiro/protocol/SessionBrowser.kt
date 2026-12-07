@@ -282,7 +282,10 @@ class SessionBrowser(
         // The gateway's `sanitize_title`: control, zero-width and bidi characters go, whitespace runs become one space, ends are trimmed.
         private val CONTROL = Regex("[\\u0000-\\u0008\\u000b\\u000c\\u000e-\\u001f\\u007f]")
         private val INVISIBLE = Regex("[\\u200b-\\u200f\\u2028-\\u202e\\u2060-\\u2069\\ufeff\\ufffc\\ufff9-\\ufffb]")
-        private val SPACES = Regex("(?U)\\s+")
+        // Unicode whitespace like Python's `\s`, written so that both the JVM and Android's ICU regex engine accept it.
+        // NEVER use the inline flag (?U) here: Android's ICU rejects it with a PatternSyntaxException, and because this is a
+        // class initialiser that took the whole app down on every sign-in (0.8.2–0.9.2 start crash, 07.12.2026).
+        private val SPACES = Regex("[\\s\\p{Z}\\u0085]+")
 
         /** A title the way the gateway stores it; two titles clash exactly when these are equal (case matters). */
         fun normalizeTitle(title: String): String = SPACES.replace(INVISIBLE.replace(CONTROL.replace(title, ""), ""), " ").trim()
