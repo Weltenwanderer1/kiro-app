@@ -3,6 +3,10 @@ package app.kiro
 import android.content.Context
 import android.content.Intent
 import android.os.Build
+import android.os.Process
+import android.os.SystemClock
+import app.kiro.crash.CrashActivity
+import app.kiro.crash.CrashReport
 import app.kiro.ui.PrimaryButton
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Text
@@ -20,18 +24,30 @@ import java.io.File
  * so Günther can send it from the phone without adb. Shown once on the next start.
  */
 object CrashLog {
-    private fun file(context: Context) = File(context.filesDir, "last-crash.txt")
+    private fun file(context: Context) = CrashReport.file(context)
 
-    fun install(context: Context) {
+    /**
+     * Writes the stack trace of an uncaught exception to `last-crash.txt`; a crash within [CrashReport.STARTUP_WINDOW_MS] of the
+     * process start then opens the [CrashActivity] (own process, classic views), because the Compose dialog below never comes up
+     * when the app dies before its first screen. Only after that the previous handler runs (it kills the process).
+     */
+    fun install(
+        context: Context,
+        uptimeMs: () -> Long = { SystemClock.elapsedRealtime() - Process.getStartElapsedRealtime() },
+        openReport: (Context) -> Unit = { it.startActivity(CrashActivity.intent(it)) },
+    ) {
+        val app = context.applicationContext
         val previous = Thread.getDefaultUncaughtExceptionHandler()
-        val target = file(context.applicationContext)
+        val target = file(app)
         Thread.setDefaultUncaughtExceptionHandler { thread, error ->
             runCatching {
                 target.writeText(
                     "Kiro ${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE}) · Android ${Build.VERSION.RELEASE} · " +
-                        "${Build.MANUFACTURER} ${Build.MODEL} · Thread ${thread.name}\n\n" + error.stackTraceToString().take(12_000),
+                        "${Build.MANUFACTURER} ${Build.MODEL} · Thread ${thread.name} · ${uptimeMs() / 1000.0} s nach Prozessstart\n\n" +
+                        error.stackTraceToString().take(12_000),
                 )
             }
+            runCatching { if (CrashReport.shouldOpenReport(uptimeMs())) openReport(app) }
             previous?.uncaughtException(thread, error)
         }
     }

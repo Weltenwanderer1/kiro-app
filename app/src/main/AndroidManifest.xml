@@ -80,7 +80,19 @@
                 <action android:name="android.intent.action.VOICE_COMMAND" />
                 <category android:name="android.intent.category.DEFAULT" />
             </intent-filter>
+            <!-- Static launcher shortcut "Absturzbericht" (0.9.2), see CrashActivity. -->
+            <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
         </activity>
+
+        <!-- Crash report (0.9.2): own process, classic views only, so it opens even if the app dies at start. Not exported: the
+             crash handler and the launcher shortcut (which starts it as the app itself) are the only ways in. -->
+        <activity
+            android:name=".crash.CrashActivity"
+            android:exported="false"
+            android:process=":crash"
+            android:taskAffinity="app.kiro.crash"
+            android:excludeFromRecents="true"
+            android:theme="@style/Theme.Kiro" />
 
         <!-- Android share sheet target: text and files go to one of the three contacts. -->
         <activity

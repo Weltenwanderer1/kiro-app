@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Static launcher shortcut "Absturzbericht" (long-press on the icon): opens the crash report in its own process, even when the app
+     itself cannot start (and after a native crash, which no in-app handler sees). The debug build has another package name: see src/debug. -->
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut
+        android:shortcutId="crash_report"
+        android:enabled="true"
+        android:icon="@drawable/ic_shortcut_crash"
+        android:shortcutShortLabel="@string/shortcut_crash_short"
+        android:shortcutLongLabel="@string/shortcut_crash_long">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:targetPackage="app.kiro.debug"
+            android:targetClass="app.kiro.crash.CrashActivity" />
+    </shortcut>
+</shortcuts>

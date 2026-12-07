@@ -4,6 +4,8 @@
     <string name="share_label">An Kiro senden</string>
     <string name="shortcut_talk_short">Sprechen</string>
     <string name="shortcut_talk_long">Mit Kiro sprechen</string>
+    <string name="shortcut_crash_short">Absturzbericht</string>
+    <string name="shortcut_crash_long">Absturzbericht anzeigen</string>
     <string name="tile_label">Kiro</string>
     <string name="widget_label">Kiro</string>
     <string name="widget_description">Mit Kiro reden oder schreiben – zeigt nur, wie viele neue Mitteilungen warten.</string>

@@ -5,17 +5,28 @@ import androidx.lifecycle.DefaultLifecycleObserver
 import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.ProcessLifecycleOwner
 
-class KiroApplication : Application() {
+open class KiroApplication : Application() {
     lateinit var container: AppContainer
         private set
 
+    /** The process name; tests override it (a Robolectric run has no `:crash` process of its own). */
+    internal open fun currentProcessName(): String? = getProcessName()
+
     override fun onCreate() {
         super.onCreate()
+        // The crash-report screen (0.9.2) runs in its own process and must stay free of everything that could fail at start:
+        // no crash handler of its own (a crash there must not reopen itself), no container, no lifecycle observer.
+        if (isCrashProcess(currentProcessName())) return
         CrashLog.install(this)
         container = AppContainer(this)
         ProcessLifecycleOwner.get().lifecycle.addObserver(object : DefaultLifecycleObserver {
             override fun onStart(owner: LifecycleOwner) = container.onForeground()
             override fun onStop(owner: LifecycleOwner) = container.onBackground()
         })
+    }
+
+    companion object {
+        const val CRASH_PROCESS_SUFFIX = ":crash"
+        fun isCrashProcess(name: String?) = name != null && name.endsWith(CRASH_PROCESS_SUFFIX)
     }
 }
