@@ -6,6 +6,7 @@ import app.kiro.actions.AndroidActionNotifier
 import app.kiro.actions.AndroidPhone
 import app.kiro.actions.PrefsActionLedger
 import app.kiro.attach.AttachmentReader
+import app.kiro.car.CarConversation
 import app.kiro.data.KeystoreSecureBox
 import app.kiro.data.PersistentCookieJar
 import app.kiro.data.SecureBox
@@ -45,6 +46,8 @@ import app.kiro.voice.HeadsetButtons
 import app.kiro.voice.Origin
 import app.kiro.voice.AudioRecordSource
 import app.kiro.voice.ServiceLink
+import app.kiro.voice.SpokenRestart
+import app.kiro.protocol.VoiceTurn
 import app.kiro.voice.VoiceChannels
 import app.kiro.voice.LocalSpeechDeps
 import app.kiro.voice.VoiceKit
@@ -270,7 +273,9 @@ class AppContainer(
     val pushState = PrefsPushState(app.getSharedPreferences("kiro_push", android.content.Context.MODE_PRIVATE))
     private val inboxStorage = FileInboxStorage(java.io.File(app.filesDir, "inbox.json"))
     val inbox = Inbox(inboxStorage)
-    val notifier: PushNotifier = AndroidNotifier(app)
+    /** Kiro's replies as conversation notifications (0.9.3): what Android Auto reads aloud and lets the user answer by voice. */
+    val car = CarConversation(app)
+    val notifier: PushNotifier = AndroidNotifier(app, car)
 
     // ---- phone actions (0.4): the `kiro-act` topic of the same stream ----
 
@@ -316,6 +321,8 @@ class AppContainer(
     }
 
     init {
+        // A process that a notification action started (no activity, so no foreground event ever comes) is a background process.
+        turns.setForeground(false)
         // Channels exist from the first start on, so a "fertig" notice works even if Android refused the service.
         runCatching { PushChannels.create(app) }
         runCatching { VoiceChannels.create(app) }
@@ -464,6 +471,7 @@ class AppContainer(
         runCatching { androidx.core.app.NotificationManagerCompat.from(app).cancelAll() }
         inbox.clear()
         runCatching { actions.clear() }
+        runCatching { car.log.clearAll() }
         scope.launch(Dispatchers.IO) { runCatching { pushState.reset() } }
     }
 
@@ -488,6 +496,7 @@ class AppContainer(
     fun onForeground() {
         foreground = true
         runCatching { actions.sweepExpired() }
+        runCatching { car.markAllRead() } // the user sees the chat now: what was announced is read
         talk.setBackground(false)
         // The microphone service may only be started while the app is visible: this is the moment (also after a reboot).
         runCatching { wake.refresh() }
@@ -523,6 +532,56 @@ class AppContainer(
         }
     }
 
+    /** How long a reply from a notification waits for the connection (tests shorten it). */
+    var replyConnectMs: Long = REPLY_CONNECT_MS
+
+    /**
+     * The reply typed or spoken into a notification (Android Auto, 0.9.3), no screen involved. It goes into the session the notification
+     * belongs to ([sessionId]; the chat of that contact is switched to it if another one is open), as a spoken turn, so the answer is
+     * short and sayable. The turn is watched like one that was running when the app left, so Kiro's answer comes back as the next
+     * message of the same notification. Whatever goes wrong is said as a message in that conversation, never dropped silently.
+     */
+    suspend fun replyFromNotification(profile: String, sessionId: String?, text: String): Boolean {
+        val clean = text.trim()
+        if (clean.isEmpty()) return false
+        val s = _session.value
+        if (s == null || _auth.value != AuthState.SignedIn) {
+            car.failed(profile, sessionId, "Die Kiro-App ist nicht angemeldet.")
+            return false
+        }
+        // Same rule as the spoken conversation: a locked phone or app lock sends nothing that sounds like a restart of the server.
+        if ((DeviceState.locked(app) || lock.needsUnlock()) && SpokenRestart.matches(clean)) {
+            car.failed(profile, sessionId, "Das geht nur bei entsperrtem Handy.")
+            return false
+        }
+        // Shows what was said at once and ends the spinner of the reply field. With the app in front the chat shows it all live,
+        // and an old notification must not linger: then it just goes away.
+        if (foreground) car.markRead(profile) else car.userSaid(profile, sessionId, clean)
+        if (pushWanted) runCatching { pushStarter() } // keeps the process alive until the answer is there
+        gatewayHold.hold()
+        try {
+            val connected = withTimeoutOrNull(replyConnectMs) { s.client.state.first { it is ConnectionState.Connected } } != null
+            if (!connected) {
+                car.failed(profile, sessionId, "Keine Verbindung zu Kiro. Versuch es gleich noch einmal.")
+                return false
+            }
+            val chat = s.hub.controller(profile)
+            if (sessionId != null && chat.sessionId != sessionId) chat.open(sessionId)
+            turns.watch(profile) // before the send: the old reply is the baseline the new one is compared with
+            val sent = chat.send(clean, emptyList(), VoiceTurn())
+            if (!sent) {
+                turns.unwatch(profile)
+                car.failed(profile, sessionId, "Die Nachricht ist nicht angekommen.")
+            } else if (!foreground && !settings.pushEnabled) {
+                // Without the push service nothing keeps the app alive or watches the turn: Kiro answers, but the car will not hear it.
+                car.notice(profile, sessionId, "Die Nachricht ist bei Kiro. Die Antwort kommt hier nicht, weil Push-Nachrichten in der Kiro-App aus sind.")
+            }
+            return sent
+        } finally {
+            gatewayHold.release()
+        }
+    }
+
     private fun scheduleGatewayRelease() {
         stopJob?.cancel()
         stopJob = scope.launch {
@@ -540,11 +599,14 @@ class AppContainer(
         val running = s.chat.running
         val prompts = s.chat.items.filterIsInstance<ChatItem.Prompt>().filter { it.state == PromptState.OPEN }.map { it.id }.toSet()
         val reply = if (running) null else s.chat.items.lastOrNull { it is ChatItem.Assistant && it.text.isNotBlank() }?.let { (it as ChatItem.Assistant).text }
-        return TurnSnapshot(profile, running, prompts, reply)
+        return TurnSnapshot(profile, running, prompts, reply, s.sessionId)
     }
 
     private companion object {
         /** After a watched turn is over, how long the socket stays so the last events are in. */
         const val HOLD_RELEASE_MS = 5_000L
+
+        /** How long a reply from a notification waits for the connection before it says that it did not work. */
+        const val REPLY_CONNECT_MS = 15_000L
     }
 }

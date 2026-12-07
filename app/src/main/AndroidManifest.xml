@@ -60,6 +60,12 @@
         android:supportsRtl="true"
         android:theme="@style/Theme.Kiro">
 
+        <!-- Android Auto (0.9.3): Kiro's replies are messaging notifications that the car shows, reads aloud and lets the user answer by
+             voice. This declaration is all Android Auto asks of a messaging app; there is no car app and no extra permission. -->
+        <meta-data
+            android:name="com.google.android.gms.car.application"
+            android:resource="@xml/automotive_app_desc" />
+
         <activity
             android:name=".MainActivity"
             android:exported="true"
@@ -169,6 +175,11 @@
             android:excludeFromRecents="true"
             android:noHistory="true"
             android:taskAffinity="" />
+
+        <!-- Android Auto (0.9.3): the "Antworten" and "Gelesen" actions of a reply notification. No screen; only the system fires them. -->
+        <receiver
+            android:name=".car.CarReplyReceiver"
+            android:exported="false" />
 
         <!-- Phone actions: "Ablehnen" of a notification and the end of a timed "Nicht stören". -->
         <receiver

@@ -9,15 +9,16 @@ import org.junit.Test
 /** "Kiro ist fertig" / "braucht dich": exactly the rules of docs/SPEC-0.3.md item 4. */
 class TurnTrackerTest {
     private val done = mutableListOf<Pair<String, String?>>()
+    private val dones = mutableListOf<TurnDone>()
     private val needs = mutableListOf<String>()
     private var now = 0L
     private var enabled = true
 
     private fun tracker(maxHoldMs: Long = 30 * 60_000L) =
-        TurnTracker({ p, l -> done += p to l }, { needs += it }, clock = { now }, maxHoldMs = maxHoldMs, armingEnabled = { enabled })
+        TurnTracker({ p, d -> done += p to d.firstLine; dones += d }, { needs += it }, clock = { now }, maxHoldMs = maxHoldMs, armingEnabled = { enabled })
 
     private fun busy(profile: String = "default", prompts: Set<String> = emptySet()) = TurnSnapshot(profile, true, prompts)
-    private fun idle(profile: String = "default", reply: String? = null) = TurnSnapshot(profile, false, emptySet(), reply)
+    private fun idle(profile: String = "default", reply: String? = null, session: String? = null) = TurnSnapshot(profile, false, emptySet(), reply, session)
 
     @Test fun `background plus end of turn gives exactly one notification`() {
         val t = tracker()
@@ -143,6 +144,85 @@ class TurnTrackerTest {
         t.setForeground(false)
         t.update(listOf(idle(reply = "x"))) // must not throw
         assertFalse(t.holding.value)
+    }
+
+    @Test fun `the whole reply and its session go to the callback, not only the first line`() {
+        val t = tracker()
+        t.update(listOf(busy()))
+        t.setForeground(false)
+        t.update(listOf(idle(reply = "Erste Zeile.\nZweite Zeile.", session = "local-7")))
+        assertEquals(listOf(TurnDone("local-7", "Erste Zeile.", "Erste Zeile.\nZweite Zeile.")), dones)
+    }
+
+    // ---- watch: a turn that starts while the app is already away (the reply from Android Auto) ----
+
+    @Test fun `watch announces a turn that starts only after the reply was sent`() {
+        val t = tracker()
+        t.setForeground(false)
+        t.update(listOf(idle(reply = "Alte Antwort")))
+        t.watch("default")
+        assertTrue("holds the connection while it waits", t.holding.value)
+        t.update(listOf(idle(reply = "Alte Antwort"))) // still idle: the old reply is no result
+        assertTrue(done.isEmpty())
+        t.update(listOf(busy()))
+        assertTrue(done.isEmpty())
+        t.update(listOf(idle(reply = "Neue Antwort", session = "local-1")))
+        assertEquals(listOf("default" to "Neue Antwort"), done)
+        assertFalse(t.holding.value)
+    }
+
+    @Test fun `watch also ends when the turn was so fast that running was never seen`() {
+        val t = tracker()
+        t.setForeground(false)
+        t.update(listOf(idle(reply = "Alt")))
+        t.watch("default")
+        t.update(listOf(idle(reply = "Neu")))
+        assertEquals(listOf("default" to "Neu"), done)
+    }
+
+    @Test fun `watch does nothing while the app is in front or push is off`() {
+        val front = tracker()
+        front.watch("default")
+        assertFalse(front.holding.value)
+        enabled = false
+        val off = tracker()
+        off.setForeground(false)
+        off.watch("default")
+        assertFalse(off.holding.value)
+        off.update(listOf(busy())); off.update(listOf(idle(reply = "x")))
+        assertTrue(done.isEmpty())
+    }
+
+    @Test fun `coming to the front ends a watch silently`() {
+        val t = tracker()
+        t.setForeground(false)
+        t.update(listOf(idle(reply = "Alt")))
+        t.watch("default")
+        t.setForeground(true)
+        assertFalse(t.holding.value)
+        t.update(listOf(busy())); t.update(listOf(idle(reply = "Neu")))
+        assertTrue(done.isEmpty())
+    }
+
+    @Test fun `unwatch after a failed send releases the hold and announces nothing`() {
+        val t = tracker()
+        t.setForeground(false)
+        t.update(listOf(idle(reply = "Alt")))
+        t.watch("default")
+        t.unwatch("default")
+        assertFalse(t.holding.value)
+        t.update(listOf(busy())); t.update(listOf(idle(reply = "Neu")))
+        assertTrue(done.isEmpty())
+    }
+
+    @Test fun `unwatch leaves a turn alone that is already running and armed`() {
+        val t = tracker()
+        t.update(listOf(busy()))
+        t.setForeground(false)
+        t.unwatch("default")
+        assertTrue(t.holding.value)
+        t.update(listOf(idle(reply = "Fertig")))
+        assertEquals(1, done.size)
     }
 
     @Test fun `first line of a reply`() {

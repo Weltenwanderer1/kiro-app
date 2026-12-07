@@ -7,6 +7,8 @@ import android.app.NotificationManager
 import android.content.Context
 import androidx.test.core.app.ApplicationProvider
 import app.kiro.MainActivity
+import app.kiro.car.CarLine
+import app.kiro.car.CarNotifications
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
@@ -51,24 +53,18 @@ class NotifierTest {
         assertEquals("Geheimer Inhalt", n.extras.getCharSequence(Notification.EXTRA_BIG_TEXT)?.toString())
     }
 
-    @Test fun `done and needs-you notifications are private as well`() {
-        val done = NotificationFactory.turnDone(app, "willie", "Der Preis ist gefallen")
-        assertEquals(Notification.VISIBILITY_PRIVATE, done.visibility)
-        assertEquals("Neue Nachricht von Willie", title(done.publicVersion))
-        assertNull(text(done.publicVersion))
-        assertEquals("Willie ist fertig", title(done))
-        assertEquals("Der Preis ist gefallen", text(done))
+    @Test fun `a reply and needs-you notifications are private as well`() {
+        val car = CarNotifications.conversation(app, "willie", "s1", listOf(CarLine(CarLine.Who.AGENT, "Der Preis ist gefallen", 1_796_454_285_000L)), alert = true)
+        assertEquals(Notification.VISIBILITY_PRIVATE, car.visibility)
+        assertEquals("Neue Nachricht von Willie", title(car.publicVersion))
+        assertNull(text(car.publicVersion))
+        assertEquals("Willie", title(car))
+        assertEquals("Der Preis ist gefallen", text(car))
 
         val needs = NotificationFactory.needsYou(app, "default")
         assertEquals(Notification.VISIBILITY_PRIVATE, needs.visibility)
         assertNull(text(needs.publicVersion))
         assertEquals("Kiro braucht dich", title(needs))
-    }
-
-    @Test fun `done without a first line has just the headline`() {
-        val n = NotificationFactory.turnDone(app, "default", null)
-        assertEquals("Kiro ist fertig", title(n))
-        assertNull(text(n))
     }
 
     @Test fun `all channels hide content on the lock screen too`() {
@@ -98,7 +94,7 @@ class NotifierTest {
     @Test fun `creating the channels twice changes nothing`() {
         PushChannels.create(app)
         PushChannels.create(app)
-        assertEquals(4, nm.notificationChannels.count { it.id.startsWith("push_") })
+        assertEquals(5, nm.notificationChannels.count { it.id.startsWith("push_") })
     }
 
     @Test fun `the permanent notification is quiet, ongoing and secret`() {
@@ -125,8 +121,8 @@ class NotifierTest {
         assertEquals("bbb", shadowOf(b.contentIntent).savedIntent.getStringExtra(MainActivity.EXTRA_INBOX))
     }
 
-    @Test fun `done opens exactly that chat`() {
-        val n = NotificationFactory.turnDone(app, "batman", "x")
+    @Test fun `a reply opens exactly that chat`() {
+        val n = CarNotifications.conversation(app, "batman", null, listOf(CarLine(CarLine.Who.AGENT, "x", 1L)), alert = true)
         assertEquals("batman", shadowOf(n.contentIntent).savedIntent.getStringExtra(MainActivity.EXTRA_PROFILE))
     }
 
@@ -163,17 +159,17 @@ class NotifierTest {
         // away: one
         tracker.update(listOf(TurnSnapshot("default", true)))
         tracker.setForeground(false)
-        tracker.update(listOf(TurnSnapshot("default", false, lastReply = "Alles erledigt.\nDetails folgen.")))
-        tracker.update(listOf(TurnSnapshot("default", false, lastReply = "Alles erledigt.\nDetails folgen.")))
+        tracker.update(listOf(TurnSnapshot("default", false, lastReply = "Alles erledigt.\nDetails folgen.", sessionId = "local-1")))
+        tracker.update(listOf(TurnSnapshot("default", false, lastReply = "Alles erledigt.\nDetails folgen.", sessionId = "local-1")))
         val shown = shadowOf(nm).allNotifications
         assertEquals(1, shown.size)
-        assertEquals("Kiro ist fertig", title(shown.single()))
-        assertEquals("Alles erledigt.", text(shown.single()))
+        assertEquals("Kiro", title(shown.single()))
+        assertEquals("Alles erledigt. Details folgen.", text(shown.single()))
         assertFalse(shown.single().publicVersion == null)
     }
 
     @Test fun `without a context for the app the factory still names unknown contacts as Kiro`() {
-        val n = NotificationFactory.turnDone(app as Context, "unbekannt", "x")
-        assertEquals("Kiro ist fertig", title(n))
+        val n = CarNotifications.conversation(app as Context, "unbekannt", null, listOf(CarLine(CarLine.Who.AGENT, "x", 1L)), alert = true)
+        assertEquals("Kiro", title(n))
     }
 }

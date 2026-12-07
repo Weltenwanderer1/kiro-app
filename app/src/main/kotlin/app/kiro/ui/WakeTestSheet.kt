@@ -57,15 +57,15 @@ fun WakeTestSheet(state: WakeTestState, current: WakeThreshold, onStart: () -> U
                 }
                 val best = state.bestThreshold
                 if (best != null) {
-                    Text(
-                        if (best == current) "Deine Stufe „${best.label}“ erkennt alle bisherigen Versuche."
-                        else "Alle bisherigen Versuche erkennt schon die Stufe „${best.label}“ (jetzt gewählt: „${current.label}“).",
-                        style = MaterialTheme.typography.bodyMedium,
-                    )
+                    val verdict =
+                        if (best == current) "Deine Stufe „${best.label}“: ${state.recognizedAt(best)} von ${state.total} erkannt."
+                        else "Am meisten erkennt die Stufe „${best.label}“: ${state.recognizedAt(best)} von ${state.total} erkannt (jetzt gewählt: „${current.label}“: ${state.recognizedAt(current)} von ${state.total})."
+                    Text(verdict, style = MaterialTheme.typography.bodyMedium)
                     if (best != current) SecondaryButton(onClick = { onUse(best) }, modifier = Modifier.fillMaxWidth()) { Text("Stufe „${best.label}“ übernehmen") }
-                } else if (state.attempts.any { it.event is ProbeEvent.Missed }) {
+                } else {
+                    // No try was recognised at any threshold: say so instead of "alle".
                     Text(
-                        "Bei keiner Stufe erkannt: näher ans Mikrofon, langsamer und deutlich „Hey Kiro“ sagen. Hilft das nicht, passt das Erkennungsmodell (Englisch) nicht zu deiner Aussprache.",
+                        "Bei keiner Stufe erkannt (0 von ${state.total}): näher ans Mikrofon, langsamer und deutlich „Hey Kiro“ sagen. Hilft das nicht, passt das Erkennungsmodell (Englisch) nicht zu deiner Aussprache.",
                         color = KiroColors.TextDim, style = MaterialTheme.typography.labelMedium,
                     )
                 }

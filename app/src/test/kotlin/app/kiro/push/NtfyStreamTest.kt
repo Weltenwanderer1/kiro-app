@@ -121,7 +121,7 @@ class NtfyStreamTest {
         val handled = Collections.synchronizedList(mutableListOf<String>())
         val processor = PushProcessor(state, Inbox(InboxStorage { }, writer = { it.run() }).also { it.load(emptyList()) }, object : PushNotifier {
             override fun message(item: InboxItem) { handled += item.id }
-            override fun turnDone(profile: String, firstLine: String?) = Unit
+            override fun turnDone(profile: String, done: TurnDone) = Unit
             override fun needsYou(profile: String) = Unit
         })
         server.enqueue(MockResponse().setBody(line(open(), msg("a"), msg("a"), msg("b"))))

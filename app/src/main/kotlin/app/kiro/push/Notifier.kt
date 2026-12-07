@@ -16,11 +16,13 @@ import androidx.core.content.ContextCompat
 import app.kiro.Contacts
 import app.kiro.MainActivity
 import app.kiro.R
+import app.kiro.car.CarConversation
 
 /** What the push code needs from the notification side; tests record calls instead of posting. */
 interface PushNotifier {
     fun message(item: InboxItem)
-    fun turnDone(profile: String, firstLine: String?)
+    /** A watched turn is over (0.9.3: its reply comes as a conversation notification that Android Auto can read and answer). */
+    fun turnDone(profile: String, done: TurnDone)
     fun needsYou(profile: String)
 
     /** The offline queue sent [count] messages while the app was in the background (0.5). */
@@ -34,6 +36,9 @@ object PushChannels {
 
     /** Phone actions of Kiro (0.4): "Kiro hat eine Aktion" with the Ausführen button. Apart from the messages, so it can be muted on its own. */
     const val ACTIONS = "push_actions"
+
+    /** Kiro's replies as a conversation (0.9.3): high importance, because Android Auto only shows and reads messages of at least normal importance. */
+    const val REPLIES = "push_replies"
 
     /** Idempotent; Android keeps the user's changes to an existing channel. */
     fun create(context: Context) {
@@ -50,6 +55,7 @@ object PushChannels {
                 channel(REPORTS, "Berichte", NotificationManager.IMPORTANCE_DEFAULT, "Nachrichten von Kiro und „Kiro ist fertig“.", true),
                 channel(IMPORTANT, "Wichtig", NotificationManager.IMPORTANCE_HIGH, "Wichtige Nachrichten und „braucht dich“.", true),
                 channel(ACTIONS, "Aktionen", NotificationManager.IMPORTANCE_HIGH, "Aktionen, die Kiro am Handy ausführen möchte (Timer, Navigation, Entwürfe …).", true),
+                channel(REPLIES, "Antworten", NotificationManager.IMPORTANCE_HIGH, "Kiros Antworten, wenn die App im Hintergrund ist. Android Auto liest sie vor, du antwortest per Sprache.", true),
             ),
         )
     }
@@ -62,17 +68,17 @@ object NotificationFactory {
 
     fun channelFor(priority: Int) = if (priority >= PRIORITY_IMPORTANT) PushChannels.IMPORTANT else PushChannels.REPORTS
 
-    private fun openApp(context: Context, intent: Intent, requestCode: Int): PendingIntent =
+    internal fun openApp(context: Context, intent: Intent, requestCode: Int): PendingIntent =
         PendingIntent.getActivity(context, requestCode, intent, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
 
     /** The lock-screen stand-in: same channel and icon, a fixed headline and nothing else. */
-    private fun publicVersion(context: Context, channel: String, headline: String): Notification =
+    internal fun publicVersion(context: Context, channel: String, headline: String): Notification =
         NotificationCompat.Builder(context, channel)
             .setSmallIcon(R.drawable.ic_stat_kiro)
             .setContentTitle(headline)
             .build()
 
-    private fun hideOnLockScreen(b: NotificationCompat.Builder, context: Context, channel: String, headline: String) =
+    internal fun hideOnLockScreen(b: NotificationCompat.Builder, context: Context, channel: String, headline: String) =
         b.setVisibility(NotificationCompat.VISIBILITY_PRIVATE).setPublicVersion(publicVersion(context, channel, headline))
 
     fun message(context: Context, item: InboxItem): Notification {
@@ -88,20 +94,6 @@ object NotificationFactory {
             .setContentIntent(tap)
             .setWhen(if (item.time > 0) item.time * 1000 else System.currentTimeMillis())
             .also { hideOnLockScreen(it, context, channel, PUBLIC_TEXT_KIRO) }
-            .build()
-    }
-
-    fun turnDone(context: Context, profile: String, firstLine: String?): Notification {
-        val name = Contacts.byProfile(profile).name
-        val tap = openApp(context, MainActivity.intentFor(context, profile), TURN_REQUEST + indexOf(profile))
-        return NotificationCompat.Builder(context, PushChannels.REPORTS)
-            .setSmallIcon(R.drawable.ic_stat_kiro)
-            .setContentTitle("$name ist fertig")
-            .apply { if (!firstLine.isNullOrBlank()) setContentText(firstLine) }
-            .setCategory(NotificationCompat.CATEGORY_MESSAGE)
-            .setAutoCancel(true)
-            .setContentIntent(tap)
-            .also { hideOnLockScreen(it, context, PushChannels.REPORTS, "Neue Nachricht von $name") }
             .build()
     }
 
@@ -134,7 +126,7 @@ object NotificationFactory {
             .setContentIntent(openApp(context, Intent(context, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP), STATUS_REQUEST))
             .build()
 
-    private fun indexOf(profile: String) = Contacts.all.indexOfFirst { it.profile == profile }.coerceAtLeast(0)
+    internal fun indexOf(profile: String) = Contacts.all.indexOfFirst { it.profile == profile }.coerceAtLeast(0)
 
     /** "N Nachrichten gesendet": only the number, on the lock screen not even that. */
     fun queueSent(context: Context, count: Int): Notification {
@@ -153,21 +145,21 @@ object NotificationFactory {
     private const val QUEUE_REQUEST = 2
     const val QUEUE_NOTIFICATION_ID = 9100
     private const val STATUS_REQUEST = 1
-    private const val TURN_REQUEST = 100
+    internal const val TURN_REQUEST = 100
     internal const val TURN_NOTIFICATION_BASE = 9000
 
     fun turnNotificationId(profile: String, needsYou: Boolean) = TURN_NOTIFICATION_BASE + indexOf(profile) * 2 + if (needsYou) 1 else 0
 }
 
-/** Posts them. Without the notification permission nothing is shown (and nothing crashes); the inbox still has the message. */
-class AndroidNotifier(private val context: Context) : PushNotifier {
+/** Posts a notification unless Android forbids it; a notification that cannot be shown is not worth a crash. */
+internal class NotificationPoster(private val context: Context) {
     private val manager = NotificationManagerCompat.from(context)
 
-    private fun allowed(): Boolean =
+    fun allowed(): Boolean =
         Build.VERSION.SDK_INT < 33 || ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
 
     @SuppressLint("MissingPermission")
-    private fun post(id: Int, n: Notification) {
+    fun post(id: Int, n: Notification) {
         if (!allowed()) return
         try {
             manager.notify(id, n)
@@ -176,13 +168,28 @@ class AndroidNotifier(private val context: Context) : PushNotifier {
         }
     }
 
-    override fun message(item: InboxItem) = post(item.id.hashCode(), NotificationFactory.message(context, item))
+    fun cancel(id: Int) {
+        try {
+            manager.cancel(id)
+        } catch (e: Exception) {
+            // Nothing to take back is not an error.
+        }
+    }
+}
 
-    override fun turnDone(profile: String, firstLine: String?) =
-        post(NotificationFactory.turnNotificationId(profile, false), NotificationFactory.turnDone(context, profile, firstLine))
+/**
+ * Posts them. Without the notification permission nothing is shown (and nothing crashes); the inbox still has the message.
+ * A finished turn is posted as a conversation by [car] (0.9.3).
+ */
+class AndroidNotifier(private val context: Context, private val car: CarConversation = CarConversation(context)) : PushNotifier {
+    private val poster = NotificationPoster(context)
+
+    override fun message(item: InboxItem) = poster.post(item.id.hashCode(), NotificationFactory.message(context, item))
+
+    override fun turnDone(profile: String, done: TurnDone) = car.agentSaid(profile, done.sessionId, done.text)
 
     override fun needsYou(profile: String) =
-        post(NotificationFactory.turnNotificationId(profile, true), NotificationFactory.needsYou(context, profile))
+        poster.post(NotificationFactory.turnNotificationId(profile, true), NotificationFactory.needsYou(context, profile))
 
-    override fun queueSent(count: Int) = post(NotificationFactory.QUEUE_NOTIFICATION_ID, NotificationFactory.queueSent(context, count))
+    override fun queueSent(count: Int) = poster.post(NotificationFactory.QUEUE_NOTIFICATION_ID, NotificationFactory.queueSent(context, count))
 }

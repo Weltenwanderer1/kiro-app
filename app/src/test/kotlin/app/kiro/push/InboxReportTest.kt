@@ -54,7 +54,7 @@ class InboxReportTest {
         val seen = mutableListOf<InboxItem>()
         val notifier = object : PushNotifier {
             override fun message(item: InboxItem) { seen += item }
-            override fun turnDone(profile: String, firstLine: String?) = Unit
+            override fun turnDone(profile: String, done: TurnDone) = Unit
             override fun needsYou(profile: String) = Unit
         }
         val inbox = Inbox(InboxStorage { }, writer = { it.run() }).also { it.load(emptyList()) }

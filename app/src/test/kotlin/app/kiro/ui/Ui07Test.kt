@@ -25,6 +25,7 @@ import app.kiro.wake.WakeTestState
 import app.kiro.wake.WakeThreshold
 import app.kiro.wake.WakeWhy
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -194,6 +195,33 @@ class Ui07Test {
         assertTrue(shown("niedrig ✓   mittel ✓   hoch ✗"))
         compose.onNodeWithText("Stufe „mittel“ übernehmen").performClick()
         assertEquals(listOf(WakeThreshold.MEDIUM), used)
+    }
+
+    @Test fun `test sheet says how many tries a threshold recognised and never claims all when some failed`() {
+        val all = WakeThreshold.entries.toSet()
+        val st = WakeTestState(
+            attempts = listOf(ProbeAttempt(1, ProbeEvent.Detected(all)), ProbeAttempt(2, ProbeEvent.Detected(all)), ProbeAttempt(3, ProbeEvent.Missed(900))),
+        )
+        compose.setContent { KiroTheme { WakeTestSheet(st, WakeThreshold.HIGH, {}, {}, {}, {}) } }
+        assertTrue(shown("Deine Stufe „hoch“: 2 von 3 erkannt."))
+        assertFalse("no \"alle\" with a missed try", shown("alle bisherigen"))
+        assertEquals("the current stage is already the best one", 0, compose.onAllNodesWithText("übernehmen", substring = true).fetchSemanticsNodes().size)
+    }
+
+    @Test fun `test sheet names the better stage with both counts`() {
+        val low = setOf(WakeThreshold.LOW)
+        val st = WakeTestState(attempts = listOf(ProbeAttempt(1, ProbeEvent.Detected(low)), ProbeAttempt(2, ProbeEvent.Detected(low)), ProbeAttempt(3, ProbeEvent.Missed(900))))
+        compose.setContent { KiroTheme { WakeTestSheet(st, WakeThreshold.HIGH, {}, {}, {}, {}) } }
+        assertTrue(shown("Am meisten erkennt die Stufe „niedrig“: 2 von 3 erkannt (jetzt gewählt: „hoch“: 0 von 3)."))
+        assertTrue(shown("Stufe „niedrig“ übernehmen"))
+    }
+
+    @Test fun `test sheet says it honestly when no try was recognised at any stage`() {
+        val st = WakeTestState(attempts = List(2) { ProbeAttempt(it + 1, ProbeEvent.Missed(700)) })
+        compose.setContent { KiroTheme { WakeTestSheet(st, WakeThreshold.MEDIUM, {}, {}, {}, {}) } }
+        assertTrue(shown("Bei keiner Stufe erkannt (0 von 2)"))
+        assertFalse(shown("alle bisherigen") || shown("erkennt alle"))
+        assertEquals(0, compose.onAllNodesWithText("übernehmen", substring = true).fetchSemanticsNodes().size)
     }
 
     @Test fun `test sheet with an error and the start button`() {

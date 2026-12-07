@@ -43,7 +43,7 @@ class MultiTopicStreamTest {
     private class Notifier : PushNotifier {
         val shown = Collections.synchronizedList(mutableListOf<InboxItem>())
         override fun message(item: InboxItem) { shown += item }
-        override fun turnDone(profile: String, firstLine: String?) = Unit
+        override fun turnDone(profile: String, done: TurnDone) = Unit
         override fun needsYou(profile: String) = Unit
     }
 

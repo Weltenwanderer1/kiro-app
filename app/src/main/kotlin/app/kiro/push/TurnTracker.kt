@@ -10,7 +10,12 @@ data class TurnSnapshot(
     val running: Boolean,
     val openPrompts: Set<String> = emptySet(),
     val lastReply: String? = null,
+    /** The conversation the turn belongs to: a reply from the notification (Android Auto) goes back into this very session. */
+    val sessionId: String? = null,
 )
+
+/** What [TurnTracker.onDone] hands over: the session, the notification-sized first line, and the whole reply (null if there was none). */
+data class TurnDone(val sessionId: String?, val firstLine: String?, val text: String?)
 
 /**
  * "Kiro ist fertig" / "braucht dich". A turn that is running when the app goes to the background is *armed*;
@@ -18,10 +23,13 @@ data class TurnSnapshot(
  * turn ends there is exactly one [onDone]; a new question or approval while armed gives one [onNeedsYou] per
  * prompt. Coming back to the foreground disarms everything silently (the user sees it live).
  *
+ * [watch] arms a turn that starts while the app is already in the background (the reply typed or spoken into a notification,
+ * Android Auto): it is announced like the others, once it has started and ended.
+ *
  * Plain logic, no Android: the container feeds it chat states and the foreground flag.
  */
 class TurnTracker(
-    private val onDone: (profile: String, firstLine: String?) -> Unit,
+    private val onDone: (profile: String, done: TurnDone) -> Unit,
     private val onNeedsYou: (profile: String) -> Unit,
     private val clock: () -> Long = System::currentTimeMillis,
     val maxHoldMs: Long = 30 * 60_000L,
@@ -36,6 +44,9 @@ class TurnTracker(
     private val armed = mutableSetOf<String>()
     private val announcedPrompts = mutableSetOf<String>()
     private var armedAt = 0L
+
+    /** Watched without a running turn yet: the turn only counts as ended after it was seen running (or its reply changed). Value: the reply before. */
+    private val awaitingStart = mutableMapOf<String, String?>()
 
     @Synchronized
     fun setForeground(value: Boolean) {
@@ -57,6 +68,30 @@ class TurnTracker(
         }
     }
 
+    /**
+     * [profile] has just been sent a message while the app is in the background: watch its turn although it was not running
+     * when the app left. Does nothing in the foreground (the user sees the answer live) or with push switched off.
+     */
+    fun watch(profile: String) {
+        synchronized(this) {
+            if (foreground || !armingEnabled()) return
+            armed += profile
+            awaitingStart[profile] = latest[profile]?.lastReply
+            armedAt = clock()
+            _holding.value = true
+        }
+    }
+
+    /** The message of [watch] could not be sent after all: nothing is going to come. A turn that already runs is left alone. */
+    fun unwatch(profile: String) {
+        synchronized(this) {
+            if (!awaitingStart.containsKey(profile)) return
+            awaitingStart.remove(profile)
+            armed -= profile
+            if (armed.isEmpty()) _holding.value = false
+        }
+    }
+
     fun update(snapshots: List<TurnSnapshot>) {
         val calls = mutableListOf<() -> Unit>()
         synchronized(this) {
@@ -70,7 +105,13 @@ class TurnTracker(
                 val s = latest[profile]
                 if (s == null) { // chat closed / session gone: nothing to announce
                     armed -= profile
+                    awaitingStart -= profile
                     continue
+                }
+                if (profile in awaitingStart) {
+                    // A reply was just sent: the old, idle state is not "done". Started once it runs, or once a different reply is there.
+                    val before = awaitingStart[profile]
+                    if (s.running || (s.lastReply != null && s.lastReply != before)) awaitingStart.remove(profile) else continue
                 }
                 if (s.running) {
                     for (id in s.openPrompts) {
@@ -78,8 +119,8 @@ class TurnTracker(
                     }
                 } else {
                     armed -= profile
-                    val line = firstLine(s.lastReply)
-                    calls += { onDone(profile, line) }
+                    val done = TurnDone(s.sessionId, firstLine(s.lastReply), s.lastReply)
+                    calls += { onDone(profile, done) }
                 }
             }
             if (armed.isEmpty()) _holding.value = false
@@ -95,6 +136,7 @@ class TurnTracker(
 
     private fun disarm() {
         armed.clear()
+        awaitingStart.clear()
         announcedPrompts.clear()
         _holding.value = false
     }

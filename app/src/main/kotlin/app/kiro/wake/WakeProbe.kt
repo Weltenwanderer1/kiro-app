@@ -223,12 +223,21 @@ data class WakeTestState(
     val attempts: List<ProbeAttempt> = emptyList(),
     val error: String? = null,
 ) {
-    /** The strictest threshold that recognised every detected try: from this one on the word works for this voice (fewest false starts). */
+    /** All tries so far, recognised or not: the "Y" of "X von Y erkannt". */
+    val total: Int get() = attempts.size
+
+    /** How many of the tries [threshold] recognised (a missed try counts for no threshold): the "X" of "X von Y erkannt". */
+    fun recognizedAt(threshold: WakeThreshold): Int = attempts.count { val e = it.event; e is ProbeEvent.Detected && threshold in e.at }
+
+    /**
+     * The strictest threshold among those that recognise the most tries (fewest false starts for the same result), or null when
+     * no threshold recognised any try. Missed tries are not skipped: they count in [total], so "alle erkannt" is only said when it is true.
+     */
     val bestThreshold: WakeThreshold?
         get() {
-            val detected = attempts.map { it.event }.filterIsInstance<ProbeEvent.Detected>()
-            if (detected.isEmpty()) return null
-            return WakeThreshold.entries.reversed().firstOrNull { t -> detected.all { t in it.at } }
+            val most = WakeThreshold.entries.maxOf { recognizedAt(it) }
+            if (most == 0) return null
+            return WakeThreshold.entries.reversed().first { recognizedAt(it) == most }
         }
 }
 

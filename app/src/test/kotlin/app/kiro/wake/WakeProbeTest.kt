@@ -235,7 +235,7 @@ class WakeTesterTest {
         assertEquals(20, t.state.value.attempts.last().number)
     }
 
-    @Test fun `best threshold is the strictest one that recognised every detected try`() {
+    @Test fun `best threshold is the strictest one that recognises the most tries`() {
         fun st(vararg at: Set<WakeThreshold>) = WakeTestState(attempts = at.mapIndexed { i, a -> ProbeAttempt(i + 1, ProbeEvent.Detected(a)) })
         val all = WakeThreshold.entries.toSet()
         assertEquals(WakeThreshold.HIGH, st(all, all).bestThreshold)
@@ -243,6 +243,38 @@ class WakeTesterTest {
         assertEquals(WakeThreshold.LOW, st(all, setOf(WakeThreshold.LOW)).bestThreshold)
         assertNull(WakeTestState(attempts = listOf(ProbeAttempt(1, ProbeEvent.Missed(500)))).bestThreshold)
         assertNull(WakeTestState().bestThreshold)
+    }
+
+    @Test fun `missed tries count in the total and no threshold is credited for them`() {
+        val all = WakeThreshold.entries.toSet()
+        val low = setOf(WakeThreshold.LOW)
+        val st = WakeTestState(
+            attempts = listOf(
+                ProbeAttempt(1, ProbeEvent.Detected(all)), ProbeAttempt(2, ProbeEvent.Detected(low)),
+                ProbeAttempt(3, ProbeEvent.Missed(700)), ProbeAttempt(4, ProbeEvent.Missed(500)),
+            ),
+        )
+        assertEquals(4, st.total)
+        assertEquals(2, st.recognizedAt(WakeThreshold.LOW))
+        assertEquals(1, st.recognizedAt(WakeThreshold.MEDIUM))
+        assertEquals(1, st.recognizedAt(WakeThreshold.HIGH))
+        assertEquals("the one that does most, not the one that fits the detected tries only", WakeThreshold.LOW, st.bestThreshold)
+    }
+
+    @Test fun `a stricter threshold with the same count wins the tie, and missed tries never make an all`() {
+        val all = WakeThreshold.entries.toSet()
+        val st = WakeTestState(attempts = listOf(ProbeAttempt(1, ProbeEvent.Detected(all)), ProbeAttempt(2, ProbeEvent.Missed(600))))
+        assertEquals(WakeThreshold.HIGH, st.bestThreshold)
+        assertEquals(1, st.recognizedAt(WakeThreshold.HIGH))
+        assertEquals(2, st.total)
+        assertTrue("1 of 2 is not all", st.recognizedAt(st.bestThreshold!!) < st.total)
+    }
+
+    @Test fun `no recognised try at any threshold gives no best threshold`() {
+        val st = WakeTestState(attempts = List(3) { ProbeAttempt(it + 1, ProbeEvent.Missed(500)) })
+        assertNull(st.bestThreshold)
+        assertEquals(3, st.total)
+        assertTrue(WakeThreshold.entries.all { st.recognizedAt(it) == 0 })
     }
 }
 

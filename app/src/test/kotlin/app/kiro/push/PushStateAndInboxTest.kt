@@ -68,7 +68,7 @@ class PushStateAndInboxTest {
     private class RecordingNotifier : PushNotifier {
         val shown = mutableListOf<InboxItem>()
         override fun message(item: InboxItem) { shown += item }
-        override fun turnDone(profile: String, firstLine: String?) = Unit
+        override fun turnDone(profile: String, done: TurnDone) = Unit
         override fun needsYou(profile: String) = Unit
     }
 

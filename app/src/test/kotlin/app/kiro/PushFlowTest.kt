@@ -178,8 +178,8 @@ class PushFlowTest {
 
         endTurn()
         val n = posted().single()
-        assertEquals("Kiro ist fertig", title(n))
-        assertEquals("Alles erledigt.", text(n))
+        assertEquals("Kiro", title(n))
+        assertEquals("Alles erledigt. Zweite Zeile.", text(n))
         assertEquals(Notification.VISIBILITY_PRIVATE, n.visibility)
         assertEquals("Neue Nachricht von Kiro", title(n.publicVersion))
         assertNull(text(n.publicVersion))

@@ -64,8 +64,8 @@ android {
         applicationId = "app.kiro"
         minSdk = 31
         targetSdk = 36
-        versionCode = 902
-        versionName = "0.9.2"
+        versionCode = 903
+        versionName = "0.9.3"
         // The keyword spotter ships for 64-bit ARM only (every phone of the last years); nothing else has native code.
         ndk { abiFilters += "arm64-v8a" }
     }
@@ -123,6 +123,9 @@ android {
 kotlin {
     compilerOptions { jvmTarget.set(JvmTarget.JVM_17) }
 }
+
+// The Robolectric flow tests each start a whole app container; with Gradle's default 512 MB the suite ran out of memory (0.9.3).
+tasks.withType<Test>().configureEach { maxHeapSize = "1536m" }
 
 // Everything that packs or compiles against the library waits for the (verified) download.
 tasks.matching { it.name.matches(Regex("merge.*JniLibFolders|merge.*NativeLibs|strip.*DebugSymbols")) }

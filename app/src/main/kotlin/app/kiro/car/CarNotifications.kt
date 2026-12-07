@@ -1,0 +1,105 @@
+package app.kiro.car
+
+import android.app.Notification
+import android.app.PendingIntent
+import android.content.Context
+import android.content.Intent
+import androidx.core.app.NotificationCompat
+import androidx.core.app.Person
+import androidx.core.app.RemoteInput
+import app.kiro.Contacts
+import app.kiro.MainActivity
+import app.kiro.R
+import app.kiro.push.NotificationFactory
+import app.kiro.push.PushChannels
+
+/**
+ * Kiro's replies as the messaging notification Android Auto asks for ("Extend messaging notifications to Android Auto"):
+ * one conversation per contact, a [NotificationCompat.MessagingStyle] with the contact as sender, a reply action with a
+ * [RemoteInput] and a mark-as-read action, both without a screen of their own. The same notification is the one in the shade.
+ */
+object CarNotifications {
+    const val ACTION_REPLY = "app.kiro.car.REPLY"
+    const val ACTION_MARK_READ = "app.kiro.car.MARK_READ"
+    const val EXTRA_PROFILE = "app.kiro.car.PROFILE"
+    const val EXTRA_SESSION = "app.kiro.car.SESSION"
+
+    /** Key of the text in the reply's result bundle. */
+    const val REPLY_KEY = "app.kiro.car.REPLY_TEXT"
+
+    private const val REQUEST_BASE = 7000
+
+    private fun user() = Person.Builder().setName("Ich").setKey("kiro:user").build()
+    fun agent(profile: String): Person = Contacts.byProfile(profile).let { Person.Builder().setName(it.name).setKey("kiro:${it.profile}").setImportant(true).build() }
+    private fun app() = Person.Builder().setName("Kiro App").setKey("kiro:app").build()
+
+    /**
+     * The conversation of [profile] with [lines] (oldest first, at least one). [sessionId] is the conversation the reply goes into.
+     * [alert]: a new message (Android Auto shows and reads it); false for the update that only shows what the user just said.
+     */
+    fun conversation(context: Context, profile: String, sessionId: String?, lines: List<CarLine>, alert: Boolean): Notification {
+        val contact = Contacts.byProfile(profile)
+        val me = user()
+        val style = NotificationCompat.MessagingStyle(me).setGroupConversation(false)
+        for (l in lines) {
+            val who = when (l.from) {
+                CarLine.Who.USER -> me
+                CarLine.Who.AGENT -> agent(profile)
+                CarLine.Who.APP -> app()
+            }
+            style.addMessage(l.text, l.time, who)
+        }
+        val last = lines.lastOrNull { it.from != CarLine.Who.USER } ?: lines.last()
+        val markRead = markReadIntent(context, profile)
+        return NotificationCompat.Builder(context, PushChannels.REPLIES)
+            .setSmallIcon(R.drawable.ic_stat_kiro)
+            .setContentTitle(contact.name)
+            .setContentText(last.text)
+            .setStyle(style)
+            .setCategory(NotificationCompat.CATEGORY_MESSAGE)
+            .setPriority(NotificationCompat.PRIORITY_HIGH)
+            .setAutoCancel(true)
+            .setOnlyAlertOnce(!alert)
+            .setWhen(lines.last().time)
+            .setShowWhen(true)
+            .setContentIntent(NotificationFactory.openApp(context, MainActivity.intentFor(context, profile), NotificationFactory.TURN_REQUEST + NotificationFactory.indexOf(profile)))
+            // Swiped away counts as read: the next answer starts a fresh conversation instead of repeating what was heard.
+            .setDeleteIntent(markRead)
+            .addAction(replyAction(context, profile, sessionId))
+            .addInvisibleAction(markReadAction(context, profile, markRead))
+            .also { NotificationFactory.hideOnLockScreen(it, context, PushChannels.REPLIES, "Neue Nachricht von ${contact.name}") }
+            .build()
+    }
+
+    private fun requestCode(profile: String, slot: Int) = REQUEST_BASE + NotificationFactory.indexOf(profile) * 2 + slot
+
+    private fun replyAction(context: Context, profile: String, sessionId: String?): NotificationCompat.Action {
+        val intent = Intent(context, CarReplyReceiver::class.java)
+            .setAction(ACTION_REPLY)
+            .putExtra(EXTRA_PROFILE, profile)
+            .also { if (sessionId != null) it.putExtra(EXTRA_SESSION, sessionId) }
+        // Mutable on purpose: the system puts the spoken text into this very intent (RemoteInput). Explicit target, so it cannot be hijacked.
+        val pending = PendingIntent.getBroadcast(context, requestCode(profile, 0), intent, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_MUTABLE)
+        val input = RemoteInput.Builder(REPLY_KEY).setLabel("Antwort an ${Contacts.byProfile(profile).name}").build()
+        return NotificationCompat.Action.Builder(R.drawable.ic_mic, "Antworten", pending)
+            .setSemanticAction(NotificationCompat.Action.SEMANTIC_ACTION_REPLY)
+            // Android Auto needs this: the action runs in the background, no screen opens.
+            .setShowsUserInterface(false)
+            .setAllowGeneratedReplies(false)
+            .addRemoteInput(input)
+            .build()
+    }
+
+    private fun markReadIntent(context: Context, profile: String): PendingIntent =
+        PendingIntent.getBroadcast(
+            context, requestCode(profile, 1),
+            Intent(context, CarReplyReceiver::class.java).setAction(ACTION_MARK_READ).putExtra(EXTRA_PROFILE, profile),
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+        )
+
+    private fun markReadAction(context: Context, profile: String, pending: PendingIntent): NotificationCompat.Action =
+        NotificationCompat.Action.Builder(R.drawable.ic_stat_kiro, "Gelesen", pending)
+            .setSemanticAction(NotificationCompat.Action.SEMANTIC_ACTION_MARK_AS_READ)
+            .setShowsUserInterface(false)
+            .build()
+}
