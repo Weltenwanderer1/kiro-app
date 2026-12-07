@@ -8,6 +8,9 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -18,6 +21,8 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material3.Badge
@@ -52,10 +57,19 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import app.kiro.AgentAttention
 import app.kiro.Contact
 import app.kiro.Contacts
 import app.kiro.R
@@ -70,7 +84,10 @@ import kotlinx.coroutines.delay
 import androidx.compose.ui.platform.LocalContext
 import app.kiro.net.Tailscale
 
-/** Top area: the three contacts as tabs with a "busy" dot, overflow menu, and the connection banner. */
+/**
+ * Top area (0.9): ONE agent - the one chosen last - as avatar, name and a small chevron; a tap opens the list of all agents.
+ * Next to it the "Live-Gespräch" button, then Gespräche, Mitteilungen and the overflow menu. The host draws the glass behind it.
+ */
 @Composable
 fun ContactBar(
     selected: String,
@@ -82,13 +99,15 @@ fun ContactBar(
     onSettings: () -> Unit,
     unread: Int = 0,
     onInbox: () -> Unit = {},
+    /** Agents whose turn finished while another one was on screen (a new answer waits there). */
+    unseen: Set<String> = emptySet(),
+    onLive: () -> Unit = {},
 ) {
     var menu by remember { mutableStateOf(false) }
     // No background of its own: the host draws the glass bar behind it (ChatScreen, 0.8.1). Icons use TextSoft: 4.3:1 even over pure white.
     Row(Modifier.fillMaxWidth().statusBarsPadding().padding(start = 8.dp, end = 4.dp, top = 6.dp, bottom = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-        Row(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            Contacts.all.forEach { c -> ContactTab(c, c.profile == selected, c.profile in busy) { onSelect(c.profile) } }
-        }
+        AgentSwitcher(selected, busy, unseen, onSelect, Modifier.weight(1f))
+        LiveTalkButton(onLive)
         IconButton(onClick = onChats) {
             Icon(painterResource(R.drawable.ic_chats), contentDescription = "Gespräche", tint = KiroColors.TextSoft)
         }
@@ -109,17 +128,92 @@ fun ContactBar(
     }
 }
 
+/**
+ * The agent on screen. Hint dot on the avatar: another agent is working or has a new answer (the menu says which). A dot
+ * after the name: the agent on screen is working itself. Touch target at least 48 dp high; the name shortens, the chevron stays.
+ */
 @Composable
-private fun ContactTab(c: Contact, selected: Boolean, busy: Boolean, onClick: () -> Unit) {
-    Row(
-        Modifier.background(if (selected) c.color.copy(alpha = 0.2f) else KiroColors.Ground.copy(alpha = 0f), RoundedCornerShape(50))
-            .border(1.dp, if (selected) c.color else KiroColors.Outline, RoundedCornerShape(50))
-            .clickable(onClick = onClick).padding(horizontal = 10.dp, vertical = 7.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Box(Modifier.size(8.dp).background(if (busy) c.color else KiroColors.Outline, CircleShape))
-        Spacer(Modifier.width(7.dp))
-        Text(c.name, color = KiroColors.Text, style = MaterialTheme.typography.labelLarge.copy(fontSize = 14.sp, fontWeight = FontWeight.Medium), maxLines = 1)
+internal fun AgentSwitcher(current: String, busy: Set<String>, unseen: Set<String>, onSelect: (String) -> Unit, modifier: Modifier = Modifier) {
+    var open by remember { mutableStateOf(false) }
+    val c = Contacts.byProfile(current)
+    val elsewhere = AgentAttention.others(current, busy, unseen)
+    val said = buildString {
+        append("${c.name}, Agent wechseln")
+        if (c.profile in busy) append(". ${c.name} arbeitet")
+        elsewhere.forEach { o -> append(". ${o.name}: ${if (o.profile in busy) "arbeitet" else "neue Antwort"}") }
+    }
+    Box(modifier, contentAlignment = Alignment.CenterStart) {
+        Row(
+            Modifier.heightIn(min = 48.dp).clip(RoundedCornerShape(50))
+                .clickable(role = Role.Button, onClickLabel = "Agenten auswählen") { open = true }
+                .semantics { contentDescription = said; stateDescription = if (open) "Liste geöffnet" else "Liste geschlossen" }
+                .padding(start = 4.dp, end = 8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Box {
+                Avatar(c.initial, c.color, size = 32.dp)
+                if (elsewhere.isNotEmpty()) {
+                    // One agent: its colour; several: neutral white. A black ring cuts the dot out of the avatar.
+                    Box(
+                        Modifier.align(Alignment.TopEnd).offset(x = 3.dp, y = (-3).dp).size(11.dp)
+                            .background(KiroColors.Ground, CircleShape).padding(1.5.dp)
+                            .background(elsewhere.singleOrNull()?.color ?: KiroColors.Text, CircleShape),
+                    )
+                }
+            }
+            Spacer(Modifier.width(8.dp))
+            Text(c.name, color = KiroColors.Text, style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
+            if (c.profile in busy) {
+                Spacer(Modifier.width(6.dp))
+                Box(Modifier.size(8.dp).background(c.color, CircleShape))
+            }
+            Icon(
+                Icons.Default.KeyboardArrowDown, contentDescription = null, tint = KiroColors.TextSoft,
+                modifier = Modifier.padding(start = 2.dp).size(20.dp).rotate(if (open) 180f else 0f),
+            )
+        }
+        DropdownMenu(expanded = open, onDismissRequest = { open = false }, modifier = Modifier.widthIn(min = 232.dp)) {
+            Contacts.all.forEach { a ->
+                val isSelected = a.profile == current
+                val status = when {
+                    a.profile in busy -> "arbeitet gerade"
+                    a.profile in unseen && !isSelected -> "neue Antwort"
+                    else -> a.tagline
+                }
+                DropdownMenuItem(
+                    modifier = Modifier.semantics {
+                        selected = isSelected
+                        role = Role.RadioButton
+                        contentDescription = "${a.name}, $status${if (isSelected) ", ausgewählt" else ""}"
+                    },
+                    leadingIcon = { Avatar(a.initial, a.color, size = 32.dp) },
+                    text = {
+                        Column {
+                            Text(a.name, color = KiroColors.Text, style = MaterialTheme.typography.bodyLarge)
+                            Text(status, color = KiroColors.TextSoft, style = MaterialTheme.typography.labelMedium)
+                        }
+                    },
+                    trailingIcon = {
+                        when {
+                            isSelected -> Icon(Icons.Default.Check, contentDescription = null, tint = KiroColors.Accent)
+                            a.profile in busy -> Box(Modifier.size(8.dp).background(a.color, CircleShape))
+                            a.profile in unseen -> Box(Modifier.size(8.dp).background(KiroColors.Text, CircleShape))
+                        }
+                    },
+                    onClick = { open = false; onSelect(a.profile) },
+                )
+            }
+        }
+    }
+}
+
+/** "Live-Gespräch starten": a light disc (the X call-to-action) with the microphone-and-waves glyph; 48 dp to hit, 36 dp to see. */
+@Composable
+internal fun LiveTalkButton(onClick: () -> Unit) {
+    IconButton(onClick = onClick, modifier = Modifier.size(48.dp)) {
+        Box(Modifier.size(36.dp).background(KiroColors.Cta, CircleShape), contentAlignment = Alignment.Center) {
+            Icon(painterResource(R.drawable.ic_live), contentDescription = "Live-Gespräch starten", tint = KiroColors.Ground, modifier = Modifier.size(22.dp))
+        }
     }
 }
 
@@ -176,6 +270,7 @@ fun SettingsSheet(
     assist: AssistSettingsUi? = null,
     chat: ChatDisplaySettingsUi? = null,
     speech: SpeechSettingsUi? = null,
+    liveModel: LiveModelSettingsUi? = null,
 ) {
     var confirm by remember { mutableStateOf(false) }
     var licenses by remember { mutableStateOf(false) }
@@ -198,6 +293,7 @@ fun SettingsSheet(
             if (push != null) PushSettings(push)
             if (actions != null) ActionSettings(actions)
             if (speech != null) SpeechSettings(speech)
+            if (liveModel != null) LiveModelSettings(liveModel)
             if (wake != null) WakeSettings(wake)
             if (assist != null) AssistSettings(assist)
             if (chat != null) ChatDisplaySettings(chat)

@@ -9,10 +9,12 @@ import app.kiro.protocol.Outbox
 import app.kiro.protocol.OutboxFiles
 import app.kiro.protocol.QueuedAttachment
 import app.kiro.protocol.IncomingFrame
+import app.kiro.protocol.ModelOption
 import app.kiro.protocol.SessionBrowser
 import app.kiro.protocol.SessionListState
 import app.kiro.protocol.SessionRow
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -52,6 +54,8 @@ class ChatHub(
     private val browsers = Contacts.all.associate { it.profile to SessionBrowser(it.profile, backend) }
     private val opened = mutableSetOf<String>()
 
+    private val warming = java.util.concurrent.ConcurrentHashMap<String, Job>()
+
     fun controller(profile: String): ChatController = controllers.getValue(profile)
     fun draft(profile: String): StateFlow<Draft> = drafts.getValue(profile).asStateFlow()
 
@@ -85,6 +89,26 @@ class ChatHub(
     fun openSession(profile: String, sessionId: String?) {
         opened.add(profile)
         scope.launch { controller(profile).open(sessionId) }
+    }
+
+    /**
+     * "Live-Gespräch starten" (0.9): [profile] gets a brand-new chat with [option]/[effort] for this session only. The chat that
+     * was open is not interrupted (a running turn stays on the server). The session itself is created in the background
+     * ([warmSession]) while the microphone opens, so the model and depth are set before the first sentence is sent.
+     */
+    suspend fun openLive(profile: String, option: ModelOption?, effort: String?) {
+        opened.add(profile)
+        controller(profile).openFresh(option, effort)
+        warming[profile] = scope.launch { runCatching { controller(profile).warmSession() } }
+    }
+
+    /** The live conversation is over: a chat that never got a word is not left behind as an empty "Neues Gespräch". */
+    fun closeLive(profile: String) {
+        // Waits for the warm-up: ending the talk within a blink of the tap must not leave the just-created session behind.
+        scope.launch {
+            warming.remove(profile)?.join()
+            runCatching { controller(profile).discardEmptySession() }
+        }
     }
 
     fun refreshSessions(profile: String) {

@@ -2,6 +2,9 @@ package app.kiro.data
 
 import android.content.Context
 import android.content.SharedPreferences
+import app.kiro.protocol.LiveModel
+import app.kiro.protocol.LiveModelChoice
+import app.kiro.protocol.ModelOption
 import app.kiro.update.UpdatePrefs
 import app.kiro.voice.local.SpeechMode
 import app.kiro.voice.local.SpeechModels
@@ -53,6 +56,26 @@ class Settings(val prefs: SharedPreferences) : WakeConfig, UpdatePrefs {
     var speechSilenceMs: Int
         get() = UtteranceEndpointer.clampSilence(prefs.getInt("speech_silence_ms", UtteranceEndpointer.DEFAULT_SILENCE_MS))
         set(v) = prefs.edit().putInt("speech_silence_ms", UtteranceEndpointer.clampSilence(v)).apply()
+
+    // ---- Modell für Live-Gespräche (0.9) ----
+
+    /** The model a new live conversation starts with, as "provider|id"; null = never chosen (then Haiku, see [LiveModel]). */
+    var liveModel: String?
+        get() = prefs.getString("live_model", null)?.takeIf { it.contains('|') }
+        set(v) = prefs.edit().apply { if (v == null) remove("live_model") else putString("live_model", v) }.apply()
+
+    /** The thinking depth of a new live conversation: low (default), medium or high. */
+    var liveEffort: String
+        get() = LiveModel.effortOrDefault(prefs.getString("live_effort", null))
+        set(v) = prefs.edit().putString("live_effort", LiveModel.effortOrDefault(v)).apply()
+
+    /** [liveModel] and [liveEffort] as one value for [LiveModel.resolve]. */
+    fun liveChoice(): LiveModelChoice {
+        val parts = liveModel?.split('|', limit = 2)
+        return LiveModelChoice(provider = parts?.getOrNull(0), model = parts?.getOrNull(1), effort = liveEffort)
+    }
+
+    fun setLiveModel(option: ModelOption) { liveModel = "${option.provider}|${option.id}" }
 
     /** Chat: show the tool chips ("web_search · …") between the messages. Default OFF; hiding changes only what is drawn. */
     var showToolCalls: Boolean

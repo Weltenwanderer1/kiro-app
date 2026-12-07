@@ -751,6 +751,49 @@ class ChatController(
 
     fun dismissModelNotice() = _state.update { it.copy(modelNotice = null) }
 
+    /**
+     * "Live-Gespräch" (0.9): an empty new chat with [option]/[effort] queued as picks, exactly like a pick in the model sheet of
+     * a new chat (per session, never `config.set`). No network: the picks wait in [ChatScreenState.pending] and also go out
+     * before the first message if [warmSession] did not get through. A turn that runs in the chat shown so far is NOT
+     * interrupted: it only stops being followed here and stays on the server (like "Neues Gespräch").
+     */
+    suspend fun openFresh(option: ModelOption?, effort: String?) {
+        open(null)
+        val picks = ModelSelection(model = option?.id, provider = option?.provider, effort = effort)
+        if (picks.model != null || picks.effort != null) _state.update { it.copy(pending = picks, modelNotice = null) }
+    }
+
+    /**
+     * Creates the session of a fresh chat right away and sends the queued picks, so model and depth are in place before the
+     * first spoken sentence arrives (the first turn then only pays for the answer). True: session exists and nothing is left
+     * queued. False: the connection was not there; the first message does the same later, nothing is lost.
+     */
+    suspend fun warmSession(): Boolean = try {
+        ensureSession()
+        flushPicks()
+        _state.value.pending == null
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: Exception) {
+        false
+    }
+
+    /**
+     * A live conversation that ended before anybody said anything leaves an empty open session on the server (it would show up
+     * as "Neues Gespräch" in the list): it is deleted and the chat goes back to an empty draft. Only a session that never carried
+     * a message, no turn and nothing queued; anything else stays. True when it was deleted.
+     */
+    suspend fun discardEmptySession(): Boolean {
+        val s = _state.value
+        val sid = s.sessionId ?: return false
+        if (s.readOnly != null || s.chat.items.isNotEmpty() || s.chat.running) return false
+        if (outbox?.items?.value?.any { it.profile == profile && it.conversation == conversationKey(sid) } == true) return false
+        // Fenced like any change of the session; while still attached, so a refusal leaves the chat as it was.
+        val closed = pickLock.withLock { mutate("delete", kotlinx.serialization.json.JsonObject(emptyMap())) == MutateOutcome.Applied }
+        if (closed) open(null) // detaches and shows an empty draft
+        return closed
+    }
+
     private sealed interface MutateOutcome {
         data object Applied : MutateOutcome
         /** The gateway is mid-turn or the fences moved again: keep the pick and try after the turn. */

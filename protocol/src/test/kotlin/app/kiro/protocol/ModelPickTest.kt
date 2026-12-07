@@ -202,7 +202,7 @@ class ModelPickTest {
         override suspend fun submit(profile: String, sessionId: String, text: String, submissionId: String, images: List<StagedImage>, voice: VoiceTurn?, queued: Boolean): Admission {
             log += "submit"; return Admission("adm", "started", 1)
         }
-        override suspend fun interrupt(profile: String, sessionId: String, generation: Long) = Unit
+        override suspend fun interrupt(profile: String, sessionId: String, generation: Long) { log += "interrupt" }
         override suspend fun steer(profile: String, sessionId: String, generation: Long, text: String) = "queued"
         override suspend fun answerClarify(profile: String, sessionId: String, p: ChatItem.Prompt, answer: String) = Unit
         override suspend fun answerApproval(profile: String, sessionId: String, p: ChatItem.Prompt, choice: String) = Unit
@@ -435,5 +435,131 @@ class ModelPickTest {
         assertNotNull("old list stays", st.catalog)
         assertTrue(st.error!!, st.error!!.startsWith("Keine Verbindung"))
         assertFalse(st.loading)
+    }
+
+    // ---- "Live-Gespräch starten" (0.9): a fresh chat with its own model and depth ---------------------------------------------
+
+    private val haiku = ModelOption("claude-subscription-directsdk-experimental", "claude-haiku-5-5[1m]")
+
+    @Test
+    fun aFreshLiveChatCreatesOneSessionAndSendsModelThenDepthBeforeAnyMessage() = runTest {
+        val r = Rig(this)
+        r.controller.open("local-1")
+        r.backend.log.clear()
+
+        r.controller.openFresh(haiku, "low")
+        val held = r.controller.state.value
+        assertNull("a draft: no session yet, nothing sent", held.sessionId)
+        assertEquals("claude-haiku-5-5[1m]", held.pending?.model)
+        assertEquals("low", held.pending?.effort)
+        assertEquals(emptyList<String>(), r.backend.log)
+
+        assertTrue(r.controller.warmSession())
+        assertEquals(listOf("create", "mutate:model", "mutate:reasoning"), r.backend.log)
+        assertEquals(Rpc.modelPayload("claude-haiku-5-5[1m]", haiku.provider), r.backend.calls[0].payload)
+        assertEquals(Rpc.effortPayload("low"), r.backend.calls[1].payload)
+        val s = r.controller.state.value
+        assertNotNull(s.sessionId)
+        assertNull(s.pending)
+        assertEquals("Haiku 5.5 · niedrig", s.shownSelection.chipLabel())
+    }
+
+    @Test
+    fun theLiveStartNeverInterruptsAnotherRunningTurn() = runTest {
+        val r = Rig(this)
+        r.controller.open("local-1")
+        r.events.emit(ev("message.start", "{}", 2, gen = 2))
+        runCurrent()
+        assertTrue("a turn runs in the chat shown so far", r.controller.state.value.chat.running)
+        r.backend.log.clear()
+
+        r.controller.openFresh(haiku, "low")
+        assertTrue("the fresh chat is not running: its picks are not held behind the old turn", r.controller.warmSession())
+
+        assertFalse("the running turn stays untouched", "interrupt" in r.backend.log)
+        assertEquals(listOf("create", "mutate:model", "mutate:reasoning"), r.backend.log)
+        assertFalse(r.controller.state.value.chat.running)
+    }
+
+    @Test
+    fun withoutTheWarmUpTheFirstSpokenMessageStillSendsModelAndDepthFirst() = runTest {
+        val r = Rig(this)
+        r.controller.openFresh(haiku, "low")
+        r.backend.log.clear()
+
+        assertTrue(r.controller.send("Hallo Kiro", emptyList(), VoiceTurn(interrupted = false)))
+
+        assertEquals(listOf("create", "mutate:model", "mutate:reasoning", "submit"), r.backend.log)
+        assertNull(r.controller.state.value.pending)
+    }
+
+    @Test
+    fun withoutAConnectionWarmingFailsQuietlyAndKeepsTheOrderForLater() = runTest {
+        val r = Rig(this)
+        r.controller.openFresh(haiku, "low")
+        val failing = object : ChatBackend by r.backend {
+            override suspend fun createSession(profile: String): SessionSnapshot = throw NotConnectedException()
+        }
+        val c = ChatController("default", failing, backgroundScope, r.events, r.connection)
+        c.openFresh(haiku, "low")
+
+        assertFalse(c.warmSession())
+        assertNull(c.state.value.sessionId)
+        assertEquals("low", c.state.value.pending?.effort)
+        assertNull("no error is shown for a warm-up that did not get through", c.state.value.error)
+    }
+
+    @Test
+    fun aServerDefaultStartOnlySetsTheDepth() = runTest {
+        val r = Rig(this)
+        r.controller.openFresh(null, "medium")
+        r.backend.log.clear()
+        assertTrue(r.controller.warmSession())
+        assertEquals(listOf("create", "mutate:reasoning"), r.backend.log)
+        assertEquals(Rpc.effortPayload("medium"), r.backend.calls.single().payload)
+    }
+
+    @Test
+    fun aLiveChatThatNeverGotAWordIsDeletedAgainAndTheChatIsADraft() = runTest {
+        val r = Rig(this)
+        r.controller.openFresh(haiku, "low")
+        assertTrue(r.controller.warmSession())
+        r.backend.log.clear()
+
+        assertTrue(r.controller.discardEmptySession())
+
+        assertEquals(listOf("mutate:delete"), r.backend.log.filter { it.startsWith("mutate") })
+        assertNull("back to an empty draft", r.controller.state.value.sessionId)
+        assertTrue(r.controller.state.value.chat.items.isEmpty())
+    }
+
+    @Test
+    fun aChatWithAMessageARunningTurnOrNoSessionIsNeverDiscarded() = runTest {
+        val r = Rig(this)
+        assertFalse("a draft has nothing to delete", r.controller.discardEmptySession())
+
+        r.controller.openFresh(haiku, "low")
+        assertTrue(r.controller.send("Hallo", emptyList(), VoiceTurn(interrupted = false)))
+        r.backend.log.clear()
+        assertFalse("something was said", r.controller.discardEmptySession())
+        assertTrue(r.backend.log.none { it == "mutate:delete" })
+
+        val s = Rig(this)
+        s.controller.open("local-1")
+        s.events.emit(ev("message.start", "{}", 2, gen = 2))
+        runCurrent()
+        s.backend.log.clear()
+        assertFalse("a turn runs", s.controller.discardEmptySession())
+        assertTrue(s.backend.log.none { it == "mutate:delete" })
+    }
+
+    @Test
+    fun aRefusedDeleteLeavesTheEmptyChatAsItWas() = runTest {
+        val r = Rig(this)
+        r.controller.openFresh(haiku, "low")
+        assertTrue(r.controller.warmSession())
+        r.backend.script += RpcException(4001, "nope")
+        assertFalse(r.controller.discardEmptySession())
+        assertNotNull(r.controller.state.value.sessionId)
     }
 }

@@ -89,15 +89,18 @@ fun ModelSheetContent(
     onPickModel: (ModelOption) -> Unit,
     onPickEffort: (String) -> Unit,
     onRetry: () -> Unit,
+    title: String = "Modell – ${contact.name}",
+    hint: String = "Gilt nur für dieses Gespräch.",
+    defaultLabel: String = "Standard für ${contact.name}",
 ) {
     val catalog = catalogState.catalog
     var expanded by remember { mutableStateOf(setOf<String>()) }
     Column(Modifier.padding(horizontal = 16.dp)) {
         Row(Modifier.fillMaxWidth().padding(bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text("Modell – ${contact.name}", style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
+            Text(title, style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
             if (catalogState.loading) CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp, color = KiroColors.Accent)
         }
-        Text("Gilt nur für dieses Gespräch.", color = KiroColors.TextDim, style = MaterialTheme.typography.labelMedium)
+        Text(hint, color = KiroColors.TextDim, style = MaterialTheme.typography.labelMedium)
         if (pendingNote) {
             Text("Vorgemerkt – wird nach der Antwort übernommen.", color = KiroColors.Accent, style = MaterialTheme.typography.labelMedium, modifier = Modifier.padding(top = 4.dp))
         }
@@ -114,7 +117,7 @@ fun ModelSheetContent(
             if (catalog != null) {
                 catalog.default?.let { d ->
                     item(key = "default") {
-                        ModelRow("Standard für ${contact.name}", d.name, catalog.matches(d, selection.model, selection.provider)) { onPickModel(d) }
+                        ModelRow(defaultLabel, d.name, catalog.matches(d, selection.model, selection.provider)) { onPickModel(d) }
                         KiroDivider()
                     }
                 }

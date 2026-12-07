@@ -76,7 +76,10 @@ import app.kiro.protocol.ChatItem
 import app.kiro.protocol.CommandResult
 import app.kiro.protocol.RestartState
 import app.kiro.protocol.ConnectionState
+import app.kiro.protocol.LiveModel
 import app.kiro.protocol.chipText
+import app.kiro.ui.LiveModelSettingsUi
+import kotlinx.coroutines.withTimeoutOrNull
 import app.kiro.ui.ChatActions
 import app.kiro.ui.ChatScreen
 import app.kiro.ui.ConnectionBanner
@@ -248,6 +251,9 @@ private fun HomeRoot(
     var selected by rememberSaveable { mutableStateOf(container.settings.selectedContact) }
     // Not saveable on purpose: after process death or rotation the microphone never reopens without a fresh tap.
     var talking by remember { mutableStateOf(false) }
+    // The agent whose "Live-Gespräch" button started the talk (0.9): when the talk is over without a word, its empty new chat is removed again.
+    var liveProfile by remember { mutableStateOf<String?>(null) }
+    fun endLive() { liveProfile?.let { hub.closeLive(it) }; liveProfile = null }
     val snackbar = remember { SnackbarHostState() }
 
     // A conversation that is already running (the activation word started it, or it carried on while the screen was off) gets its window.
@@ -261,7 +267,7 @@ private fun HomeRoot(
 
     // Talk mode: the microphone permission is asked for at the first tap, with an explanation when it is refused.
     val askMic = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
-        if (granted) talking = true else scope.launch { micRefused(context, snackbar) }
+        if (granted) talking = true else { endLive(); scope.launch { micRefused(context, snackbar) } }
     }
     fun startTalk() {
         if (ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) talking = true
@@ -377,6 +383,30 @@ private fun HomeRoot(
     val connection by session.client.state.collectAsStateWithLifecycle()
     val busyStates = Contacts.all.map { hub.controller(it.profile).state.collectAsStateWithLifecycle() }
     val busy = Contacts.all.filterIndexed { i, _ -> busyStates[i].value.chat.running }.map { it.profile }.toSet()
+    // Top bar shows one agent (0.9): an agent whose turn ended while another was on screen keeps a hint until it is opened.
+    var unseen by remember { mutableStateOf(emptySet<String>()) }
+    var lastBusy by remember { mutableStateOf(busy) }
+    LaunchedEffect(busy, selected) {
+        unseen = AgentAttention.next(unseen, lastBusy, busy, selected)
+        lastBusy = busy
+    }
+
+    // "Live-Gespräch starten" (0.9): a NEW chat of the agent on screen with the live model and depth of the settings (this session
+    // only), then the talk mode. A turn that runs in the chat shown so far is not interrupted. The model list comes from the server;
+    // a model that is gone there falls back to the server default and says so.
+    fun startLive() {
+        if (talking) return
+        val profile = selected
+        scope.launch {
+            val c = hub.controller(profile)
+            if (c.catalog.value.catalog == null) withTimeoutOrNull(2_500) { c.loadCatalog() }
+            val live = LiveModel.resolve(c.catalog.value.catalog, container.settings.liveChoice())
+            hub.openLive(profile, live.option, live.effort)
+            liveProfile = profile
+            startTalk()
+            live.notice?.let { snackbar.showSnackbar(it) }
+        }
+    }
 
     var showSettings by remember { mutableStateOf(false) }
     var confirmRestart by remember { mutableStateOf(false) }
@@ -536,6 +566,7 @@ private fun HomeRoot(
                     onReload = { scope.launch { controller.reload() } },
                     onSettings = { showSettings = true },
                     unread = unread, onInbox = { inboxFocus = null; showInbox = true },
+                    unseen = unseen, onLive = ::startLive,
                 )
                 ConnectionBanner(connection, { session.client.nudge() }, restarting = restartState is RestartState.Requesting || restartState is RestartState.Restarting)
             },
@@ -570,6 +601,9 @@ private fun HomeRoot(
         if (talking) {
             TalkMode(container, session, contact) { notice ->
                 talking = false
+                // The window reports "ended" once too early when the conversation has only just begun (it reads the host state of
+                // before the tap). The conversation itself then still runs and the window comes back: that is not the end.
+                if (!container.talk.active) endLive()
                 if (notice != null) scope.launch { snackbar.showSnackbar(notice) }
             }
         }
@@ -630,6 +664,7 @@ private fun HomeRoot(
         var speechMode by remember { mutableStateOf(container.settings.speechMode) }
         var speechModelId by remember { mutableStateOf(container.settings.speechModelId) }
         var speechSilence by remember { mutableStateOf(container.settings.speechSilenceMs) }
+        var liveChoice by remember { mutableStateOf(container.settings.liveChoice()) }
         val speechStates by container.speechModels.states.collectAsStateWithLifecycle()
         val latencyLines by container.voiceLatency.lines.collectAsStateWithLifecycle()
         var wakeMode by remember { mutableStateOf(container.settings.wakeMode) }
@@ -658,6 +693,12 @@ private fun HomeRoot(
                 onCancel = { container.speechModels.cancelDownload() },
                 onDelete = { m -> container.speechModels.delete(m) },
                 onClearLatency = { container.voiceLatency.clear() },
+            ),
+            liveModel = LiveModelSettingsUi(
+                catalogState = catalogState, choice = liveChoice,
+                onPickModel = { o -> container.settings.setLiveModel(o); liveChoice = container.settings.liveChoice() },
+                onPickEffort = { e -> container.settings.liveEffort = e; liveChoice = container.settings.liveChoice() },
+                onRefresh = { scope.launch { controller.loadCatalog(force = true) } },
             ),
             push = PushSettingsUi(
                 enabled = pushOn, port = pushPort,
