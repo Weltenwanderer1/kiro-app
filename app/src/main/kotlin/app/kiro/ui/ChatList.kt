@@ -37,13 +37,16 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.launch
 import app.kiro.Contact
+import app.kiro.protocol.RenameResult
 import app.kiro.protocol.SessionListState
 import app.kiro.protocol.SessionRow
 
@@ -53,7 +56,8 @@ class ChatListActions(
     val onOpen: (SessionRow) -> Unit,
     val onLoadMore: () -> Unit,
     val onShowAutomatic: (Boolean) -> Unit,
-    val onRename: (SessionRow, String) -> Unit,
+    /** Renames; answers [RenameResult.Taken] (with the next free name) instead of failing when the title is already in use. */
+    val onRename: suspend (SessionRow, String) -> RenameResult,
     val onDelete: (SessionRow) -> Unit,
     val onDismissError: () -> Unit,
     /** The magnifier in the header (0.7): opens the search over conversations and reports. */
@@ -144,16 +148,35 @@ fun ChatListPanel(
 
     renaming?.let { r ->
         var text by remember(r.id) { mutableStateOf(r.title.takeIf { it.isNotBlank() && it != "<private>" } ?: "") }
+        // The next free name while the typed one is in use; null while nothing is wrong.
+        var suggestion by remember(r.id) { mutableStateOf<String?>(null) }
+        var busy by remember(r.id) { mutableStateOf(false) }
+        val scope = rememberCoroutineScope()
         AlertDialog(
             onDismissRequest = { renaming = null },
             title = { Text("Gespräch umbenennen") },
             text = {
-                OutlinedTextField(
-                    value = text, onValueChange = { text = it.take(100) }, singleLine = true,
-                    label = { Text("Titel") }, modifier = Modifier.fillMaxWidth(),
-                )
+                Column {
+                    OutlinedTextField(
+                        value = text, onValueChange = { text = it.take(100); suggestion = null }, singleLine = true,
+                        label = { Text("Titel") }, modifier = Modifier.fillMaxWidth(), isError = suggestion != null,
+                    )
+                    suggestion?.let { s ->
+                        Text("Dieser Name ist schon vergeben", color = KiroColors.Danger, style = MaterialTheme.typography.labelLarge, modifier = Modifier.padding(top = 8.dp))
+                        TextButton(onClick = { text = s; suggestion = null }) { Text("„$s“ übernehmen", maxLines = 2, overflow = TextOverflow.Ellipsis) }
+                    }
+                }
             },
-            confirmButton = { TextButton(enabled = text.isNotBlank(), onClick = { renaming = null; actions.onRename(r, text) }) { Text("Speichern") } },
+            confirmButton = {
+                TextButton(enabled = text.isNotBlank() && !busy, onClick = {
+                    busy = true
+                    scope.launch {
+                        val result = actions.onRename(r, text)
+                        busy = false
+                        if (result is RenameResult.Taken) suggestion = result.suggestion else renaming = null
+                    }
+                }) { Text("Speichern") }
+            },
             dismissButton = { TextButton(onClick = { renaming = null }) { Text("Abbrechen") } },
         )
     }

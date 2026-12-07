@@ -19,6 +19,12 @@ interface ChatBackend {
      */
     suspend fun listLiveSessions(profile: String, limit: Int): List<SessionRow> = emptyList()
 
+    /** One page of the stored sessions whose title or id contains [text] (`session.list` with `query`), hidden ones included. */
+    suspend fun searchSessionsPage(profile: String, text: String, limit: Int, cursor: String?): SessionPage = SessionPage(emptyList(), null)
+
+    /** The session whose title is exactly [title] (`session.list` with `title`), or null. Covers open sessions, which the stored list lacks. */
+    suspend fun sessionByTitle(profile: String, title: String): SessionRow? = null
+
     /** The "/" commands of this profile (`commands.catalog`). */
     suspend fun commandCatalog(profile: String, sessionId: String?): SlashCatalog = SlashCatalog.EMPTY
 
@@ -85,6 +91,20 @@ class GatewayApi(private val client: GatewayClient, private val appVersion: Stri
             ?.mapNotNull { (it as? JsonObject)?.let(SessionRow::parse) }
             ?.filter { it.id.isNotBlank() }
             ?: emptyList()
+
+    override suspend fun searchSessionsPage(profile: String, text: String, limit: Int, cursor: String?): SessionPage {
+        val r = obj(Rpc.Method.SESSION_LIST, Rpc.sessionListQuery(profile, text, limit, cursor))
+        val rows = r.arr("sessions")?.mapNotNull { (it as? JsonObject)?.let(SessionRow::parse) }?.filter { it.id.isNotBlank() } ?: emptyList()
+        return SessionPage(rows, r.str("next_cursor")?.takeIf { it.isNotBlank() })
+    }
+
+    override suspend fun sessionByTitle(profile: String, title: String): SessionRow? = try {
+        obj(Rpc.Method.SESSION_LIST, Rpc.sessionByTitle(profile, title)).arr("sessions")
+            ?.firstNotNullOfOrNull { (it as? JsonObject)?.let(SessionRow::parse)?.takeIf { row -> row.id.isNotBlank() } }
+    } catch (e: RpcException) {
+        // Telegram and archived rows answer `not_found`: not an open session, so none.
+        if (e.reason == "not_found") null else throw e
+    }
 
     override suspend fun commandCatalog(profile: String, sessionId: String?): SlashCatalog =
         SlashCatalog.parse(obj(Rpc.Method.COMMANDS_CATALOG, Rpc.commandsCatalog(profile, sessionId), 20_000))

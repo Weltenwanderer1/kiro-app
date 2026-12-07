@@ -85,6 +85,26 @@ object Rpc {
         put("limit", limit)
     }
 
+    /**
+     * Stored sessions whose title or id contains [text] (`scope:"stored"` + `query`, 1-200 characters), hidden ones included, any
+     * source the list shows (Telegram, cron, terminal ...). Not the exact title lookup below: that one skips Telegram and archived
+     * rows. The cursor binds to the same `query` and `include_hidden` (verified, fixture 24 / probe 0.8.2). At most 200 per page.
+     */
+    fun sessionListQuery(profile: String, text: String, limit: Int, cursor: String? = null): JsonObject = buildJsonObject {
+        put("profile", profile)
+        put("scope", "stored")
+        put("query", text)
+        put("include_hidden", true)
+        put("limit", limit)
+        if (cursor != null) put("cursor", cursor)
+    }
+
+    /** Exact (case-sensitive) title lookup of an OPEN or terminal session; no `scope`/`picker`, the gateway refuses both with it. */
+    fun sessionByTitle(profile: String, title: String): JsonObject = buildJsonObject {
+        put("profile", profile)
+        put("title", title)
+    }
+
     fun commandsCatalog(profile: String, sessionId: String?): JsonObject = buildJsonObject {
         put("profile", profile)
         if (sessionId != null) put("session_id", sessionId)

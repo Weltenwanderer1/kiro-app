@@ -34,6 +34,32 @@ class SessionBrowserTest {
         var conflictOnce: RpcException? = null
         var failList: Exception? = null
 
+        /** Every stored conversation the gateway knows, also those the app list never loads; `query` matches by title substring. */
+        var everything = listOf<SessionRow>()
+        var searchPageSize = 200
+        var failSearch: Exception? = null
+        var searches = mutableListOf<String>()
+        var openTitles = mapOf<String, SessionRow>()
+        var failByTitle: Exception? = null
+
+        /** Thrown by every `mutate`; [beforeFailing] runs first (a conflicting session appearing in between = the race). */
+        var mutateError: Exception? = null
+        var beforeFailing: () -> Unit = {}
+
+        override suspend fun searchSessionsPage(profile: String, text: String, limit: Int, cursor: String?): SessionPage {
+            searches += text
+            failSearch?.let { throw it }
+            val all = everything.filter { it.title.contains(text, ignoreCase = true) }
+            val from = cursor?.toInt() ?: 0
+            val page = all.drop(from).take(searchPageSize)
+            return SessionPage(page, if (from + page.size < all.size) (from + page.size).toString() else null)
+        }
+
+        override suspend fun sessionByTitle(profile: String, title: String): SessionRow? {
+            failByTitle?.let { throw it }
+            return openTitles[title]
+        }
+
         override suspend fun listSessionsPage(profile: String, limit: Int, cursor: String?): SessionPage {
             failList?.let { throw it }
             asked += cursor
@@ -49,6 +75,7 @@ class SessionBrowserTest {
 
         override suspend fun mutate(profile: String, sessionId: String, operation: String, payload: JsonObject, revision: Long, generation: Long, requestId: String): MutateResult {
             mutations += "$operation:$sessionId:$revision/$generation"
+            mutateError?.let { beforeFailing(); throw it }
             conflictOnce?.let { conflictOnce = null; throw it }
             return MutateResult(revision + 1, generation, operation, null, null, null)
         }
@@ -249,7 +276,7 @@ class SessionBrowserTest {
         b.setShowAutomatic(true)
         for (r in b.state.value.rows) {
             assertFalse(b.delete(r))
-            assertFalse(b.rename(r, "Neu"))
+            assertFalse(b.rename(r, "Neu").ok)
         }
         assertTrue(be.mutations.isEmpty())
         assertEquals(2, b.state.value.rows.size)
@@ -260,11 +287,218 @@ class SessionBrowserTest {
         val be = PagedBackend(listOf(listOf(row("mine", "gui", 5.0, "alt"))))
         val b = SessionBrowser("default", be)
         b.refresh()
-        assertFalse(b.rename(b.state.value.rows.single(), "   "))
+        assertEquals(RenameResult.Ignored, b.rename(b.state.value.rows.single(), "   "))
         assertTrue(be.mutations.isEmpty())
-        assertTrue(b.rename(b.state.value.rows.single(), "  Urlaub planen "))
+        assertEquals(RenameResult.Renamed, b.rename(b.state.value.rows.single(), "  Urlaub planen "))
         assertEquals("Urlaub planen", b.state.value.rows.single().title)
         assertEquals(listOf("rename:mine:0/0"), be.mutations)
+    }
+
+    // ---- rename into a title that is already in use (0.8.2) --------------------------------------------------------------
+
+    private fun renameRig(vararg others: SessionRow, mine: SessionRow = row("mine", "gui", 50.0, "alt")): Pair<SessionBrowser, PagedBackend> {
+        val be = PagedBackend(listOf(listOf(mine)))
+        be.everything = listOf(mine) + others
+        return SessionBrowser("default", be, newRequestId = { "r" }) to be
+    }
+
+    @Test
+    fun aTitleOfAnInvisibleChatIsTakenAndTheAppSuggestsNumberTwo() = runTest {
+        // A Telegram chat the app list has not loaded (the real case: "Kiro App" held by another source).
+        val (b, be) = renameRig(row("tg", "telegram", 1.0, "Kiro App"))
+        b.refresh()
+        val r = b.rename(b.state.value.rows.single(), "Kiro App")
+        assertEquals(RenameResult.Taken("Kiro App #2"), r)
+        assertTrue("nothing is sent to the server", be.mutations.isEmpty())
+        assertNull(b.state.value.error)
+        assertEquals("alt", b.state.value.rows.single().title)
+    }
+
+    @Test
+    fun numberTwoTakenToo_suggestsNumberThree() = runTest {
+        val (b, be) = renameRig(row("a", "telegram", 1.0, "Kiro App"), row("b", "cron", 2.0, "Kiro App #2"), row("c", "local", 3.0, "Kiro App #4"))
+        b.refresh()
+        assertEquals(RenameResult.Taken("Kiro App #3"), b.rename(b.state.value.rows.single(), "Kiro App"))
+        assertTrue(be.mutations.isEmpty())
+        // The number the user typed counts up: "#2" is taken, so "#3" (and "#4" is taken, so the next wish from "#3" is "#5").
+        assertEquals(RenameResult.Taken("Kiro App #3"), b.rename(b.state.value.rows.single(), "Kiro App #2"))
+        assertEquals(RenameResult.Taken("Kiro App #5"), b.rename(b.state.value.rows.single(), "Kiro App #4"))
+        assertEquals("the suggestion searches for the title without the number", "Kiro App", be.searches.last())
+    }
+
+    @Test
+    fun aFreeTitleIsRenamedNormallyAndNothingElseIsAsked() = runTest {
+        val (b, be) = renameRig(row("tg", "telegram", 1.0, "Kiro App"))
+        b.refresh()
+        assertEquals(RenameResult.Renamed, b.rename(b.state.value.rows.single(), "  Kiro   App #2 "))
+        assertEquals("Kiro App #2", b.state.value.rows.single().title) // spaces collapsed the way the gateway stores them
+        assertEquals(listOf("rename:mine:0/0"), be.mutations)
+        assertNull(b.state.value.error)
+    }
+
+    @Test
+    fun theCheckIsCaseSensitiveAndIgnoresSpacingLikeTheServer() = runTest {
+        val (b, be) = renameRig(row("tg", "telegram", 1.0, "Kiro App"))
+        b.refresh()
+        assertEquals(RenameResult.Renamed, b.rename(b.state.value.rows.single(), "kiro app")) // the unique index compares exact text
+        be.mutations.clear()
+        assertEquals(RenameResult.Taken("Kiro App #2"), b.rename(b.state.value.rows.single(), "  Kiro \u200b  App\n"))
+        assertTrue(be.mutations.isEmpty())
+        assertEquals("Kiro App", SessionBrowser.normalizeTitle(" Kiro\u00a0 \t App\u0007 "))
+    }
+
+    @Test
+    fun anOpenChatWithThatTitleCounts() = runTest {
+        val (b, be) = renameRig()
+        be.openTitles = mapOf("Gerade offen" to row("live1", "gui", 99.0, "Gerade offen"), "Gerade offen #2" to row("live2", "gui", 98.0, "Gerade offen #2"))
+        b.refresh()
+        assertEquals(RenameResult.Taken("Gerade offen #3"), b.rename(b.state.value.rows.single(), "Gerade offen"))
+        assertTrue(be.mutations.isEmpty())
+    }
+
+    @Test
+    fun aChatOfTheLoadedListCountsEvenWhenTheServerSearchSeesNothing() = runTest {
+        val be = PagedBackend(listOf(listOf(row("mine", "gui", 5.0, "alt"), row("x", "local", 4.0, "Im Speicher"))))
+        val b = SessionBrowser("default", be, newRequestId = { "r" })
+        b.refresh()
+        assertEquals(RenameResult.Taken("Im Speicher #2"), b.rename(b.state.value.rows.first { it.id == "mine" }, "Im Speicher"))
+    }
+
+    @Test
+    fun theChatKeepsItsOwnTitleAndItsOwnRowIsNoConflict() = runTest {
+        val (b, be) = renameRig(mine = row("mine", "gui", 5.0, "Urlaub"))
+        b.refresh()
+        assertEquals(RenameResult.Renamed, b.rename(b.state.value.rows.single(), "Urlaub"))
+        assertEquals(listOf("rename:mine:0/0"), be.mutations)
+    }
+
+    @Test
+    fun theSearchLooksThroughAllPages() = runTest {
+        val filler = (1..450).map { row("f$it", "cron", it.toDouble(), "Bericht $it") }
+        val (b, be) = renameRig(*filler.toTypedArray(), row("late", "telegram", 0.0, "Bericht 450x"), row("last", "cron", 0.0, "Bericht"))
+        b.refresh()
+        be.searchPageSize = 200
+        assertEquals(RenameResult.Taken("Bericht #2"), b.rename(b.state.value.rows.single(), "Bericht"))
+        assertTrue("the holder sits on the third page", be.searches.size >= 3)
+    }
+
+    @Test
+    fun aFailedCheckDoesNotBlockTheRename() = runTest {
+        val (b, be) = renameRig(row("tg", "telegram", 1.0, "Kiro App"))
+        b.refresh()
+        be.failSearch = ConnectionLostException("weg")
+        be.failByTitle = RpcException(4001, "not_found", null)
+        assertEquals(RenameResult.Renamed, b.rename(b.state.value.rows.single(), "Neu"))
+        assertEquals(listOf("rename:mine:0/0"), be.mutations)
+    }
+
+    @Test
+    fun aRaceAfterTheCheckStillEndsInTheTakenMessageNotInternalError() = runTest {
+        val (b, be) = renameRig()
+        b.refresh()
+        be.mutateError = recordedInternalError() // the gateway's real answer to a taken title
+        be.beforeFailing = { be.everything = be.everything + row("tg", "telegram", 1.0, "Kiro App") } // somebody took it after the check
+        val r = b.rename(b.state.value.rows.single(), "Kiro App")
+        assertEquals(RenameResult.Taken("Kiro App #2"), r)
+        assertNull("no error banner for a taken name", b.state.value.error)
+        assertEquals("alt", b.state.value.rows.single().title)
+        assertEquals(listOf("rename:mine:0/0"), be.mutations)
+    }
+
+    @Test
+    fun anInternalErrorWithoutAVisibleHolderIsNeverShownAsInternalError() = runTest {
+        val be = PagedBackend(listOf(listOf(row("mine", "gui", 5.0, "alt"))))
+        be.mutateError = recordedInternalError()
+        val b2 = SessionBrowser("default", be)
+        b2.refresh()
+        assertEquals(RenameResult.Failed, b2.rename(b2.state.value.rows.single(), "Kiro App"))
+        val msg = b2.state.value.error!!
+        assertTrue(msg, msg.startsWith("Umbenennen fehlgeschlagen"))
+        assertFalse(msg, msg.contains("internal error", ignoreCase = true))
+        assertEquals("alt", b2.state.value.rows.single().title)
+    }
+
+    @Test
+    fun otherServerErrorsStayReadable() = runTest {
+        val be = PagedBackend(listOf(listOf(row("mine", "gui", 5.0, "alt"))))
+        val b = SessionBrowser("default", be)
+        b.refresh()
+        be.mutateError = RpcException(4001, "busy", null)
+        assertEquals(RenameResult.Failed, b.rename(b.state.value.rows.single(), "Neu"))
+        assertEquals("Umbenennen fehlgeschlagen: busy", b.state.value.error)
+        b.dismissError()
+        be.mutateError = ConnectionLostException("weg")
+        assertEquals(RenameResult.Failed, b.rename(b.state.value.rows.single(), "Neu"))
+        assertTrue(b.state.value.error!!.startsWith("Keine Verbindung"))
+        b.dismissError()
+        be.mutateError = RpcException(-32603, "internal error", null)
+        assertEquals(RenameResult.Failed, b.rename(b.state.value.rows.single(), "Neu"))
+        assertFalse(b.state.value.error!!.contains("internal error", ignoreCase = true))
+        b.dismissError()
+        be.mutateError = RpcException(4001, "invalid_params", null)
+        b.rename(b.state.value.rows.single(), "Neu") // a non-internal error is passed on as before
+        assertEquals("Umbenennen fehlgeschlagen: invalid_params", b.state.value.error)
+    }
+
+    @Test
+    fun deletingWithAnInternalErrorAlsoSaysSomethingReadable() = runTest {
+        val be = PagedBackend(listOf(listOf(row("mine", "gui", 5.0))))
+        val b = SessionBrowser("default", be)
+        b.refresh()
+        be.mutateError = RpcException(-32603, "internal error", null)
+        assertFalse(b.delete(b.state.value.rows.single()))
+        assertEquals("Löschen fehlgeschlagen: Der Server meldet einen Fehler", b.state.value.error)
+        assertEquals(1, b.state.value.rows.size)
+    }
+
+    @Test
+    fun suggestionsStayWithinTheTitleLimit() = runTest {
+        val long = "x".repeat(SessionBrowser.MAX_TITLE)
+        val (b, _) = renameRig(row("o", "telegram", 1.0, long))
+        b.refresh()
+        val r = b.rename(b.state.value.rows.single(), long) as RenameResult.Taken
+        assertEquals(SessionBrowser.MAX_TITLE, r.suggestion.length)
+        assertTrue(r.suggestion.endsWith(" #2"))
+    }
+
+    // ---- the real gateway answers (fixture 24) and the requests -------------------------------------------------------------
+
+    private fun recordedInternalError(): RpcException =
+        Recording("24_title_taken").calls("session.mutate").first { it.error?.code == -32603 }.error!!
+
+    @Test
+    fun theGatewaysAnswerToATakenTitleIsABareInternalError() {
+        val e = recordedInternalError()
+        assertEquals("internal error", e.message)
+        assertNull("no reason, no data: the app cannot read 'taken' from it", e.data)
+    }
+
+    @Test
+    fun theTitleLookupRowsOfTheRealGatewayParseAndTheEmptyAnswerMeansNone() {
+        val calls = Recording("24_title_taken").calls("session.list")
+        val found = calls.first { it.params.str("title") == "Kiro-App Probe Titel" }.result!!.arr("sessions")!!.map { SessionRow.parse(it as JsonObject) }
+        assertEquals(1, found.size)
+        assertEquals("Kiro-App Probe Titel", found.single().title)
+        assertEquals("gui", found.single().source)
+        assertTrue(calls.first { it.params.str("title") == "kiro-app probe titel" }.result!!.arr("sessions")!!.isEmpty()) // case matters
+        // The gateway refuses the lookup together with scope/picker, so the request has neither.
+        val rejected = calls.first { it.params.str("scope") == "stored" && it.params.str("title") != null }
+        assertEquals("invalid_params", rejected.error!!.message)
+        val p = Rpc.sessionByTitle("default", "Kiro App")
+        assertFalse(p.containsKey("scope") || p.containsKey("picker"))
+        assertEquals("Kiro App", p.str("title"))
+    }
+
+    @Test
+    fun theQueryRequestIsStoredWithHiddenRowsAndTheCursor() {
+        val p = Rpc.sessionListQuery("default", "Kiro App", 200, "c1")
+        assertEquals("stored", p.str("scope"))
+        assertEquals("Kiro App", p.str("query"))
+        assertEquals("true", (p["include_hidden"] as kotlinx.serialization.json.JsonPrimitive).content)
+        assertEquals("200", (p["limit"] as kotlinx.serialization.json.JsonPrimitive).content)
+        assertEquals("c1", p.str("cursor"))
+        assertFalse(p.containsKey("title"))
+        assertFalse(Rpc.sessionListQuery("default", "x", 10).containsKey("cursor"))
     }
 
     // ---- opening a chat from the list ----------------------------------------------------------------------------------

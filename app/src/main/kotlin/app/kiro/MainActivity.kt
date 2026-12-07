@@ -500,7 +500,7 @@ private fun HomeRoot(
         onOpen = { row -> scope.launch { drawer.close() }; hub.openRow(selected, row) },
         onLoadMore = { scope.launch { hub.browser(selected).loadMore() } },
         onShowAutomatic = hub.browser(selected)::setShowAutomatic,
-        onRename = { row, title -> scope.launch { hub.browser(selected).rename(row, title) } },
+        onRename = { row, title -> hub.browser(selected).rename(row, title) },
         onDelete = { row -> hub.deleteRow(selected, row) },
         onDismissError = hub.browser(selected)::dismissError,
         onSearch = { scope.launch { drawer.close() }; showSearch = true },
