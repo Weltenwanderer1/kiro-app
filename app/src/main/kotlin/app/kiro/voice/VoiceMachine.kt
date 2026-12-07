@@ -75,8 +75,11 @@ sealed interface VoiceEvent {
     data class Heard(val text: String) : VoiceEvent
     data object NoSpeech : VoiceEvent
 
-    /** [fatal]: listening cannot work at all (no permission, no microphone) - the conversation ends. */
-    data class ListenFailed(val message: String, val fatal: Boolean) : VoiceEvent
+    /**
+     * [fatal]: listening cannot work at all (no permission, no microphone) - the conversation ends.
+     * [unavailable]: this recognizer cannot work (model missing or broken) but another could; only [FailoverListener] sees it.
+     */
+    data class ListenFailed(val message: String, val fatal: Boolean, val unavailable: Boolean = false) : VoiceEvent
     data class ModelOffer(val available: Boolean) : VoiceEvent
     data object AcceptOffer : VoiceEvent
 

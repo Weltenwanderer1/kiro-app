@@ -123,6 +123,8 @@ class ConversationHost(
     private val idleMs: Long = IDLE_MS,
     private val connectMs: Long = CONNECT_MS,
     private val gapMs: Long = GAP_MS,
+    /** Per-turn timings of the conversations this host runs (0.9). */
+    private val latency: VoiceLatencyLog? = null,
 ) {
     private val _state = MutableStateFlow(HostState())
     val state: StateFlow<HostState> = _state.asStateFlow()
@@ -162,7 +164,7 @@ class ConversationHost(
             cs, chat(profile), k.listener, k.speaker,
             // Nobody can tap after "Hey Kiro": the conversation always listens again by itself.
             handsFree = origin == Origin.WAKE || handsFree(), bargeIn = bargeIn(), bargeDetector = k.bargeDetector,
-            onEnded = { finish() },
+            onEnded = { finish() }, latency = latency,
         )
         conv = c
         _state.value = HostState(active = true, ui = c.ui.value, profile = profile, origin = origin)

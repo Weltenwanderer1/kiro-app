@@ -87,6 +87,7 @@ import app.kiro.ui.ActionAskDialog
 import app.kiro.ui.ActionSettingsUi
 import app.kiro.ui.ChatDisplaySettingsUi
 import app.kiro.ui.WakeSettingsUi
+import app.kiro.ui.SpeechSettingsUi
 import app.kiro.wake.WakeStatusText
 import app.kiro.push.PushService
 import app.kiro.push.PushStatusText
@@ -626,6 +627,11 @@ private fun HomeRoot(
         var pushPort by remember { mutableStateOf(container.settings.pushPort) }
         var actionsOn by remember { mutableStateOf(container.settings.actionsEnabled) }
         var actionsDirect by remember { mutableStateOf(container.settings.actionsDirect) }
+        var speechMode by remember { mutableStateOf(container.settings.speechMode) }
+        var speechModelId by remember { mutableStateOf(container.settings.speechModelId) }
+        var speechSilence by remember { mutableStateOf(container.settings.speechSilenceMs) }
+        val speechStates by container.speechModels.states.collectAsStateWithLifecycle()
+        val latencyLines by container.voiceLatency.lines.collectAsStateWithLifecycle()
         var wakeMode by remember { mutableStateOf(container.settings.wakeMode) }
         var wakeLocked by remember { mutableStateOf(container.settings.wakeWhenLocked) }
         var wakeThreshold by remember { mutableStateOf(container.settings.wakeThreshold) }
@@ -643,6 +649,16 @@ private fun HomeRoot(
             onLogout = { showSettings = false; container.logout() },
             onDismiss = { showSettings = false },
             chat = ChatDisplaySettingsUi(showToolCalls) { on -> showToolCalls = on; container.settings.showToolCalls = on },
+            speech = SpeechSettingsUi(
+                mode = speechMode, modelId = speechModelId, silenceMs = speechSilence, states = speechStates, latencyLines = latencyLines,
+                onMode = { speechMode = it; container.settings.speechMode = it },
+                onModel = { m -> speechModelId = m.id; container.settings.speechModelId = m.id },
+                onSilence = { ms -> speechSilence = ms; container.settings.speechSilenceMs = ms },
+                onDownload = { m -> speechModelId = m.id; container.settings.speechModelId = m.id; container.speechModels.download(m) },
+                onCancel = { container.speechModels.cancelDownload() },
+                onDelete = { m -> container.speechModels.delete(m) },
+                onClearLatency = { container.voiceLatency.clear() },
+            ),
             push = PushSettingsUi(
                 enabled = pushOn, port = pushPort,
                 statusLine = PushStatusText.settingsLine(pushStatus, pushOn, lastMessage),

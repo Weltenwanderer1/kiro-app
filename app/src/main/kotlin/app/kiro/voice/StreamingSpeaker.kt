@@ -8,7 +8,11 @@ import app.kiro.protocol.VpnRequiredException
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.async
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
@@ -40,7 +44,37 @@ class StreamingSpeaker(
     private val audio: () -> AudioOut,
     private val io: CoroutineDispatcher = Dispatchers.IO,
 ) : Speaker {
+    /** A connection opened ahead of the first sentence, and the timer that drops it if no reply is spoken. */
+    private var warm: Deferred<SpeakConnection?>? = null
+    private var warmExpiry: Job? = null
+
     override fun open(onEvent: (SpeakerEvent) -> Unit): SpeakerSession = Session(onEvent)
+
+    override fun warmUp() {
+        if (warm != null) return
+        val d = scope.async { runCatching { connector.open() }.getOrNull() } // a failed warm-up is just a cold start later
+        warm = d
+        warmExpiry = scope.launch {
+            delay(WARM_TTL_MS)
+            if (warm !== d) return@launch // somebody took it in the meantime: it is theirs now
+            warm = null
+            d.await()?.let { runCatching { it.close() } }
+        }
+    }
+
+    /** The warmed connection if there is one, else a fresh one. */
+    private suspend fun connection(): SpeakConnection {
+        val d = warm
+        warm = null
+        warmExpiry?.cancel()
+        warmExpiry = null
+        return d?.await() ?: connector.open()
+    }
+
+    companion object {
+        /** A pre-opened socket nobody used (the turn ended without a spoken sentence) is closed after this. */
+        const val WARM_TTL_MS = 20_000L
+    }
 
     private inner class Session(private val onEvent: (SpeakerEvent) -> Unit) : SpeakerSession {
         private val commands = Channel<String?>(Channel.UNLIMITED) // text deltas; null = the reply is complete
@@ -77,7 +111,7 @@ class StreamingSpeaker(
         }
 
         private suspend fun run() = coroutineScope {
-            val c = connector.open()
+            val c = connection()
             conn = c
             if (dead) { c.close(); return@coroutineScope }
             val sender = launch {

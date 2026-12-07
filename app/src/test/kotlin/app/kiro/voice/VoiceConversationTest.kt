@@ -90,21 +90,26 @@ class VoiceConversationTest {
 
     private class FakeSpeaker : Speaker {
         val sessions = mutableListOf<FakeSession>()
+        var warmUps = 0
+        override fun warmUp() { warmUps++ }
         override fun open(onEvent: (SpeakerEvent) -> Unit): SpeakerSession = FakeSession(onEvent).also { sessions += it }
     }
 
-    private inner class Rig(scope: TestScope, handsFree: Boolean = true, bargeIn: Boolean = true) {
+    private inner class Rig(scope: TestScope, handsFree: Boolean = true, bargeIn: Boolean = true, latency: VoiceLatencyLog? = null) {
         val chat = FakeChat()
         val listener = FakeListener()
         val speaker = FakeSpeaker()
         val detector = FakeDetector()
         var ended = 0
-        val conv = VoiceConversation(scope.backgroundScope, chat, listener, speaker, handsFree, bargeIn, detector, onEnded = { ended++ })
+        val conv = VoiceConversation(
+            scope.backgroundScope, chat, listener, speaker, handsFree, bargeIn, detector, onEnded = { ended++ },
+            latency = latency, clock = { scope.testScheduler.currentTime },
+        )
         val phase get() = conv.ui.value.phase
         init { conv.start(); scope.runCurrent() }
     }
 
-    private fun TestScope.rig(handsFree: Boolean = true, bargeIn: Boolean = true) = Rig(this, handsFree, bargeIn)
+    private fun TestScope.rig(handsFree: Boolean = true, bargeIn: Boolean = true, latency: VoiceLatencyLog? = null) = Rig(this, handsFree, bargeIn, latency)
 
     @Test
     fun theHandsFreeRoundTripListensSendsSpeaksAndListensAgain() = runTest {
@@ -453,5 +458,69 @@ class VoiceConversationTest {
         r.conv.setBargeIn(false)
         runCurrent()
         assertEquals(1, r.detector.stops)
+    }
+
+    @Test
+    fun everyStageOfASpokenTurnIsTimed() = runTest {
+        val log = VoiceLatencyLog()
+        val r = rig(latency = log)
+        r.listener.say(VoiceEvent.Partial("…"))
+        advanceTimeBy(1_000)
+        r.listener.say(VoiceEvent.Recognizing)          // end of speech
+        advanceTimeBy(300)
+        r.listener.say(VoiceEvent.Heard("Wie spät ist es?")) // transcript: 300 ms later
+        runCurrent()
+        assertEquals(Phase.THINKING, r.phase)
+        advanceTimeBy(500)
+        r.chat.answer("a:1", "Es ist kurz nach drei. Mehr dazu gleich.") // first text 500 ms after the send
+        runCurrent()
+        val s = r.speaker.sessions.single()
+        advanceTimeBy(200)
+        s.emit(SpeakerEvent.Started)                    // first sound
+        runCurrent()
+        r.chat.finish()
+        runCurrent()
+        s.emit(SpeakerEvent.Finished)
+        runCurrent()
+
+        val line = log.lines.value.single()
+        assertTrue(line, line.contains("Erkennen 300 ms"))
+        assertTrue(line, line.contains("Senden 0 ms"))
+        assertTrue(line, line.contains("1. Token 500 ms"))
+        assertTrue(line, line.contains("Satz→TTS 0 ms"))
+        assertTrue(line, line.contains("1. Ton 200 ms"))
+        assertTrue(line, line.contains("gesamt 1000 ms"))
+    }
+
+    @Test
+    fun aTurnThatNeverSoundsIsStillReportedWithDashes() = runTest {
+        val log = VoiceLatencyLog()
+        val r = rig(latency = log)
+        r.listener.say(VoiceEvent.Recognizing)
+        r.listener.say(VoiceEvent.Heard("Hallo"))
+        runCurrent()
+        r.conv.tap() // interrupt while thinking
+        runCurrent()
+        val line = log.lines.value.single()
+        assertTrue(line, line.contains("1. Ton –"))
+    }
+
+    @Test
+    fun theLogKeepsOnlyTheLastTurns() {
+        val log = VoiceLatencyLog(keep = 3)
+        repeat(5) { log.add("t$it") }
+        assertEquals(listOf("t2", "t3", "t4"), log.lines.value)
+        log.clear()
+        assertTrue(log.lines.value.isEmpty())
+    }
+
+    @Test
+    fun theSpeechSocketIsWarmedAsSoonAsTheTurnIsSent() = runTest {
+        val r = rig()
+        assertEquals(0, r.speaker.warmUps)
+        r.listener.say(VoiceEvent.Heard("Hallo"))
+        runCurrent()
+        assertEquals("warmed before any sentence exists", 1, r.speaker.warmUps)
+        assertTrue(r.speaker.sessions.isEmpty())
     }
 }

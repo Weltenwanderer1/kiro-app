@@ -12,19 +12,60 @@ import app.kiro.protocol.ChatController
 import app.kiro.protocol.ChatScreenState
 import app.kiro.protocol.VoiceTurn
 import app.kiro.protocol.WsSpeakConnection
+import app.kiro.data.Settings
+import app.kiro.voice.local.EnergySpeechDetector
+import app.kiro.voice.local.FailoverListener
+import app.kiro.voice.local.ListenerChoice
+import app.kiro.voice.local.ListenerKind
+import app.kiro.voice.local.LocalAsr
+import app.kiro.voice.local.LocalListener
+import app.kiro.voice.local.ModelStore
+import app.kiro.voice.local.SherpaDecoder
+import app.kiro.voice.local.SherpaSpeechDetector
+import app.kiro.voice.local.SpeechMode
+import app.kiro.voice.local.SpeechModels
+import app.kiro.voice.local.UtteranceEndpointer
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.StateFlow
 
 /** The two device-facing halves of the talk mode for one signed-in session. */
 class VoiceKit(val listener: VoiceListener, val speaker: Speaker, val bargeDetector: BargeDetector? = null)
 
+/** What the talk mode needs from the app to listen with the model on the phone (0.9). Null deps: the old order, as before. */
+class LocalSpeechDeps(
+    val settings: Settings,
+    val store: ModelStore,
+    val latency: VoiceLatencyLog,
+)
+
 /** Builds the real thing; tests replace [app.kiro.AppContainer.voiceFactory] with fakes. */
 object AndroidVoice {
-    fun kit(context: Context, session: AppSession, scope: CoroutineScope): VoiceKit {
+    fun kit(context: Context, session: AppSession, scope: CoroutineScope, deps: LocalSpeechDeps? = null): VoiceKit {
         val app = context.applicationContext
-        val listener: VoiceListener =
-            if (OnDeviceListener.available(app)) OnDeviceListener(app)
-            else RecordingListener(scope, { wav -> session.http.transcribe(wav) }, { AudioRecordSource() })
+        val androidAvailable = OnDeviceListener.available(app)
+        val silence = { UtteranceEndpointer.clampSilence(deps?.settings?.speechSilenceMs ?: UtteranceEndpointer.DEFAULT_SILENCE_MS) }
+        fun server(): VoiceListener = RecordingListener(
+            scope, { wav -> session.http.transcribe(wav) }, { AudioRecordSource() },
+            endpointer = { Endpointer(silenceMs = silence()) },
+        )
+        fun android(): VoiceListener = if (androidAvailable) OnDeviceListener(app, silenceMs = silence) else server()
+
+        val model = deps?.let { SpeechModels.byId(it.settings.speechModelId) }
+        val localReady = model != null && deps.store.isReady(model)
+        val kind = ListenerChoice.choose(deps?.settings?.speechMode ?: SpeechMode.LOCAL, localReady, androidAvailable)
+        val listener: VoiceListener = when (kind) {
+            ListenerKind.LOCAL -> FailoverListener(
+                LocalListener(
+                    scope, LocalAsr({ SherpaDecoder.create(model!!, deps!!.store) }), { AudioRecordSource() },
+                    detector = { SherpaSpeechDetector.create(app.assets) ?: EnergySpeechDetector() },
+                    silenceMs = silence,
+                    onTiming = { t -> deps!!.latency.local(t) },
+                ),
+                fallback = { android() },
+            )
+            ListenerKind.ANDROID -> android()
+            ListenerKind.SERVER_RECORDING -> server()
+        }
         val speaker = StreamingSpeaker(scope, { WsSpeakConnection.open(session.http) }, { AudioTrackOut(app) })
         return VoiceKit(listener, speaker, AndroidBargeDetector())
     }

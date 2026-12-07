@@ -341,6 +341,78 @@ class StreamingSpeakerTest {
         assertTrue(r.events.last() is SpeakerEvent.Failed)
         assertTrue(r.conn.stopped)
     }
+
+    // --- warming the socket up during the wait for the answer ---
+
+    private class CountingConnector(val conns: MutableList<FakeConn> = mutableListOf()) : SpeakConnector {
+        var opens = 0
+        override suspend fun open(): SpeakConnection { opens++; return FakeConn().also { conns += it } }
+    }
+
+    private fun speakerOn(scope: TestScope, c: SpeakConnector, out: FakeOut = FakeOut()) =
+        StreamingSpeaker(scope.backgroundScope, c, { out }, io = StandardTestDispatcher(scope.testScheduler))
+
+    @Test
+    fun aWarmedSocketIsUsedByTheNextReplyInsteadOfDialingAgain() = runTest {
+        val c = CountingConnector()
+        val sp = speakerOn(this, c)
+        sp.warmUp(); runCurrent()
+        assertEquals("dialled ahead of the first sentence", 1, c.opens)
+
+        val session = sp.open { }
+        session.feed("Hallo. "); session.end(); runCurrent()
+        assertEquals("no second dial", 1, c.opens)
+        assertEquals(listOf("Hallo. "), c.conns.single().sent)
+        assertFalse("the warmed socket is not closed under the reply", c.conns.single().closed)
+    }
+
+    @Test
+    fun warmingTwiceStillDialsOnce() = runTest {
+        val c = CountingConnector()
+        val sp = speakerOn(this, c)
+        sp.warmUp(); sp.warmUp(); runCurrent()
+        assertEquals(1, c.opens)
+    }
+
+    @Test
+    fun anUnusedWarmSocketIsClosedAfterTheTtl() = runTest {
+        val c = CountingConnector()
+        val sp = speakerOn(this, c)
+        sp.warmUp(); runCurrent()
+        testScheduler.advanceTimeBy(StreamingSpeaker.WARM_TTL_MS - 1); runCurrent()
+        assertFalse(c.conns.single().closed)
+        testScheduler.advanceTimeBy(2); runCurrent()
+        assertTrue("nobody spoke: the socket is released", c.conns.single().closed)
+        // a reply afterwards starts cold and works
+        val session = sp.open { }
+        session.feed("Später. "); runCurrent()
+        assertEquals(2, c.opens)
+        assertEquals(listOf("Später. "), c.conns.last().sent)
+    }
+
+    @Test
+    fun aReplyTakingTheWarmSocketIsNotKilledByTheTtl() = runTest {
+        val c = CountingConnector()
+        val sp = speakerOn(this, c)
+        sp.warmUp(); runCurrent()
+        val session = sp.open { }
+        session.feed("Lang. "); runCurrent()
+        testScheduler.advanceTimeBy(StreamingSpeaker.WARM_TTL_MS * 2); runCurrent()
+        assertFalse("a reply in progress keeps its socket", c.conns.single().closed)
+    }
+
+    @Test
+    fun aFailedWarmUpIsJustAColdStart() = runTest {
+        var n = 0
+        val good = FakeConn()
+        val sp = speakerOn(this, SpeakConnector { if (n++ == 0) throw app.kiro.protocol.ServerUnreachableException("down") else good })
+        sp.warmUp(); runCurrent()
+        val events = mutableListOf<SpeakerEvent>()
+        val session = sp.open { events += it }
+        session.feed("Hallo. "); runCurrent()
+        assertEquals(listOf("Hallo. "), good.sent)
+        assertTrue(events.none { it is SpeakerEvent.Failed })
+    }
 }
 
 /** All work here lives in `backgroundScope`, which `advanceUntilIdle` ignores; run what is due, a few times over. */

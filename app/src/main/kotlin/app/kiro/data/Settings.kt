@@ -3,6 +3,9 @@ package app.kiro.data
 import android.content.Context
 import android.content.SharedPreferences
 import app.kiro.update.UpdatePrefs
+import app.kiro.voice.local.SpeechMode
+import app.kiro.voice.local.SpeechModels
+import app.kiro.voice.local.UtteranceEndpointer
 import app.kiro.wake.WakeConfig
 import app.kiro.wake.WakeMode
 import app.kiro.wake.WakeThreshold
@@ -33,6 +36,23 @@ class Settings(val prefs: SharedPreferences) : WakeConfig, UpdatePrefs {
     var talkBargeIn: Boolean
         get() = prefs.getBoolean("talk_barge_in", true)
         set(v) = prefs.edit().putBoolean("talk_barge_in", v).apply()
+
+    // ---- Spracherkennung (0.9) ----
+
+    /** "Lokal" (default: the model on the phone as soon as it is downloaded, else Android), "Android", or "Server". */
+    var speechMode: SpeechMode
+        get() = SpeechMode.of(prefs.getString("speech_mode", null))
+        set(v) = prefs.edit().putString("speech_mode", v.code).apply()
+
+    /** Which downloaded model the local recognizer uses (an id of [SpeechModels]). */
+    var speechModelId: String
+        get() = SpeechModels.byId(prefs.getString("speech_model", null))?.id ?: SpeechModels.default.id
+        set(v) = prefs.edit().putString("speech_model", v).apply()
+
+    /** The pause (ms) after which the local recognizer treats an utterance as finished. */
+    var speechSilenceMs: Int
+        get() = UtteranceEndpointer.clampSilence(prefs.getInt("speech_silence_ms", UtteranceEndpointer.DEFAULT_SILENCE_MS))
+        set(v) = prefs.edit().putInt("speech_silence_ms", UtteranceEndpointer.clampSilence(v)).apply()
 
     /** Chat: show the tool chips ("web_search · …") between the messages. Default OFF; hiding changes only what is drawn. */
     var showToolCalls: Boolean

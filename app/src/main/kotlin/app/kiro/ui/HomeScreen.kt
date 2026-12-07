@@ -175,6 +175,7 @@ fun SettingsSheet(
     updates: UpdateUi? = null,
     assist: AssistSettingsUi? = null,
     chat: ChatDisplaySettingsUi? = null,
+    speech: SpeechSettingsUi? = null,
 ) {
     var confirm by remember { mutableStateOf(false) }
     var licenses by remember { mutableStateOf(false) }
@@ -196,6 +197,7 @@ fun SettingsSheet(
             }
             if (push != null) PushSettings(push)
             if (actions != null) ActionSettings(actions)
+            if (speech != null) SpeechSettings(speech)
             if (wake != null) WakeSettings(wake)
             if (assist != null) AssistSettings(assist)
             if (chat != null) ChatDisplaySettings(chat)

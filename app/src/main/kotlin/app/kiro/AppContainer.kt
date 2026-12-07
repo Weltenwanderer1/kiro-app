@@ -46,7 +46,13 @@ import app.kiro.voice.Origin
 import app.kiro.voice.AudioRecordSource
 import app.kiro.voice.ServiceLink
 import app.kiro.voice.VoiceChannels
+import app.kiro.voice.LocalSpeechDeps
 import app.kiro.voice.VoiceKit
+import app.kiro.voice.VoiceLatencyLog
+import app.kiro.voice.local.ModelDownloader
+import app.kiro.voice.local.ModelStore
+import app.kiro.voice.local.OkHttpModelFetcher
+import app.kiro.voice.local.SpeechModelManager
 import app.kiro.dist.DistEndpoint
 import app.kiro.dist.DistHttp
 import app.kiro.dist.forDist
@@ -140,7 +146,14 @@ class AppContainer(
 
     /** Microphone and speaker of the talk mode; tests swap in fakes. */
     var voiceFactory: (AppSession, CoroutineScope) -> VoiceKit =
-        { s, sc -> AndroidVoice.kit(app, s, sc) }
+        { s, sc -> AndroidVoice.kit(app, s, sc, LocalSpeechDeps(settings, speechStore, voiceLatency)) }
+
+    // ---- speech recognition on the phone (0.9): the model is downloaded on request, never part of the APK ----
+    val speechStore = ModelStore(java.io.File(app.filesDir, "stt"))
+    val speechModels = SpeechModelManager(scope, speechStore, ModelDownloader(speechStore, OkHttpModelFetcher()))
+
+    /** Where the time of a spoken turn goes (in memory; the settings show the last turns). */
+    val voiceLatency = VoiceLatencyLog(sink = { android.util.Log.i("KiroVoice", it) })
 
     val attachments = AttachmentReader(app)
     val lock = AppLock(enabled = { settings.lockEnabled })
@@ -205,6 +218,7 @@ class AppContainer(
         headset = headsetProxy,
         onFalseStart = { settings.wakeFalseStarts = settings.wakeFalseStarts + 1 },
         onChange = { wake.refresh() },
+        latency = voiceLatency,
     )
 
     /** "Hey Kiro": the keyword listener. Off until the user switches it on. */
@@ -315,6 +329,7 @@ class AppContainer(
         scope.launch(Dispatchers.IO) { outbox.load(outboxStorage.load()) }
         updates.cleanup()
         heute.loadSaved()
+        speechModels.refresh()
         // A background turn keeps the gateway connection open, then lets go again.
         scope.launch {
             turns.holding.collect { holding ->

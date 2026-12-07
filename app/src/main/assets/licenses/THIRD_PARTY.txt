@@ -1,7 +1,7 @@
 Kiro – Lizenzen der enthaltenen Open-Source-Teile
 ==================================================
 
-Die App selbst ist privat (Günther). Für „Hey Kiro“ (lokale Aktivierungswort-Erkennung) enthält sie folgende fremde Teile.
+Die App selbst ist privat (Günther). Für „Hey Kiro“ (lokale Aktivierungswort-Erkennung) und die lokale Spracherkennung im Live-Chat enthält sie folgende fremde Teile.
 Die Erkennung läuft vollständig auf dem Handy: kein Audio verlässt es, nichts wird gespeichert.
 
 1. sherpa-onnx 2.0.3 (Keyword Spotting, Java-API und native Bibliothek libsherpa-onnx-jni.so)
@@ -35,6 +35,22 @@ Die Erkennung läuft vollständig auf dem Handy: kein Audio verlässt es, nichts
    Urheber: Chris Banes (Copyright 2023 Chris Banes)
    Lizenz: Apache License 2.0 (Volltext unten), unverändert eingebunden.
 
+6. Silero VAD (Spracherkennung im Live-Chat: erkennt, wann du aufhörst zu sprechen; Datei silero_vad.onnx, unverändert, in assets/vad/)
+   Quelle: https://github.com/snakers4/silero-vad, als Datei aus dem sherpa-onnx-Release
+   https://github.com/k2-fsa/sherpa-onnx/releases/tag/asr-models (SHA-256 9e2449e1087496d8d4caba907f23e0bd3f78d91fa552479bb9c23ac09cbb1fd6)
+   Urheber: Silero Team (Copyright (c) 2020-present Silero Team)
+   Lizenz: MIT (Volltext unten).
+
+7. Whisper small / base (optionale Spracherkennungs-Modelle; NICHT im APK, werden nur auf Wunsch geladen)
+   Gewichte: OpenAI Whisper (Copyright (c) 2022 OpenAI), Lizenz MIT (Volltext unten). Quelle der ONNX-int8-Umwandlung durch k2-fsa:
+   https://huggingface.co/csukuangfj/sherpa-onnx-whisper-small und .../sherpa-onnx-whisper-base (feste Commits, SHA-256 im App-Code).
+
+8. NVIDIA Parakeet-TDT-0.6B-v3 (optionales Spracherkennungs-Modell, Standard; NICHT im APK, wird nur auf Wunsch geladen)
+   Urheber: NVIDIA Corporation. Quelle: https://huggingface.co/nvidia/parakeet-tdt-0.6b-v3
+   Lizenz: Creative Commons Attribution 4.0 International (CC-BY-4.0), https://creativecommons.org/licenses/by/4.0/
+   Änderung: von k2-fsa in ONNX umgewandelt und auf int8 quantisiert (https://huggingface.co/csukuangfj/sherpa-onnx-nemo-parakeet-tdt-0.6b-v3-int8,
+   fester Commit, SHA-256 im App-Code). Das Modell wird von der App nur ausgeführt, nicht weiterverbreitet.
+
 Die Texte der Lizenzen folgen unverändert.
 
 ------------------------------------------------------------------------------------------------------------------------
@@ -62,6 +78,40 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
+
+------------------------------------------------------------------------------------------------------------------------
+MIT License (Silero VAD, Whisper)
+------------------------------------------------------------------------------------------------------------------------
+
+Copyright (c) 2020-present Silero Team (Silero VAD)
+Copyright (c) 2022 OpenAI (Whisper)
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+------------------------------------------------------------------------------------------------------------------------
+Creative Commons Attribution 4.0 International (Parakeet-TDT-0.6B-v3)
+------------------------------------------------------------------------------------------------------------------------
+
+Das Modell steht unter CC-BY-4.0. Den vollständigen Lizenztext findest du unter
+https://creativecommons.org/licenses/by/4.0/legalcode.de (deutsch) bzw. .../legalcode (englisch).
+Namensnennung: "parakeet-tdt-0.6b-v3" von NVIDIA, Lizenz CC-BY-4.0; Änderungen: ONNX-Umwandlung und int8-Quantisierung durch k2-fsa.
+Es wird keine Billigung durch NVIDIA oder k2-fsa behauptet.
 
 ------------------------------------------------------------------------------------------------------------------------
 Apache License 2.0 (sherpa-onnx, Keyword-Spotting-Modell, Haze)

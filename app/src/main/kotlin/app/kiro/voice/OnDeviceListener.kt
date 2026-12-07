@@ -19,6 +19,8 @@ import androidx.core.content.ContextCompat
 class OnDeviceListener(
     private val context: Context,
     private val create: (Context) -> SpeechRecognizer = { SpeechRecognizer.createOnDeviceSpeechRecognizer(it) },
+    /** The pause (ms) after which the recognizer should call the utterance finished; engines treat it as a hint. */
+    private val silenceMs: () -> Int = { 1_500 },
 ) : VoiceListener {
     private var rec: SpeechRecognizer? = null
     private var sink: (VoiceEvent) -> Unit = {}
@@ -37,7 +39,8 @@ class OnDeviceListener(
         putExtra(RecognizerIntent.EXTRA_PREFER_OFFLINE, true)
         putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 1)
         putExtra(RecognizerIntent.EXTRA_CALLING_PACKAGE, context.packageName)
-        putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_COMPLETE_SILENCE_LENGTH_MILLIS, 1_500L)
+        putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_COMPLETE_SILENCE_LENGTH_MILLIS, silenceMs().toLong())
+        putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_POSSIBLY_COMPLETE_SILENCE_LENGTH_MILLIS, silenceMs().toLong())
     }
 
     private val callbacks = object : RecognitionListener {

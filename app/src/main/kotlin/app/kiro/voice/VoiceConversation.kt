@@ -69,6 +69,12 @@ sealed interface SpeakerEvent {
 /** Reads one reply aloud. Callbacks arrive on the main thread; implementations never throw. */
 interface Speaker {
     fun open(onEvent: (SpeakerEvent) -> Unit): SpeakerSession
+
+    /**
+     * Called as soon as a turn is sent, long before the first sentence exists: a speaker may use the wait for the answer
+     * to open its connection (ticket + handshake are a few round trips). Must be harmless when no [open] follows.
+     */
+    fun warmUp() {}
 }
 
 interface SpeakerSession {
@@ -99,6 +105,9 @@ class VoiceConversation(
     private val noAnswerMs: Long = 25_000,
     private val speechDrainMs: Long = 180_000,
     private val onEnded: () -> Unit = {},
+    /** Timings of every turn (0.9): where the time between "I stopped talking" and "Kiro talks" goes. Null: not measured. */
+    private val latency: VoiceLatencyLog? = null,
+    private val clock: () -> Long = { System.nanoTime() / 1_000_000 },
 ) {
     private val _ui = MutableStateFlow(VoiceUi(handsFree = handsFree, bargeIn = bargeIn))
     val ui: StateFlow<VoiceUi> = _ui.asStateFlow()
@@ -111,6 +120,7 @@ class VoiceConversation(
     private var turnJob: Job? = null
     private var speakerSession: SpeakerSession? = null
     private var released = false
+    private var trace = VoiceTurnTrace(clock) // milestones of the turn that is being spoken / awaited
     private var watch = 0 // bumped on every start/stop of the detector: a late callback of an older watch is ignored
 
     fun start() = post(VoiceEvent.Begin)
@@ -133,6 +143,11 @@ class VoiceConversation(
     }
 
     private fun handle(e: VoiceEvent) {
+        when (e) {
+            VoiceEvent.Recognizing -> if (_ui.value.phase == Phase.LISTENING) trace.speechEnded()
+            is VoiceEvent.Heard -> if (_ui.value.phase == Phase.LISTENING) trace.heard()
+            else -> Unit
+        }
         val step = try {
             VoiceMachine.reduce(_ui.value, e)
         } catch (t: Throwable) {
@@ -151,7 +166,7 @@ class VoiceConversation(
 
     private fun run(fx: VoiceEffect) {
         when (fx) {
-            VoiceEffect.StartListening -> guard("Mikrofon konnte nicht gestartet werden") { listener.start(::post) }
+            VoiceEffect.StartListening -> guard("Mikrofon konnte nicht gestartet werden") { trace = VoiceTurnTrace(clock); listener.start(::post) }
             VoiceEffect.FinishListening -> guard("Aufnahme konnte nicht beendet werden") { listener.finish() }
             VoiceEffect.CancelListening -> runCatching { listener.cancel() }
             VoiceEffect.DownloadModel -> runCatching { listener.downloadModel() }
@@ -192,6 +207,8 @@ class VoiceConversation(
         val baseCount = before.size
         val baseLastId = before.lastOrNull()?.id
 
+        val tr = trace
+        speaker.warmUp() // the speech socket is opened while the model is still thinking
         val filter = SpeechTextFilter()
         var session: SpeakerSession? = null
         var speechDead = false
@@ -205,11 +222,12 @@ class VoiceConversation(
 
         fun speak(chunk: String) {
             if (chunk.isBlank() || speechDead || gen != turn) return
+            tr.firstSentence()
             if (session == null) {
                 session = speaker.open { ev ->
                     if (gen != turn) return@open
                     when (ev) {
-                        SpeakerEvent.Started -> post(VoiceEvent.SpeechStarted)
+                        SpeakerEvent.Started -> { tr.firstSound(); post(VoiceEvent.SpeechStarted) }
                         SpeakerEvent.Finished -> speechDone.complete(Unit)
                         is SpeakerEvent.Failed -> {
                             speechDead = true
@@ -241,6 +259,7 @@ class VoiceConversation(
                     bubbleId = item.id
                     val done = spokenLen[item.id] ?: 0
                     if (item.text.length > done) {
+                        tr.firstToken()
                         speak(filter.feed(item.text.substring(done)))
                         spokenLen[item.id] = item.text.length
                     }
@@ -267,6 +286,7 @@ class VoiceConversation(
                 val reason = chat.state.value.chat.items.drop(baseCount).filterIsInstance<ChatItem.User>().firstOrNull()?.error
                 outcome.complete(reason ?: "Senden fehlgeschlagen – die Nachricht steht im Chat")
             } else {
+                tr.submitted()
                 // Accepted, but nothing starts: do not sit in "Denkt nach …" forever.
                 delay(noAnswerMs)
                 if (!seenRunning && !sawAnswer) outcome.complete("Keine Antwort erhalten")
@@ -296,6 +316,7 @@ class VoiceConversation(
             speakerSession = null
             if (gen == turn) post(VoiceEvent.ReplyFinished(notice))
         } finally {
+            if (tr.claimPublish()) latency?.let { log -> runCatching { log.turn(tr.timing()) } }
             send.cancel(); collector.cancel(); idleJob?.cancel()
             // Whatever ended the turn (cancel included), the speaker must not keep talking on its own.
             session?.let { if (gen != turn || released) it.cancel() }
