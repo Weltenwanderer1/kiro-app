@@ -34,6 +34,7 @@ import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.shadows.ShadowNetworkCapabilities
 import java.io.File
+import kotlinx.coroutines.cancel
 import java.io.RandomAccessFile
 import java.util.Collections
 
@@ -161,15 +162,21 @@ open class StartupLikeGuentherTest {
 
     @get:Rule val compose = createAndroidComposeRule<MainActivity>()
 
-    @After fun cleanModelFiles() {
-        File(app().filesDir, "stt").deleteRecursively() // sparse, but the JVM's temp dir is small on some machines
-    }
-
-    @After fun noCrash() {
-        compose.waitForIdle()
-        Thread.sleep(300) // IO coroutines of the start (inbox, models, outbox) get their turn
-        compose.waitForIdle()
-        assertTrue("Absturz beim Start: " + crashes.joinToString("\n---\n") { it.stackTraceToString().take(1500) }, crashes.isEmpty())
+    // One @After (JUnit does not order several): look for a crash first, then tear the real app down. A conversation that stays
+    // open keeps its audio and socket loops running for the rest of the JVM and starves the other tests (CI: LiveTalkFlowTest
+    // timed out on a 2-core runner, never on a bigger machine).
+    @After fun noCrashThenTearDown() {
+        try {
+            compose.waitForIdle()
+            Thread.sleep(300) // IO coroutines of the start (inbox, models, outbox) get their turn
+            compose.waitForIdle()
+            assertTrue("Absturz beim Start: " + crashes.joinToString("\n---\n") { it.stackTraceToString().take(1500) }, crashes.isEmpty())
+        } finally {
+            val container = runCatching { app().container }.getOrNull()
+            runCatching { container?.talk?.end() }
+            runCatching { container?.scope?.cancel() }
+            File(app().filesDir, "stt").deleteRecursively() // sparse, but the JVM's temp dir is small on some machines
+        }
     }
 
     private fun app() = ApplicationProvider.getApplicationContext<Application>() as KiroApplication
