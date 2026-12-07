@@ -19,7 +19,7 @@ import java.security.MessageDigest
 
 /**
  * Live probe of "Live-Gespräch starten" (0.9) against the real gateway, with the app's own code: a fresh session of the
- * profile gets the live model (Claude Haiku) and depth (low) through `session.mutate`, and the gateway's session status
+ * profile gets the live model (Claude Haiku) and depth (none = thinking off) through `session.mutate`, and the gateway's session status
  * (`session.resume`) says so. NO turn is sent (the Claude quota stays untouched). The probe session is deleted at the end
  * and the deletion is read back; `config.yaml` must not change.
  *
@@ -37,7 +37,7 @@ class LiveTalkProbe {
     private fun md5(f: File): String = MessageDigest.getInstance("MD5").digest(f.readBytes()).joinToString("") { "%02x".format(it) }
 
     @Test
-    fun aFreshLiveSessionReallyRunsOnHaikuWithLowDepthAndIsDeletedAfterwards() = runBlocking {
+    fun aFreshLiveSessionReallyRunsOnHaikuWithThinkingOffAndIsDeletedAfterwards() = runBlocking {
         val base = System.getenv("KIRO_LIVE_PROBE")
         assumeTrue("set KIRO_LIVE_PROBE=<base url> to run against the real gateway", !base.isNullOrBlank())
         val out = File(System.getenv("KIRO_LIVE_OUT") ?: "build/live-talk-probe.txt").also { it.parentFile?.mkdirs() }
@@ -84,7 +84,7 @@ class LiveTalkProbe {
             assertNotNull(probeId)
             note("created session=$probeId confirmed=${s.chat.selection} pending=${s.pending} notice=${s.modelNotice}")
             assertEquals("claude-haiku-5-5[1m]", s.chat.selection.model)
-            assertEquals("low", s.chat.selection.effort)
+            assertEquals("none", s.chat.selection.effort)
             assertNull(s.pending)
             assertNull(s.modelNotice)
 
@@ -93,7 +93,7 @@ class LiveTalkProbe {
             note("gateway session status (session.resume): ${snap.selection} rev=${snap.revision} running=${snap.running}")
             assertEquals("claude-haiku-5-5[1m]", snap.selection.model)
             assertTrue(snap.selection.provider.orEmpty(), cat.sameProvider(LiveModel.DEFAULT_PROVIDER, snap.selection.provider.orEmpty()))
-            assertEquals("low", snap.selection.effort)
+            assertEquals("none", snap.selection.effort)
             assertFalse(snap.running)
             snap.subscriptionId?.let { runCatching { api.detach(probeId!!, it) } }
 

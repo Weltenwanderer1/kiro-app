@@ -29,6 +29,7 @@ import app.kiro.Contacts
 import app.kiro.protocol.CatalogState
 import app.kiro.protocol.LiveModel
 import app.kiro.protocol.LiveModelChoice
+import app.kiro.protocol.ModelNames
 import app.kiro.protocol.ModelOption
 import app.kiro.protocol.ModelSelection
 
@@ -78,6 +79,7 @@ fun LiveModelSettings(l: LiveModelSettingsUi) {
                 title = "Modell für Live-Gespräche",
                 hint = "Gilt für jedes neue Live-Gespräch, nicht für deine anderen Gespräche.",
                 defaultLabel = "Standard des Servers",
+                efforts = ModelNames.liveEfforts,
             )
         }
     }

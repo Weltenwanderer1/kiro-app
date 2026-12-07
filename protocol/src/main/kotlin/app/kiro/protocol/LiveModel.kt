@@ -21,7 +21,8 @@ data class LiveModelResolution(
 )
 
 object LiveModel {
-    const val DEFAULT_EFFORT = "low"
+    /** "none" = thinking off (the server takes it as `reasoning`=none, see session.mutate); live talk wants the first word fast. */
+    const val DEFAULT_EFFORT = "none"
 
     /** The provider the default model lives with (the Claude subscription). */
     const val DEFAULT_PROVIDER = "claude-subscription-directsdk-experimental"
@@ -29,7 +30,7 @@ object LiveModel {
     /** Used while the server's list is not (yet) known; real ids are looked up in the catalogue ([resolve]). */
     val FALLBACK_DEFAULT = ModelOption(DEFAULT_PROVIDER, "claude-haiku-5-5[1m]")
 
-    fun effortOrDefault(effort: String?): String = effort?.takeIf { it in ModelNames.efforts } ?: DEFAULT_EFFORT
+    fun effortOrDefault(effort: String?): String = effort?.takeIf { it in ModelNames.liveEfforts } ?: DEFAULT_EFFORT
 
     /** Every model the server offers (main lists first), in the order of the sheet. */
     fun options(catalog: ModelCatalog): List<ModelOption> = catalog.groups.flatMap { it.main + it.more }
@@ -60,7 +61,7 @@ object LiveModel {
     /** One line for the settings: what a live conversation will use, or why it falls back. */
     fun summary(catalog: ModelCatalog?, choice: LiveModelChoice): String {
         val r = resolve(catalog, choice)
-        val depth = "Denktiefe ${ModelNames.effortChoiceLabel(r.effort).lowercase()}"
+        val depth = if (r.effort == ModelNames.EFFORT_OFF) "Denken aus" else "Denktiefe ${ModelNames.effortChoiceLabel(r.effort).lowercase()}"
         val model = r.option?.let { ModelNames.displayName(it.id) } ?: catalog?.default?.let { "Standard (${ModelNames.displayName(it.id)})" } ?: "Standardmodell"
         return "$model · $depth"
     }

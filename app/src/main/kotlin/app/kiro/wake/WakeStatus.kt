@@ -35,13 +35,14 @@ object WakeStatusText {
         )
         !f.serviceRunning -> WakeDiagnosis(WakeWhy.SERVICE_STARTING, "Der Hör-Dienst startet gerade …", WakeFix.RETRY)
         f.testing -> WakeDiagnosis(WakeWhy.TESTING, "Der Test läuft – das Zuhören ist solange angehalten")
+        f.keyboardOpen -> WakeDiagnosis(WakeWhy.KEYBOARD, "Die Tastatur ist offen – das Zuhören ist solange angehalten, damit ihr Mikrofon frei ist")
         !f.notificationsAllowed -> WakeDiagnosis(WakeWhy.LISTENING, "Hört zu (Mitteilungen sind aus: die Anzeige „Kiro hört zu“ fehlt)", WakeFix.NOTIFICATIONS)
         else -> WakeDiagnosis(WakeWhy.LISTENING, "Hört zu")
     }
 }
 
 /** Why "Hey Kiro" is (not) listening. */
-enum class WakeWhy { OFF, SIGNED_OUT, CONVERSATION, NO_MIC_PERMISSION, ENGINE_ERROR, PAUSED, WAITING_FOR_CHARGER, NEEDS_APP_OPEN, NOTIFICATIONS_OFF, SERVICE_STARTING, TESTING, LISTENING }
+enum class WakeWhy { OFF, SIGNED_OUT, CONVERSATION, NO_MIC_PERMISSION, ENGINE_ERROR, PAUSED, WAITING_FOR_CHARGER, NEEDS_APP_OPEN, NOTIFICATIONS_OFF, SERVICE_STARTING, TESTING, KEYBOARD, LISTENING }
 
 /** The button next to the reason: what the user can do about it. */
 enum class WakeFix(val label: String) {
@@ -71,4 +72,6 @@ data class WakeFacts(
     val appVisible: Boolean,
     val notificationsAllowed: Boolean,
     val testing: Boolean,
+    /** The soft keyboard is open: its voice typing gets the microphone. */
+    val keyboardOpen: Boolean = false,
 )

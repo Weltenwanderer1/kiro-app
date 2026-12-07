@@ -12,12 +12,13 @@ class LiveModelTest {
     private val catalog get() = ModelCatalog.parse(Fixtures.resultOf("13_model", "model.options"))
 
     @Test
-    fun theDefaultIsClaudeHaikuWithLowDepth() {
+    fun theDefaultIsClaudeHaikuWithThinkingOff() {
         val r = LiveModel.resolve(catalog, LiveModelChoice())
         assertEquals(ModelOption(claude, "claude-haiku-5-5[1m]"), r.option)
-        assertEquals("low", r.effort)
+        assertEquals("none", r.effort)
         assertNull(r.notice)
-        assertEquals("Claude Haiku 5.5 (schnell) · Denktiefe niedrig", LiveModel.summary(catalog, LiveModelChoice()))
+        assertEquals("Claude Haiku 5.5 (schnell) · Denken aus", LiveModel.summary(catalog, LiveModelChoice()))
+        assertEquals("a chosen depth is still named", "Claude Haiku 5.5 (schnell) · Denktiefe niedrig", LiveModel.summary(catalog, LiveModelChoice(effort = "low")))
     }
 
     @Test
@@ -63,9 +64,12 @@ class LiveModelTest {
     }
 
     @Test
-    fun anUnknownDepthBecomesLow() {
-        assertEquals("low", LiveModel.resolve(catalog, LiveModelChoice(effort = "turbo")).effort)
-        assertEquals("low", LiveModel.effortOrDefault(null))
+    fun anUnknownDepthBecomesThinkingOff() {
+        assertEquals("none", LiveModel.resolve(catalog, LiveModelChoice(effort = "turbo")).effort)
+        assertEquals("none", LiveModel.effortOrDefault(null))
+        assertEquals("a depth the user picked survives", "low", LiveModel.effortOrDefault("low"))
+        assertEquals("thinking off is what the server calls reasoning=none", listOf("none", "low", "medium", "high"), ModelNames.liveEfforts)
+        assertEquals("the chat sheet keeps its three depths", listOf("low", "medium", "high"), ModelNames.efforts)
         assertTrue(LiveModel.options(catalog).any { it.id == "claude-haiku-5-5[1m]" })
     }
 }

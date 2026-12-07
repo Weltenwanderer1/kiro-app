@@ -5,12 +5,18 @@ Der Live-Chat erkennt Sprache jetzt auf dem Handy mit sherpa-onnx (Parakeet oder
 Die Einstellung „Spracherkennung“ hat drei Stufen: **Lokal** (Standard, sobald ein Modell geladen ist), **Android** (wie bisher), **Server** (Aufnahme → Gateway).
 Fehlt das Modell oder lässt es sich nicht laden, hört die App ohne Zutun des Nutzers über die Android-Erkennung weiter (`FailoverListener`, `VoiceEvent.ListenFailed.unavailable`).
 
-## Modelle (nie im APK; Download nur auf Nachfrage, HTTPS, SHA-256, feste Commits)
+## Modelle (nie im APK; Download ohne Nachfrage, HTTPS, SHA-256, feste Commits)
 | Modell | Größe | Lizenz | Hinweis |
 |---|---|---|---|
 | Parakeet-TDT-0.6B-v3 int8 (Standard) | 671 MB | CC-BY-4.0 | Deutsch, erkennt Sprache selbst |
 | Whisper small int8 | 375 MB | MIT | Deutsch fest |
 | Whisper base int8 | 160 MB | MIT | klein, ungenau bei Eigennamen („Kiro“ → „Kier“) |
+
+**Download ohne Nachfrage (Entscheidung Günther 07.12.):** kein Größenhinweis, kein Bestätigungsdialog, kein WLAN-Zwang. Das Modell kommt von allein, wenn „Lokal“ gewählt oder Standard ist und es fehlt:
+1. beim Öffnen der Einstellung „Spracherkennung“ (Modus Lokal, gewähltes Modell fehlt),
+2. beim Antippen von „Lokal“,
+3. beim Start des ersten Live-Gesprächs (`AndroidVoice.kit` → `LocalSpeechDeps.onModelMissing`); dieses Gespräch läuft noch mit der Android-Erkennung, das nächste lokal.
+„Laden“ / „Erneut versuchen“ starten sofort. Der Fortschritt steht in den Einstellungen (Balken, Prozent). Nach „Abbrechen“ oder „Löschen“ lädt nichts mehr von allein (`Settings.speechAutoDownload = false`), bis „Laden“ oder „Lokal“ gewählt wird. Ein fehlgeschlagener Download (z. B. falsche Prüfsumme) wird nie automatisch wiederholt (`SpeechModelManager.ensure` startet nur aus „fehlt“), sonst würde ein falsch liefernder Spiegel bei jedem Gespräch 671 MB kosten. Der Download läuft im App-Scope, nicht in einem eigenen Dienst: stirbt der Prozess, setzt der nächste Start per Range fort.
 
 Die Dateinamen auf dem Handy kommen aus dem Katalog (`voice/local/SpeechModels.kt`), nie aus dem Netz. Ein Teil-Download wird fortgesetzt, bei falscher Prüfsumme gelöscht.
 Silero VAD (0,6 MB) liegt im APK (`assets/vad/silero_vad.onnx`).
@@ -50,3 +56,12 @@ Server-TTS (`/api/audio/speak-stream`, ohne LLM): vom Senden des Texts bis zum e
 
 ## Was am Server liegt (nur gemessen, nicht geändert)
 Siehe Handoff der Karte t_8e9c565a: Zeit bis zum ersten Token (1,5–2 s auch bei Haiku/low), Kaltstart der ersten Antwort einer Session, 250-KB-Kontext ohne Cache (6,3 s bis zum ersten Token), TTS-Anlauf von 0,9 s je Antwort.
+
+## Live-Gespräche: Denken aus als Standard (07.12.)
+`LiveModel.DEFAULT_EFFORT = "none"` (Server-Wort für Thinking aus, `session.mutate reasoning`). In der Einstellung „Modell für Live-Gespräche“ steht „Aus“ als erste Tiefe (`ModelNames.liveEfforts`); die Tiefen-Chips im Chat bleiben bei Niedrig/Mittel/Hoch, zeigen „Aus“ nur, wenn die Sitzung so läuft.
+Messung gegen :9120 (`spike/probe_thinking.py`, je Lauf eine frische Haiku-5.5-Session, ein kurzer Turn, Sekunden bis zum ersten Token, 3 Läufe je Wert, abwechselnd):
+| Frage | low | none |
+|---|---|---|
+| Haferflocken (2 Sätze) | 2,53 / 2,67 / 2,49 (Ø 2,56) | 2,81 / 2,66 / 2,57 (Ø 2,68) |
+| 17×23 (1 Satz) | 2,15 / 2,62 / 2,71 (Ø 2,50) | 2,60 / 2,55 / 2,58 (Ø 2,58) |
+Ergebnis: Der Wert kommt an (Session meldet `reasoning_effort=none`, `reasoning_effort_wire` leer = Thinking aus), aber **kein messbarer Gewinn** bei Haiku (Unterschied im Rauschen, none eher +0,1 s). Haiku emittiert bei low auf solche Fragen ohnehin keine Reasoning-Tokens (`reasoning_tokens: 0`). `thinking.delta` kommt weiter: das sind keine Gedanken des Modells, sondern Spinner-Texte des Gateways („musing…“) und kommen bei jedem Wert. Echte Gedanken wären `reasoning.delta`; die kamen weder bei low noch bei none.

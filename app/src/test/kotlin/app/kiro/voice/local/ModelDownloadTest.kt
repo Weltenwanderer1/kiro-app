@@ -324,6 +324,59 @@ class SpeechModelManagerTest {
     }
 
     @Test
+    fun ensureStartsAMissingModelWithoutAskingAndOnlyOnce() = runTest {
+        val m = model()
+        var calls = 0
+        val counting = ModelFetcher { url, _ -> calls++; FetchResponse(200, data.size.toLong(), url, ByteArrayInputStream(data)) }
+        val mgr = manager(m, counting)
+        assertTrue("started", mgr.ensure(m))
+        assertTrue(mgr.states.value["m1"] is ModelState.Downloading)
+        assertFalse("one already runs", mgr.ensure(m))
+        runCurrent()
+        assertEquals(ModelState.Ready, mgr.states.value["m1"])
+        assertEquals(1, calls)
+        assertFalse("nothing to do once it is there", mgr.ensure(m))
+        assertEquals(1, calls)
+    }
+
+    @Test
+    fun ensureSeesAModelThatIsAlreadyOnDiskEvenBeforeTheFirstRefresh() = runTest {
+        val m = model()
+        val mgr = manager(m, ok)
+        mgr.download(m); runCurrent()
+        val fresh = manager(m, ModelFetcher { _, _ -> error("no request expected") })
+        assertEquals(ModelState.Missing, fresh.states.value["m1"])
+        assertFalse(fresh.ensure(m))
+        assertEquals(ModelState.Ready, fresh.states.value["m1"])
+    }
+
+    @Test
+    fun ensureNeverRetriesAFailedDownloadByItself() = runTest {
+        val m = model(sha = "f".repeat(64))
+        var calls = 0
+        val counting = ModelFetcher { url, _ -> calls++; FetchResponse(200, data.size.toLong(), url, ByteArrayInputStream(data)) }
+        val mgr = manager(m, counting)
+        assertTrue(mgr.ensure(m)); runCurrent()
+        assertTrue(mgr.states.value["m1"] is ModelState.Failed)
+        assertFalse("a wrong checksum must not cost the whole download again on every call", mgr.ensure(m))
+        runCurrent()
+        assertEquals(1, calls)
+        mgr.download(m) // the explicit "Erneut versuchen" does retry
+        runCurrent()
+        assertEquals(2, calls)
+    }
+
+    @Test
+    fun ensureKeepsTheProtectionNoPlainHttp() = runTest {
+        val m = SpeechModel("m1", "M", Engine.WHISPER, "", "MIT", listOf(ModelFile(SpeechModels.TOKENS, "http://example.test/t", data.size.toLong(), sha(data))))
+        var calls = 0
+        val mgr = manager(m, ModelFetcher { url, _ -> calls++; FetchResponse(200, data.size.toLong(), url, ByteArrayInputStream(data)) })
+        mgr.ensure(m); runCurrent()
+        assertTrue(mgr.states.value["m1"] is ModelState.Failed)
+        assertEquals("not a single request over http", 0, calls)
+    }
+
+    @Test
     fun deleteRemovesAReadyModel() = runTest {
         val m = model()
         val mgr = manager(m, ok)

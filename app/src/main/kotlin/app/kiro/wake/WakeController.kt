@@ -73,6 +73,7 @@ class WakeController(
     private var wasConversation = false
     private var lastFailure: String? = null
     private var testing = false
+    private var keyboard = false
 
     /** The switch in the settings. */
     fun enable() {
@@ -103,12 +104,25 @@ class WakeController(
         refresh()
     }
 
+    /**
+     * The soft keyboard is up (0.9). The microphone of the keyboard's voice typing (FUTO Keyboard, Gboard) is the one the user
+     * wants then, and Android gives the microphone to the app with the screen on top when two apps capture at once, the other
+     * one only gets silence ("Is your microphone blocked?" on FUTO's side): so the keyword listener lets go while the keyboard
+     * is open and listens again when it closes (or the app leaves the screen). Not stored.
+     */
+    fun setKeyboardOpen(on: Boolean) {
+        if (keyboard == on) return
+        keyboard = on
+        refresh()
+    }
+
     /** The reason for the status line of the settings (see [WakeStatusText.diagnose]). */
     fun diagnose(notificationsAllowed: Boolean): WakeDiagnosis = WakeStatusText.diagnose(
         WakeFacts(
             enabled = config.wakeEnabled, signedIn = signedIn(), conversation = conversationActive(), micAllowed = micAllowed(),
             engineFailed = unavailable, lastFailure = lastFailure, paused = paused, mode = config.wakeMode, charging = charging(),
             serviceRunning = service.foreground, appVisible = visible(), notificationsAllowed = notificationsAllowed, testing = testing,
+            keyboardOpen = keyboardHeld(),
         ),
     )
 
@@ -133,10 +147,13 @@ class WakeController(
             else -> WakeState.LISTENING
         }
         if (wanted && !service.foreground && visible()) runCatching { service.ensureRunning() }
-        val listen = target == WakeState.LISTENING && !cooling && !testing && micAllowed() && service.foreground
+        val listen = target == WakeState.LISTENING && !cooling && !testing && !keyboardHeld() && micAllowed() && service.foreground
         if (!listen) stopCapture() else startCapture()
         _state.value = if (target == WakeState.LISTENING && !micAllowed()) WakeState.UNAVAILABLE else target
     }
+
+    /** The keyboard counts only while the app is on screen: in the background the flag may be stale, and the microphone is the listener's again. */
+    private fun keyboardHeld() = keyboard && visible()
 
     private fun startCapture() {
         if (capturing) return

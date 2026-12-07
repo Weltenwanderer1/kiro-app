@@ -46,11 +46,11 @@ class LiveModelSettingsTest {
         LiveModelSettingsUi(state, choice, pick, effort, onRefresh = {})
 
     @Test
-    fun theDefaultsAreHaikuAndLow() {
+    fun theDefaultsAreHaikuAndThinkingOff() {
         val s = Settings(ctx)
         assertNull(s.liveModel)
-        assertEquals("low", s.liveEffort)
-        assertEquals(LiveModelChoice(null, null, "low"), s.liveChoice())
+        assertEquals("none", s.liveEffort)
+        assertEquals(LiveModelChoice(null, null, "none"), s.liveChoice())
     }
 
     @Test
@@ -61,7 +61,7 @@ class LiveModelSettingsTest {
         val again = Settings(ctx)
         assertEquals(LiveModelChoice("mistral", "mistral-large-4", "high"), again.liveChoice())
         again.liveEffort = "turbo"
-        assertEquals("an unknown depth is low", "low", again.liveEffort)
+        assertEquals("an unknown depth is thinking off", "none", again.liveEffort)
         again.prefs.edit().putString("live_model", "kaputt").apply()
         assertNull("a value without provider is ignored", again.liveModel)
         again.liveModel = null
@@ -72,7 +72,7 @@ class LiveModelSettingsTest {
     fun theRowNamesTheModelAndTheDepth() {
         rule.setContent { KiroTheme { Column { LiveModelSettings(ui(LiveModelChoice())) } } }
         rule.onNodeWithText("Modell für Live-Gespräche").assertIsDisplayed()
-        rule.onNodeWithText("Claude Haiku 5.5 (schnell) · Denktiefe niedrig").assertIsDisplayed()
+        rule.onNodeWithText("Claude Haiku 5.5 (schnell) · Denken aus").assertIsDisplayed()
         assertTrue("no warning while the model exists", !shown("gibt es am Server nicht mehr"))
     }
 
@@ -89,8 +89,10 @@ class LiveModelSettingsTest {
         rule.onNodeWithText("Gilt für jedes neue Live-Gespräch, nicht für deine anderen Gespräche.").assertIsDisplayed()
         rule.onNodeWithText("Mistral Large 4").performClick()
         rule.onNodeWithText("Hoch").performClick()
+        // "Aus" (thinking off) is the first of the depths here, and it goes out as the server's own word
+        rule.onNodeWithText("Aus").performClick()
         assertEquals(listOf(ModelOption("mistral", "mistral-large-4")), models)
-        assertEquals(listOf("high"), depths)
+        assertEquals(listOf("high", "none"), depths)
     }
 
     @Test

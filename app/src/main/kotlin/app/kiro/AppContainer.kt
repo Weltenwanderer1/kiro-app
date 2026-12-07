@@ -146,7 +146,7 @@ class AppContainer(
 
     /** Microphone and speaker of the talk mode; tests swap in fakes. */
     var voiceFactory: (AppSession, CoroutineScope) -> VoiceKit =
-        { s, sc -> AndroidVoice.kit(app, s, sc, LocalSpeechDeps(settings, speechStore, voiceLatency)) }
+        { s, sc -> AndroidVoice.kit(app, s, sc, LocalSpeechDeps(settings, speechStore, voiceLatency, onModelMissing = { m -> scope.launch { speechModels.ensure(m) } })) }
 
     // ---- speech recognition on the phone (0.9): the model is downloaded on request, never part of the APK ----
     val speechStore = ModelStore(java.io.File(app.filesDir, "stt"))
@@ -511,6 +511,7 @@ class AppContainer(
         runCatching { actions.onBackgrounded() }
         lock.onBackgrounded()
         wakeTester.stop() // the test listens only while the screen is on
+        runCatching { wake.refresh() } // an open keyboard no longer holds the keyword listener back once the app is gone
         turns.setForeground(false)
         talk.setBackground(true)
         stopJob?.cancel()

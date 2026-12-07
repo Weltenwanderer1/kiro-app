@@ -14,6 +14,7 @@ import app.kiro.protocol.VoiceTurn
 import app.kiro.protocol.WsSpeakConnection
 import app.kiro.data.Settings
 import app.kiro.voice.local.EnergySpeechDetector
+import app.kiro.voice.local.AutoDownload
 import app.kiro.voice.local.FailoverListener
 import app.kiro.voice.local.ListenerChoice
 import app.kiro.voice.local.ListenerKind
@@ -23,6 +24,7 @@ import app.kiro.voice.local.ModelStore
 import app.kiro.voice.local.SherpaDecoder
 import app.kiro.voice.local.SherpaSpeechDetector
 import app.kiro.voice.local.SpeechMode
+import app.kiro.voice.local.SpeechModel
 import app.kiro.voice.local.SpeechModels
 import app.kiro.voice.local.UtteranceEndpointer
 import kotlinx.coroutines.CoroutineScope
@@ -36,6 +38,8 @@ class LocalSpeechDeps(
     val settings: Settings,
     val store: ModelStore,
     val latency: VoiceLatencyLog,
+    /** Called when a talk starts with local recognition wanted but the model missing: the app starts the download (this talk uses Android's recognizer). */
+    val onModelMissing: (SpeechModel) -> Unit = {},
 )
 
 /** Builds the real thing; tests replace [app.kiro.AppContainer.voiceFactory] with fakes. */
@@ -52,7 +56,9 @@ object AndroidVoice {
 
         val model = deps?.let { SpeechModels.byId(it.settings.speechModelId) }
         val localReady = model != null && deps.store.isReady(model)
-        val kind = ListenerChoice.choose(deps?.settings?.speechMode ?: SpeechMode.LOCAL, localReady, androidAvailable)
+        val mode = deps?.settings?.speechMode ?: SpeechMode.LOCAL
+        val kind = ListenerChoice.choose(mode, localReady, androidAvailable)
+        if (deps != null && model != null && AutoDownload.atTalkStart(mode, deps.settings.speechAutoDownload, modelKnown = true, localReady = localReady)) runCatching { deps.onModelMissing(model) }
         val listener: VoiceListener = when (kind) {
             ListenerKind.LOCAL -> FailoverListener(
                 LocalListener(

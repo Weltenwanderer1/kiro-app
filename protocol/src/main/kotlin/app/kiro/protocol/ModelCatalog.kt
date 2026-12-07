@@ -48,6 +48,7 @@ object ModelNames {
     fun shortName(id: String): String = known[id]?.second ?: id
 
     fun effortLabel(effort: String): String = when (effort.lowercase()) {
+        EFFORT_OFF -> "Denken aus"
         "low" -> "niedrig"
         "medium" -> "mittel"
         "high" -> "hoch"
@@ -57,7 +58,14 @@ object ModelNames {
     /** The three depths the sheet offers, in display order. */
     val efforts: List<String> = listOf("low", "medium", "high")
 
+    /** The server's "thinking off" (`reasoning` = none). Offered for live conversations only, the chat sheet keeps [efforts]. */
+    const val EFFORT_OFF = "none"
+
+    /** What the live-conversation settings offer: [EFFORT_OFF] first, then [efforts]. */
+    val liveEfforts: List<String> = listOf(EFFORT_OFF) + efforts
+
     fun effortChoiceLabel(effort: String): String = when (effort) {
+        EFFORT_OFF -> "Aus"
         "low" -> "Niedrig"
         "medium" -> "Mittel"
         "high" -> "Hoch"

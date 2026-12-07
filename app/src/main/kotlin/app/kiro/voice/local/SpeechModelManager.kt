@@ -25,8 +25,9 @@ sealed interface ModelState {
 }
 
 /**
- * Owns the downloads. Only one runs at a time, only on an explicit [download] call (the settings ask the user first, naming the
- * size), and every state change is a new value of [states] so the UI follows.
+ * Owns the downloads. Only one runs at a time and every state change is a new value of [states] so the UI follows. It starts on
+ * [download] (the "Laden" button) or [ensure] (local recognition chosen or default and the model missing; first talk): no
+ * question is asked, the protection stays in [ModelDownloader] (HTTPS only, SHA-256 and size per file, resumable).
  */
 class SpeechModelManager(
     private val scope: CoroutineScope,
@@ -85,6 +86,19 @@ class SpeechModelManager(
                 },
             )
         }
+    }
+
+    /**
+     * Starts the download of [model] on its own when it is simply missing (nothing on the phone, nothing running, no earlier
+     * failure of this run): returns true if one started. A failed download is NOT retried by this (a mirror that serves wrong
+     * bytes would otherwise cost 671 MB per call); the settings offer "Erneut versuchen".
+     */
+    fun ensure(model: SpeechModel): Boolean {
+        if (downloading) return false
+        if (store.isReady(model)) { set(model.id, ModelState.Ready); return false }
+        if (_states.value[model.id] != ModelState.Missing) return false
+        download(model)
+        return true
     }
 
     fun cancelDownload() { cancel.set(true) }

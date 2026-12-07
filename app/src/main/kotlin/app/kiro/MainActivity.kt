@@ -91,6 +91,10 @@ import app.kiro.ui.ActionSettingsUi
 import app.kiro.ui.ChatDisplaySettingsUi
 import app.kiro.ui.WakeSettingsUi
 import app.kiro.ui.SpeechSettingsUi
+import app.kiro.ui.KeyboardMicrophoneYield
+import app.kiro.voice.local.AutoDownload
+import app.kiro.voice.local.SpeechMode
+import app.kiro.voice.local.SpeechModels
 import app.kiro.wake.WakeStatusText
 import app.kiro.push.PushService
 import app.kiro.push.PushStatusText
@@ -143,6 +147,7 @@ class MainActivity : FragmentActivity() {
                         requestedWrite = requestedWrite, onWriteHandled = { requestedWrite = false },
                     ) { requestedProfile = null }
                     CrashReportDialog()
+                    KeyboardMicrophoneYield { open -> container.wake.setKeyboardOpen(open) }
                 }
             }
         }
@@ -686,12 +691,18 @@ private fun HomeRoot(
             chat = ChatDisplaySettingsUi(showToolCalls) { on -> showToolCalls = on; container.settings.showToolCalls = on },
             speech = SpeechSettingsUi(
                 mode = speechMode, modelId = speechModelId, silenceMs = speechSilence, states = speechStates, latencyLines = latencyLines,
-                onMode = { speechMode = it; container.settings.speechMode = it },
+                onMode = { m ->
+                    speechMode = m; container.settings.speechMode = m
+                    // Picking "Lokal" is the wish for the model: it comes down at once (also after an earlier stop).
+                    if (m == SpeechMode.LOCAL) { container.settings.speechAutoDownload = true; container.speechModels.ensure(SpeechModels.byId(speechModelId) ?: SpeechModels.default) }
+                },
                 onModel = { m -> speechModelId = m.id; container.settings.speechModelId = m.id },
                 onSilence = { ms -> speechSilence = ms; container.settings.speechSilenceMs = ms },
-                onDownload = { m -> speechModelId = m.id; container.settings.speechModelId = m.id; container.speechModels.download(m) },
-                onCancel = { container.speechModels.cancelDownload() },
-                onDelete = { m -> container.speechModels.delete(m) },
+                onDownload = { m -> speechModelId = m.id; container.settings.speechModelId = m.id; container.settings.speechAutoDownload = true; container.speechModels.download(m) },
+                onModelMissing = { m -> if (AutoDownload.wanted(container.settings.speechMode, container.settings.speechAutoDownload)) container.speechModels.ensure(m) },
+                // A stop or a delete is the user's word: nothing comes down by itself until "Laden" or "Lokal" is picked again.
+                onCancel = { container.settings.speechAutoDownload = false; container.speechModels.cancelDownload() },
+                onDelete = { m -> container.settings.speechAutoDownload = false; container.speechModels.delete(m) },
                 onClearLatency = { container.voiceLatency.clear() },
             ),
             liveModel = LiveModelSettingsUi(

@@ -110,6 +110,14 @@ enum class SpeechMode(val code: String, val label: String) {
     }
 }
 
+/** When the model comes down without being asked: the user chose (or left) local recognition and did not stop it. */
+object AutoDownload {
+    fun wanted(mode: SpeechMode, allowed: Boolean): Boolean = mode == SpeechMode.LOCAL && allowed
+
+    /** A talk starts: the model is asked for when local recognition is wanted, the model is known and not on the phone yet. */
+    fun atTalkStart(mode: SpeechMode, allowed: Boolean, modelKnown: Boolean, localReady: Boolean): Boolean = wanted(mode, allowed) && modelKnown && !localReady
+}
+
 /** Which listener the talk mode builds. */
 enum class ListenerKind { LOCAL, ANDROID, SERVER_RECORDING }
 

@@ -12,6 +12,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -36,7 +37,10 @@ data class SpeechSettingsUi(
     val onMode: (SpeechMode) -> Unit,
     val onModel: (SpeechModel) -> Unit,
     val onSilence: (Int) -> Unit,
+    /** "Laden" / "Erneut versuchen": starts at once, no question. */
     val onDownload: (SpeechModel) -> Unit,
+    /** The settings are open with local recognition wanted and the chosen model missing: the app decides (it starts the download unless the user stopped it before). */
+    val onModelMissing: (SpeechModel) -> Unit = {},
     val onCancel: () -> Unit,
     val onDelete: (SpeechModel) -> Unit,
     val onClearLatency: () -> Unit,
@@ -44,10 +48,12 @@ data class SpeechSettingsUi(
 
 @Composable
 fun SpeechSettings(s: SpeechSettingsUi) {
-    var askDownload by remember { mutableStateOf<SpeechModel?>(null) }
     var askDelete by remember { mutableStateOf<SpeechModel?>(null) }
     val chosen = SpeechModels.byId(s.modelId) ?: SpeechModels.default
-    val chosenReady = s.states[chosen.id] == ModelState.Ready
+    val chosenState = s.states[chosen.id] ?: ModelState.Missing
+    val chosenReady = chosenState == ModelState.Ready
+    // Local recognition is the default: when its model is missing the download starts by itself (no question), the Android recognizer carries on meanwhile.
+    LaunchedEffect(s.mode, chosen.id, chosenState) { if (s.mode == SpeechMode.LOCAL && chosenState == ModelState.Missing) s.onModelMissing(chosen) }
 
     Text("Spracherkennung im Live-Chat")
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -58,8 +64,11 @@ fun SpeechSettings(s: SpeechSettingsUi) {
     Text(
         when (s.mode) {
             SpeechMode.LOCAL ->
-                if (chosenReady) "Das Modell „${chosen.label}“ erkennt dein Deutsch auf dem Handy. Nichts davon geht ins Netz."
-                else "Noch kein Modell geladen – bis dahin benutzt der Live-Chat die Android-Erkennung wie bisher."
+                when {
+                    chosenReady -> "Das Modell „${chosen.label}“ erkennt dein Deutsch auf dem Handy. Nichts davon geht ins Netz."
+                    chosenState is ModelState.Downloading -> "Das Modell lädt im Hintergrund (${chosenState.percent} %). Bis dahin benutzt der Live-Chat die Android-Erkennung wie bisher."
+                    else -> "Noch kein Modell geladen – bis dahin benutzt der Live-Chat die Android-Erkennung wie bisher."
+                }
             SpeechMode.ANDROID -> "Die Erkennung von Android (Samsung/Google), wie vor 0.9."
             SpeechMode.SERVER -> "Die Aufnahme einer Äußerung geht an deinen Server und wird dort erkannt."
         },
@@ -68,7 +77,7 @@ fun SpeechSettings(s: SpeechSettingsUi) {
 
     Text("Modelle auf dem Handy", style = MaterialTheme.typography.bodyMedium)
     SpeechModels.all.forEach { m ->
-        ModelRow(m, s.states[m.id] ?: ModelState.Missing, selected = m.id == chosen.id, s = s, onAskDownload = { askDownload = m }, onAskDelete = { askDelete = m })
+        ModelRow(m, s.states[m.id] ?: ModelState.Missing, selected = m.id == chosen.id, s = s, onAskDelete = { askDelete = m })
     }
 
     Text("Pause bis zum Senden", style = MaterialTheme.typography.bodyMedium)
@@ -91,21 +100,6 @@ fun SpeechSettings(s: SpeechSettingsUi) {
     }
     KiroDivider()
 
-    askDownload?.let { m ->
-        AlertDialog(
-            onDismissRequest = { askDownload = null },
-            title = { Text("${m.label} laden?") },
-            text = {
-                Text(
-                    "Das Modell ist ${SpeechModels.sizeText(m.totalBytes)} groß und wird einmal über eine verschlüsselte Verbindung (HTTPS) von Hugging Face geladen, " +
-                        "per Prüfsumme (SHA-256) kontrolliert und auf dem Handy gespeichert. Danach erkennt die App Sprache ohne Internet. " +
-                        "Am besten im WLAN. Lizenz: ${m.license}.",
-                )
-            },
-            confirmButton = { TextButton(onClick = { askDownload = null; s.onDownload(m) }) { Text("Jetzt laden") } },
-            dismissButton = { TextButton(onClick = { askDownload = null }) { Text("Abbrechen") } },
-        )
-    }
     askDelete?.let { m ->
         AlertDialog(
             onDismissRequest = { askDelete = null },
@@ -118,12 +112,12 @@ fun SpeechSettings(s: SpeechSettingsUi) {
 }
 
 @Composable
-private fun ModelRow(m: SpeechModel, state: ModelState, selected: Boolean, s: SpeechSettingsUi, onAskDownload: () -> Unit, onAskDelete: () -> Unit) {
+private fun ModelRow(m: SpeechModel, state: ModelState, selected: Boolean, s: SpeechSettingsUi, onAskDelete: () -> Unit) {
     Column(Modifier.fillMaxWidth().padding(vertical = 4.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Text("${m.label} · ${SpeechModels.sizeText(m.totalBytes)}")
         Text(m.note, color = KiroColors.TextDim, style = MaterialTheme.typography.labelMedium)
         when (state) {
-            ModelState.Missing -> SecondaryButton(onClick = onAskDownload, modifier = Modifier.fillMaxWidth()) { Text("Laden (${SpeechModels.sizeText(m.totalBytes)})") }
+            ModelState.Missing -> SecondaryButton(onClick = { s.onDownload(m) }, modifier = Modifier.fillMaxWidth()) { Text("Laden") }
             is ModelState.Downloading -> {
                 LinearProgressIndicator(progress = { state.percent / 100f }, modifier = Modifier.fillMaxWidth())
                 Row(verticalAlignment = Alignment.CenterVertically) {
@@ -142,7 +136,7 @@ private fun ModelRow(m: SpeechModel, state: ModelState, selected: Boolean, s: Sp
             is ModelState.Failed -> {
                 Text(state.message, color = KiroColors.Warn, style = MaterialTheme.typography.labelMedium)
                 Row {
-                    TextButton(onClick = onAskDownload) { Text("Erneut versuchen") }
+                    TextButton(onClick = { s.onDownload(m) }) { Text("Erneut versuchen") }
                     TextButton(onClick = onAskDelete) { Text("Reste löschen") }
                 }
             }

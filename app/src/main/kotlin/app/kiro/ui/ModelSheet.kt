@@ -92,6 +92,7 @@ fun ModelSheetContent(
     title: String = "Modell – ${contact.name}",
     hint: String = "Gilt nur für dieses Gespräch.",
     defaultLabel: String = "Standard für ${contact.name}",
+    efforts: List<String> = ModelNames.efforts,
 ) {
     val catalog = catalogState.catalog
     var expanded by remember { mutableStateOf(setOf<String>()) }
@@ -145,7 +146,8 @@ fun ModelSheetContent(
                 Column(Modifier.padding(top = 16.dp)) {
                     Text("Denktiefe", style = MaterialTheme.typography.titleSmall)
                     Row(Modifier.padding(top = 6.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        ModelNames.efforts.forEach { e ->
+                        // A live conversation starts with thinking off: then the chat sheet shows that chip too (and keeps the three depths otherwise).
+                        (if (selection.effort == ModelNames.EFFORT_OFF) ModelNames.liveEfforts else efforts).forEach { e ->
                             FilterChip(
                                 selected = selection.effort == e,
                                 onClick = { onPickEffort(e) },

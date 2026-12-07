@@ -172,6 +172,42 @@ class WakeControllerTest {
         assertEquals(WakeState.LISTENING, r.ctl.state.value)
     }
 
+    @Test fun `an open keyboard takes the microphone away from the listener and a closed one gives it back`() = runTest {
+        val r = rig(); r.ctl.enable()
+        assertTrue(r.listening.running)
+        r.ctl.setKeyboardOpen(true)
+        assertFalse("the keyboard's voice typing needs the microphone", r.listening.running)
+        assertEquals("the state is still \"listening\", it only waits", WakeState.LISTENING, r.ctl.state.value)
+        assertEquals(WakeWhy.KEYBOARD, r.ctl.diagnose(notificationsAllowed = true).why)
+        r.ctl.refresh() // other changes (charger, settings) do not bring the microphone back while the keyboard is open
+        assertFalse(r.listening.running)
+        r.ctl.setKeyboardOpen(false)
+        assertTrue("listening again", r.listening.running)
+        assertEquals(2, r.listening.starts)
+        assertEquals(WakeWhy.LISTENING, r.ctl.diagnose(notificationsAllowed = true).why)
+    }
+
+    @Test fun `the keyboard flag alone never starts the microphone and the same value twice changes nothing`() = runTest {
+        val r = rig(); r.config.wakeEnabled = false // switched off
+        r.ctl.setKeyboardOpen(true); r.ctl.setKeyboardOpen(true)
+        r.ctl.setKeyboardOpen(false); r.ctl.setKeyboardOpen(false)
+        assertEquals(0, r.listening.starts)
+        r.ctl.enable()
+        assertEquals(1, r.listening.starts)
+        r.ctl.setKeyboardOpen(false)
+        assertEquals("no restart for an unchanged flag", 1, r.listening.starts)
+    }
+
+    @Test fun `a keyboard flag left over when the app left the screen does not hold the microphone back`() = runTest {
+        val r = rig(); r.ctl.enable()
+        r.ctl.setKeyboardOpen(true)
+        assertFalse(r.listening.running)
+        r.visible = false; r.ctl.refresh() // the app went away with the keyboard open
+        assertTrue("in the background the listener is the microphone's again", r.listening.running)
+        r.visible = true; r.ctl.refresh() // and back, keyboard still counted as open
+        assertFalse(r.listening.running)
+    }
+
     @Test fun `without the microphone permission it does not listen`() = runTest {
         val r = rig().also { it.mic = false }
         r.ctl.enable()

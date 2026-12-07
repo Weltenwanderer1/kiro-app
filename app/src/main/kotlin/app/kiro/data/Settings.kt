@@ -52,6 +52,14 @@ class Settings(val prefs: SharedPreferences) : WakeConfig, UpdatePrefs {
         get() = SpeechModels.byId(prefs.getString("speech_model", null))?.id ?: SpeechModels.default.id
         set(v) = prefs.edit().putString("speech_model", v).apply()
 
+    /**
+     * The model may come down on its own (when local recognition is chosen or default and it is missing, and at the first talk).
+     * Off after the user cancelled a download or deleted the model; on again with "Laden" or by picking "Lokal".
+     */
+    var speechAutoDownload: Boolean
+        get() = prefs.getBoolean("speech_auto_download", true)
+        set(v) = prefs.edit().putBoolean("speech_auto_download", v).apply()
+
     /** The pause (ms) after which the local recognizer treats an utterance as finished. */
     var speechSilenceMs: Int
         get() = UtteranceEndpointer.clampSilence(prefs.getInt("speech_silence_ms", UtteranceEndpointer.DEFAULT_SILENCE_MS))
@@ -64,7 +72,7 @@ class Settings(val prefs: SharedPreferences) : WakeConfig, UpdatePrefs {
         get() = prefs.getString("live_model", null)?.takeIf { it.contains('|') }
         set(v) = prefs.edit().apply { if (v == null) remove("live_model") else putString("live_model", v) }.apply()
 
-    /** The thinking depth of a new live conversation: low (default), medium or high. */
+    /** The thinking depth of a new live conversation: none = thinking off (default), low, medium or high. */
     var liveEffort: String
         get() = LiveModel.effortOrDefault(prefs.getString("live_effort", null))
         set(v) = prefs.edit().putString("live_effort", LiveModel.effortOrDefault(v)).apply()

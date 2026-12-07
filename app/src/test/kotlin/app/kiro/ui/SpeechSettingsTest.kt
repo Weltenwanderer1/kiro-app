@@ -4,6 +4,7 @@ import android.content.Context
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -52,22 +53,70 @@ class SpeechSettingsTest {
         assertEquals("kept in range", 400, again.speechSilenceMs)
     }
 
-    private fun ui(states: Map<String, ModelState>, mode: SpeechMode = SpeechMode.LOCAL, download: (SpeechModel) -> Unit = {}, delete: (SpeechModel) -> Unit = {}, cancel: () -> Unit = {}) =
+    private fun ui(states: Map<String, ModelState>, mode: SpeechMode = SpeechMode.LOCAL, download: (SpeechModel) -> Unit = {}, missing: (SpeechModel) -> Unit = {}, delete: (SpeechModel) -> Unit = {}, cancel: () -> Unit = {}) =
         SpeechSettingsUi(
             mode = mode, modelId = SpeechModels.default.id, silenceMs = 800, states = states, latencyLines = emptyList(),
-            onMode = {}, onModel = {}, onSilence = {}, onDownload = download, onCancel = cancel, onDelete = delete, onClearLatency = {},
+            onMode = {}, onModel = {}, onSilence = {}, onDownload = download, onModelMissing = missing, onCancel = cancel, onDelete = delete, onClearLatency = {},
         )
 
     @Test
-    fun downloadingAsksFirstAndNamesTheSize() {
-        val asked = mutableListOf<String>()
-        rule.setContent { KiroTheme { androidx.compose.foundation.layout.Column { SpeechSettings(ui(emptyMap(), download = { asked += it.id })) } } }
-        rule.onNodeWithText("Laden (671 MB)").assertIsDisplayed()
-        rule.onNodeWithText("Laden (671 MB)").performClick()
-        assertTrue("nothing downloads before the user says yes", asked.isEmpty())
-        rule.onNodeWithText("Parakeet v3 (Standard) laden?").assertIsDisplayed()
-        rule.onNodeWithText("Jetzt laden").performClick()
-        assertEquals(listOf(SpeechModels.PARAKEET_V3.id), asked)
+    fun theLadenButtonStartsTheDownloadAtOnceWithoutAQuestion() {
+        val started = mutableListOf<String>()
+        rule.setContent { KiroTheme { androidx.compose.foundation.layout.Column { SpeechSettings(ui(emptyMap(), download = { started += it.id })) } } }
+        rule.onAllNodesWithText("Laden").onFirst().performClick()
+        assertEquals("no dialog in between: the first model (Parakeet) starts", listOf(SpeechModels.PARAKEET_V3.id), started)
+        assertTrue("no size warning, no confirmation", rule.onAllNodesWithText("Jetzt laden").fetchSemanticsNodes().isEmpty())
+        assertTrue(rule.onAllNodesWithText("Parakeet v3 (Standard) laden?").fetchSemanticsNodes().isEmpty())
+    }
+
+    @Test
+    fun localRecognitionWithAMissingModelAsksTheAppToStartTheDownload() {
+        val missing = mutableListOf<String>()
+        rule.setContent { KiroTheme { androidx.compose.foundation.layout.Column { SpeechSettings(ui(emptyMap(), missing = { missing += it.id })) } } }
+        rule.waitForIdle()
+        assertEquals("the chosen (default) model, once", listOf(SpeechModels.PARAKEET_V3.id), missing)
+    }
+
+    @Test
+    fun nothingIsAskedWhenTheModelIsThereIsLoadingOrAnotherModeIsChosen() {
+        val m = SpeechModels.PARAKEET_V3
+        val missing = mutableListOf<String>()
+        rule.setContent {
+            KiroTheme {
+                androidx.compose.foundation.layout.Column {
+                    SpeechSettings(ui(mapOf(m.id to ModelState.Ready), missing = { missing += it.id }))
+                    SpeechSettings(ui(mapOf(m.id to ModelState.Downloading(1, m.totalBytes)), missing = { missing += it.id }))
+                    SpeechSettings(ui(emptyMap(), mode = SpeechMode.ANDROID, missing = { missing += it.id }))
+                    SpeechSettings(ui(mapOf(m.id to ModelState.Failed("kaputt")), missing = { missing += it.id }))
+                }
+            }
+        }
+        rule.waitForIdle()
+        assertTrue("a failure is never retried by itself: $missing", missing.isEmpty())
+    }
+
+    @Test
+    fun theSettingsTellThatTheModelLoadsInTheBackground() {
+        val m = SpeechModels.PARAKEET_V3
+        rule.setContent { KiroTheme { androidx.compose.foundation.layout.Column { SpeechSettings(ui(mapOf(m.id to ModelState.Downloading(m.totalBytes / 4, m.totalBytes)))) } } }
+        rule.onNodeWithText("Das Modell lädt im Hintergrund (25 %). Bis dahin benutzt der Live-Chat die Android-Erkennung wie bisher.").assertIsDisplayed()
+    }
+
+    @Test
+    fun autoDownloadIsWantedOnlyForLocalRecognitionThatTheUserDidNotStop() {
+        assertTrue(app.kiro.voice.local.AutoDownload.wanted(SpeechMode.LOCAL, allowed = true))
+        assertTrue(!app.kiro.voice.local.AutoDownload.wanted(SpeechMode.LOCAL, allowed = false))
+        assertTrue(!app.kiro.voice.local.AutoDownload.wanted(SpeechMode.ANDROID, allowed = true))
+        assertTrue(!app.kiro.voice.local.AutoDownload.wanted(SpeechMode.SERVER, allowed = true))
+        // the first talk starts the download on its own (this talk still uses Android's recognizer), but only when it is needed
+        assertTrue(app.kiro.voice.local.AutoDownload.atTalkStart(SpeechMode.LOCAL, allowed = true, modelKnown = true, localReady = false))
+        assertTrue(!app.kiro.voice.local.AutoDownload.atTalkStart(SpeechMode.LOCAL, allowed = true, modelKnown = true, localReady = true))
+        assertTrue(!app.kiro.voice.local.AutoDownload.atTalkStart(SpeechMode.LOCAL, allowed = false, modelKnown = true, localReady = false))
+        assertTrue(!app.kiro.voice.local.AutoDownload.atTalkStart(SpeechMode.SERVER, allowed = true, modelKnown = true, localReady = false))
+        val s = Settings(ctx)
+        assertTrue("on by default", s.speechAutoDownload)
+        s.speechAutoDownload = false
+        assertTrue(!Settings(ctx).speechAutoDownload)
     }
 
     @Test
