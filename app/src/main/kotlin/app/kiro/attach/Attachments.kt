@@ -30,6 +30,23 @@ object AttachmentPolicy {
     const val MAX_IMAGE_EDGE = 2048
     const val JPEG_QUALITY = 85
 
+    /** 0.9.5: photos in one go from the picker (was 5). */
+    const val MAX_PHOTOS = 40
+
+    /**
+     * How many photos the picker may be asked for: [MAX_PHOTOS], but never more than the system's own limit ([systemMax], from
+     * `MediaStore.getPickImagesMaxLimit()`; null = no system photo picker, the document picker takes any number). AndroidX throws for
+     * more than the system allows, and a multi-pick needs at least 2.
+     */
+    fun photoPickerLimit(systemMax: Int?): Int = minOf(MAX_PHOTOS, systemMax ?: MAX_PHOTOS).coerceAtLeast(2)
+
+    /** The system photo picker's limit, or null where there is none (Android < 11, or 11/12 without the picker extension). */
+    fun systemPhotoPickerMax(): Int? {
+        val has = android.os.Build.VERSION.SDK_INT >= 33 ||
+            (android.os.Build.VERSION.SDK_INT >= 30 && android.os.ext.SdkExtensions.getExtensionVersion(android.os.Build.VERSION_CODES.R) >= 2)
+        return if (has) runCatching { android.provider.MediaStore.getPickImagesMaxLimit() }.getOrNull() else null
+    }
+
     /** Only formats a vision model reads and the gateway's `image.attach_bytes` takes go the image route. */
     fun isInlineImage(mime: String): Boolean = mime.lowercase() in setOf("image/jpeg", "image/jpg", "image/png", "image/webp")
 

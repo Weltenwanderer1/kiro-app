@@ -91,6 +91,8 @@ class ChatController(
     private val scheduled: ScheduledStore? = null,
     /** 0.9.4: a queued message went out (also one that was scheduled): the app records it and says so when nobody is looking. */
     private val onDelivered: (QueuedMessage) -> Unit = {},
+    /** 0.9.5: opening a conversation was answered with "not found" (it is gone): the list forgets it. Called with the session id, quickly and without blocking. */
+    private val onNotFound: (sessionId: String) -> Unit = {},
     private val newRequestId: () -> String = { UUID.randomUUID().toString() },
     private val newSubmissionId: () -> String = { UUID.randomUUID().toString() },
 ) {
@@ -184,6 +186,7 @@ class ChatController(
         } catch (e: Exception) {
             needsLoad = true
             startEvents(sessionId)
+            if (e is RpcException && e.isNotFound) runCatching { onNotFound(sessionId) }
             _state.update { it.copy(loading = false, error = describe(e, "Gespräch konnte nicht geladen werden")) }
         }
     }
@@ -210,6 +213,7 @@ class ChatController(
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
+            if (e is RpcException && e.isNotFound) runCatching { onNotFound(row.id) }
             _state.update { it.copy(loading = false, error = describe(e, "Gespräch konnte nicht geladen werden")) }
         }
     }

@@ -16,7 +16,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -42,10 +42,12 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.launch
 import app.kiro.Contact
+import app.kiro.R
 import app.kiro.protocol.RenameResult
 import app.kiro.protocol.SessionListState
 import app.kiro.protocol.SessionRow
@@ -59,6 +61,8 @@ class ChatListActions(
     /** Renames; answers [RenameResult.Taken] (with the next free name) instead of failing when the title is already in use. */
     val onRename: suspend (SessionRow, String) -> RenameResult,
     val onDelete: (SessionRow) -> Unit,
+    /** 0.9.5: pins ([pinned] = true) or unpins a row; any row can be pinned. A refusal shows in [SessionListState.error]. */
+    val onPin: (SessionRow, Boolean) -> Unit = { _, _ -> },
     val onDismissError: () -> Unit,
     /** The magnifier in the header (0.7): opens the search over conversations and reports. */
     val onSearch: () -> Unit = {},
@@ -118,20 +122,27 @@ fun ChatListPanel(
                     color = KiroColors.TextDim, modifier = Modifier.align(Alignment.Center).padding(24.dp),
                 )
                 else -> LazyColumn(state = listState, modifier = Modifier.fillMaxSize()) {
-                    items(rows, key = { it.id }) { r ->
+                    // Pinned rows come first (the browser sorts them so); with some, the two blocks get a small heading each.
+                    val hasPinned = rows.first().pinned
+                    if (hasPinned) item(key = "head-pinned") { ListHeading("Angepinnt", pin = true) }
+                    itemsIndexed(rows, key = { _, r -> r.id }) { i, r ->
+                        if (hasPinned && !r.pinned && rows[i - 1].pinned) ListHeading("Weitere Gespräche", pin = false)
                         val current = r.id == currentId
                         Box {
                             ChatListRow(
                                 r, current, contact,
                                 Modifier.combinedClickable(
                                     onClick = { actions.onOpen(r) },
-                                    // Only chats of the app itself can be renamed or deleted; Telegram and automatic runs belong elsewhere.
-                                    onLongClick = { if (r.isOwn) menuFor = r.id },
+                                    // Every row can be pinned; only chats of the app itself can be renamed or deleted.
+                                    onLongClick = { menuFor = r.id },
                                 ),
                             )
                             DropdownMenu(expanded = menuFor == r.id, onDismissRequest = { menuFor = null }) {
-                                DropdownMenuItem(text = { Text("Umbenennen") }, onClick = { menuFor = null; renaming = r })
-                                DropdownMenuItem(text = { Text("Löschen") }, onClick = { menuFor = null; deleting = r })
+                                DropdownMenuItem(text = { Text(if (r.pinned) "Lösen" else "Anpinnen") }, onClick = { menuFor = null; actions.onPin(r, !r.pinned) })
+                                if (r.isOwn) {
+                                    DropdownMenuItem(text = { Text("Umbenennen") }, onClick = { menuFor = null; renaming = r })
+                                    DropdownMenuItem(text = { Text("Löschen") }, onClick = { menuFor = null; deleting = r })
+                                }
                             }
                         }
                         KiroDivider()
@@ -212,6 +223,10 @@ private fun ChatListRow(r: SessionRow, current: Boolean, contact: Contact, modif
                     color = if (current) contact.color else KiroColors.Text, style = MaterialTheme.typography.titleSmall,
                 )
                 Spacer(Modifier.width(8.dp))
+                if (r.pinned) {
+                    Icon(painterResource(R.drawable.ic_pin), contentDescription = "Angepinnt", tint = KiroColors.TextDim, modifier = Modifier.size(12.dp))
+                    Spacer(Modifier.width(6.dp))
+                }
                 Text(Format.whenShort(r.sortKey), color = KiroColors.TextDim, style = MaterialTheme.typography.labelMedium)
             }
             (r.lastReply ?: r.preview)?.takeIf { it.isNotBlank() && it != "<private>" }?.let {
@@ -219,6 +234,18 @@ private fun ChatListRow(r: SessionRow, current: Boolean, contact: Contact, modif
             }
             OriginTag(r.originLabel, r.isOwn)
         }
+    }
+}
+
+/** A quiet heading over a block of the list (0.9.5: "Angepinnt" / "Weitere Gespräche"). */
+@Composable
+private fun ListHeading(text: String, pin: Boolean) {
+    Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 10.dp, bottom = 2.dp), verticalAlignment = Alignment.CenterVertically) {
+        if (pin) {
+            Icon(painterResource(R.drawable.ic_pin), contentDescription = null, tint = KiroColors.TextDim, modifier = Modifier.size(12.dp))
+            Spacer(Modifier.width(6.dp))
+        }
+        Text(text, color = KiroColors.TextDim, style = MaterialTheme.typography.labelMedium)
     }
 }
 

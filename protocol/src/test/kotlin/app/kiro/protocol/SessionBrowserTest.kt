@@ -31,6 +31,7 @@ class SessionBrowserTest {
         var liveCalls = 0
         var failLive: Exception? = null
         val mutations = mutableListOf<String>()
+        val payloads = mutableListOf<JsonObject>()
         var conflictOnce: RpcException? = null
         var failList: Exception? = null
 
@@ -75,6 +76,7 @@ class SessionBrowserTest {
 
         override suspend fun mutate(profile: String, sessionId: String, operation: String, payload: JsonObject, revision: Long, generation: Long, requestId: String): MutateResult {
             mutations += "$operation:$sessionId:$revision/$generation"
+            payloads += payload
             mutateError?.let { beforeFailing(); throw it }
             conflictOnce?.let { conflictOnce = null; throw it }
             return MutateResult(revision + 1, generation, operation, null, null, null)
@@ -555,6 +557,219 @@ class SessionBrowserTest {
         assertTrue(s.chat.items.isEmpty())
         assertEquals(listOf("transcript:tg-1"), r.backend.log) // still no resume, no create
         assertNull(r.controller.continueFromReadOnly())
+    }
+
+    // ---- 0.9.5: pinning and conversations the server stopped listing --------------------------------------------------------
+
+    /** Remembers what the browser writes; [loads] counts reads (the file is read once per browser). */
+    private class FakeSeen(var rows: List<SeenSession> = emptyList()) : SeenSessionStorage {
+        var saves = 0
+        var loads = 0
+        override fun load(profile: String): List<SeenSession> { loads++; return rows }
+        override fun save(profile: String, rows: List<SeenSession>) { saves++; this.rows = rows }
+    }
+
+    private val day = 24L * 60 * 60 * 1000
+    private fun pinnedRow(id: String, at: Double, source: String? = "local") = row(id, source, at).copy(pinned = true)
+
+    @Test
+    fun theListRowCarriesPinnedAndAnOldServerMeansNotPinned() {
+        // the live-probed picker row of 08.12.: `pinned` is a plain boolean next to the usual fields
+        val probed = kotlinx.serialization.json.Json.parseToJsonElement(
+            """{"session_id":"20261208_000001_ab12cd","title":"Wichtig","source":"local","started_at":1.0,"last_active_at":2.0,"message_count":4,"running":false,"picker":true,"pinned":true}""",
+        ) as JsonObject
+        assertTrue(SessionRow.parse(probed).pinned)
+        assertFalse(SessionRow.parse(kotlinx.serialization.json.JsonObject(probed.filterKeys { it != "pinned" })).pinned)
+        // the recorded lists (before the field was used) all say false
+        assertTrue(rowsOf("20_sessions_paging").first.none { it.pinned })
+    }
+
+    @Test
+    fun pinnedRowsComeFirstThenTheNewestActivity() = runTest {
+        val be = PagedBackend(listOf(listOf(row("new", "local", 9.0), pinnedRow("old-pin", 1.0), row("mid", "local", 5.0), pinnedRow("new-pin", 3.0))))
+        val b = SessionBrowser("default", be)
+        b.refresh()
+        assertEquals(listOf("new-pin", "old-pin", "new", "mid"), b.state.value.rows.map { it.id })
+    }
+
+    @Test
+    fun pinningSendsSidebarWithTheFenceRetryAndMovesTheRowToTheTop() = runTest {
+        val be = PagedBackend(listOf(listOf(row("a", "local", 9.0), row("b", "local", 5.0))))
+        val b = SessionBrowser("default", be, newRequestId = { "r" })
+        b.refresh()
+        be.conflictOnce = recordedConflict() // data {revision:1, execution_generation:0}
+        assertTrue(b.setPinned(b.state.value.rows.first { it.id == "b" }, true))
+        assertEquals(listOf("sidebar:b:0/0", "sidebar:b:1/0"), be.mutations)
+        assertEquals("""{"pinned":true}""", be.payloads.last().toString())
+        assertEquals(listOf("b", "a"), b.state.value.rows.map { it.id })
+        assertTrue(b.state.value.rows.first().pinned)
+        // and back
+        assertTrue(b.setPinned(b.state.value.rows.first(), false))
+        assertEquals("""{"pinned":false}""", be.payloads.last().toString())
+        assertEquals(listOf("a", "b"), b.state.value.rows.map { it.id })
+    }
+
+    @Test
+    fun anyRowCanBePinnedTelegramAndAutomaticToo() = runTest {
+        val be = PagedBackend(listOf(listOf(row("tg", "telegram", 5.0), row("cr", "cron", 4.0))))
+        val b = SessionBrowser("default", be)
+        b.refresh()
+        b.setShowAutomatic(true)
+        assertTrue(b.setPinned(b.state.value.rows.first { it.id == "cr" }, true))
+        assertEquals(listOf("cr", "tg"), b.state.value.rows.map { it.id })
+    }
+
+    @Test
+    fun aRefusedPinChangesNothingAndSaysSo() = runTest {
+        val be = PagedBackend(listOf(listOf(row("a", "local", 9.0))))
+        val b = SessionBrowser("default", be)
+        b.refresh()
+        be.mutateError = RpcException(-32603, "internal error", null)
+        assertFalse(b.setPinned(b.state.value.rows.single(), true))
+        assertFalse(b.state.value.rows.single().pinned)
+        assertTrue(b.state.value.error!!.startsWith("Anpinnen fehlgeschlagen"))
+        assertFalse(b.setPinned(b.state.value.rows.single().copy(pinned = true), false))
+        assertTrue(b.state.value.error!!.startsWith("Lösen fehlgeschlagen"))
+    }
+
+    @Test
+    fun theCronFilterNeverHidesAPinnedRun() = runTest {
+        val be = PagedBackend(listOf(listOf(row("c1", "cron", 9.0), pinnedRow("c2", 3.0, "cron"), row("m", "local", 5.0))))
+        val b = SessionBrowser("default", be)
+        b.refresh()
+        assertEquals(listOf("c2", "m"), b.state.value.visible.map { it.id }) // pinned cron run stays, the other one is hidden
+        b.setShowAutomatic(true)
+        assertEquals(listOf("c2", "c1", "m"), b.state.value.visible.map { it.id })
+    }
+
+    @Test
+    fun aConversationTheServerStopsListingStaysForFourteenDays() = runTest {
+        var now = 1_000_000_000_000L
+        val seen = FakeSeen()
+        val be = PagedBackend(listOf(listOf(row("a", "local", 9.0), row("gone", "local", 5.0))))
+        val b = SessionBrowser("default", be, seen = seen, clock = { now })
+        b.refresh()
+        // the gateway no longer lists it (neither live nor stored) - the app still shows it, without any content
+        val be2 = PagedBackend(listOf(listOf(row("a", "local", 10.0))))
+        val b2 = SessionBrowser("default", be2, seen = seen, clock = { now + 13 * day })
+        b2.refresh()
+        assertEquals(listOf("a", "gone"), b2.state.value.rows.map { it.id })
+        val ghost = b2.state.value.rows.last()
+        assertEquals("T gone", ghost.title)
+        assertEquals(5.0, ghost.sortKey, 0.0)
+        assertNull(ghost.preview)
+        assertNull(ghost.lastReply)
+        assertEquals("local", ghost.source)
+        // after the 14 days it is dropped, also from the file
+        val b3 = SessionBrowser("default", PagedBackend(listOf(listOf(row("a", "local", 10.0)))), seen = seen, clock = { now + 15 * day })
+        b3.refresh()
+        assertEquals(listOf("a"), b3.state.value.rows.map { it.id })
+        assertEquals(listOf("a"), seen.rows.map { it.id })
+    }
+
+    @Test
+    fun aPinnedConversationIsNeverDroppedByAgeOrByAMissingFeed() = runTest {
+        var now = 1_000_000_000_000L
+        val seen = FakeSeen()
+        SessionBrowser("default", PagedBackend(listOf(listOf(row("a", "local", 9.0), pinnedRow("pin", 2.0)))), seen = seen, clock = { now }).refresh()
+        val b = SessionBrowser("default", PagedBackend(listOf(listOf(row("a", "local", 9.0)))), seen = seen, clock = { now + 90 * day })
+        b.refresh()
+        assertEquals(listOf("pin", "a"), b.state.value.rows.map { it.id }) // on top, as before
+        assertTrue(b.state.value.rows.first().pinned)
+    }
+
+    @Test
+    fun theRememberedRowsAreReadOnceAndWrittenWithoutAnyContent() = runTest {
+        val seen = FakeSeen()
+        val be = PagedBackend(listOf(listOf(row("a", "local", 9.0).copy(lastReply = "geheim", preview = "auch geheim"), row("cr", "cron", 8.0))))
+        val b = SessionBrowser("default", be, seen = seen)
+        b.refresh()
+        b.refresh()
+        assertEquals(1, seen.loads)
+        assertEquals(listOf("a"), seen.rows.map { it.id }) // automatic runs are not remembered (unless pinned)
+        val written = seen.rows.single()
+        assertEquals(SeenSession("a", "T a", "local", 9.0, false, written.seenAtMs), written) // id, title, source, activity, pin, time: nothing else
+    }
+
+    @Test
+    fun aRowBeyondTheLoadedPagesIsNotMistakenForAMissingOne() = runTest {
+        val seen = FakeSeen(listOf(SeenSession("deep", "Alt", "local", 1.0, false, System.currentTimeMillis())))
+        // a full screen on page one (no automatic paging on), then an older page
+        val first = (0 until SessionBrowser.MIN_VISIBLE).map { row("r$it", "local", 100.0 - it) }
+        val be = PagedBackend(listOf(first, listOf(row("deep", "local", 1.0))))
+        val b = SessionBrowser("default", be, seen = seen)
+        b.refresh()
+        // there is a second page: "deep" is older than what is loaded, so it is just not loaded yet
+        assertEquals(first.map { it.id }, b.state.value.rows.map { it.id })
+        b.loadMore()
+        assertEquals(first.map { it.id } + "deep", b.state.value.rows.map { it.id })
+        assertEquals("T deep", b.state.value.rows.last().title) // the server's row replaced the remembered one
+    }
+
+    @Test
+    fun notFoundOnOpeningMakesTheConversationVanishForGood() = runTest {
+        val seen = FakeSeen()
+        SessionBrowser("default", PagedBackend(listOf(listOf(row("a", "local", 9.0), row("gone", "local", 5.0)))), seen = seen).refresh()
+        val b = SessionBrowser("default", PagedBackend(listOf(listOf(row("a", "local", 9.0)))), seen = seen)
+        b.refresh()
+        assertEquals(listOf("a", "gone"), b.state.value.rows.map { it.id })
+        // the controller opens it by id; the gateway's real answer for an unknown id is 4007 "session not found"
+        val backend = object : StubBackend() {
+            override suspend fun resumeSession(profile: String, sessionId: String): SessionSnapshot = throw RpcException(4007, "session not found", null)
+        }
+        val missing = mutableListOf<String>()
+        val c = ChatController("default", backend, backgroundScope, MutableSharedFlow(extraBufferCapacity = 4), MutableStateFlow<ConnectionState>(ConnectionState.Connected(1)), onNotFound = { missing += it })
+        c.attach(); runCurrent()
+        c.open("gone")
+        assertEquals(listOf("gone"), missing)
+        b.forget("gone")
+        assertEquals(listOf("a"), b.state.value.rows.map { it.id })
+        assertEquals(listOf("a"), seen.rows.map { it.id })
+        b.refresh() // and it does not come back
+        assertEquals(listOf("a"), b.state.value.rows.map { it.id })
+    }
+
+    @Test
+    fun anotherOpenFailureIsNotMistakenForNotFound() = runTest {
+        val backend = object : StubBackend() {
+            override suspend fun resumeSession(profile: String, sessionId: String): SessionSnapshot = throw RpcException(-32603, "internal error", null)
+        }
+        val missing = mutableListOf<String>()
+        val c = ChatController("default", backend, backgroundScope, MutableSharedFlow(extraBufferCapacity = 4), MutableStateFlow<ConnectionState>(ConnectionState.Connected(1)), onNotFound = { missing += it })
+        c.attach(); runCurrent()
+        c.open("x")
+        assertTrue(missing.isEmpty())
+    }
+
+    @Test
+    fun deletingInTheAppForgetsTheRowAndNotFoundOnDeleteCountsAsDeleted() = runTest {
+        val seen = FakeSeen()
+        val rows = listOf(row("mine", "local", 5.0), row("ghost", "local", 4.0), row("keep", "local", 3.0))
+        SessionBrowser("default", PagedBackend(listOf(rows)), seen = seen).refresh()
+        val be = PagedBackend(listOf(listOf(row("keep", "local", 3.0))))
+        val b = SessionBrowser("default", be, seen = seen)
+        b.refresh()
+        assertEquals(listOf("mine", "ghost", "keep"), b.state.value.rows.map { it.id }) // both missing ones are still shown
+        assertTrue(b.delete(b.state.value.rows.first { it.id == "mine" }))
+        be.mutateError = RpcException(4007, "session not found", null) // the server has already dropped "ghost"
+        assertTrue(b.delete(b.state.value.rows.first { it.id == "ghost" }))
+        assertNull(b.state.value.error)
+        assertEquals(listOf("keep"), b.state.value.rows.map { it.id })
+        assertEquals(listOf("keep"), seen.rows.map { it.id })
+    }
+
+    @Test
+    fun pinStateIsRememberedToo() = runTest {
+        val seen = FakeSeen()
+        val b = SessionBrowser("default", PagedBackend(listOf(listOf(row("a", "local", 9.0)))), seen = seen)
+        b.refresh()
+        assertTrue(b.setPinned(b.state.value.rows.single(), true))
+        assertTrue(seen.rows.single().pinned)
+        // the server stops listing it: it stays, pinned, on top
+        val b2 = SessionBrowser("default", PagedBackend(listOf(listOf(row("z", "local", 99.0)))), seen = seen)
+        b2.refresh()
+        assertEquals(listOf("a", "z"), b2.state.value.rows.map { it.id })
+        assertTrue(b2.state.value.rows.first().pinned)
     }
 
     // ---- /restart ------------------------------------------------------------------------------------------------------

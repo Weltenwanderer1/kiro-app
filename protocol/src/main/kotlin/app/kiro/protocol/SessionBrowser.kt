@@ -1,6 +1,7 @@
 package app.kiro.protocol
 
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -9,6 +10,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
@@ -45,13 +47,18 @@ data class SessionListState(
     /** Short German text for a failed load or change (snackbar-like); null when fine. */
     val error: String? = null,
 ) {
-    val visible: List<SessionRow> get() = if (showAutomatic) rows else rows.filterNot { it.isAutomatic }
+    /** Pinned rows stay visible whatever the filter says (0.9.5). */
+    val visible: List<SessionRow> get() = if (showAutomatic) rows else rows.filter { !it.isAutomatic || it.pinned }
     val hasMore: Boolean get() = nextCursor != null
 }
 
 /**
- * The chat list of one contact: newest first, paged (the server's `next_cursor`), cron runs hidden unless asked for,
- * rename and delete fenced by `session.mutate`. UI-free; tested with a fake [ChatBackend].
+ * The chat list of one contact: pinned first, then newest first, paged (the server's `next_cursor`), cron runs hidden unless asked
+ * for, rename, pin and delete fenced by `session.mutate`. UI-free; tested with a fake [ChatBackend].
+ *
+ * 0.9.5: the gateway can stop listing a conversation that still exists (neither live nor stored, see [SeenSession]). The browser
+ * remembers the rows it has seen ([seen], metadata only) and keeps one that went missing for [REMEMBER_MS] after it was last seen;
+ * a pinned one is kept until the server says it is gone ([forget]) or it is deleted here.
  */
 class SessionBrowser(
     private val profile: String,
@@ -60,10 +67,21 @@ class SessionBrowser(
     /** Pages fetched at once at most while the filter keeps hiding rows (a page of 30 can be mostly cron runs). */
     private val maxPagesPerLoad: Int = 4,
     private val newRequestId: () -> String = { UUID.randomUUID().toString() },
+    /** Where the seen rows live between app starts; null = remembered for this process only. */
+    private val seen: SeenSessionStorage? = null,
+    private val clock: () -> Long = System::currentTimeMillis,
 ) {
     private val _state = MutableStateFlow(SessionListState())
     val state: StateFlow<SessionListState> = _state.asStateFlow()
     private val lock = Mutex()
+
+    /** What the server listed (live + stored pages so far), changed only by the server's answers and by own changes. */
+    @Volatile private var listed: List<SessionRow> = emptyList()
+
+    /** The rows seen so far, by id; read from [seen] on first use. Guarded by itself. */
+    private val memory = HashMap<String, SeenSession>()
+    private var memoryLoaded = false
+    private val memoryLock = Mutex()
 
     /** Reloads from the top; the old list stays visible meanwhile. */
     suspend fun refresh() = lock.withLock {
@@ -73,7 +91,9 @@ class SessionBrowser(
                 val liveAsync = async { liveOrEmpty() }
                 backend.listSessionsPage(profile, pageSize, null) to liveAsync.await()
             }
-            _state.update { it.copy(rows = sorted(merge(live, page.rows)), nextCursor = page.nextCursor, loading = false, loaded = true) }
+            listed = sorted(merge(live, page.rows))
+            remember(listed)
+            _state.update { it.copy(rows = withMissing(page.nextCursor), nextCursor = page.nextCursor, loading = false, loaded = true) }
             fillUp()
         } catch (e: CancellationException) {
             throw e
@@ -109,10 +129,10 @@ class SessionBrowser(
 
     private suspend fun appendPage(cursor: String) {
         val page = backend.listSessionsPage(profile, pageSize, cursor)
-        _state.update { s ->
-            val have = s.rows.map { it.id }.toSet()
-            s.copy(rows = sorted(s.rows + page.rows.filter { it.id !in have }), nextCursor = page.nextCursor)
-        }
+        val have = listed.map { it.id }.toSet()
+        listed = sorted(listed + page.rows.filter { it.id !in have })
+        remember(page.rows)
+        _state.update { it.copy(rows = withMissing(page.nextCursor), nextCursor = page.nextCursor) }
     }
 
     fun setShowAutomatic(on: Boolean) = _state.update { it.copy(showAutomatic = on) }
@@ -132,7 +152,7 @@ class SessionBrowser(
         if (!keeps && isTaken(row, clean)) return RenameResult.Taken(suggestTitle(row, clean))
         val failure = fenced(row.id, "rename", buildJsonObject { put("title", clean) })
         if (failure == null) {
-            _state.update { s -> s.copy(rows = s.rows.map { if (it.id == row.id) it.copy(title = clean) else it }) }
+            change(row.id) { it.copy(title = clean) }
             return RenameResult.Renamed
         }
         if (failure is RpcException && !keeps && isTaken(row, clean)) return RenameResult.Taken(suggestTitle(row, clean))
@@ -191,16 +211,63 @@ class SessionBrowser(
         false
     }
 
-    /** Deletes an own chat; Telegram and automatic runs are never deleted from here. */
+    /**
+     * Deletes an own chat; Telegram and automatic runs are never deleted from here. The row also leaves the remembered rows.
+     * "Not found" counts as deleted (a remembered row the server has dropped, or one deleted on another device).
+     */
     suspend fun delete(row: SessionRow): Boolean {
         if (!row.isOwn) return false
         val failure = fenced(row.id, "delete", JsonObject(emptyMap()))
-        if (failure != null) {
+        if (failure != null && !(failure is RpcException && failure.isNotFound)) {
             _state.update { it.copy(error = describe(failure, "Löschen fehlgeschlagen")) }
             return false
         }
-        _state.update { s -> s.copy(rows = s.rows.filterNot { it.id == row.id }) }
+        forget(row.id)
         return true
+    }
+
+    /**
+     * Pins or unpins any row (own, Telegram, automatic: the pin is only metadata). `session.mutate` op `sidebar`, `{pinned}`, with the
+     * same fence as rename. A refusal leaves everything as it was and says why in [SessionListState.error].
+     */
+    suspend fun setPinned(row: SessionRow, pinned: Boolean): Boolean {
+        val failure = fenced(row.id, "sidebar", buildJsonObject { put("pinned", pinned) })
+        if (failure != null) {
+            _state.update { it.copy(error = describe(failure, if (pinned) "Anpinnen fehlgeschlagen" else "Lösen fehlgeschlagen")) }
+            return false
+        }
+        change(row.id) { it.copy(pinned = pinned) }
+        return true
+    }
+
+    /**
+     * The conversation is gone for good (the server answered "not found" on opening it, or it was deleted here): out of the list and
+     * out of the remembered rows.
+     */
+    suspend fun forget(id: String) {
+        listed = listed.filterNot { it.id == id }
+        _state.update { s -> s.copy(rows = s.rows.filterNot { it.id == id }) }
+        memoryLock.withLock {
+            loadMemory()
+            memory.remove(id)
+            store()
+        }
+    }
+
+    /** Applies [edit] to one row in the listed rows, the shown rows and the remembered rows, then keeps the order. */
+    private suspend fun change(id: String, edit: (SessionRow) -> SessionRow) {
+        listed = sorted(listed.map { if (it.id == id) edit(it) else it })
+        var changed: SessionRow? = null
+        _state.update { s ->
+            s.copy(rows = sorted(s.rows.map { if (it.id == id) edit(it).also { r -> changed = r } else it }))
+        }
+        val row = changed ?: return
+        if (row.isAutomatic && !row.pinned) return
+        memoryLock.withLock {
+            loadMemory()
+            memory[id] = SeenSession.of(row, memory[id]?.seenAtMs ?: clock())
+            store()
+        }
     }
 
     /** The session list changed elsewhere (`sessions.changed`): reload quietly unless a load is under way. */
@@ -253,7 +320,57 @@ class SessionBrowser(
         return (live + stored).filter { seen.add(it.id) }
     }
 
-    private fun sorted(rows: List<SessionRow>) = rows.sortedByDescending { it.sortKey }
+    /** Pinned first, then the newest activity. */
+    private fun sorted(rows: List<SessionRow>) = rows.sortedWith(compareByDescending<SessionRow> { it.pinned }.thenByDescending { it.sortKey })
+
+    /**
+     * [listed] plus the remembered rows the server did not list. A remembered row only counts as missing where the list reaches: with
+     * more pages to load ([cursor]), a row older than the oldest loaded one is simply not loaded yet. A pinned one is always shown.
+     */
+    private fun withMissing(cursor: String?): List<SessionRow> {
+        val have = listed.mapTo(HashSet()) { it.id }
+        val oldest = listed.minOfOrNull { it.sortKey }
+        val now = clock()
+        val missing = synchronized(memory) {
+            memory.values.filter { m ->
+                m.id !in have && (m.pinned || (
+                    now - m.seenAtMs <= REMEMBER_MS && (cursor == null || oldest == null || (m.activeAt ?: 0.0) >= oldest)
+                    ))
+            }.map { it.toRow() }
+        }
+        return if (missing.isEmpty()) listed else sorted(listed + missing)
+    }
+
+    /** Fills [memory] from the storage once (off the main thread). Call under [memoryLock]. */
+    private suspend fun loadMemory() {
+        if (memoryLoaded) return
+        val stored = seen?.let { s -> withContext(Dispatchers.IO) { runCatching { s.load(profile) }.getOrDefault(emptyList()) } }.orEmpty()
+        synchronized(memory) { stored.forEach { memory.putIfAbsent(it.id, it) } }
+        memoryLoaded = true
+    }
+
+    /** Notes the rows the server just listed (metadata only) and writes them. Automatic runs are not remembered unless pinned. */
+    private suspend fun remember(rows: List<SessionRow>) = memoryLock.withLock {
+        loadMemory()
+        val now = clock()
+        synchronized(memory) { rows.filter { !it.isAutomatic || it.pinned }.forEach { memory[it.id] = SeenSession.of(it, now) } }
+        store()
+    }
+
+    /** Drops what is too old and writes the rest. Call under [memoryLock]. */
+    private suspend fun store() {
+        val now = clock()
+        val snapshot = synchronized(memory) {
+            memory.values.removeAll { !it.pinned && now - it.seenAtMs > REMEMBER_MS }
+            // A cap so the file stays small: pinned rows first, then the most recently seen.
+            if (memory.size > MAX_REMEMBERED) {
+                val keep = memory.values.sortedWith(compareByDescending<SeenSession> { it.pinned }.thenByDescending { it.seenAtMs }).take(MAX_REMEMBERED).map { it.id }.toSet()
+                memory.keys.retainAll(keep)
+            }
+            memory.values.toList()
+        }
+        seen?.let { s -> withContext(Dispatchers.IO) { runCatching { s.save(profile, snapshot) } } }
+    }
 
     private fun describe(e: Exception, fallback: String) = when (e) {
         is NotConnectedException, is ConnectionLostException -> "Keine Verbindung – $fallback"
@@ -273,6 +390,10 @@ class SessionBrowser(
     companion object {
         const val MIN_VISIBLE = 12
         const val LIVE_LIMIT = 50
+
+        /** A conversation the gateway stopped listing stays this long after the app last saw it (not for pinned ones). */
+        const val REMEMBER_MS = 14L * 24 * 60 * 60 * 1000
+        const val MAX_REMEMBERED = 500
         const val MAX_TITLE = 100 // the server refuses longer titles
         private const val MAX_QUERY = 200 // `query` takes 1-200 characters
         private const val QUERY_PAGE = 200 // the most the gateway serves per page

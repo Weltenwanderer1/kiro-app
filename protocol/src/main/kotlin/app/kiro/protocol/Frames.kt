@@ -33,6 +33,12 @@ fun JsonObject.strings(key: String): List<String> =
 /** A JSON-RPC error answer. [reason] carries the gateway's typed refusal (`data.reason`). */
 class RpcException(val code: Int, message: String, val data: JsonElement? = null) : Exception(message) {
     val reason: String? get() = (data as? JsonObject)?.str("reason")
+
+    /**
+     * The gateway does not know this session (deleted, or never there). `session.resume` answers code 4007 "session not found"
+     * (without a typed reason); other methods use `reason: not_found`.
+     */
+    val isNotFound: Boolean get() = reason == "not_found" || code == 4007 || message.orEmpty().trim().equals("session not found", ignoreCase = true)
 }
 
 /** Whatever the gateway can put on the socket. */

@@ -101,6 +101,8 @@ data class SessionRow(
     val running: Boolean,
     val preview: String?,
     val lastReply: String?,
+    /** 0.9.5: pinned (`session.mutate` op `sidebar`); the same flag as in Hermes Desktop (`sessions.pinned`). Absent on old servers = false. */
+    val pinned: Boolean = false,
 ) {
     /** What the list shows when the session has no title yet. */
     val displayTitle: String
@@ -140,6 +142,7 @@ data class SessionRow(
             running = o.bool("running") ?: false,
             preview = o.str("preview"),
             lastReply = o.str("last_reply"),
+            pinned = o.bool("pinned") ?: false,
         )
     }
 }

@@ -12,6 +12,7 @@ import app.kiro.protocol.QueuedMessage
 import app.kiro.protocol.ScheduledStore
 import app.kiro.protocol.IncomingFrame
 import app.kiro.protocol.ModelOption
+import app.kiro.protocol.SeenSessionStorage
 import app.kiro.protocol.SessionBrowser
 import app.kiro.protocol.SessionListState
 import app.kiro.protocol.SessionRow
@@ -46,18 +47,23 @@ class ChatHub(
     /** 0.9.4: scheduled messages ("Senden planen") and what to do when a queued message went out. */
     scheduled: ScheduledStore? = null,
     onDelivered: (QueuedMessage) -> Unit = {},
+    /** 0.9.5: where the "Gespräche" list remembers the rows it has seen (metadata only); null = for this process only. */
+    private val seen: SeenSessionStorage? = null,
 ) {
+    private val browsers = Contacts.all.associate { it.profile to SessionBrowser(it.profile, backend, seen = seen) }
+
     val controllers: Map<String, ChatController> =
         Contacts.all.associate {
             it.profile to ChatController(
                 it.profile, backend, scope, events, connection,
                 outbox = outbox, outboxFiles = outboxFiles, onQueueSent = onQueueSent,
                 scheduled = scheduled, onDelivered = onDelivered,
+                // "Not found" on opening: the conversation is gone, so the list stops showing it.
+                onNotFound = { id -> scope.launch { runCatching { browsers.getValue(it.profile).forget(id) } } },
             )
         }
 
     private val drafts = Contacts.all.associate { it.profile to MutableStateFlow(Draft()) }
-    private val browsers = Contacts.all.associate { it.profile to SessionBrowser(it.profile, backend) }
     private val opened = mutableSetOf<String>()
 
     private val warming = java.util.concurrent.ConcurrentHashMap<String, Job>()

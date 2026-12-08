@@ -74,6 +74,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.core.content.FileProvider
 import androidx.fragment.app.FragmentActivity
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import app.kiro.attach.AttachmentPolicy
 import app.kiro.attach.AttachmentTooLarge
 import app.kiro.lock.BiometricGate
 import app.kiro.protocol.ChatItem
@@ -526,19 +527,28 @@ private fun HomeRoot(
 
     fun stageAll(uris: List<Uri>) {
         scope.launch {
+            // Each file on its own: one broken or too large file never stops the others (up to 40 photos come in one go).
+            // One notice at the end instead of one toast per file.
+            val problems = mutableListOf<String>()
             for (u in uris) {
                 try {
                     hub.addAttachment(selected, container.attachments.stage(u))
                 } catch (e: AttachmentTooLarge) {
-                    Toast.makeText(context, e.message, Toast.LENGTH_LONG).show()
+                    problems += e.message ?: "Datei ist zu groß"
                 } catch (e: Exception) {
-                    Toast.makeText(context, "Datei konnte nicht gelesen werden", Toast.LENGTH_LONG).show()
+                    problems += "Datei konnte nicht gelesen werden"
                 }
+            }
+            when {
+                problems.size == 1 -> Toast.makeText(context, problems[0], Toast.LENGTH_LONG).show()
+                problems.size > 1 -> Toast.makeText(context, "${problems.size} von ${uris.size} Dateien konnten nicht angehängt werden", Toast.LENGTH_LONG).show()
             }
         }
     }
 
-    val pickImage = rememberLauncherForActivityResult(ActivityResultContracts.PickMultipleVisualMedia(5)) { uris -> stageAll(uris) }
+    // 0.9.5: up to 40 photos at once, fewer where the system picker allows less (AndroidX throws above its limit).
+    val photoLimit = remember { AttachmentPolicy.photoPickerLimit(AttachmentPolicy.systemPhotoPickerMax()) }
+    val pickImage = rememberLauncherForActivityResult(ActivityResultContracts.PickMultipleVisualMedia(photoLimit)) { uris -> stageAll(uris) }
     val pickFile = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { uris -> stageAll(uris) }
     var cameraFile by remember { mutableStateOf<File?>(null) }
     val camera = rememberLauncherForActivityResult(ActivityResultContracts.TakePicture()) { ok ->
@@ -633,6 +643,7 @@ private fun HomeRoot(
         onShowAutomatic = hub.browser(selected)::setShowAutomatic,
         onRename = { row, title -> hub.browser(selected).rename(row, title) },
         onDelete = { row -> hub.deleteRow(selected, row) },
+        onPin = { row, pinned -> scope.launch { hub.browser(selected).setPinned(row, pinned) } },
         onDismissError = hub.browser(selected)::dismissError,
         onSearch = { scope.launch { drawer.close() }; showSearch = true },
     )

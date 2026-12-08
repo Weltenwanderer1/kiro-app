@@ -27,6 +27,7 @@ import app.kiro.protocol.ScheduledOutcome
 import app.kiro.protocol.ScheduledStore
 import app.kiro.schedule.AndroidScheduleBackend
 import app.kiro.schedule.EncryptedScheduledStorage
+import app.kiro.data.EncryptedSeenSessionStorage
 import app.kiro.schedule.MessageScheduler
 import app.kiro.schedule.ScheduleBackend
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -312,6 +313,9 @@ class AppContainer(
     private val scheduledStorage = EncryptedScheduledStorage(java.io.File(app.filesDir, "scheduled.bin"), box)
     val scheduled = ScheduledStore(scheduledStorage)
 
+    /** 0.9.5: the rows "Gespräche" has seen (metadata only), so a conversation the gateway stops listing stays in the list. */
+    private val seenSessions = EncryptedSeenSessionStorage(java.io.File(app.filesDir, "seen-sessions"), box)
+
     /** The alarm and the WorkManager jobs; tests swap in a recorder. */
     var scheduleBackend: ScheduleBackend = AndroidScheduleBackend(app)
     val scheduler = MessageScheduler(scheduled, outbox, outboxFiles, backend = { scheduleBackend })
@@ -398,7 +402,7 @@ class AppContainer(
         val hub = ChatHub(
             api, client.events, client.state, sessionScope, settings,
             outbox = outbox, outboxFiles = outboxFiles, restoreFile = outboxFiles::restore, onQueueSent = ::queueSent,
-            scheduled = scheduled, onDelivered = ::queuedDelivered,
+            scheduled = scheduled, onDelivered = ::queuedDelivered, seen = seenSessions,
         )
         val restart = RestartTracker(sessionScope, client.state, ServerRestarter { http.restartGateway() })
         val s = AppSession(url, http, client, api, hub, sessionScope, restart)
@@ -486,6 +490,7 @@ class AppContainer(
         outbox.clear()
         runCatching { scheduler.clearAll() } // the planned messages are the old account's as well; the alarm goes with them
         scope.launch(Dispatchers.IO) { runCatching { outboxFiles.deleteAll() } }
+        scope.launch(Dispatchers.IO) { runCatching { seenSessions.clearAll() } } // the remembered conversation titles are the old account's too
     }
 
     /** The offline queue sent [n] messages; a notice only when nobody was looking at the app. Scheduled ones have their own notice. */
