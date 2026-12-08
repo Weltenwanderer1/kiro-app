@@ -90,6 +90,8 @@ import app.kiro.ui.ChatActions
 import app.kiro.ui.ChatScreen
 import app.kiro.ui.ConnectionBanner
 import app.kiro.ui.Format
+import app.kiro.ui.DoneHint
+import app.kiro.ui.DoneScreen
 import app.kiro.ui.InboxScreen
 import app.kiro.ui.PushSettingsUi
 import app.kiro.ui.ActionAskDialog
@@ -311,6 +313,11 @@ private fun HomeRoot(
     val unread by container.inbox.unread.collectAsStateWithLifecycle()
     var showInbox by remember { mutableStateOf(false) }
     var inboxFocus by remember { mutableStateOf<String?>(null) }
+    // The bell (0.9.6): „Heute erledigt“. The inbox above now holds the reports and opens from the bell's bottom row (or a tapped notification).
+    var showBell by remember { mutableStateOf(false) }
+    val bell = hub.bell
+    val done by bell.list.collectAsStateWithLifecycle()
+    var doneHint by remember { mutableStateOf<app.kiro.done.DoneNotice?>(null) }
     LaunchedEffect(requestedInbox) {
         if (requestedInbox != null) {
             inboxFocus = requestedInbox.takeIf { it.isNotBlank() }
@@ -506,6 +513,17 @@ private fun HomeRoot(
     }
 
     var showSettings by remember { mutableStateOf(false) }
+
+    // The bell: what is on screen counts as seen; a short hint when a turn ends while another conversation is open; lists load on open.
+    val resumed by androidx.lifecycle.compose.LocalLifecycleOwner.current.lifecycle.currentStateFlow.collectAsStateWithLifecycle(minActiveState = androidx.lifecycle.Lifecycle.State.CREATED)
+    val chatVisible = resumed.isAtLeast(androidx.lifecycle.Lifecycle.State.RESUMED) && !showBell && !showInbox && !showSettings && !showSearch && !showScheduled
+    LaunchedEffect(chatVisible, selected, screen.sessionId, screen.readOnly) {
+        bell.viewing(if (chatVisible && screen.readOnly == null) selected else null, screen.sessionId)
+    }
+    androidx.compose.runtime.DisposableEffect(bell) { onDispose { bell.viewing(null, null) } } // behind the lock screen nothing is looked at
+    LaunchedEffect(Unit) { bell.refresh() }
+    LaunchedEffect(showBell) { if (showBell) bell.refresh() }
+    LaunchedEffect(Unit) { bell.notices.collect { doneHint = it } }
     var confirmRestart by remember { mutableStateOf(false) }
     val drawer = rememberDrawerState(DrawerValue.Closed)
     val listState by hub.sessions(selected).collectAsStateWithLifecycle()
@@ -689,7 +707,7 @@ private fun HomeRoot(
                     onNewChat = { hub.openSession(selected, null) },
                     onReload = { scope.launch { controller.reload() } },
                     onSettings = { showSettings = true },
-                    unread = unread, onInbox = { inboxFocus = null; showInbox = true },
+                    unread = done.unseen, onInbox = { showBell = true },
                     unseen = unseen, onLive = ::startLive,
                     scheduledCount = scheduledAll.size, onScheduled = { showScheduled = true },
                     onCompress = {
@@ -703,6 +721,19 @@ private fun HomeRoot(
             },
             snackbarHost = { SnackbarHost(snackbar) },
         )
+        if (showBell) {
+            DoneScreen(
+                list = done, reports = inboxItems.size, reportsUnread = unread,
+                onOpen = { e ->
+                    bell.opened(e)
+                    showBell = false
+                    selected = e.profile
+                    hub.openSession(e.profile, e.sessionId)
+                },
+                onReports = { inboxFocus = null; showInbox = true },
+                onBack = { showBell = false },
+            )
+        }
         if (showInbox) {
             InboxScreen(
                 items = inboxItems, unread = unread, focusId = inboxFocus,
@@ -748,6 +779,11 @@ private fun HomeRoot(
                 },
             )
         }
+        DoneHint(
+            doneHint, modifier = Modifier.align(Alignment.TopCenter),
+            onTap = { n -> doneHint = null; showBell = false; showInbox = false; selected = n.profile; hub.openSession(n.profile, n.sessionId) },
+            onGone = { doneHint = null },
+        )
         if (talking) {
             TalkMode(container, session, contact) { notice ->
                 talking = false

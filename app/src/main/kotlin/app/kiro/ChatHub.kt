@@ -1,6 +1,7 @@
 package app.kiro
 
 import app.kiro.attach.DraftAttachment
+import app.kiro.done.DoneBell
 import app.kiro.data.Settings
 import app.kiro.protocol.ChatBackend
 import app.kiro.protocol.ChatController
@@ -35,7 +36,7 @@ data class Draft(val text: String = "", val attachments: List<DraftAttachment> =
 class ChatHub(
     private val backend: ChatBackend,
     private val events: Flow<IncomingFrame.Event>,
-    connection: StateFlow<ConnectionState>,
+    private val connection: StateFlow<ConnectionState>,
     private val scope: CoroutineScope,
     private val settings: Settings,
     /** Offline queue (0.5): messages written without a connection wait here and go out by themselves. */
@@ -63,6 +64,15 @@ class ChatHub(
             )
         }
 
+    /** 0.9.6: the bell „Heute erledigt“, fed by the picker rows of every agent and the turns of the open chats. */
+    val bell = DoneBell(
+        scope, Contacts.all.map { it.profile },
+        rows = { p -> browsers.getValue(p).state.map { it.rows }.distinctUntilChanged() },
+        viewed = { p -> browsers.getValue(p).viewed },
+        markViewed = { p, id, at -> browsers.getValue(p).markViewed(id, at) },
+        reload = { p -> browsers.getValue(p).refresh(quiet = true) },
+    )
+
     private val drafts = Contacts.all.associate { it.profile to MutableStateFlow(Draft()) }
     private val opened = mutableSetOf<String>()
 
@@ -86,9 +96,15 @@ class ChatHub(
                 }
             }
         }
-        // Another client (or a turn finishing) changed the list: reload quietly, but only a list somebody already looked at.
+        // Another client (or a turn finishing) changed the list: reload quietly. 0.9.6: every agent's list, also one nobody opened
+        // (the bell needs the rows of all of them).
         scope.launch {
-            events.filter { it.type == "sessions.changed" }.collect { browsers.values.forEach { b -> launch { runCatching { b.changedElsewhere() } } } }
+            events.filter { it.type == "sessions.changed" }.collect { browsers.values.forEach { b -> launch { runCatching { b.changedElsewhere(force = true) } } } }
+        }
+        // The bell: follow every open chat's turns, and load the lists as soon as the connection is there.
+        controllers.forEach { (profile, c) -> bell.watch(profile, c.state) }
+        scope.launch {
+            connection.map { it is ConnectionState.Connected }.distinctUntilChanged().filter { it }.collect { bell.refresh() }
         }
     }
 

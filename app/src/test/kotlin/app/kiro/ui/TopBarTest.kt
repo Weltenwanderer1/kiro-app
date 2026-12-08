@@ -117,7 +117,7 @@ class TopBarTest {
         rule.onNodeWithContentDescription("Live-Gespräch starten").assertWidthIsAtLeast(48.dp).assertHeightIsAtLeast(48.dp)
         rule.onNodeWithContentDescription("Kiro, Agent wechseln", substring = true).assertHeightIsAtLeast(48.dp).assertWidthIsAtLeast(48.dp)
         // The Material icon buttons are 40 dp to see and 48 dp to hit: the touch bounds are what counts.
-        for (d in listOf("Gespräche", "Mitteilungen", "Menü")) {
+        for (d in listOf("Gespräche", "Heute erledigt", "Menü")) {
             val b = rule.onNodeWithContentDescription(d).fetchSemanticsNode().touchBoundsInRoot
             val dp = b.width / rule.density.density to b.height / rule.density.density
             assertTrue("$d touch target ${dp.first} x ${dp.second} dp", dp.first >= 47.5f && dp.second >= 47.5f)

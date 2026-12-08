@@ -97,6 +97,7 @@ fun ContactBar(
     onNewChat: () -> Unit,
     onReload: () -> Unit,
     onSettings: () -> Unit,
+    /** 0.9.6: conversations Kiro finished today that were not looked at yet (the bell „Heute erledigt“). */
     unread: Int = 0,
     onInbox: () -> Unit = {},
     /** Agents whose turn finished while another one was on screen (a new answer waits there). */
@@ -118,7 +119,7 @@ fun ContactBar(
         }
         IconButton(onClick = onInbox) {
             BadgedBox(badge = { if (unread > 0) Badge(containerColor = KiroColors.AccentFill, contentColor = KiroColors.OnUser) { Text(if (unread > 99) "99+" else unread.toString()) } }) {
-                Icon(Icons.Default.Notifications, contentDescription = if (unread > 0) "Mitteilungen, $unread ungelesen" else "Mitteilungen", tint = KiroColors.TextSoft)
+                Icon(Icons.Default.Notifications, contentDescription = if (unread > 0) "Heute erledigt, $unread neu" else "Heute erledigt", tint = KiroColors.TextSoft)
             }
         }
         Box {

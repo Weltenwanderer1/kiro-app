@@ -10,6 +10,7 @@ import android.net.NetworkCapabilities
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
@@ -276,27 +277,34 @@ class PushFlowTest {
         NtfyMessage(id, System.currentTimeMillis() / 1000, "Morgenbrief", text, 3)
 
     @Test
-    fun theBellCountsUnreadAndOpensTheInbox() {
+    fun theBellShowsTodayDoneAndNotTheReportsWhichOpenFromItsBottomRow() {
         signIn()
         container.inbox.add(message("m1"))
         container.inbox.add(message("m2").copy(time = System.currentTimeMillis() / 1000 + 5, title = "Zweite"))
-        waitFor("bell with 2 unread") { described("Mitteilungen, 2 ungelesen") }
-        compose.onAllNodesWithContentDescription("Mitteilungen, 2 ungelesen")[0].performClick()
+        waitFor("2 unread messages") { container.inbox.unread.value == 2 }
+        // 0.9.6: unread reports no longer count in the bell
+        assertTrue(described("Heute erledigt"))
+        assertFalse(compose.onAllNodesWithContentDescription("Heute erledigt, ", substring = true).fetchSemanticsNodes().isNotEmpty())
+        compose.onAllNodesWithContentDescription("Heute erledigt")[0].performClick()
+        waitFor("bell") { shown("Heute ist noch nichts fertig geworden.") && shown("Berichte (2)") }
+        compose.onNodeWithText("Berichte (2)").performClick()
         waitFor("inbox") { shown("2 ungelesen") }
         assertTrue(shown("Morgenbrief"))
         assertTrue(shown("Zweite"))
         compose.onNodeWithText("Alle gelesen").performClick()
         waitFor("all read") { shown("Alles gelesen") }
         assertEquals(0, container.inbox.unread.value)
-        compose.onAllNodesWithContentDescription("Zurück")[0].performClick()
-        waitFor("back in the chat") { !shown("Alles gelesen") }
+        compose.onAllNodesWithContentDescription("Zurück").onLast().performClick() // inbox → bell
+        waitFor("back in the bell") { !shown("Alles gelesen") && shown("Heute erledigt") }
+        compose.onAllNodesWithContentDescription("Zurück")[0].performClick() // bell → chat
+        waitFor("back in the chat") { !shown("Heute ist noch nichts fertig geworden.") }
     }
 
     @Test
     fun aNotificationTapOpensTheInboxOnThatMessageAndMarksItRead() {
         signIn()
         container.inbox.add(message("tapped"))
-        waitFor("bell") { described("Mitteilungen, 1 ungelesen") }
+        waitFor("unread") { container.inbox.unread.value == 1 }
         compose.runOnUiThread { compose.activity.handleIntent(MainActivity.inboxIntent(compose.activity, "tapped")) }
         waitFor("inbox on the message") { shown("Alles gelesen") }
         assertTrue(container.inbox.find("tapped")!!.read)

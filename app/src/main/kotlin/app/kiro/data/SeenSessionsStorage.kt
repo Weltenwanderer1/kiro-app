@@ -17,7 +17,7 @@ import java.io.File
 /**
  * The rows the "Gespräche" list has seen (0.9.5), one file per profile in the app's private files folder, sealed with the Keystore key
  * of the [SecureBox] like the offline queue and replaced atomically. Only list metadata (id, title, source, last activity, pinned,
- * when seen): no messages, no previews. Never throws; a file that cannot be read loads as empty (the list refills it).
+ * when seen, 0.9.6: when the user last looked at it): no messages, no previews. Never throws; a file that cannot be read loads as empty (the list refills it).
  */
 class EncryptedSeenSessionStorage(private val dir: File, private val box: SecureBox) : SeenSessionStorage {
     private fun fileOf(profile: String) = File(dir, "seen-" + profile.replace(Regex("[^A-Za-z0-9_-]"), "_").ifBlank { "x" } + ".bin")
@@ -70,6 +70,8 @@ class EncryptedSeenSessionStorage(private val dir: File, private val box: Secure
                             r.activeAt?.let { put("active", it) }
                             put("pinned", r.pinned)
                             put("seen", r.seenAtMs)
+                            r.viewedAtMs?.let { put("viewed", it) }
+                            if (r.viewOnly) put("viewOnly", true)
                         }
                     },
                 ),
@@ -87,6 +89,8 @@ class EncryptedSeenSessionStorage(private val dir: File, private val box: Secure
                     activeAt = o.double("active"),
                     pinned = o.bool("pinned") ?: false,
                     seenAtMs = o.long("seen") ?: return@mapNotNull null,
+                    viewedAtMs = o.long("viewed"),
+                    viewOnly = o.bool("viewOnly") ?: false,
                 )
             }
         }

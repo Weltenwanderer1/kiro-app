@@ -237,6 +237,13 @@ class ActionFlowTest {
         assertNull(nextStarted())
     }
 
+    /** 0.9.6: the bell shows „Heute erledigt“; the messages (reports, phone actions) are behind its bottom row „Berichte (n)“. */
+    private fun openReports() {
+        compose.onAllNodesWithContentDescription("Heute erledigt", substring = true)[0].performClick()
+        waitFor("bell open") { shown("Heute ist noch nichts fertig geworden.") }
+        compose.onNodeWithText("Berichte (", substring = true).performClick()
+    }
+
     @Test
     fun withActionsOffNothingRunsAndTheInboxShowsIgnoriert() {
         container.settings.actionsEnabled = false
@@ -247,7 +254,7 @@ class ActionFlowTest {
         assertNull(nextStarted())
         assertFalse(shown("Kiro möchte etwas tun"))
         assertTrue(container.inbox.items.value.all { it.status == ActionStatus.Ignored.code })
-        compose.onAllNodesWithContentDescription("Mitteilungen", substring = true)[0].performClick()
+        openReports()
         waitFor("inbox") { shown("Ignoriert") }
     }
 
@@ -258,7 +265,7 @@ class ActionFlowTest {
         act(ActionFixtures.make("timer", """{"seconds": 60, "label": ""}""", id = "old", expires = 1_000L)) // long expired
         act("{kaputt")
         assertEquals(setOf("done", "expired", "invalid"), container.inbox.items.value.map { it.status }.toSet())
-        compose.onAllNodesWithContentDescription("Mitteilungen", substring = true)[0].performClick()
+        openReports()
         waitFor("inbox open") { shown("Mitteilungen") }
         waitFor("label Abgelaufen") { shown("Abgelaufen") }
         assertTrue(shown("Ausgeführt"))

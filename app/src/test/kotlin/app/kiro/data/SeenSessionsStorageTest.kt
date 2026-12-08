@@ -44,6 +44,23 @@ class SeenSessionsStorageTest {
     }
 
     @Test
+    fun theViewedTimeAndViewOnlyRowsRoundTripAndAFileFrom095StillLoads() {
+        val s = EncryptedSeenSessionStorage(dir, box)
+        val with = listOf(
+            SeenSession("s1", "Urlaub", "local", 12.5, false, 1_700_000_000_000, viewedAtMs = 1_700_000_005_000),
+            SeenSession.viewedOnly("s2", 1_700_000_009_000),
+        )
+        s.save("default", with)
+        assertEquals(with, s.load("default"))
+        // the 0.9.5 format has neither key: viewed = never, a normal row
+        val old = EncryptedSeenSessionStorage.decode("""{"v":1,"rows":[{"id":"x","title":"Alt","pinned":false,"seen":5}]}""")
+        assertEquals(SeenSession("x", "Alt", null, null, false, 5), old.single())
+        // times only: nothing of a reply or preview is in the file
+        val raw = EncryptedSeenSessionStorage.encode(with)
+        assertFalse("reply" in raw || "preview" in raw)
+    }
+
+    @Test
     fun anUnreadableOrMissingFileLoadsAsEmptyAndNothingSavedDeletesTheFile() {
         val s = EncryptedSeenSessionStorage(dir, box)
         assertTrue(s.load("default").isEmpty())

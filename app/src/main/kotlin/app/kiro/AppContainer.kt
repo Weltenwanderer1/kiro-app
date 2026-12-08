@@ -329,7 +329,12 @@ class AppContainer(
 
     /** Watches the running turns while the app is in the background; only with push switched on (the service keeps the process alive). */
     val turns = TurnTracker(
-        onDone = notifier::turnDone, onNeedsYou = notifier::needsYou,
+        onDone = { profile, done ->
+            notifier.turnDone(profile, done)
+            // 0.9.6: the bell „Heute erledigt“ gets the finished turn at once, without waiting for the next load of the list.
+            _session.value?.hub?.bell?.turnFinished(profile, done.sessionId, null, done.text)
+        },
+        onNeedsYou = notifier::needsYou,
         armingEnabled = { settings.pushEnabled },
     )
 
@@ -407,6 +412,7 @@ class AppContainer(
         val restart = RestartTracker(sessionScope, client.state, ServerRestarter { http.restartGateway() })
         val s = AppSession(url, http, client, api, hub, sessionScope, restart)
         _session.value = s
+        hub.bell.setForeground(foreground)
         hub.start()
         turnJob?.cancel()
         turnJob = sessionScope.launch {
@@ -604,6 +610,7 @@ class AppContainer(
 
     fun onForeground() {
         foreground = true
+        _session.value?.hub?.bell?.let { it.setForeground(true); it.refresh() } // the bell „Heute erledigt“ loads the lists again
         runCatching { actions.sweepExpired() }
         runCatching { car.markAllRead() } // the user sees the chat now: what was announced is read
         scope.launch { runCatching { scheduleTick(waitMs = 0, deliver = false) } } // a message that came due while the app was away goes into the queue
@@ -627,6 +634,7 @@ class AppContainer(
 
     fun onBackground() {
         foreground = false
+        _session.value?.hub?.bell?.setForeground(false)
         runCatching { actions.onBackgrounded() }
         lock.onBackgrounded()
         wakeTester.stop() // the test listens only while the screen is on

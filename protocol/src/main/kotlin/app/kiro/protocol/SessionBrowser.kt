@@ -83,9 +83,19 @@ class SessionBrowser(
     private var memoryLoaded = false
     private val memoryLock = Mutex()
 
-    /** Reloads from the top; the old list stays visible meanwhile. */
-    suspend fun refresh() = lock.withLock {
-        _state.update { it.copy(loading = true, error = null) }
+    /**
+     * 0.9.6: when the user last looked at each conversation (epoch ms, by id), the „zuletzt angesehen“ of the bell. Time stamps only,
+     * kept with the remembered rows; filled from the storage with the first load of the list or the first [markViewed].
+     */
+    private val _viewed = MutableStateFlow<Map<String, Long>>(emptyMap())
+    val viewed: StateFlow<Map<String, Long>> = _viewed.asStateFlow()
+
+    /**
+     * Reloads from the top; the old list stays visible meanwhile. [quiet] (the bell's refresh): no spinner, and a failure says nothing
+     * here (the list is the same as before; the bell just stays as it was).
+     */
+    suspend fun refresh(quiet: Boolean = false) = lock.withLock {
+        if (!quiet) _state.update { it.copy(loading = true, error = null) }
         try {
             val (page, live) = coroutineScope {
                 val liveAsync = async { liveOrEmpty() }
@@ -98,7 +108,7 @@ class SessionBrowser(
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
-            _state.update { it.copy(loading = false, error = describe(e, "Gespräche konnten nicht geladen werden")) }
+            _state.update { it.copy(loading = false, error = if (quiet) it.error else describe(e, "Gespräche konnten nicht geladen werden")) }
         }
     }
 
@@ -249,7 +259,8 @@ class SessionBrowser(
         _state.update { s -> s.copy(rows = s.rows.filterNot { it.id == id }) }
         memoryLock.withLock {
             loadMemory()
-            memory.remove(id)
+            synchronized(memory) { memory.remove(id) }
+            publishViewed()
             store()
         }
     }
@@ -265,15 +276,38 @@ class SessionBrowser(
         if (row.isAutomatic && !row.pinned) return
         memoryLock.withLock {
             loadMemory()
-            memory[id] = SeenSession.of(row, memory[id]?.seenAtMs ?: clock())
+            synchronized(memory) { memory[id] = SeenSession.of(row, memory[id]?.seenAtMs ?: clock(), memory[id]?.viewedAtMs) }
             store()
         }
     }
 
-    /** The session list changed elsewhere (`sessions.changed`): reload quietly unless a load is under way. */
-    suspend fun changedElsewhere() {
-        if (!_state.value.loaded || lock.isLocked) return
-        refresh()
+    /**
+     * The session list changed elsewhere (`sessions.changed`): reload quietly unless a load is under way. Only a list somebody already
+     * looked at, unless [force] (the bell needs every agent's rows, also those of a list that was never opened).
+     */
+    suspend fun changedElsewhere(force: Boolean = false) {
+        if ((!_state.value.loaded && !force) || lock.isLocked) return
+        refresh(quiet = force && !_state.value.loaded)
+    }
+
+    /**
+     * The user looks at conversation [id] at [atMs] (default: now). Only moves forward. Written with the remembered rows
+     * (time stamp only); a conversation the list does not know yet is kept as a view-only entry that never shows as a row.
+     */
+    suspend fun markViewed(id: String, atMs: Long = clock()) = memoryLock.withLock {
+        loadMemory()
+        val changed = synchronized(memory) {
+            val cur = memory[id]
+            if ((cur?.viewedAtMs ?: Long.MIN_VALUE) >= atMs) false
+            else {
+                memory[id] = cur?.copy(viewedAtMs = atMs) ?: SeenSession.viewedOnly(id, atMs)
+                true
+            }
+        }
+        if (changed) {
+            publishViewed()
+            store()
+        }
     }
 
     /**
@@ -333,7 +367,7 @@ class SessionBrowser(
         val now = clock()
         val missing = synchronized(memory) {
             memory.values.filter { m ->
-                m.id !in have && (m.pinned || (
+                !m.viewOnly && m.id !in have && (m.pinned || (
                     now - m.seenAtMs <= REMEMBER_MS && (cursor == null || oldest == null || (m.activeAt ?: 0.0) >= oldest)
                     ))
             }.map { it.toRow() }
@@ -347,13 +381,20 @@ class SessionBrowser(
         val stored = seen?.let { s -> withContext(Dispatchers.IO) { runCatching { s.load(profile) }.getOrDefault(emptyList()) } }.orEmpty()
         synchronized(memory) { stored.forEach { memory.putIfAbsent(it.id, it) } }
         memoryLoaded = true
+        publishViewed()
+    }
+
+    /** Hands the time stamps of [memory] to [viewed]. */
+    private fun publishViewed() {
+        val now = synchronized(memory) { memory.values.mapNotNull { m -> m.viewedAtMs?.let { m.id to it } }.toMap() }
+        _viewed.value = now
     }
 
     /** Notes the rows the server just listed (metadata only) and writes them. Automatic runs are not remembered unless pinned. */
     private suspend fun remember(rows: List<SessionRow>) = memoryLock.withLock {
         loadMemory()
         val now = clock()
-        synchronized(memory) { rows.filter { !it.isAutomatic || it.pinned }.forEach { memory[it.id] = SeenSession.of(it, now) } }
+        synchronized(memory) { rows.filter { !it.isAutomatic || it.pinned }.forEach { memory[it.id] = SeenSession.of(it, now, memory[it.id]?.viewedAtMs) } }
         store()
     }
 

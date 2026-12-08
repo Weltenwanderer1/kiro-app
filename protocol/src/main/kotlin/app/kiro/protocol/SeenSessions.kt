@@ -14,6 +14,13 @@ data class SeenSession(
     val pinned: Boolean,
     /** When the app last saw this row in a feed (epoch ms); the 14 days are counted from here. */
     val seenAtMs: Long,
+    /**
+     * 0.9.6: when the user last looked at this conversation on this phone (epoch ms, only a time stamp), for the bell „Heute erledigt“.
+     * Null = never. Kept across list refreshes.
+     */
+    val viewedAtMs: Long? = null,
+    /** 0.9.6: only the viewed time stamp is known, the list never listed the row (a chat opened before the list loaded): never shown as a row. */
+    val viewOnly: Boolean = false,
 ) {
     /** A list row without content; the list shows it like any other. */
     fun toRow() = SessionRow(
@@ -22,9 +29,14 @@ data class SeenSession(
     )
 
     companion object {
-        fun of(row: SessionRow, seenAtMs: Long) = SeenSession(
+        fun of(row: SessionRow, seenAtMs: Long, viewedAtMs: Long? = null) = SeenSession(
             id = row.id, title = row.title, source = row.source, activeAt = row.sortKey.takeIf { it > 0.0 },
-            pinned = row.pinned, seenAtMs = seenAtMs,
+            pinned = row.pinned, seenAtMs = seenAtMs, viewedAtMs = viewedAtMs,
+        )
+
+        /** A conversation the list has not listed (yet) that was looked at at [viewedAtMs]. */
+        fun viewedOnly(id: String, viewedAtMs: Long) = SeenSession(
+            id = id, title = "", source = null, activeAt = null, pinned = false, seenAtMs = viewedAtMs, viewedAtMs = viewedAtMs, viewOnly = true,
         )
     }
 }
