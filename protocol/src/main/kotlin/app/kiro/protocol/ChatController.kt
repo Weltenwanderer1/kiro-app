@@ -618,6 +618,7 @@ class ChatController(
             send(cmd.arg, queued = _state.value.chat.running)
             return CommandResult.Handled
         }
+        if (name == "compress") return compress(cmd.arg)
         if (cat != null && !cat.isKnown(cmd.name)) return CommandResult.Unknown(cmd.name)
         if (cat != null && cat.find(cmd.name) == null) {
             addSystem("/$name", "Dieser Befehl läuft nur im Terminal oder bei Telegram, nicht in der App.", isError = true)
@@ -682,6 +683,49 @@ class ChatController(
                     if (t == null) CommandResult.Unknown(name) else execute(sid, t.name, t.arg, catalogKnown, depth + 1)
                 }
         }
+    }
+
+    /**
+     * `/compress [Thema]` and the chat menu's "Gespräch komprimieren": `session.mutate` `compress` (the server is
+     * `slash_exec:false` for it, and the old `session.compress` RPC does not exist on the canonical listener), fenced like a
+     * model pick. [focus] is the raw argument text (topic, `--preview`, `here N`); the server parses it. The answer becomes one
+     * short German line in the chat. While Kiro answers nothing is sent: [CommandResult.Failed] gives the line back to the
+     * composer. Same session afterwards, so the chat stays open as it is.
+     */
+    suspend fun compress(focus: String = ""): CommandResult {
+        if (_state.value.readOnly != null) return CommandResult.Failed("Dieses Gespräch ist nur zum Lesen – erst „Hier weitermachen“.")
+        if (_state.value.chat.running) return CommandResult.Failed(COMPRESS_BUSY)
+        if (sessionId == null) { // a chat that never got a word has nothing to compress
+            addSystem(null, CompressResult.Noop.text())
+            return CommandResult.Handled
+        }
+        flushPicks() // a model pick still waiting goes first, so the summary is made with the model the user chose
+        var result: CompressResult? = null
+        val outcome = pickLock.withLock {
+            if (_state.value.chat.running) return@withLock MutateOutcome.Deferred
+            mutate(
+                "compress", Rpc.compressPayload(focus),
+                conflictText = "Das Gespräch hat sich gerade geändert – bitte noch einmal versuchen.",
+                failure = ::compressFailure,
+                onResult = { result = it.compress },
+            )
+        }
+        when (outcome) {
+            MutateOutcome.Applied -> addSystem(null, (result ?: CompressResult.Done(null, null, null, null)).text())
+            MutateOutcome.Deferred -> return CommandResult.Failed(COMPRESS_BUSY)
+            is MutateOutcome.Failed -> addSystem(null, outcome.text, isError = true)
+        }
+        return CommandResult.Handled
+    }
+
+    /** Never the gateway's bare "internal error": say what was tried. */
+    private fun compressFailure(e: Exception): String = when (e) {
+        is RpcException -> {
+            val m = e.message.orEmpty().trim()
+            if (m.isBlank() || m.contains("internal error", ignoreCase = true)) "Komprimieren fehlgeschlagen – der Server meldet einen Fehler. Bitte später noch einmal versuchen."
+            else "Komprimieren nicht möglich: $m"
+        }
+        else -> describe(e, "Komprimieren fehlgeschlagen")
     }
 
     private fun addSystem(title: String?, text: String, isError: Boolean = false) {
@@ -872,7 +916,13 @@ class ChatController(
      * One `session.mutate`, fenced by the last revision/generation we saw. On `revision_conflict` the error carries the
      * fresh values: retry exactly once with them. Busy or a second conflict is not an error, the pick just waits.
      */
-    private suspend fun mutate(operation: String, payload: kotlinx.serialization.json.JsonObject): MutateOutcome {
+    private suspend fun mutate(
+        operation: String,
+        payload: kotlinx.serialization.json.JsonObject,
+        conflictText: String = "Modellwahl nicht übernommen – bitte noch einmal wählen",
+        failure: (Exception) -> String = { describe(it, "Modellwahl fehlgeschlagen") },
+        onResult: (MutateResult) -> Unit = {},
+    ): MutateOutcome {
         val sid = sessionId ?: return MutateOutcome.Deferred
         var attempt = 0
         while (true) {
@@ -880,6 +930,7 @@ class ChatController(
             try {
                 val r = backend.mutate(profile, sid, operation, payload, c.revision, c.executionGeneration, newRequestId())
                 _state.update { it.copy(chat = ChatReducer.applyMutation(it.chat, r)) }
+                onResult(r)
                 return MutateOutcome.Applied
             } catch (e: CancellationException) {
                 throw e
@@ -895,12 +946,12 @@ class ChatController(
                     }
                     if (attempt++ == 0) continue
                     // Still moving: a turn started in between. While one runs the pick waits; otherwise tell the user.
-                    return if (_state.value.chat.running) MutateOutcome.Deferred else MutateOutcome.Failed("Modellwahl nicht übernommen – bitte noch einmal wählen")
+                    return if (_state.value.chat.running) MutateOutcome.Deferred else MutateOutcome.Failed(conflictText)
                 }
                 if (reason.contains("busy") || e.message.orEmpty().contains("busy")) return MutateOutcome.Deferred
-                return MutateOutcome.Failed(describe(e, "Modellwahl fehlgeschlagen"))
+                return MutateOutcome.Failed(failure(e))
             } catch (e: Exception) {
-                return MutateOutcome.Failed(describe(e, "Modellwahl fehlgeschlagen"))
+                return MutateOutcome.Failed(failure(e))
             }
         }
     }
@@ -912,3 +963,5 @@ class ChatController(
         else -> fallback
     }
 }
+
+private const val COMPRESS_BUSY = "Geht erst, wenn Kiro fertig ist"

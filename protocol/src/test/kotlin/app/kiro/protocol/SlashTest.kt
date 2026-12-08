@@ -102,9 +102,12 @@ class SlashTest {
     fun theRealCatalogueOffersWhatSlashExecCanRunAndKeepsTheRestKnown() {
         val c = catalogOfFixture()
         val names = c.offered.map { it.name }
-        // The app's own three come first and are local.
-        assertEquals(listOf("/new", "/restart", "/queue"), names.take(3))
-        assertTrue(c.offered.take(3).all { it.kind == CommandKind.LOCAL })
+        // The app's own four come first and are local (`/compress` too: the registry marks it slash_exec false).
+        assertEquals(listOf("/new", "/restart", "/queue", "/compress"), names.take(4))
+        assertTrue(c.offered.take(4).all { it.kind == CommandKind.LOCAL })
+        assertEquals(1, names.count { it == "/compress" })
+        assertEquals(SlashCatalog.COMPRESS, c.find("compact"))
+        assertEquals("compress", c.canonical("compact"))
         assertTrue("/plan" in names)
         assertTrue("/title" in names)
         // runnable commands the palette lists elsewhere (`/status`) are offered too, by name; aliases (`/ctx`) are not
@@ -283,10 +286,10 @@ class SlashTest {
     fun aCommandTheGatewayCannotRunHereGetsAnHonestNoteNotACall() = runTest {
         val r = Rig(this, catalogOfFixture())
         r.controller.open("local-1")
-        assertEquals(CommandResult.Handled, r.controller.command("/compress"))
+        assertEquals(CommandResult.Handled, r.controller.command("/clear"))
         val b = r.items.last() as ChatItem.System
         assertTrue(b.isError)
-        assertEquals("/compress", b.title)
+        assertEquals("/clear", b.title)
         assertTrue(r.backend.sent.isEmpty())
     }
 

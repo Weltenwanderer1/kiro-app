@@ -210,4 +210,6 @@ data class MutateResult(
     val model: String?,
     val provider: String?,
     val effort: String?,
+    /** `operation:"compress"` only: what happened (never null for that operation). */
+    val compress: CompressResult? = null,
 )

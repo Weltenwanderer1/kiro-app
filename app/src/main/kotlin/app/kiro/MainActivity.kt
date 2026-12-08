@@ -79,6 +79,7 @@ import app.kiro.attach.AttachmentTooLarge
 import app.kiro.lock.BiometricGate
 import app.kiro.protocol.ChatItem
 import app.kiro.protocol.CommandResult
+import app.kiro.protocol.parseSlashInput
 import app.kiro.protocol.RestartState
 import app.kiro.protocol.ConnectionState
 import app.kiro.protocol.LiveModel
@@ -557,6 +558,17 @@ private fun HomeRoot(
         if (ok && f != null && f.length() > 0) hub.addAttachment(selected, container.attachments.adopt(f, "image/jpeg")) else f?.delete()
     }
 
+    // Compressing runs a summary model on the server (seconds to a minute): say so meanwhile, then the result is a line in the chat.
+    suspend fun <T> compressHint(block: suspend () -> T): T {
+        val hint = scope.launch { snackbar.showSnackbar("Komprimiere …") }
+        try {
+            return block()
+        } finally {
+            hint.cancel()
+            snackbar.currentSnackbarData?.dismiss()
+        }
+    }
+
     fun send() {
         val d = draft
         val text = d.text
@@ -565,7 +577,8 @@ private fun HomeRoot(
         scope.launch {
             // A line that starts with "/<word>" is a command (not for messages with attachments: those are always messages).
             if (d.attachments.isEmpty()) {
-                when (val r = controller.command(text)) {
+                val compressing = parseSlashInput(text)?.name?.let { it == "compress" || it == "compact" } == true
+                when (val r = if (compressing) compressHint { controller.command(text) } else controller.command(text)) {
                     CommandResult.NotACommand -> Unit // falls through to the normal send below
                     CommandResult.Handled -> return@launch
                     CommandResult.NewChat -> { hub.openSession(selected, null); return@launch }
@@ -679,6 +692,12 @@ private fun HomeRoot(
                     unread = unread, onInbox = { inboxFocus = null; showInbox = true },
                     unseen = unseen, onLive = ::startLive,
                     scheduledCount = scheduledAll.size, onScheduled = { showScheduled = true },
+                    onCompress = {
+                        scope.launch {
+                            val r = compressHint { controller.compress() }
+                            if (r is CommandResult.Failed) snackbar.showSnackbar(r.text)
+                        }
+                    },
                 )
                 ConnectionBanner(connection, { session.client.nudge() }, restarting = restartState is RestartState.Requesting || restartState is RestartState.Restarting)
             },

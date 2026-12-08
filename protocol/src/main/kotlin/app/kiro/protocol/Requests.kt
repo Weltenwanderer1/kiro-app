@@ -259,5 +259,8 @@ object Rpc {
 
     fun effortPayload(effort: String): JsonObject = buildJsonObject { put("effort", effort) }
 
+    /** `compress`: `{}` or `{"focus": <raw argument text>}` (the server parses topic, `--preview`, `here N`). */
+    fun compressPayload(focus: String): JsonObject = buildJsonObject { if (focus.isNotBlank()) put("focus", focus.trim()) }
+
     fun emptyArray(): JsonArray = JsonArray(emptyList())
 }

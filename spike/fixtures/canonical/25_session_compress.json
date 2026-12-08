@@ -1,0 +1,2041 @@
+{
+ "scenario": "25_session_compress",
+ "hermes": "0.23.5",
+ "recorded": "2026-12-08T07:14:21+0100",
+ "notes": "session.mutate compress on an idle probe session ({}, focus, --preview); mistral-small-latest; deleted afterwards",
+ "frames": [
+  {
+   "dir": "recv",
+   "frame": {
+    "jsonrpc": "2.0",
+    "method": "event",
+    "params": {
+     "type": "gateway.ready",
+     "payload": {
+      "skin": "<dropped>",
+      "change_events": true,
+      "heartbeat": true,
+      "replay_epoch": "bc5732652e5b4cbe98c9b2588342c11f",
+      "session_authority": true
+     }
+    }
+   }
+  },
+  {
+   "dir": "send",
+   "frame": {
+    "jsonrpc": "2.0",
+    "id": 1,
+    "method": "client.capabilities",
+    "params": {
+     "server_requests": true
+    }
+   }
+  },
+  {
+   "dir": "recv",
+   "frame": {
+    "jsonrpc": "2.0",
+    "id": 1,
+    "result": {
+     "server_requests": [
+      "approval",
+      "clarify",
+      "display.install.sudo",
+      "preview.act",
+      "preview.read",
+      "secret",
+      "setup_beat",
+      "sudo",
+      "terminal.read",
+      "theme.apply",
+      "theme.pick",
+      "tour",
+      "vault.code",
+      "vault.save_login",
+      "vault.unlock_prompt",
+      "window.read"
+     ],
+     "declines_not_shown": true,
+     "canonical_clarify_batch": true,
+     "client_activity": true,
+     "project_sessions_paging": true
+    }
+   }
+  },
+  {
+   "dir": "send",
+   "frame": {
+    "jsonrpc": "2.0",
+    "id": 2,
+    "method": "session.create",
+    "params": {
+     "profile": "default",
+     "source": "gui",
+     "client": {
+      "name": "kiro-app",
+      "version": "0.1.0",
+      "kind": "mobile"
+     },
+     "title": "Kiro-App Probe compress 9c91"
+    }
+   }
+  },
+  {
+   "dir": "recv",
+   "frame": {
+    "jsonrpc": "2.0",
+    "id": 2,
+    "result": {
+     "session_id": "local-a3a4e165bdef83046868e8ba21c729fd14f1a7bcd5e17d8609f3cfd5b4640c7a",
+     "stored_session_id": "local-a3a4e165bdef83046868e8ba21c729fd14f1a7bcd5e17d8609f3cfd5b4640c7a",
+     "messages": [],
+     "message_count": 0,
+     "todo_state": null,
+     "running": false,
+     "authority_epoch": 23,
+     "replay_epoch": "01367fd682104ef2afe691085c85a8eb",
+     "last_sequence": 0,
+     "subscription_id": "7694440cdaab4810a1bb9f866ae8561f",
+     "revision": 0,
+     "execution_generation": 0,
+     "pending": [],
+     "queue_held": false,
+     "prompts": [],
+     "info": {
+      "tools": "<dropped>",
+      "skills": "<dropped>",
+      "mcp_servers": "<dropped>",
+      "version": "0.23.6",
+      "release_date": "2026.9.24",
+      "update_behind": 1,
+      "update_command": "hermes update",
+      "branch": "",
+      "project": null,
+      "provider": "claude-subscription-directsdk-experimental",
+      "enabled_toolsets": "<dropped>",
+      "tool_availability": "<dropped>",
+      "source": "gui",
+      "model": "claude-sonnet-5-5[1m]",
+      "lazy": true,
+      "profile_id": "/home/gsus/.hermes",
+      "desktop_protocol": "hermes-gateway-v1",
+      "profile_name": "default",
+      "cwd": "/home/gsus/kiro",
+      "reasoning_effort": "high",
+      "reasoning_effort_wire": "high",
+      "service_tier": "",
+      "fast": false,
+      "launch_request": "<dropped>",
+      "client": {
+       "kind": "mobile",
+       "name": "kiro-app",
+       "version": "0.1.0"
+      },
+      "title": "Kiro-App Probe compress 9c91",
+      "started_at": 1796710414.351432,
+      "last_active_at": 1796710414.351432,
+      "yolo": false,
+      "archived": false,
+      "api_mode": "chat_completions",
+      "tool_count": 35,
+      "credential_hint": null,
+      "usage": {
+       "model": "claude-sonnet-5-5[1m]",
+       "input": 0,
+       "output": 0,
+       "reasoning": 0,
+       "prompt": 0,
+       "completion": 0,
+       "total": 0,
+       "calls": 0
+      }
+     },
+     "pending_connection": null,
+     "open_requests": []
+    }
+   }
+  },
+  {
+   "dir": "send",
+   "frame": {
+    "jsonrpc": "2.0",
+    "id": 3,
+    "method": "session.mutate",
+    "params": {
+     "session_id": "local-a3a4e165bdef83046868e8ba21c729fd14f1a7bcd5e17d8609f3cfd5b4640c7a",
+     "profile": "default",
+     "request_id": "11e8b350-a2ee-44e7-ae89-8b18e8c52127",
+     "expected_revision": 0,
+     "expected_generation": 0,
+     "operation": "model",
+     "payload": {
+      "model": "mistral-small-latest",
+      "provider": "mistral"
+     }
+    }
+   }
+  },
+  {
+   "dir": "recv",
+   "frame": {
+    "jsonrpc": "2.0",
+    "id": 3,
+    "result": {
+     "session_id": "local-a3a4e165bdef83046868e8ba21c729fd14f1a7bcd5e17d8609f3cfd5b4640c7a",
+     "revision": 1,
+     "execution_generation": 1,
+     "operation": "model",
+     "model": "mistral-small-latest",
+     "provider": "mistral"
+    }
+   }
+  },
+  {
+   "dir": "send",
+   "frame": {
+    "jsonrpc": "2.0",
+    "id": 4,
+    "method": "prompt.submit",
+    "params": {
+     "session_id": "local-a3a4e165bdef83046868e8ba21c729fd14f1a7bcd5e17d8609f3cfd5b4640c7a",
+     "profile": "default",
+     "text": "Merk dir: Das Passwort für die Probe ist Kiwi. Antworte nur mit OK.",
+     "submission_id": "b46c2e5b-06a0-40b1-a145-8d0756f368cc"
+    }
+   }
+  },
+  {
+   "dir": "recv",
+   "frame": {
+    "jsonrpc": "2.0",
+    "id": 4,
+    "result": {
+     "admission_id": "189516eefa0940e088bd56f0e18ca356",
+     "ref": {
+      "profile_id": "/home/gsus/.hermes",
+      "session_id": "local-a3a4e165bdef83046868e8ba21c729fd14f1a7bcd5e17d8609f3cfd5b4640c7a"
+     },
+     "sequence": 1105,
+     "status": "queued",
+     "outcome": null,
+     "authority_epoch": 23,
+     "execution_generation": null
+    }
+   }
+  },
+  {
+   "dir": "recv",
+   "frame": {
+    "jsonrpc": "2.0",
+    "method": "event",
+    "params": {
+     "type": "sessions.changed",
+     "session_id": "",
+     "payload": {
+      "profiles": [
+       "default"
+      ],
+      "changes": [
+       {
+        "profile": "default",
+        "seq": 1175,
+        "full_refresh": false,
+        "tree_changed": true,
+        "session_ids": [
+         "local-a3a4e165bdef83046868e8ba21c729fd14f1a7bcd5e17d8609f3cfd5b4640c7a",
+         "local-bba7dc5056562156d1ce8a31ca917bad9350a0a4a2c7f64eda62949f23bf8ca6"
+        ]
+       }
+      ],
+      "broadcast_id": "bc5732652e5b4cbe98c9b2588342c11f:1175"
+     }
+    }
+   }
+  },
+  {
+   "dir": "recv",
+   "frame": {
+    "jsonrpc": "2.0",
+    "method": "event",
+    "params": {
+     "type": "sessions.changed",
+     "session_id": "",
+     "payload": {
+      "profiles": [
+       "default"
+      ],
+      "changes": [
+       {
+        "profile": "default",
+        "seq": 1176,
+        "full_refresh": false,
+        "tree_changed": true,
+        "session_ids": [
+         "local-a3a4e165bdef83046868e8ba21c729fd14f1a7bcd5e17d8609f3cfd5b4640c7a",
+         "local-bba7dc5056562156d1ce8a31ca917bad9350a0a4a2c7f64eda62949f23bf8ca6"
+        ]
+       }
+      ],
+      "broadcast_id": "bc5732652e5b4cbe98c9b2588342c11f:1176"
+     }
+    }
+   }
+  },
+  {
+   "dir": "send",
+   "frame": {
+    "jsonrpc": "2.0",
+    "id": 5,
+    "method": "prompt.submit",
+    "params": {
+     "session_id": "local-a3a4e165bdef83046868e8ba21c729fd14f1a7bcd5e17d8609f3cfd5b4640c7a",
+     "profile": "default",
+     "text": "Nenne drei Obstsorten, je ein Wort.",
+     "submission_id": "75e02d9c-da12-432e-9b23-2c621ae9bd05"
+    }
+   }
+  },
+  {
+   "dir": "recv",
+   "frame": {
+    "jsonrpc": "2.0",
+    "id": 5,
+    "result": {
+     "admission_id": "68a667605edd4a89940d0ce487dfdfac",
+     "ref": {
+      "profile_id": "/home/gsus/.hermes",
+      "session_id": "local-a3a4e165bdef83046868e8ba21c729fd14f1a7bcd5e17d8609f3cfd5b4640c7a"
+     },
+     "sequence": 1106,
+     "status": "queued",
+     "outcome": null,
+     "authority_epoch": 23,
+     "execution_generation": null
+    }
+   }
+  },
+  {
+   "dir": "recv",
+   "frame": {
+    "jsonrpc": "2.0",
+    "method": "event",
+    "params": {
+     "type": "sessions.changed",
+     "session_id": "",
+     "payload": {
+      "profiles": [
+       "default"
+      ],
+      "changes": [
+       {
+        "profile": "default",
+        "seq": 1177,
+        "full_refresh": false,
+        "tree_changed": true,
+        "session_ids": [
+         "local-a3a4e165bdef83046868e8ba21c729fd14f1a7bcd5e17d8609f3cfd5b4640c7a",
+         "local-bba7dc5056562156d1ce8a31ca917bad9350a0a4a2c7f64eda62949f23bf8ca6"
+        ]
+       }
+      ],
+      "broadcast_id": "bc5732652e5b4cbe98c9b2588342c11f:1177"
+     }
+    }
+   }
+  },
+  {
+   "dir": "send",
+   "frame": {
+    "jsonrpc": "2.0",
+    "id": 6,
+    "method": "prompt.submit",
+    "params": {
+     "session_id": "local-a3a4e165bdef83046868e8ba21c729fd14f1a7bcd5e17d8609f3cfd5b4640c7a",
+     "profile": "default",
+     "text": "Nenne drei Gemüsesorten, je ein Wort.",
+     "submission_id": "fc674183-c50e-4116-86b0-e30c708d24d2"
+    }
+   }
+  },
+  {
+   "dir": "recv",
+   "frame": {
+    "jsonrpc": "2.0",
+    "id": 6,
+    "result": {
+     "admission_id": "69aea029d6d747b9a1e266a39d462f2f",
+     "ref": {
+      "profile_id": "/home/gsus/.hermes",
+      "session_id": "local-a3a4e165bdef83046868e8ba21c729fd14f1a7bcd5e17d8609f3cfd5b4640c7a"
+     },
+     "sequence": 1107,
+     "status": "queued",
+     "outcome": null,
+     "authority_epoch": 23,
+     "execution_generation": null
+    }
+   }
+  },
+  {
+   "dir": "recv",
+   "frame": {
+    "jsonrpc": "2.0",
+    "method": "event",
+    "params": {
+     "type": "sessions.changed",
+     "session_id": "",
+     "payload": {
+      "profiles": [
+       "default"
+      ],
+      "changes": [
+       {
+        "profile": "default",
+        "seq": 1178,
+        "full_refresh": false,
+        "tree_changed": false,
+        "session_ids": [
+         "local-a3a4e165bdef83046868e8ba21c729fd14f1a7bcd5e17d8609f3cfd5b4640c7a",
+         "local-bba7dc5056562156d1ce8a31ca917bad9350a0a4a2c7f64eda62949f23bf8ca6"
+        ]
+       }
+      ],
+      "broadcast_id": "bc5732652e5b4cbe98c9b2588342c11f:1178"
+     }
+    }
+   }
+  },
+  {
+   "dir": "recv",
+   "frame": {
+    "jsonrpc": "2.0",
+    "method": "event",
+    "params": {
+     "type": "sessions.changed",
+     "session_id": "",
+     "payload": {
+      "profiles": [
+       "default"
+      ],
+      "changes": [
+       {
+        "profile": "default",
+        "seq": 1179,
+        "full_refresh": false,
+        "tree_changed": false,
+        "session_ids": [
+         "local-a3a4e165bdef83046868e8ba21c729fd14f1a7bcd5e17d8609f3cfd5b4640c7a",
+         "local-bba7dc5056562156d1ce8a31ca917bad9350a0a4a2c7f64eda62949f23bf8ca6"
+        ]
+       }
+      ],
+      "broadcast_id": "bc5732652e5b4cbe98c9b2588342c11f:1179"
+     }
+    }
+   }
+  },
+  {
+   "dir": "send",
+   "frame": {
+    "jsonrpc": "2.0",
+    "id": 7,
+    "method": "prompt.submit",
+    "params": {
+     "session_id": "local-a3a4e165bdef83046868e8ba21c729fd14f1a7bcd5e17d8609f3cfd5b4640c7a",
+     "profile": "default",
+     "text": "Nenne drei Farben, je ein Wort.",
+     "submission_id": "1ec55e65-6052-4ee6-ac35-2ac0435a9a48"
+    }
+   }
+  },
+  {
+   "dir": "recv",
+   "frame": {
+    "jsonrpc": "2.0",
+    "id": 7,
+    "result": {
+     "admission_id": "905842afba894aafaa42dcabb3cf8155",
+     "ref": {
+      "profile_id": "/home/gsus/.hermes",
+      "session_id": "local-a3a4e165bdef83046868e8ba21c729fd14f1a7bcd5e17d8609f3cfd5b4640c7a"
+     },
+     "sequence": 1108,
+     "status": "queued",
+     "outcome": null,
+     "authority_epoch": 23,
+     "execution_generation": null
+    }
+   }
+  },
+  {
+   "dir": "recv",
+   "frame": {
+    "jsonrpc": "2.0",
+    "method": "event",
+    "params": {
+     "type": "sessions.changed",
+     "session_id": "",
+     "payload": {
+      "profiles": [
+       "default"
+      ],
+      "changes": [
+       {
+        "profile": "default",
+        "seq": 1180,
+        "full_refresh": false,
+        "tree_changed": false,
+        "session_ids": [
+         "local-a3a4e165bdef83046868e8ba21c729fd14f1a7bcd5e17d8609f3cfd5b4640c7a"
+        ]
+       }
+      ],
+      "broadcast_id": "bc5732652e5b4cbe98c9b2588342c11f:1180"
+     }
+    }
+   }
+  },
+  {
+   "dir": "send",
+   "frame": {
+    "jsonrpc": "2.0",
+    "id": 8,
+    "method": "prompt.submit",
+    "params": {
+     "session_id": "local-a3a4e165bdef83046868e8ba21c729fd14f1a7bcd5e17d8609f3cfd5b4640c7a",
+     "profile": "default",
+     "text": "Nenne drei Tiere, je ein Wort.",
+     "submission_id": "cc6e8019-0f3f-4bc6-b520-20fa4e2d258b"
+    }
+   }
+  },
+  {
+   "dir": "recv",
+   "frame": {
+    "jsonrpc": "2.0",
+    "id": 8,
+    "result": {
+     "admission_id": "1cac95a8acd84dc8846e37ccfcd368d9",
+     "ref": {
+      "profile_id": "/home/gsus/.hermes",
+      "session_id": "local-a3a4e165bdef83046868e8ba21c729fd14f1a7bcd5e17d8609f3cfd5b4640c7a"
+     },
+     "sequence": 1109,
+     "status": "queued",
+     "outcome": null,
+     "authority_epoch": 23,
+     "execution_generation": null
+    }
+   }
+  },
+  {
+   "dir": "recv",
+   "frame": {
+    "jsonrpc": "2.0",
+    "method": "event",
+    "params": {
+     "type": "sessions.changed",
+     "session_id": "",
+     "payload": {
+      "profiles": [
+       "default"
+      ],
+      "changes": [
+       {
+        "profile": "default",
+        "seq": 1181,
+        "full_refresh": false,
+        "tree_changed": false,
+        "session_ids": [
+         "local-a3a4e165bdef83046868e8ba21c729fd14f1a7bcd5e17d8609f3cfd5b4640c7a",
+         "local-bba7dc5056562156d1ce8a31ca917bad9350a0a4a2c7f64eda62949f23bf8ca6"
+        ]
+       }
+      ],
+      "broadcast_id": "bc5732652e5b4cbe98c9b2588342c11f:1181"
+     }
+    }
+   }
+  },
+  {
+   "dir": "recv",
+   "frame": {
+    "jsonrpc": "2.0",
+    "method": "event",
+    "params": {
+     "type": "sessions.changed",
+     "session_id": "",
+     "payload": {
+      "profiles": [
+       "default"
+      ],
+      "changes": [
+       {
+        "profile": "default",
+        "seq": 1182,
+        "full_refresh": false,
+        "tree_changed": false,
+        "session_ids": [
+         "local-a3a4e165bdef83046868e8ba21c729fd14f1a7bcd5e17d8609f3cfd5b4640c7a"
+        ]
+       }
+      ],
+      "broadcast_id": "bc5732652e5b4cbe98c9b2588342c11f:1182"
+     }
+    }
+   }
+  },
+  {
+   "dir": "send",
+   "frame": {
+    "jsonrpc": "2.0",
+    "id": 9,
+    "method": "prompt.submit",
+    "params": {
+     "session_id": "local-a3a4e165bdef83046868e8ba21c729fd14f1a7bcd5e17d8609f3cfd5b4640c7a",
+     "profile": "default",
+     "text": "Nenne drei Städte, je ein Wort.",
+     "submission_id": "73f3621f-adcc-4af8-9f11-e894f59f5b90"
+    }
+   }
+  },
+  {
+   "dir": "recv",
+   "frame": {
+    "jsonrpc": "2.0",
+    "id": 9,
+    "result": {
+     "admission_id": "dbf864d9fed446d19cd05af89eea6980",
+     "ref": {
+      "profile_id": "/home/gsus/.hermes",
+      "session_id": "local-a3a4e165bdef83046868e8ba21c729fd14f1a7bcd5e17d8609f3cfd5b4640c7a"
+     },
+     "sequence": 1110,
+     "status": "queued",
+     "outcome": null,
+     "authority_epoch": 23,
+     "execution_generation": null
+    }
+   }
+  },
+  {
+   "dir": "recv",
+   "frame": {
+    "jsonrpc": "2.0",
+    "method": "event",
+    "params": {
+     "type": "sessions.changed",
+     "session_id": "",
+     "payload": {
+      "profiles": [
+       "default"
+      ],
+      "changes": [
+       {
+        "profile": "default",
+        "seq": 1183,
+        "full_refresh": false,
+        "tree_changed": false,
+        "session_ids": [
+         "local-a3a4e165bdef83046868e8ba21c729fd14f1a7bcd5e17d8609f3cfd5b4640c7a"
+        ]
+       }
+      ],
+      "broadcast_id": "bc5732652e5b4cbe98c9b2588342c11f:1183"
+     }
+    }
+   }
+  },
+  {
+   "dir": "recv",
+   "frame": {
+    "jsonrpc": "2.0",
+    "method": "event",
+    "params": {
+     "type": "sessions.changed",
+     "session_id": "",
+     "payload": {
+      "profiles": [
+       "default"
+      ],
+      "changes": [
+       {
+        "profile": "default",
+        "seq": 1184,
+        "full_refresh": false,
+        "tree_changed": false,
+        "session_ids": [
+         "local-a3a4e165bdef83046868e8ba21c729fd14f1a7bcd5e17d8609f3cfd5b4640c7a"
+        ]
+       }
+      ],
+      "broadcast_id": "bc5732652e5b4cbe98c9b2588342c11f:1184"
+     }
+    }
+   }
+  },
+  {
+   "dir": "send",
+   "frame": {
+    "jsonrpc": "2.0",
+    "id": 10,
+    "method": "prompt.submit",
+    "params": {
+     "session_id": "local-a3a4e165bdef83046868e8ba21c729fd14f1a7bcd5e17d8609f3cfd5b4640c7a",
+     "profile": "default",
+     "text": "Nenne drei Berufe, je ein Wort.",
+     "submission_id": "71ef3ae0-eaa4-42ab-9e09-d16a72fe7725"
+    }
+   }
+  },
+  {
+   "dir": "recv",
+   "frame": {
+    "jsonrpc": "2.0",
+    "id": 10,
+    "result": {
+     "admission_id": "91cdfbb7f0cc4f7abca16097b3376b5b",
+     "ref": {
+      "profile_id": "/home/gsus/.hermes",
+      "session_id": "local-a3a4e165bdef83046868e8ba21c729fd14f1a7bcd5e17d8609f3cfd5b4640c7a"
+     },
+     "sequence": 1111,
+     "status": "queued",
+     "outcome": null,
+     "authority_epoch": 23,
+     "execution_generation": null
+    }
+   }
+  },
+  {
+   "dir": "recv",
+   "frame": {
+    "jsonrpc": "2.0",
+    "method": "event",
+    "params": {
+     "type": "sessions.changed",
+     "session_id": "",
+     "payload": {
+      "profiles": [
+       "default"
+      ],
+      "changes": [
+       {
+        "profile": "default",
+        "seq": 1185,
+        "full_refresh": false,
+        "tree_changed": false,
+        "session_ids": [
+         "local-a3a4e165bdef83046868e8ba21c729fd14f1a7bcd5e17d8609f3cfd5b4640c7a"
+        ]
+       }
+      ],
+      "broadcast_id": "bc5732652e5b4cbe98c9b2588342c11f:1185"
+     }
+    }
+   }
+  },
+  {
+   "dir": "recv",
+   "frame": {
+    "jsonrpc": "2.0",
+    "method": "event",
+    "params": {
+     "type": "sessions.changed",
+     "session_id": "",
+     "payload": {
+      "profiles": [
+       "default"
+      ],
+      "changes": [
+       {
+        "profile": "default",
+        "seq": 1186,
+        "full_refresh": false,
+        "tree_changed": false,
+        "session_ids": [
+         "local-a3a4e165bdef83046868e8ba21c729fd14f1a7bcd5e17d8609f3cfd5b4640c7a"
+        ]
+       }
+      ],
+      "broadcast_id": "bc5732652e5b4cbe98c9b2588342c11f:1186"
+     }
+    }
+   }
+  },
+  {
+   "dir": "send",
+   "frame": {
+    "jsonrpc": "2.0",
+    "id": 11,
+    "method": "prompt.submit",
+    "params": {
+     "session_id": "local-a3a4e165bdef83046868e8ba21c729fd14f1a7bcd5e17d8609f3cfd5b4640c7a",
+     "profile": "default",
+     "text": "Nenne drei Werkzeuge, je ein Wort.",
+     "submission_id": "054b7f88-d5f2-4865-8a20-160c96d94f36"
+    }
+   }
+  },
+  {
+   "dir": "recv",
+   "frame": {
+    "jsonrpc": "2.0",
+    "id": 11,
+    "result": {
+     "admission_id": "5aa9242993744d8d849118b7c8676b2f",
+     "ref": {
+      "profile_id": "/home/gsus/.hermes",
+      "session_id": "local-a3a4e165bdef83046868e8ba21c729fd14f1a7bcd5e17d8609f3cfd5b4640c7a"
+     },
+     "sequence": 1112,
+     "status": "queued",
+     "outcome": null,
+     "authority_epoch": 23,
+     "execution_generation": null
+    }
+   }
+  },
+  {
+   "dir": "recv",
+   "frame": {
+    "jsonrpc": "2.0",
+    "method": "event",
+    "params": {
+     "type": "sessions.changed",
+     "session_id": "",
+     "payload": {
+      "profiles": [
+       "default"
+      ],
+      "changes": [
+       {
+        "profile": "default",
+        "seq": 1187,
+        "full_refresh": false,
+        "tree_changed": false,
+        "session_ids": [
+         "local-a3a4e165bdef83046868e8ba21c729fd14f1a7bcd5e17d8609f3cfd5b4640c7a"
+        ]
+       }
+      ],
+      "broadcast_id": "bc5732652e5b4cbe98c9b2588342c11f:1187"
+     }
+    }
+   }
+  },
+  {
+   "dir": "recv",
+   "frame": {
+    "jsonrpc": "2.0",
+    "method": "event",
+    "params": {
+     "type": "sessions.changed",
+     "session_id": "",
+     "payload": {
+      "profiles": [
+       "default"
+      ],
+      "changes": [
+       {
+        "profile": "default",
+        "seq": 1188,
+        "full_refresh": false,
+        "tree_changed": false,
+        "session_ids": [
+         "local-a3a4e165bdef83046868e8ba21c729fd14f1a7bcd5e17d8609f3cfd5b4640c7a"
+        ]
+       }
+      ],
+      "broadcast_id": "bc5732652e5b4cbe98c9b2588342c11f:1188"
+     }
+    }
+   }
+  },
+  {
+   "dir": "send",
+   "frame": {
+    "jsonrpc": "2.0",
+    "id": 12,
+    "method": "session.resume",
+    "params": {
+     "session_id": "local-a3a4e165bdef83046868e8ba21c729fd14f1a7bcd5e17d8609f3cfd5b4640c7a",
+     "profile": "default"
+    }
+   }
+  },
+  {
+   "dir": "recv",
+   "frame": {
+    "jsonrpc": "2.0",
+    "id": 12,
+    "result": {
+     "session_id": "local-a3a4e165bdef83046868e8ba21c729fd14f1a7bcd5e17d8609f3cfd5b4640c7a",
+     "stored_session_id": "local-a3a4e165bdef83046868e8ba21c729fd14f1a7bcd5e17d8609f3cfd5b4640c7a",
+     "messages": [
+      {
+       "role": "user",
+       "content": "Merk dir: Das Passwort für die Probe ist Kiwi. Antworte nur mit OK.",
+       "_db_persisted": true,
+       "message_uid": "a7b5b5416e6d4b209a695da545e4f869",
+       "api_content": "<dropped>",
+       "display_metadata": {
+        "gateway_input_owner": "7d69b09a-a9e0-51b7-814d-067f1f637fa0",
+        "submission_id": "b46c2e5b-06a0-40b1-a145-8d0756f368cc"
+       },
+       "timestamp": 1796710414.86604,
+       "message_id": "189516eefa0940e088bd56f0e18ca356",
+       "row_id": 219860
+      },
+      {
+       "role": "assistant",
+       "content": "OK",
+       "_db_persisted": true,
+       "message_uid": "ddff4ac745ce4d0f92f808f9eadb5c50",
+       "display_metadata": {
+        "reasoning_tokens": 58
+       },
+       "timestamp": 1796710418.1860695,
+       "finish_reason": "stop",
+       "row_id": 219861
+      },
+      {
+       "role": "user",
+       "content": "Nenne drei Obstsorten, je ein Wort.",
+       "_db_persisted": true,
+       "message_uid": "bade1782429c4f2b96a0ff3de62bc4cc",
+       "api_content": "<dropped>",
+       "display_metadata": {
+        "gateway_input_owner": "347b49c0-ed55-56fe-bae9-5543c4fbdeec",
+        "submission_id": "75e02d9c-da12-432e-9b23-2c621ae9bd05"
+       },
+       "timestamp": 1796710419.55555,
+       "message_id": "68a667605edd4a89940d0ce487dfdfac",
+       "row_id": 219862
+      },
+      {
+       "role": "assistant",
+       "content": "Apfel\nBanane\nKiwi",
+       "_db_persisted": true,
+       "message_uid": "3e880b9d3628407da575834610cb901c",
+       "timestamp": 1796710420.767915,
+       "finish_reason": "stop",
+       "row_id": 219864
+      },
+      {
+       "role": "user",
+       "content": "Nenne drei Gemüsesorten, je ein Wort.",
+       "_db_persisted": true,
+       "message_uid": "5d13ab4f6d0c4fff887c160274ec0bb0",
+       "api_content": "<dropped>",
+       "display_metadata": {
+        "gateway_input_owner": "69eb7dd5-1452-5e81-ac4c-5e5872981d51",
+        "submission_id": "fc674183-c50e-4116-86b0-e30c708d24d2"
+       },
+       "timestamp": 1796710422.318882,
+       "message_id": "69aea029d6d747b9a1e266a39d462f2f",
+       "row_id": 219866
+      },
+      {
+       "role": "assistant",
+       "content": "Karotte\nBrokkoli\nPaprika",
+       "_db_persisted": true,
+       "message_uid": "6e2b0b43607e442d9098309363876490",
+       "timestamp": 1796710423.93187,
+       "finish_reason": "stop",
+       "row_id": 219867
+      },
+      {
+       "role": "user",
+       "content": "Nenne drei Farben, je ein Wort.",
+       "_db_persisted": true,
+       "message_uid": "e5b37dae7e2d492e84152b39c8fa3f99",
+       "api_content": "<dropped>",
+       "display_metadata": {
+        "gateway_input_owner": "45776632-ecda-5f98-badb-81f8c33c7f12",
+        "submission_id": "1ec55e65-6052-4ee6-ac35-2ac0435a9a48"
+       },
+       "timestamp": 1796710425.394016,
+       "message_id": "905842afba894aafaa42dcabb3cf8155",
+       "row_id": 219870
+      },
+      {
+       "role": "assistant",
+       "content": "Rot\nBlau\nGrün",
+       "_db_persisted": true,
+       "message_uid": "acdc2e304f8e4797bd95b66a5bf42332",
+       "timestamp": 1796710426.8437731,
+       "finish_reason": "stop",
+       "row_id": 219871
+      },
+      {
+       "role": "user",
+       "content": "Nenne drei Tiere, je ein Wort.",
+       "_db_persisted": true,
+       "message_uid": "475800a95f394e0aa2622f9b1152d484",
+       "api_content": "<dropped>",
+       "display_metadata": {
+        "gateway_input_owner": "f11a9ffd-0237-55c7-961b-5fb649c8294c",
+        "submission_id": "cc6e8019-0f3f-4bc6-b520-20fa4e2d258b"
+       },
+       "timestamp": 1796710428.38518,
+       "message_id": "1cac95a8acd84dc8846e37ccfcd368d9",
+       "row_id": 219872
+      },
+      {
+       "role": "assistant",
+       "content": "Hund\nKatze\nVogel",
+       "_db_persisted": true,
+       "message_uid": "14170a2d63d44ca097809c88f8375688",
+       "timestamp": 1796710430.290257,
+       "finish_reason": "stop",
+       "row_id": 219875
+      },
+      {
+       "role": "user",
+       "content": "Nenne drei Städte, je ein Wort.",
+       "_db_persisted": true,
+       "message_uid": "2521613a37ed42e19ed1f825ce0f723e",
+       "api_content": "<dropped>",
+       "display_metadata": {
+        "gateway_input_owner": "4879e91f-adb2-5d19-8fe5-15e790d778df",
+        "submission_id": "73f3621f-adcc-4af8-9f11-e894f59f5b90"
+       },
+       "timestamp": 1796710432.391992,
+       "message_id": "dbf864d9fed446d19cd05af89eea6980",
+       "row_id": 219876
+      },
+      {
+       "role": "assistant",
+       "content": "Wien\nBerlin\nTokio",
+       "_db_persisted": true,
+       "message_uid": "c3d1f3f4e340461eb55b37ccd4f67835",
+       "timestamp": 1796710434.3081255,
+       "finish_reason": "stop",
+       "row_id": 219877
+      },
+      {
+       "role": "user",
+       "content": "Nenne drei Berufe, je ein Wort.",
+       "_db_persisted": true,
+       "message_uid": "0bb3e052c68c4ba5a2965b48f049b6bf",
+       "api_content": "<dropped>",
+       "display_metadata": {
+        "gateway_input_owner": "cc2bcb2f-68b5-52d4-83ef-0b6c60639647",
+        "submission_id": "71ef3ae0-eaa4-42ab-9e09-d16a72fe7725"
+       },
+       "timestamp": 1796710436.654868,
+       "message_id": "91cdfbb7f0cc4f7abca16097b3376b5b",
+       "row_id": 219878
+      },
+      {
+       "role": "assistant",
+       "content": "Arzt\nLehrer\nIngenieur",
+       "_db_persisted": true,
+       "message_uid": "1daddcb7d04c42ceb252f76e94c7b261",
+       "timestamp": 1796710438.6913183,
+       "finish_reason": "stop",
+       "row_id": 219879
+      },
+      {
+       "role": "user",
+       "content": "Nenne drei Werkzeuge, je ein Wort.",
+       "_db_persisted": true,
+       "message_uid": "1d62d5bf602948f487e29e95c6d6d67a",
+       "api_content": "<dropped>",
+       "display_metadata": {
+        "gateway_input_owner": "7e16fb84-9321-50d1-83ef-9c679a85d3e8",
+        "submission_id": "054b7f88-d5f2-4865-8a20-160c96d94f36"
+       },
+       "timestamp": 1796710440.679102,
+       "message_id": "5aa9242993744d8d849118b7c8676b2f",
+       "row_id": 219880
+      },
+      {
+       "role": "assistant",
+       "content": "Hammer\nSchraubenzieher\nBohrmaschine",
+       "_db_persisted": true,
+       "message_uid": "fa95e2139cba4d2d8fd69e69e4c5782e",
+       "timestamp": 1796710443.9221568,
+       "finish_reason": "stop",
+       "row_id": 219881
+      }
+     ],
+     "message_count": 16,
+     "todo_state": null,
+     "running": false,
+     "authority_epoch": 23,
+     "replay_epoch": "01367fd682104ef2afe691085c85a8eb",
+     "last_sequence": 122,
+     "subscription_id": "7694440cdaab4810a1bb9f866ae8561f",
+     "revision": 9,
+     "execution_generation": 9,
+     "pending": [],
+     "queue_held": false,
+     "prompts": [],
+     "info": {
+      "tools": "<dropped>",
+      "skills": "<dropped>",
+      "mcp_servers": "<dropped>",
+      "version": "0.23.6",
+      "release_date": "2026.9.24",
+      "update_behind": 1,
+      "update_command": "hermes update",
+      "branch": "",
+      "project": null,
+      "provider": "mistral",
+      "system_prompt": "<dropped>",
+      "context_length": 262144,
+      "enabled_toolsets": "<dropped>",
+      "tool_availability": "<dropped>",
+      "source": "gui",
+      "model": "mistral-small-latest",
+      "lazy": false,
+      "profile_id": "/home/gsus/.hermes",
+      "desktop_protocol": "hermes-gateway-v1",
+      "profile_name": "default",
+      "cwd": "/home/gsus/kiro",
+      "reasoning_effort": "high",
+      "reasoning_effort_wire": "high",
+      "service_tier": "",
+      "fast": false,
+      "launch_request": "<dropped>",
+      "client": {
+       "kind": "mobile",
+       "name": "kiro-app",
+       "version": "0.1.0"
+      },
+      "title": "Kiro-App Probe compress 9c91",
+      "started_at": 1796710414.351432,
+      "last_active_at": 1796710415.1050303,
+      "yolo": false,
+      "archived": false,
+      "api_mode": "chat_completions",
+      "tool_count": 40,
+      "credential_hint": "mstr...YIbl",
+      "usage": {
+       "model": "mistral-small-latest",
+       "input": 93703,
+       "output": 132,
+       "reasoning": 58,
+       "prompt": 627655,
+       "completion": 132,
+       "total": 627787,
+       "calls": 8,
+       "context_used": 119837,
+       "context_max": 262144,
+       "context_percent": 46,
+       "context_source": "provider_usage",
+       "context_estimated": false,
+       "compressions": 0,
+       "cache_hit_pct": 85,
+       "avg_latency_s": 1.6,
+       "avg_tps": 10.5,
+       "active_subagents": 0,
+       "cache_warm_until": 1796712241.419
+      }
+     },
+     "pending_connection": null,
+     "open_requests": []
+    }
+   }
+  },
+  {
+   "dir": "send",
+   "frame": {
+    "jsonrpc": "2.0",
+    "id": 13,
+    "method": "session.mutate",
+    "params": {
+     "session_id": "local-a3a4e165bdef83046868e8ba21c729fd14f1a7bcd5e17d8609f3cfd5b4640c7a",
+     "profile": "default",
+     "request_id": "87601c44-e9a2-4d82-8c52-2ec28ef05b3b",
+     "expected_revision": 9,
+     "expected_generation": 9,
+     "operation": "compress",
+     "payload": {
+      "focus": "--preview"
+     }
+    }
+   }
+  },
+  {
+   "dir": "recv",
+   "frame": {
+    "jsonrpc": "2.0",
+    "id": 13,
+    "result": {
+     "session_id": "local-a3a4e165bdef83046868e8ba21c729fd14f1a7bcd5e17d8609f3cfd5b4640c7a",
+     "operation": "compress",
+     "status": "preview",
+     "lines": [
+      "Preview — no changes made.",
+      "Would compress 16 of 16 message(s) (~76,774 tokens currently in context).",
+      "Run the command again without --preview to apply."
+     ],
+     "head_count": 16,
+     "tail_count": 0,
+     "message_count": 16
+    }
+   }
+  },
+  {
+   "dir": "recv",
+   "frame": {
+    "jsonrpc": "2.0",
+    "method": "event",
+    "params": {
+     "type": "sessions.changed",
+     "session_id": "",
+     "payload": {
+      "profiles": [
+       "default"
+      ],
+      "changes": [
+       {
+        "profile": "default",
+        "seq": 1189,
+        "full_refresh": false,
+        "tree_changed": false,
+        "session_ids": [
+         "local-bba7dc5056562156d1ce8a31ca917bad9350a0a4a2c7f64eda62949f23bf8ca6"
+        ]
+       }
+      ],
+      "broadcast_id": "bc5732652e5b4cbe98c9b2588342c11f:1189"
+     }
+    }
+   }
+  },
+  {
+   "dir": "send",
+   "frame": {
+    "jsonrpc": "2.0",
+    "id": 14,
+    "method": "session.resume",
+    "params": {
+     "session_id": "local-a3a4e165bdef83046868e8ba21c729fd14f1a7bcd5e17d8609f3cfd5b4640c7a",
+     "profile": "default"
+    }
+   }
+  },
+  {
+   "dir": "recv",
+   "frame": {
+    "jsonrpc": "2.0",
+    "id": 14,
+    "result": {
+     "session_id": "local-a3a4e165bdef83046868e8ba21c729fd14f1a7bcd5e17d8609f3cfd5b4640c7a",
+     "stored_session_id": "local-a3a4e165bdef83046868e8ba21c729fd14f1a7bcd5e17d8609f3cfd5b4640c7a",
+     "messages": [
+      {
+       "role": "user",
+       "content": "Merk dir: Das Passwort für die Probe ist Kiwi. Antworte nur mit OK.",
+       "_db_persisted": true,
+       "message_uid": "a7b5b5416e6d4b209a695da545e4f869",
+       "api_content": "<dropped>",
+       "display_metadata": {
+        "gateway_input_owner": "7d69b09a-a9e0-51b7-814d-067f1f637fa0",
+        "submission_id": "b46c2e5b-06a0-40b1-a145-8d0756f368cc"
+       },
+       "timestamp": 1796710414.86604,
+       "message_id": "189516eefa0940e088bd56f0e18ca356",
+       "row_id": 219860
+      },
+      {
+       "role": "assistant",
+       "content": "OK",
+       "_db_persisted": true,
+       "message_uid": "ddff4ac745ce4d0f92f808f9eadb5c50",
+       "display_metadata": {
+        "reasoning_tokens": 58
+       },
+       "timestamp": 1796710418.1860695,
+       "finish_reason": "stop",
+       "row_id": 219861
+      },
+      {
+       "role": "user",
+       "content": "Nenne drei Obstsorten, je ein Wort.",
+       "_db_persisted": true,
+       "message_uid": "bade1782429c4f2b96a0ff3de62bc4cc",
+       "api_content": "<dropped>",
+       "display_metadata": {
+        "gateway_input_owner": "347b49c0-ed55-56fe-bae9-5543c4fbdeec",
+        "submission_id": "75e02d9c-da12-432e-9b23-2c621ae9bd05"
+       },
+       "timestamp": 1796710419.55555,
+       "message_id": "68a667605edd4a89940d0ce487dfdfac",
+       "row_id": 219862
+      },
+      {
+       "role": "assistant",
+       "content": "Apfel\nBanane\nKiwi",
+       "_db_persisted": true,
+       "message_uid": "3e880b9d3628407da575834610cb901c",
+       "timestamp": 1796710420.767915,
+       "finish_reason": "stop",
+       "row_id": 219864
+      },
+      {
+       "role": "user",
+       "content": "Nenne drei Gemüsesorten, je ein Wort.",
+       "_db_persisted": true,
+       "message_uid": "5d13ab4f6d0c4fff887c160274ec0bb0",
+       "api_content": "<dropped>",
+       "display_metadata": {
+        "gateway_input_owner": "69eb7dd5-1452-5e81-ac4c-5e5872981d51",
+        "submission_id": "fc674183-c50e-4116-86b0-e30c708d24d2"
+       },
+       "timestamp": 1796710422.318882,
+       "message_id": "69aea029d6d747b9a1e266a39d462f2f",
+       "row_id": 219866
+      },
+      {
+       "role": "assistant",
+       "content": "Karotte\nBrokkoli\nPaprika",
+       "_db_persisted": true,
+       "message_uid": "6e2b0b43607e442d9098309363876490",
+       "timestamp": 1796710423.93187,
+       "finish_reason": "stop",
+       "row_id": 219867
+      },
+      {
+       "role": "user",
+       "content": "Nenne drei Farben, je ein Wort.",
+       "_db_persisted": true,
+       "message_uid": "e5b37dae7e2d492e84152b39c8fa3f99",
+       "api_content": "<dropped>",
+       "display_metadata": {
+        "gateway_input_owner": "45776632-ecda-5f98-badb-81f8c33c7f12",
+        "submission_id": "1ec55e65-6052-4ee6-ac35-2ac0435a9a48"
+       },
+       "timestamp": 1796710425.394016,
+       "message_id": "905842afba894aafaa42dcabb3cf8155",
+       "row_id": 219870
+      },
+      {
+       "role": "assistant",
+       "content": "Rot\nBlau\nGrün",
+       "_db_persisted": true,
+       "message_uid": "acdc2e304f8e4797bd95b66a5bf42332",
+       "timestamp": 1796710426.8437731,
+       "finish_reason": "stop",
+       "row_id": 219871
+      },
+      {
+       "role": "user",
+       "content": "Nenne drei Tiere, je ein Wort.",
+       "_db_persisted": true,
+       "message_uid": "475800a95f394e0aa2622f9b1152d484",
+       "api_content": "<dropped>",
+       "display_metadata": {
+        "gateway_input_owner": "f11a9ffd-0237-55c7-961b-5fb649c8294c",
+        "submission_id": "cc6e8019-0f3f-4bc6-b520-20fa4e2d258b"
+       },
+       "timestamp": 1796710428.38518,
+       "message_id": "1cac95a8acd84dc8846e37ccfcd368d9",
+       "row_id": 219872
+      },
+      {
+       "role": "assistant",
+       "content": "Hund\nKatze\nVogel",
+       "_db_persisted": true,
+       "message_uid": "14170a2d63d44ca097809c88f8375688",
+       "timestamp": 1796710430.290257,
+       "finish_reason": "stop",
+       "row_id": 219875
+      },
+      {
+       "role": "user",
+       "content": "Nenne drei Städte, je ein Wort.",
+       "_db_persisted": true,
+       "message_uid": "2521613a37ed42e19ed1f825ce0f723e",
+       "api_content": "<dropped>",
+       "display_metadata": {
+        "gateway_input_owner": "4879e91f-adb2-5d19-8fe5-15e790d778df",
+        "submission_id": "73f3621f-adcc-4af8-9f11-e894f59f5b90"
+       },
+       "timestamp": 1796710432.391992,
+       "message_id": "dbf864d9fed446d19cd05af89eea6980",
+       "row_id": 219876
+      },
+      {
+       "role": "assistant",
+       "content": "Wien\nBerlin\nTokio",
+       "_db_persisted": true,
+       "message_uid": "c3d1f3f4e340461eb55b37ccd4f67835",
+       "timestamp": 1796710434.3081255,
+       "finish_reason": "stop",
+       "row_id": 219877
+      },
+      {
+       "role": "user",
+       "content": "Nenne drei Berufe, je ein Wort.",
+       "_db_persisted": true,
+       "message_uid": "0bb3e052c68c4ba5a2965b48f049b6bf",
+       "api_content": "<dropped>",
+       "display_metadata": {
+        "gateway_input_owner": "cc2bcb2f-68b5-52d4-83ef-0b6c60639647",
+        "submission_id": "71ef3ae0-eaa4-42ab-9e09-d16a72fe7725"
+       },
+       "timestamp": 1796710436.654868,
+       "message_id": "91cdfbb7f0cc4f7abca16097b3376b5b",
+       "row_id": 219878
+      },
+      {
+       "role": "assistant",
+       "content": "Arzt\nLehrer\nIngenieur",
+       "_db_persisted": true,
+       "message_uid": "1daddcb7d04c42ceb252f76e94c7b261",
+       "timestamp": 1796710438.6913183,
+       "finish_reason": "stop",
+       "row_id": 219879
+      },
+      {
+       "role": "user",
+       "content": "Nenne drei Werkzeuge, je ein Wort.",
+       "_db_persisted": true,
+       "message_uid": "1d62d5bf602948f487e29e95c6d6d67a",
+       "api_content": "<dropped>",
+       "display_metadata": {
+        "gateway_input_owner": "7e16fb84-9321-50d1-83ef-9c679a85d3e8",
+        "submission_id": "054b7f88-d5f2-4865-8a20-160c96d94f36"
+       },
+       "timestamp": 1796710440.679102,
+       "message_id": "5aa9242993744d8d849118b7c8676b2f",
+       "row_id": 219880
+      },
+      {
+       "role": "assistant",
+       "content": "Hammer\nSchraubenzieher\nBohrmaschine",
+       "_db_persisted": true,
+       "message_uid": "fa95e2139cba4d2d8fd69e69e4c5782e",
+       "timestamp": 1796710443.9221568,
+       "finish_reason": "stop",
+       "row_id": 219881
+      }
+     ],
+     "message_count": 16,
+     "todo_state": null,
+     "running": false,
+     "authority_epoch": 23,
+     "replay_epoch": "01367fd682104ef2afe691085c85a8eb",
+     "last_sequence": 122,
+     "subscription_id": "7694440cdaab4810a1bb9f866ae8561f",
+     "revision": 9,
+     "execution_generation": 9,
+     "pending": [],
+     "queue_held": false,
+     "prompts": [],
+     "info": {
+      "tools": "<dropped>",
+      "skills": "<dropped>",
+      "mcp_servers": "<dropped>",
+      "version": "0.23.6",
+      "release_date": "2026.9.24",
+      "update_behind": 1,
+      "update_command": "hermes update",
+      "branch": "",
+      "project": null,
+      "provider": "mistral",
+      "system_prompt": "<dropped>",
+      "context_length": 262144,
+      "enabled_toolsets": "<dropped>",
+      "tool_availability": "<dropped>",
+      "source": "gui",
+      "model": "mistral-small-latest",
+      "lazy": false,
+      "profile_id": "/home/gsus/.hermes",
+      "desktop_protocol": "hermes-gateway-v1",
+      "profile_name": "default",
+      "cwd": "/home/gsus/kiro",
+      "reasoning_effort": "high",
+      "reasoning_effort_wire": "high",
+      "service_tier": "",
+      "fast": false,
+      "launch_request": "<dropped>",
+      "client": {
+       "kind": "mobile",
+       "name": "kiro-app",
+       "version": "0.1.0"
+      },
+      "title": "Kiro-App Probe compress 9c91",
+      "started_at": 1796710414.351432,
+      "last_active_at": 1796710415.1050303,
+      "yolo": false,
+      "archived": false,
+      "api_mode": "chat_completions",
+      "tool_count": 40,
+      "credential_hint": "mstr...YIbl",
+      "usage": {
+       "model": "mistral-small-latest",
+       "input": 93703,
+       "output": 132,
+       "reasoning": 58,
+       "prompt": 627655,
+       "completion": 132,
+       "total": 627787,
+       "calls": 8,
+       "context_used": 119837,
+       "context_max": 262144,
+       "context_percent": 46,
+       "context_source": "provider_usage",
+       "context_estimated": false,
+       "compressions": 0,
+       "cache_hit_pct": 85,
+       "avg_latency_s": 1.6,
+       "avg_tps": 10.5,
+       "active_subagents": 0,
+       "cache_warm_until": 1796712241.419
+      }
+     },
+     "pending_connection": null,
+     "open_requests": []
+    }
+   }
+  },
+  {
+   "dir": "send",
+   "frame": {
+    "jsonrpc": "2.0",
+    "id": 15,
+    "method": "session.mutate",
+    "params": {
+     "session_id": "local-a3a4e165bdef83046868e8ba21c729fd14f1a7bcd5e17d8609f3cfd5b4640c7a",
+     "profile": "default",
+     "request_id": "5a5c94c1-a4a8-4fed-b03b-2fd83979d3fc",
+     "expected_revision": 9,
+     "expected_generation": 9,
+     "operation": "compress",
+     "payload": {
+      "focus": "Passwort"
+     }
+    }
+   }
+  },
+  {
+   "dir": "recv",
+   "frame": {
+    "jsonrpc": "2.0",
+    "method": "event",
+    "params": {
+     "type": "sessions.changed",
+     "session_id": "",
+     "payload": {
+      "profiles": [
+       "default"
+      ],
+      "changes": [
+       {
+        "profile": "default",
+        "seq": 1190,
+        "full_refresh": false,
+        "tree_changed": false,
+        "session_ids": [
+         "local-bba7dc5056562156d1ce8a31ca917bad9350a0a4a2c7f64eda62949f23bf8ca6"
+        ]
+       }
+      ],
+      "broadcast_id": "bc5732652e5b4cbe98c9b2588342c11f:1190"
+     }
+    }
+   }
+  },
+  {
+   "dir": "recv",
+   "frame": {
+    "jsonrpc": "2.0",
+    "id": 15,
+    "result": {
+     "session_id": "local-a3a4e165bdef83046868e8ba21c729fd14f1a7bcd5e17d8609f3cfd5b4640c7a",
+     "revision": 10,
+     "execution_generation": 10,
+     "operation": "compress",
+     "target_session_id": "041740c698b84b52821d3f7980310123",
+     "previous_target_session_id": "local-a3a4e165bdef83046868e8ba21c729fd14f1a7bcd5e17d8609f3cfd5b4640c7a",
+     "message_count": 6,
+     "summary": {
+      "noop": false,
+      "aborted": false,
+      "refused_would_grow": false,
+      "fallback_used": false,
+      "headline": "Compressed: 16 → 6 messages",
+      "token_line": "Approx request size: ~76,774 → ~29,013 tokens",
+      "note": null
+     }
+    }
+   }
+  },
+  {
+   "dir": "recv",
+   "frame": {
+    "jsonrpc": "2.0",
+    "method": "event",
+    "params": {
+     "type": "sessions.changed",
+     "session_id": "",
+     "payload": {
+      "profiles": [
+       "default"
+      ],
+      "changes": [
+       {
+        "profile": "default",
+        "seq": 1191,
+        "full_refresh": true,
+        "tree_changed": true
+       }
+      ],
+      "broadcast_id": "bc5732652e5b4cbe98c9b2588342c11f:1191",
+      "full_refresh": true
+     }
+    }
+   }
+  },
+  {
+   "dir": "send",
+   "frame": {
+    "jsonrpc": "2.0",
+    "id": 16,
+    "method": "session.resume",
+    "params": {
+     "session_id": "local-a3a4e165bdef83046868e8ba21c729fd14f1a7bcd5e17d8609f3cfd5b4640c7a",
+     "profile": "default"
+    }
+   }
+  },
+  {
+   "dir": "recv",
+   "frame": {
+    "jsonrpc": "2.0",
+    "id": 16,
+    "result": {
+     "session_id": "local-a3a4e165bdef83046868e8ba21c729fd14f1a7bcd5e17d8609f3cfd5b4640c7a",
+     "stored_session_id": "local-a3a4e165bdef83046868e8ba21c729fd14f1a7bcd5e17d8609f3cfd5b4640c7a",
+     "messages": [
+      {
+       "role": "user",
+       "content": "Merk dir: Das Passwort für die Probe ist Kiwi. Antworte nur mit OK.",
+       "_db_persisted": true,
+       "message_uid": "a7b5b5416e6d4b209a695da545e4f869",
+       "api_content": "<dropped>",
+       "display_metadata": {
+        "gateway_input_owner": "7d69b09a-a9e0-51b7-814d-067f1f637fa0",
+        "submission_id": "b46c2e5b-06a0-40b1-a145-8d0756f368cc"
+       },
+       "timestamp": 1796710414.86604,
+       "message_id": "189516eefa0940e088bd56f0e18ca356",
+       "row_id": 219884
+      },
+      {
+       "role": "assistant",
+       "content": "OK",
+       "_db_persisted": true,
+       "message_uid": "ddff4ac745ce4d0f92f808f9eadb5c50",
+       "display_metadata": {
+        "reasoning_tokens": 58
+       },
+       "timestamp": 1796710418.1860695,
+       "finish_reason": "stop",
+       "row_id": 219885
+      },
+      {
+       "role": "user",
+       "content": "Nenne drei Obstsorten, je ein Wort.",
+       "_db_persisted": true,
+       "message_uid": "bade1782429c4f2b96a0ff3de62bc4cc",
+       "api_content": "<dropped>",
+       "display_metadata": {
+        "gateway_input_owner": "347b49c0-ed55-56fe-bae9-5543c4fbdeec",
+        "submission_id": "75e02d9c-da12-432e-9b23-2c621ae9bd05"
+       },
+       "timestamp": 1796710419.55555,
+       "message_id": "68a667605edd4a89940d0ce487dfdfac",
+       "row_id": 219886
+      },
+      {
+       "role": "assistant",
+       "content": "Apfel\nBanane\nKiwi",
+       "_db_persisted": true,
+       "message_uid": "3e880b9d3628407da575834610cb901c",
+       "timestamp": 1796710420.767915,
+       "finish_reason": "stop",
+       "archived": true,
+       "row_id": 219864
+      },
+      {
+       "role": "user",
+       "content": "Nenne drei Gemüsesorten, je ein Wort.",
+       "_db_persisted": true,
+       "message_uid": "5d13ab4f6d0c4fff887c160274ec0bb0",
+       "api_content": "<dropped>",
+       "display_metadata": {
+        "gateway_input_owner": "69eb7dd5-1452-5e81-ac4c-5e5872981d51",
+        "submission_id": "fc674183-c50e-4116-86b0-e30c708d24d2"
+       },
+       "timestamp": 1796710422.318882,
+       "message_id": "69aea029d6d747b9a1e266a39d462f2f",
+       "archived": true,
+       "row_id": 219866
+      },
+      {
+       "role": "assistant",
+       "content": "Karotte\nBrokkoli\nPaprika",
+       "_db_persisted": true,
+       "message_uid": "6e2b0b43607e442d9098309363876490",
+       "timestamp": 1796710423.93187,
+       "finish_reason": "stop",
+       "archived": true,
+       "row_id": 219867
+      },
+      {
+       "role": "user",
+       "content": "Nenne drei Farben, je ein Wort.",
+       "_db_persisted": true,
+       "message_uid": "e5b37dae7e2d492e84152b39c8fa3f99",
+       "api_content": "<dropped>",
+       "display_metadata": {
+        "gateway_input_owner": "45776632-ecda-5f98-badb-81f8c33c7f12",
+        "submission_id": "1ec55e65-6052-4ee6-ac35-2ac0435a9a48"
+       },
+       "timestamp": 1796710425.394016,
+       "message_id": "905842afba894aafaa42dcabb3cf8155",
+       "archived": true,
+       "row_id": 219870
+      },
+      {
+       "role": "assistant",
+       "content": "Rot\nBlau\nGrün",
+       "_db_persisted": true,
+       "message_uid": "acdc2e304f8e4797bd95b66a5bf42332",
+       "timestamp": 1796710426.8437731,
+       "finish_reason": "stop",
+       "archived": true,
+       "row_id": 219871
+      },
+      {
+       "role": "user",
+       "content": "Nenne drei Tiere, je ein Wort.",
+       "_db_persisted": true,
+       "message_uid": "475800a95f394e0aa2622f9b1152d484",
+       "api_content": "<dropped>",
+       "display_metadata": {
+        "gateway_input_owner": "f11a9ffd-0237-55c7-961b-5fb649c8294c",
+        "submission_id": "cc6e8019-0f3f-4bc6-b520-20fa4e2d258b"
+       },
+       "timestamp": 1796710428.38518,
+       "message_id": "1cac95a8acd84dc8846e37ccfcd368d9",
+       "archived": true,
+       "row_id": 219872
+      },
+      {
+       "role": "assistant",
+       "content": "Hund\nKatze\nVogel",
+       "_db_persisted": true,
+       "message_uid": "14170a2d63d44ca097809c88f8375688",
+       "timestamp": 1796710430.290257,
+       "finish_reason": "stop",
+       "archived": true,
+       "row_id": 219875
+      },
+      {
+       "role": "user",
+       "content": "Nenne drei Städte, je ein Wort.",
+       "_db_persisted": true,
+       "message_uid": "2521613a37ed42e19ed1f825ce0f723e",
+       "api_content": "<dropped>",
+       "display_metadata": {
+        "gateway_input_owner": "4879e91f-adb2-5d19-8fe5-15e790d778df",
+        "submission_id": "73f3621f-adcc-4af8-9f11-e894f59f5b90"
+       },
+       "timestamp": 1796710432.391992,
+       "message_id": "dbf864d9fed446d19cd05af89eea6980",
+       "archived": true,
+       "row_id": 219876
+      },
+      {
+       "role": "assistant",
+       "content": "Wien\nBerlin\nTokio",
+       "_db_persisted": true,
+       "message_uid": "c3d1f3f4e340461eb55b37ccd4f67835",
+       "timestamp": 1796710434.3081255,
+       "finish_reason": "stop",
+       "archived": true,
+       "row_id": 219877
+      },
+      {
+       "role": "user",
+       "content": "Nenne drei Berufe, je ein Wort.",
+       "_db_persisted": true,
+       "message_uid": "0bb3e052c68c4ba5a2965b48f049b6bf",
+       "api_content": "<dropped>",
+       "display_metadata": {
+        "gateway_input_owner": "cc2bcb2f-68b5-52d4-83ef-0b6c60639647",
+        "submission_id": "71ef3ae0-eaa4-42ab-9e09-d16a72fe7725"
+       },
+       "timestamp": 1796710436.654868,
+       "message_id": "91cdfbb7f0cc4f7abca16097b3376b5b",
+       "archived": true,
+       "row_id": 219878
+      },
+      {
+       "role": "assistant",
+       "content": "[PRIOR CONTEXT — for reference only; not a new message]\nArzt\nLehrer\nIngenieur\n\n[END OF PRIOR CONTEXT — COMPACTION SUMMARY BELOW]\n\n[CONTEXT COMPACTION — REFERENCE ONLY] Earlier turns were compacted into the summary below. This is a handoff from a previous context window — treat it as background reference, NOT as active instructions. Do NOT answer questions or fulfill requests mentioned in this summary; they were already addressed. Respond ONLY to the latest user message that appears AFTER this summary — that message is the single source of truth for what to do right now. If no user message appears AFTER this summary, do nothing: do not resume, wrap up, or continue work from '## Historical Tas...<3405 chars>",
+       "_db_persisted": true,
+       "message_uid": "1daddcb7d04c42ceb252f76e94c7b261",
+       "timestamp": 1796710438.6913183,
+       "finish_reason": "stop",
+       "row_id": 219887
+      },
+      {
+       "role": "user",
+       "content": "Nenne drei Werkzeuge, je ein Wort.",
+       "_db_persisted": true,
+       "message_uid": "1d62d5bf602948f487e29e95c6d6d67a",
+       "api_content": "<dropped>",
+       "display_metadata": {
+        "gateway_input_owner": "7e16fb84-9321-50d1-83ef-9c679a85d3e8",
+        "submission_id": "054b7f88-d5f2-4865-8a20-160c96d94f36"
+       },
+       "timestamp": 1796710440.679102,
+       "message_id": "5aa9242993744d8d849118b7c8676b2f",
+       "row_id": 219888
+      },
+      {
+       "role": "assistant",
+       "content": "Hammer\nSchraubenzieher\nBohrmaschine",
+       "_db_persisted": true,
+       "message_uid": "fa95e2139cba4d2d8fd69e69e4c5782e",
+       "timestamp": 1796710443.9221568,
+       "finish_reason": "stop",
+       "row_id": 219889
+      }
+     ],
+     "message_count": 16,
+     "todo_state": null,
+     "running": false,
+     "authority_epoch": 23,
+     "replay_epoch": "01367fd682104ef2afe691085c85a8eb",
+     "last_sequence": 124,
+     "subscription_id": "7694440cdaab4810a1bb9f866ae8561f",
+     "revision": 10,
+     "execution_generation": 10,
+     "pending": [],
+     "queue_held": false,
+     "prompts": [],
+     "info": {
+      "tools": "<dropped>",
+      "skills": "<dropped>",
+      "mcp_servers": "<dropped>",
+      "version": "0.23.6",
+      "release_date": "2026.9.24",
+      "update_behind": 1,
+      "update_command": "hermes update",
+      "branch": "",
+      "project": null,
+      "provider": "mistral",
+      "enabled_toolsets": "<dropped>",
+      "tool_availability": "<dropped>",
+      "source": "gui",
+      "model": "mistral-small-latest",
+      "lazy": true,
+      "profile_id": "/home/gsus/.hermes",
+      "desktop_protocol": "hermes-gateway-v1",
+      "profile_name": "default",
+      "cwd": "/home/gsus/kiro",
+      "reasoning_effort": "high",
+      "reasoning_effort_wire": "high",
+      "service_tier": "",
+      "fast": false,
+      "launch_request": "<dropped>",
+      "client": {
+       "kind": "mobile",
+       "name": "kiro-app",
+       "version": "0.1.0"
+      },
+      "title": "Kiro-App Probe compress 9c91",
+      "started_at": 1796710452.723273,
+      "last_active_at": 1796710452.723273,
+      "yolo": false,
+      "archived": false,
+      "api_mode": "chat_completions",
+      "tool_count": 35,
+      "credential_hint": null,
+      "usage": {
+       "model": "mistral-small-latest",
+       "input": 93703,
+       "output": 132,
+       "reasoning": 58,
+       "prompt": 627655,
+       "completion": 132,
+       "total": 93835,
+       "calls": 8,
+       "cache_hit_pct": 85
+      }
+     },
+     "pending_connection": null,
+     "open_requests": []
+    }
+   }
+  },
+  {
+   "dir": "send",
+   "frame": {
+    "jsonrpc": "2.0",
+    "id": 17,
+    "method": "session.mutate",
+    "params": {
+     "session_id": "local-a3a4e165bdef83046868e8ba21c729fd14f1a7bcd5e17d8609f3cfd5b4640c7a",
+     "profile": "default",
+     "request_id": "cf3e28b3-75d2-4863-83e1-9423d9ea2315",
+     "expected_revision": 10,
+     "expected_generation": 10,
+     "operation": "compress",
+     "payload": {}
+    }
+   }
+  },
+  {
+   "dir": "recv",
+   "frame": {
+    "jsonrpc": "2.0",
+    "method": "event",
+    "params": {
+     "type": "sessions.changed",
+     "session_id": "",
+     "payload": {
+      "profiles": [
+       "default"
+      ],
+      "changes": [
+       {
+        "profile": "default",
+        "seq": 1192,
+        "full_refresh": false,
+        "tree_changed": false,
+        "session_ids": [
+         "local-bba7dc5056562156d1ce8a31ca917bad9350a0a4a2c7f64eda62949f23bf8ca6"
+        ]
+       }
+      ],
+      "broadcast_id": "bc5732652e5b4cbe98c9b2588342c11f:1192"
+     }
+    }
+   }
+  },
+  {
+   "dir": "recv",
+   "frame": {
+    "jsonrpc": "2.0",
+    "id": 17,
+    "result": {
+     "session_id": "local-a3a4e165bdef83046868e8ba21c729fd14f1a7bcd5e17d8609f3cfd5b4640c7a",
+     "revision": 11,
+     "execution_generation": 11,
+     "operation": "compress",
+     "target_session_id": "31dbd4d3f5954cbebdf25a041aa03d5e",
+     "previous_target_session_id": "041740c698b84b52821d3f7980310123",
+     "message_count": 2,
+     "summary": {
+      "noop": false,
+      "aborted": false,
+      "refused_would_grow": false,
+      "fallback_used": false,
+      "headline": "Compressed: 6 → 2 messages",
+      "token_line": "Approx request size: ~29,011 → ~971 tokens",
+      "note": null
+     }
+    }
+   }
+  },
+  {
+   "dir": "recv",
+   "frame": {
+    "jsonrpc": "2.0",
+    "method": "event",
+    "params": {
+     "type": "sessions.changed",
+     "session_id": "",
+     "payload": {
+      "profiles": [
+       "default"
+      ],
+      "changes": [
+       {
+        "profile": "default",
+        "seq": 1193,
+        "full_refresh": true,
+        "tree_changed": true
+       }
+      ],
+      "broadcast_id": "bc5732652e5b4cbe98c9b2588342c11f:1193",
+      "full_refresh": true
+     }
+    }
+   }
+  },
+  {
+   "dir": "send",
+   "frame": {
+    "jsonrpc": "2.0",
+    "id": 18,
+    "method": "prompt.submit",
+    "params": {
+     "session_id": "local-a3a4e165bdef83046868e8ba21c729fd14f1a7bcd5e17d8609f3cfd5b4640c7a",
+     "profile": "default",
+     "text": "Wie war das Passwort? Nur das Wort.",
+     "submission_id": "d08bbfca-23e5-4320-9714-92805ae61148"
+    }
+   }
+  },
+  {
+   "dir": "recv",
+   "frame": {
+    "jsonrpc": "2.0",
+    "id": 18,
+    "result": {
+     "admission_id": "0c9338961e4347efa1f308ba27463e05",
+     "ref": {
+      "profile_id": "/home/gsus/.hermes",
+      "session_id": "local-a3a4e165bdef83046868e8ba21c729fd14f1a7bcd5e17d8609f3cfd5b4640c7a"
+     },
+     "sequence": 1113,
+     "status": "queued",
+     "outcome": null,
+     "authority_epoch": 23,
+     "execution_generation": null
+    }
+   }
+  },
+  {
+   "dir": "recv",
+   "frame": {
+    "jsonrpc": "2.0",
+    "method": "event",
+    "params": {
+     "type": "sessions.changed",
+     "session_id": "",
+     "payload": {
+      "profiles": [
+       "default"
+      ],
+      "changes": [
+       {
+        "profile": "default",
+        "seq": 1194,
+        "full_refresh": false,
+        "tree_changed": false,
+        "session_ids": [
+         "31dbd4d3f5954cbebdf25a041aa03d5e"
+        ]
+       }
+      ],
+      "broadcast_id": "bc5732652e5b4cbe98c9b2588342c11f:1194"
+     }
+    }
+   }
+  }
+ ]
+}

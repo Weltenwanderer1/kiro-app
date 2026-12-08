@@ -8,7 +8,7 @@ import kotlinx.serialization.json.contentOrNull
 
 /** Where a "/" command runs. */
 enum class CommandKind {
-    /** Handled by the app itself (`/new`, `/restart`, `/queue`). */
+    /** Handled by the app itself (`/new`, `/restart`, `/queue`, `/compress`). */
     LOCAL,
 
     /** `slash.exec` on the gateway (built-ins, quick and plugin commands). */
@@ -78,10 +78,11 @@ class SlashCatalog(
         val NEW = SlashCommand("/new", "Neues Gespräch beginnen", CommandKind.LOCAL)
         val RESTART = SlashCommand("/restart", "Server neu starten (laufende Antworten brechen ab)", CommandKind.LOCAL)
         val QUEUE = SlashCommand("/queue", "Nachricht nach der laufenden Antwort senden", CommandKind.LOCAL, usage = "/queue <Nachricht>")
-        val LOCAL: List<SlashCommand> = listOf(NEW, RESTART, QUEUE)
+        val COMPRESS = SlashCommand("/compress", "Gespräch komprimieren (Verlauf zusammenfassen)", CommandKind.LOCAL, usage = "/compress [Thema]")
+        val LOCAL: List<SlashCommand> = listOf(NEW, RESTART, QUEUE, COMPRESS)
 
         /** Names the app answers itself, aliases `reset` and `q` included. */
-        val LOCAL_ALIASES: Map<String, String> = mapOf("reset" to "new", "q" to "queue")
+        val LOCAL_ALIASES: Map<String, String> = mapOf("reset" to "new", "q" to "queue", "compact" to "compress")
 
         /** Without a catalog (not loaded yet, or refused) only the app's own commands are known. */
         val EMPTY = SlashCatalog(LOCAL, LOCAL.map { it.name.substring(1) }.toSet() + LOCAL_ALIASES.keys, LOCAL_ALIASES)

@@ -195,7 +195,9 @@ class GatewayApi(private val client: GatewayClient, private val appVersion: Stri
         generation: Long,
         requestId: String,
     ): MutateResult {
-        val r = obj(Rpc.Method.SESSION_MUTATE, Rpc.sessionMutate(profile, sessionId, requestId, revision, generation, operation, payload))
+        // `compress` runs a summary model on the server: minutes, not seconds.
+        val timeout = if (operation == "compress") 240_000L else 30_000L
+        val r = obj(Rpc.Method.SESSION_MUTATE, Rpc.sessionMutate(profile, sessionId, requestId, revision, generation, operation, payload), timeout)
         return MutateResult(
             revision = r.long("revision") ?: revision,
             executionGeneration = r.long("execution_generation") ?: generation,
@@ -203,6 +205,7 @@ class GatewayApi(private val client: GatewayClient, private val appVersion: Stri
             model = r.str("model"),
             provider = r.str("provider"),
             effort = r.str("effort"),
+            compress = if (operation == "compress") CompressResult.parse(r) else null,
         )
     }
 

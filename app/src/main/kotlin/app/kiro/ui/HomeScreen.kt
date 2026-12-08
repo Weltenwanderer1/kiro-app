@@ -105,6 +105,8 @@ fun ContactBar(
     /** 0.9.4: how many messages are planned for later (all agents); the menu entry opens the overview. */
     scheduledCount: Int = 0,
     onScheduled: () -> Unit = {},
+    /** 0.9.5: "Gespräch komprimieren" (the same as `/compress`). */
+    onCompress: () -> Unit = {},
 ) {
     var menu by remember { mutableStateOf(false) }
     // No background of its own: the host draws the glass bar behind it (ChatScreen, 0.8.1). Icons use TextSoft: 4.3:1 even over pure white.
@@ -125,6 +127,7 @@ fun ContactBar(
                 DropdownMenuItem(text = { Text("Neues Gespräch") }, onClick = { menu = false; onNewChat() })
                 DropdownMenuItem(text = { Text("Gespräche") }, onClick = { menu = false; onChats() })
                 DropdownMenuItem(text = { Text(if (scheduledCount > 0) "Geplante Nachrichten ($scheduledCount)" else "Geplante Nachrichten") }, onClick = { menu = false; onScheduled() })
+                DropdownMenuItem(text = { Text("Gespräch komprimieren") }, onClick = { menu = false; onCompress() })
                 DropdownMenuItem(text = { Text("Neu laden") }, onClick = { menu = false; onReload() })
                 DropdownMenuItem(text = { Text("Einstellungen") }, onClick = { menu = false; onSettings() })
             }
