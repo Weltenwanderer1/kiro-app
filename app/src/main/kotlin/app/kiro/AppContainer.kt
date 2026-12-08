@@ -178,6 +178,9 @@ class AppContainer(
     // ---- conversation outside the screen (0.6): the talk mode and "Hey Kiro" are one conversation, owned here ----
     @Volatile private var foreground = false
 
+    /** The app is on screen right now (0.9.9: decides whether a live conversation's status pops up). */
+    val appVisible: Boolean get() = foreground
+
     /** The microphone foreground service; tests swap it out. */
     var serviceLink: ServiceLink = AndroidServiceLink(app)
 

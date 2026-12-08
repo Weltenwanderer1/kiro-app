@@ -257,13 +257,34 @@ object VoiceMachine {
 
 /** Spoken commands that end the conversation (only the whole utterance counts, so "das Ende der Welt" is just a sentence). */
 object VoiceCommands {
+    /** Whole-utterance endings that need nothing else (the filler words around them are stripped first). */
     private val END = setOf(
-        "ende", "ende kiro", "tschüss", "tschüss kiro", "tschüs", "tschüs kiro", "tschuess", "tschuess kiro",
-        "auf wiedersehen", "auf wiedersehen kiro", "gespräch beenden", "kiro beenden", "beenden",
+        "ende", "tschüss", "tschüs", "tschuess", "auf wiedersehen", "beenden", "stopp", "stop",
     )
 
+    /** "<target> beenden|stoppen" (0.9.9): the live conversation by any of its names. */
+    private val TARGETS = listOf("live chat", "livechat", "live gespräch", "live modus", "chat", "unterhaltung", "gespräch")
+    private val VERBS = listOf("beenden", "stoppen")
+    private val ENDS: Set<String> = END + TARGETS.flatMap { t -> VERBS.map { v -> "$t $v" } }
+
+    /** Words that may stand before or after the command without changing it: "Kiro, Gespräch beenden bitte". */
+    private val FILLER = setOf("ok", "okay", "hey", "kiro", "bitte", "jetzt", "danke", "so")
+
+    /** Lower case, everything but letters and digits is a space (so "Live-Chat" is "live chat"), single spaces. */
+    private fun words(text: String): List<String> =
+        text.lowercase().replace(Regex("[^\\p{L}\\p{N} ]"), " ").trim().split(Regex("\\s+")).filter { it.isNotEmpty() }
+
+    /**
+     * True only if the WHOLE utterance is an ending command, optionally wrapped in filler words. A longer sentence that merely
+     * contains one ("Timer beenden", "Wie kann ich das Gespräch beenden?") goes to the server like any other text.
+     */
     fun isEnd(text: String): Boolean {
-        val norm = text.lowercase().replace(Regex("[^\\p{L}\\p{N} ]"), " ").trim().replace(Regex("\\s+"), " ")
-        return norm in END
+        val w = words(text)
+        var from = 0
+        var to = w.size
+        while (from < to && w[from] in FILLER) from++
+        while (to > from && w[to - 1] in FILLER) to--
+        if (from >= to) return false
+        return w.subList(from, to).joinToString(" ") in ENDS
     }
 }

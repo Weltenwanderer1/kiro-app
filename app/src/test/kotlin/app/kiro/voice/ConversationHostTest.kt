@@ -60,12 +60,14 @@ class ConversationHostTest {
         override fun ack() { log += "ack" }
         override fun ending() { log += "ending" }
         override fun problem() { log += "problem" }
+        override fun ready() { log += "ready" }
     }
 
     private class Notes : HeyKiroNotifier {
         val log = mutableListOf<String>()
         override fun problem(text: String) { log += text }
         override fun unlockHint() { log += "unlock" }
+        override fun ended() { log += "ended" }
     }
 
     private class Focus : FocusWatch {
@@ -164,11 +166,43 @@ class ConversationHostTest {
         r.host.end(EndReason.USER); r.scope.runCurrent()
         assertFalse(r.host.active)
         assertEquals(EndReason.USER, r.ended()?.reason)
-        assertEquals(listOf("ack", "ending"), r.sounds.log)
+        assertEquals(listOf("ack", "ready", "ending"), r.sounds.log)
         assertEquals(1, r.hold.released)
         assertEquals(1, r.focus.closed)
         assertTrue(r.listener.releases >= 1)
-        assertTrue("no notice for a calm end", r.notes.log.isEmpty())
+        assertEquals("a calm end leaves only the fixed \"Live-Gespräch beendet\" line, no problem notice", listOf("ended"), r.notes.log)
+    }
+
+    @Test fun `the speak-now tone comes once, at the first listening, not in later rounds (0_9_9)`() = runTest {
+        val r = rig(); r.begin(Origin.WAKE)
+        assertEquals("the keyword tone only: the microphone is not open yet", listOf("ack"), r.sounds.log)
+        pass(ConversationHost.GAP_MS + 10)
+        assertEquals(Phase.LISTENING, r.host.state.value.ui.phase)
+        assertEquals(listOf("ack", "ready"), r.sounds.log)
+        r.listener.say(VoiceEvent.Heard("Wie spät ist es")); r.scope.runCurrent()
+        r.host.tap(); r.scope.runCurrent() // cut the answer off: listens again
+        assertEquals("a later listening round makes no sound", listOf("ack", "ready"), r.sounds.log)
+    }
+
+    @Test fun `an app start has no speak-now tone, the screen shows it`() = runTest {
+        val r = rig(); r.begin(Origin.APP)
+        assertEquals(Phase.LISTENING, r.host.state.value.ui.phase)
+        assertTrue(r.sounds.log.none { it == "ready" || it == "ack" })
+    }
+
+    @Test fun `the ended line is left when it ended out of sight, not when the app was on screen`() = runTest {
+        val seen = rig(); seen.begin(Origin.APP); pass(ConversationHost.GAP_MS + 10)
+        seen.host.end(EndReason.USER); seen.scope.runCurrent()
+        assertTrue("on screen nobody needs the line", seen.notes.log.isEmpty())
+        val away = rig(); away.begin(Origin.APP); away.host.setBackground(true); away.scope.runCurrent()
+        away.host.end(EndReason.USER); away.scope.runCurrent()
+        assertEquals(listOf("ended"), away.notes.log)
+    }
+
+    @Test fun `a problem leaves the problem notice, not the ended line`() = runTest {
+        val r = rig(); r.begin(Origin.WAKE); pass(ConversationHost.GAP_MS + 10)
+        r.listener.say(VoiceEvent.ListenFailed("Das Mikrofon ist belegt", fatal = true)); r.scope.runCurrent()
+        assertEquals(listOf("Das Mikrofon ist belegt"), r.notes.log)
     }
 
     @Test fun `the spoken farewell ends it and sends nothing to the server`() = runTest {
@@ -212,7 +246,7 @@ class ConversationHostTest {
         r.focus.lost!!.invoke(); r.scope.runCurrent()
         assertFalse(r.host.active)
         assertEquals(EndReason.FOCUS, r.ended()?.reason)
-        assertEquals("only the confirmation tone, nothing over the call", listOf("ack"), r.sounds.log)
+        assertEquals("the confirmation tone and speak-now, nothing over the call", listOf("ack", "ready"), r.sounds.log)
         assertTrue(r.notes.log.isEmpty())
     }
 

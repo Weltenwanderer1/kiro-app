@@ -70,12 +70,18 @@ interface Chime {
     fun ack()
     fun ending()
     fun problem()
+
+    /** 0.9.9: "speak now". Plays once, when the microphone of an activation-word conversation really is open (the [ack] comes earlier). */
+    fun ready() {}
 }
 
 /** Notices for the case that nobody looks at the screen. Contents are fixed sentences, never what was said. */
 interface HeyKiroNotifier {
     fun problem(text: String)
     fun unlockHint()
+
+    /** 0.9.9: "Live-Gespräch beendet", a fixed sentence that goes away by itself after a few seconds. */
+    fun ended() {}
 }
 
 /** Holds the gateway connection open while a conversation needs it (the app normally lets it go in the background). */
@@ -144,6 +150,7 @@ class ConversationHost(
     private var background = false
     private var pending: EndReason? = null
     private var heardAny = false
+    private var readySounded = false
     private var finished = false
     private var origin = Origin.APP
     private var endNotice: String? = null
@@ -159,6 +166,7 @@ class ConversationHost(
         pending = null
         endNotice = null
         heardAny = false
+        readySounded = false
         val parent = scope.coroutineContext[Job]
         val cs = CoroutineScope(scope.coroutineContext.minusKey(Job) + SupervisorJob(parent))
         convScope = cs
@@ -217,6 +225,12 @@ class ConversationHost(
 
     private fun onUi(u: VoiceUi) {
         if (u.phase == Phase.THINKING || u.partial.isNotBlank()) heardAny = true
+        // The confirmation tone came when the keyword was heard, up to a few seconds before the microphone opened (model list,
+        // gap). "Speak now" follows with the first listening of this start, never in the later rounds.
+        if (u.phase == Phase.LISTENING && origin == Origin.WAKE && !readySounded) {
+            readySounded = true
+            runCatching { chime.ready() }
+        }
         _state.update { if (it.active) it.copy(ui = u) else it }
         // The two minutes run only while nobody looks at the app and nothing is being said, thought or read out.
         val quiet = u.background && (u.phase == Phase.LISTENING || u.phase == Phase.PAUSED) && u.partial.isBlank() && !u.recognizing
@@ -276,7 +290,10 @@ class ConversationHost(
                 runCatching { chime.problem() }
                 if (unattended || wasWake) runCatching { notifier.problem(notice ?: "Das Gespräch mit Kiro wurde beendet") }
             }
-            EndReason.IDLE, EndReason.USER -> if (unattended || wasWake) runCatching { chime.ending() }
+            EndReason.IDLE, EndReason.USER -> if (unattended || wasWake) {
+                runCatching { chime.ending() }
+                runCatching { notifier.ended() } // the status line of the conversation says it is over (it goes by itself)
+            }
             EndReason.FOCUS, EndReason.SIGN_OUT, EndReason.NO_BACKGROUND -> Unit
         }
         if (wasWake && !heardAny && reason != EndReason.FOCUS && reason != EndReason.SIGN_OUT) runCatching { onFalseStart() }

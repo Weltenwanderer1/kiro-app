@@ -47,20 +47,65 @@ enum class ServiceAction(val code: String, val label: String) {
     OFF("off", "Aus"),
 }
 
-/** What the permanent notification says and offers. Only fixed sentences: never anything that was said. */
-data class VoiceNotice(val title: String, val actions: List<ServiceAction>)
+/**
+ * What the permanent notification says and offers. Only fixed sentences: never anything that was said.
+ * [headsUp]: the line of a conversation that started while nobody looked at the app - it pops up once (0.9.9).
+ */
+data class VoiceNotice(val title: String, val actions: List<ServiceAction>, val headsUp: Boolean = false)
+
+/** The fixed sentences of the live conversation's status line (0.9.9), one per phase. Never what was said or answered. */
+object LiveStatusText {
+    const val STARTING = "Kiro startet …"
+    const val LISTENING = "Kiro hört zu – sprich jetzt"
+    const val THINKING = "Kiro denkt nach …"
+    const val SPEAKING = "Kiro spricht …"
+    const val PAUSED = "Gespräch pausiert"
+    const val ENDED = "Live-Gespräch beendet"
+
+    fun of(phase: Phase): String = when (phase) {
+        Phase.IDLE -> STARTING
+        Phase.LISTENING -> LISTENING
+        Phase.THINKING -> THINKING
+        Phase.SPEAKING -> SPEAKING
+        Phase.PAUSED -> PAUSED
+        Phase.ENDED -> ENDED
+    }
+}
 
 object VoiceNoticeModel {
-    const val TALKING = "Gespräch mit Kiro läuft"
-
     /** Null: nothing to keep alive, the service stops. */
-    fun of(talking: Boolean, wake: WakeState): VoiceNotice? = when {
-        talking -> VoiceNotice(TALKING, listOf(ServiceAction.END))
+    fun of(talking: Boolean, wake: WakeState, phase: Phase = Phase.IDLE, headsUp: Boolean = false): VoiceNotice? = when {
+        talking -> VoiceNotice(LiveStatusText.of(phase), listOf(ServiceAction.END), headsUp)
         wake == WakeState.LISTENING -> VoiceNotice("Kiro hört auf „Hey Kiro“", listOf(ServiceAction.PAUSE, ServiceAction.OFF))
         wake == WakeState.PAUSED -> VoiceNotice("„Hey Kiro“ ist pausiert", listOf(ServiceAction.RESUME, ServiceAction.OFF))
         wake == WakeState.WAITING_FOR_CHARGER -> VoiceNotice("„Hey Kiro“ wartet auf das Ladegerät", listOf(ServiceAction.OFF))
         wake == WakeState.UNAVAILABLE -> VoiceNotice("„Hey Kiro“ ist gerade nicht verfügbar", listOf(ServiceAction.OFF))
         else -> null
+    }
+}
+
+/** What to show now: [notice] under [id]; [fresh] = a new notification (so it may pop up), otherwise the line is only updated. */
+data class LineUpdate(val notice: VoiceNotice, val id: Int, val fresh: Boolean)
+
+/**
+ * Decides the single status line of the foreground service (0.9.9). A conversation that starts while the app is not on screen gets
+ * its line on the pop-up channel under its own id: that is a new notification, so it pops up exactly once, and the phase changes
+ * only update it (same id, only-alert-once). A conversation that starts while the app is on screen keeps the quiet line. When the
+ * conversation is over the line goes back to the quiet one. Pure logic, main thread only.
+ */
+class LiveStatusTracker {
+    private var headsUp: Boolean? = null
+    private var lastId: Int? = null
+
+    fun update(talking: Boolean, wake: WakeState, phase: Phase, appVisible: Boolean): LineUpdate? {
+        if (!talking) headsUp = null
+        val popUp = if (talking) headsUp ?: (!appVisible).also { headsUp = it } else false
+        val notice = VoiceNoticeModel.of(talking, wake, phase, popUp)
+        if (notice == null) { lastId = null; return null }
+        val id = VoiceNotifications.idOf(notice)
+        val fresh = id != lastId
+        lastId = id
+        return LineUpdate(notice, id, fresh)
     }
 }
 
@@ -71,6 +116,9 @@ object VoiceChannels {
     /** "Entsperren, um mit Kiro zu reden" and "Gespräch beendet": heard once through our own sound, so the channel itself is silent. */
     const val HINT = "voice_hint"
 
+    /** 0.9.9: the status line of a conversation that started without the app on screen. Pops up (high), but makes no sound of its own. */
+    const val LIVE = "voice_live"
+
     fun create(context: Context) {
         val nm = context.getSystemService(NotificationManager::class.java) ?: return
         nm.createNotificationChannels(
@@ -78,6 +126,13 @@ object VoiceChannels {
                 NotificationChannel(SERVICE, "Sprache", NotificationManager.IMPORTANCE_LOW).apply {
                     description = "Dauer-Hinweis, solange Kiro zuhört („Hey Kiro“) oder ein Gespräch läuft."
                     lockscreenVisibility = Notification.VISIBILITY_PRIVATE
+                    setShowBadge(false)
+                },
+                NotificationChannel(LIVE, "Live-Gespräch", NotificationManager.IMPORTANCE_HIGH).apply {
+                    description = "Zeigt oben am Bildschirm, wie weit „Hey Kiro“ ist: startet, hört zu, denkt nach, spricht. Nur feste Sätze, ohne Ton."
+                    lockscreenVisibility = Notification.VISIBILITY_PRIVATE
+                    setSound(null, null)
+                    enableVibration(false)
                     setShowBadge(false)
                 },
                 NotificationChannel(HINT, "„Hey Kiro“-Hinweise", NotificationManager.IMPORTANCE_DEFAULT).apply {
@@ -93,9 +148,14 @@ object VoiceChannels {
 
 object VoiceNotifications {
     const val SERVICE_ID = 3
+
+    /** The pop-up line of a live conversation: a different id from [SERVICE_ID], so each start is a new notification. */
+    const val LIVE_ID = 4
+    const val ENDED_ID = 9202
     const val UNLOCK_ID = 9200
     const val PROBLEM_ID = 9201
-    const val PUBLIC_TALKING = VoiceNoticeModel.TALKING
+
+    fun idOf(notice: VoiceNotice): Int = if (notice.headsUp) LIVE_ID else SERVICE_ID
 
     private val flags = PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
 
@@ -105,7 +165,8 @@ object VoiceNotifications {
         NotificationCompat.Builder(context, channel).setSmallIcon(R.drawable.ic_stat_kiro).setContentTitle(title).build()
 
     fun service(context: Context, notice: VoiceNotice): Notification {
-        val b = NotificationCompat.Builder(context, VoiceChannels.SERVICE)
+        val channel = if (notice.headsUp) VoiceChannels.LIVE else VoiceChannels.SERVICE
+        val b = NotificationCompat.Builder(context, channel)
             .setSmallIcon(R.drawable.ic_stat_kiro)
             .setContentTitle(notice.title)
             .setOngoing(true)
@@ -115,8 +176,12 @@ object VoiceNotifications {
             .setCategory(NotificationCompat.CATEGORY_SERVICE)
             // On the lock screen only the headline: no conversation content ever goes into this notification.
             .setVisibility(NotificationCompat.VISIBILITY_PRIVATE)
-            .setPublicVersion(publicVersion(context, VoiceChannels.SERVICE, notice.title))
+            .setPublicVersion(publicVersion(context, channel, notice.title))
             .setContentIntent(openApp(context, 30, Intent(context, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)))
+        if (notice.headsUp) {
+            // Without this Android 12+ may hold the line back for ten seconds; the whole point is that it shows at once.
+            b.setPriority(NotificationCompat.PRIORITY_HIGH).setForegroundServiceBehavior(NotificationCompat.FOREGROUND_SERVICE_IMMEDIATE)
+        }
         notice.actions.forEachIndexed { i, a ->
             val intent = Intent(context, VoiceService::class.java).putExtra(VoiceService.EXTRA_ACTION, a.code)
             b.addAction(NotificationCompat.Action.Builder(0, a.label, PendingIntent.getService(context, 40 + i + a.ordinal * 4, intent, flags)).build())
@@ -136,6 +201,22 @@ object VoiceNotifications {
             .setSilent(true)
             .setContentIntent(openApp(context, 31, TalkIntent.create(context)))
             .build()
+
+    /** "Live-Gespräch beendet": a quiet fixed line for a few seconds, only when the conversation ended out of sight. */
+    fun ended(context: Context): Notification =
+        NotificationCompat.Builder(context, VoiceChannels.HINT)
+            .setSmallIcon(R.drawable.ic_stat_kiro)
+            .setContentTitle(LiveStatusText.ENDED)
+            .setCategory(NotificationCompat.CATEGORY_STATUS)
+            .setVisibility(NotificationCompat.VISIBILITY_PRIVATE)
+            .setPublicVersion(publicVersion(context, VoiceChannels.HINT, LiveStatusText.ENDED))
+            .setAutoCancel(true)
+            .setTimeoutAfter(ENDED_MS)
+            .setSilent(true)
+            .setContentIntent(openApp(context, 33, Intent(context, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)))
+            .build()
+
+    const val ENDED_MS = 4_000L
 
     const val UNLOCK_TEXT = "Entsperren, um mit Kiro zu reden"
     const val PROBLEM_TITLE = "Gespräch mit Kiro beendet"
@@ -168,6 +249,7 @@ class VoiceService : Service() {
     private var scope: CoroutineScope? = null
     private var wakeLock: PowerManager.WakeLock? = null
     private var power: BroadcastReceiver? = null
+    private val status = LiveStatusTracker()
 
     override fun onBind(intent: Intent?): IBinder? = null
 
@@ -185,15 +267,16 @@ class VoiceService : Service() {
             ServiceAction.RESUME.code -> runCatching { container?.wake?.resume() }
             ServiceAction.OFF.code -> runCatching { container?.wake?.turnOff() }
         }
-        val notice = container?.let { VoiceNoticeModel.of(it.talk.active, it.wake.state.value) }
-        if (container == null || notice == null) {
+        val line = container?.let { status.update(it.talk.active, it.wake.state.value, it.talk.state.value.ui.phase, it.appVisible) }
+        if (container == null || line == null) {
             // Nothing to keep alive. A service started for the foreground must still enter it once before it may stop.
             runCatching { enterForeground(VoiceNotifications.service(this, VoiceNotice("Kiro", emptyList()))) }
             leave()
             return START_NOT_STICKY
         }
         try {
-            enterForeground(VoiceNotifications.service(this, notice))
+            enterForeground(VoiceNotifications.service(this, line.notice), line.id)
+            if (line.id != VoiceNotifications.LIVE_ID) runCatching { getSystemService(NotificationManager::class.java).cancel(VoiceNotifications.LIVE_ID) }
         } catch (e: Exception) {
             // Android refused (started from the background, microphone permission missing, ...): the next visible start tries again.
             // Only a fresh start ends here. A service that already runs in the foreground keeps running: a failing
@@ -217,15 +300,32 @@ class VoiceService : Service() {
 
     private fun watchState(s: CoroutineScope, container: app.kiro.AppContainer) {
         s.launch {
-            combine(container.talk.state, container.wake.state) { t, w -> t.active to w }.collect { (talking, wake) ->
-                val notice = VoiceNoticeModel.of(talking, wake)
-                if (notice == null) {
+            combine(container.talk.state, container.wake.state) { t, w -> t to w }.collect { (t, wake) ->
+                val line = status.update(t.active, wake, t.ui.phase, container.appVisible)
+                if (line == null) {
                     leave()
                 } else {
-                    runCatching { getSystemService(NotificationManager::class.java).notify(VoiceNotifications.SERVICE_ID, VoiceNotifications.service(this@VoiceService, notice)) }
-                    holdWakeLock(talking || wake == WakeState.LISTENING, s)
+                    publish(line)
+                    holdWakeLock(t.active || wake == WakeState.LISTENING, s)
                 }
             }
+        }
+    }
+
+    /**
+     * A new line (the conversation began or ended) goes in as the foreground notification of its own id: that is what pops up, once, and
+     * Android drops the old line by itself. A phase change only updates the line that is there.
+     */
+    private fun publish(line: LineUpdate) {
+        val n = VoiceNotifications.service(this, line.notice)
+        val nm = getSystemService(NotificationManager::class.java)
+        if (line.fresh) {
+            runCatching { enterForeground(n, line.id) }.onFailure { return }
+            // Android removes the previous foreground line when the id changes; this only makes sure no stale pop-up line is left.
+            if (line.id != VoiceNotifications.LIVE_ID) runCatching { nm.cancel(VoiceNotifications.LIVE_ID) }
+            if (line.id != VoiceNotifications.SERVICE_ID) runCatching { nm.cancel(VoiceNotifications.SERVICE_ID) }
+        } else {
+            runCatching { nm.notify(line.id, n) }
         }
     }
 
@@ -267,9 +367,9 @@ class VoiceService : Service() {
         }
     }
 
-    private fun enterForeground(n: Notification) {
+    private fun enterForeground(n: Notification, id: Int = VoiceNotifications.SERVICE_ID) {
         val type = if (Build.VERSION.SDK_INT >= 30) ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE else ServiceInfo.FOREGROUND_SERVICE_TYPE_MANIFEST
-        ServiceCompat.startForeground(this, VoiceNotifications.SERVICE_ID, n, type)
+        ServiceCompat.startForeground(this, id, n, type)
     }
 
     private fun leave() {
@@ -335,6 +435,7 @@ class AndroidChime : Chime {
     override fun ack() = tone(ToneGenerator.TONE_PROP_ACK, 160)
     override fun ending() = tone(ToneGenerator.TONE_PROP_PROMPT, 140)
     override fun problem() = tone(ToneGenerator.TONE_PROP_NACK, 300)
+    override fun ready() = tone(ToneGenerator.TONE_PROP_BEEP, 120)
 }
 
 /**
@@ -371,6 +472,7 @@ class AndroidHeyKiroNotifier(private val context: Context) : HeyKiroNotifier {
 
     override fun problem(text: String) = post(VoiceNotifications.PROBLEM_ID, VoiceNotifications.problem(context, text))
     override fun unlockHint() = post(VoiceNotifications.UNLOCK_ID, VoiceNotifications.unlockHint(context))
+    override fun ended() = post(VoiceNotifications.ENDED_ID, VoiceNotifications.ended(context))
 }
 
 /** What the phone says about itself. */

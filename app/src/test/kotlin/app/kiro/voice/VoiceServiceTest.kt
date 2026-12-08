@@ -23,7 +23,7 @@ class VoiceServiceTest {
 
     @Test fun `the notification texts and buttons`() {
         val talking = VoiceNoticeModel.of(talking = true, wake = WakeState.LISTENING)!!
-        assertEquals("Gespräch mit Kiro läuft", talking.title)
+        assertEquals("Kiro startet …", talking.title)
         assertEquals(listOf(ServiceAction.END), talking.actions)
         val listening = VoiceNoticeModel.of(false, WakeState.LISTENING)!!
         assertEquals("Kiro hört auf „Hey Kiro“", listening.title)
@@ -37,7 +37,7 @@ class VoiceServiceTest {
         val n = VoiceNotifications.service(ctx, VoiceNoticeModel.of(true, WakeState.LISTENING)!!)
         assertEquals(androidx.core.app.NotificationCompat.VISIBILITY_PRIVATE, n.visibility)
         val pub = n.publicVersion
-        assertEquals("Gespräch mit Kiro läuft", pub.extras.getCharSequence(android.app.Notification.EXTRA_TITLE).toString())
+        assertEquals("Kiro startet …", pub.extras.getCharSequence(android.app.Notification.EXTRA_TITLE).toString())
         assertNull(pub.extras.getCharSequence(android.app.Notification.EXTRA_TEXT))
         assertEquals(1, n.actions.size)
         assertEquals("Beenden", n.actions[0].title.toString())
@@ -142,5 +142,87 @@ class VoiceServiceTest {
             assertTrue(guard.sendVoice("/restart", false))
         }
         assertEquals(listOf("wie spät ist es", "/restart"), sent)
+    }
+
+    // ---- 0.9.9: the status of "Hey Kiro" as a pop-up ----------------------------------------------------------------------------
+
+    @Test fun `the status text follows the phase with fixed sentences only`() {
+        val expected = mapOf(
+            Phase.IDLE to "Kiro startet …", Phase.LISTENING to "Kiro hört zu – sprich jetzt", Phase.THINKING to "Kiro denkt nach …",
+            Phase.SPEAKING to "Kiro spricht …", Phase.PAUSED to "Gespräch pausiert", Phase.ENDED to "Live-Gespräch beendet",
+        )
+        assertEquals(Phase.entries.toSet(), expected.keys)
+        for ((phase, text) in expected) {
+            val n = VoiceNoticeModel.of(talking = true, wake = WakeState.CONVERSATION, phase = phase)!!
+            assertEquals(text, n.title)
+            assertEquals("the Beenden button stays", listOf(ServiceAction.END), n.actions)
+        }
+    }
+
+    private fun full(tracker: LiveStatusTracker, visible: Boolean, phases: List<Phase>) =
+        phases.map { tracker.update(talking = true, wake = WakeState.CONVERSATION, phase = it, appVisible = visible)!! }
+
+    private val round = listOf(Phase.IDLE, Phase.LISTENING, Phase.THINKING, Phase.SPEAKING, Phase.LISTENING, Phase.THINKING, Phase.SPEAKING, Phase.PAUSED, Phase.LISTENING)
+
+    @Test fun `the pop-up comes exactly once per start and the phases only update the line`() {
+        val t = LiveStatusTracker()
+        t.update(talking = false, wake = WakeState.LISTENING, phase = Phase.IDLE, appVisible = false) // the quiet "Hey Kiro hört" line is there
+        val lines = full(t, visible = false, phases = round)
+        assertTrue("every line of this start asks for the pop-up channel", lines.all { it.notice.headsUp })
+        assertEquals("one new notification = one pop-up", 1, lines.count { it.fresh })
+        assertTrue("and it is the first one, before the microphone is open", lines.first().fresh)
+        assertEquals(1, lines.map { it.id }.toSet().size)
+        assertEquals(VoiceNotifications.LIVE_ID, lines.first().id)
+        // the next start pops up once more
+        val back = t.update(talking = false, wake = WakeState.LISTENING, phase = Phase.IDLE, appVisible = false)!!
+        assertFalse(back.notice.headsUp); assertEquals(VoiceNotifications.SERVICE_ID, back.id); assertTrue(back.fresh)
+        assertEquals(1, full(t, visible = false, phases = round).count { it.fresh })
+    }
+
+    @Test fun `no pop-up when the app is on screen`() {
+        val t = LiveStatusTracker()
+        t.update(talking = false, wake = WakeState.LISTENING, phase = Phase.IDLE, appVisible = true)
+        val lines = full(t, visible = true, phases = round)
+        assertTrue(lines.none { it.notice.headsUp })
+        assertTrue("the quiet line is only updated, never replaced", lines.none { it.fresh })
+        assertTrue(lines.all { it.id == VoiceNotifications.SERVICE_ID })
+    }
+
+    @Test fun `the decision is made at the start, leaving the app later does not make it pop up`() {
+        val t = LiveStatusTracker()
+        val a = t.update(talking = true, wake = WakeState.CONVERSATION, phase = Phase.IDLE, appVisible = true)!!
+        val b = t.update(talking = true, wake = WakeState.CONVERSATION, phase = Phase.LISTENING, appVisible = false)!!
+        assertFalse(a.notice.headsUp); assertFalse(b.notice.headsUp); assertFalse(b.fresh)
+    }
+
+    @Test fun `nothing to keep alive means no line`() {
+        assertNull(LiveStatusTracker().update(talking = false, wake = WakeState.OFF, phase = Phase.IDLE, appVisible = false))
+    }
+
+    @Test fun `the pop-up channel is high, silent and the line shows nothing but its fixed sentence on the lock screen`() {
+        VoiceChannels.create(ctx)
+        val nm = ctx.getSystemService(android.app.NotificationManager::class.java)
+        val ch = nm.getNotificationChannel(VoiceChannels.LIVE)!!
+        assertEquals(android.app.NotificationManager.IMPORTANCE_HIGH, ch.importance)
+        assertNull(ch.sound); assertFalse(ch.shouldVibrate())
+        assertEquals("the permanent line stays quiet", android.app.NotificationManager.IMPORTANCE_LOW, nm.getNotificationChannel(VoiceChannels.SERVICE)!!.importance)
+        val notice = VoiceNoticeModel.of(true, WakeState.CONVERSATION, Phase.LISTENING, headsUp = true)!!
+        val n = VoiceNotifications.service(ctx, notice)
+        assertEquals(VoiceChannels.LIVE, n.channelId)
+        assertEquals("Kiro hört zu – sprich jetzt", n.extras.getCharSequence(android.app.Notification.EXTRA_TITLE).toString())
+        assertNull("never any content", n.extras.getCharSequence(android.app.Notification.EXTRA_TEXT))
+        assertEquals(androidx.core.app.NotificationCompat.VISIBILITY_PRIVATE, n.visibility)
+        assertNull(n.publicVersion.extras.getCharSequence(android.app.Notification.EXTRA_TEXT))
+        assertEquals(listOf("Beenden"), n.actions.map { it.title.toString() })
+        assertTrue(n.flags and android.app.Notification.FLAG_ONLY_ALERT_ONCE != 0)
+        assertEquals(VoiceChannels.SERVICE, VoiceNotifications.service(ctx, notice.copy(headsUp = false)).channelId)
+    }
+
+    @Test fun `the ended line is a fixed sentence that disappears by itself after four seconds`() {
+        val n = VoiceNotifications.ended(ctx)
+        assertEquals("Live-Gespräch beendet", n.extras.getCharSequence(android.app.Notification.EXTRA_TITLE).toString())
+        assertNull(n.extras.getCharSequence(android.app.Notification.EXTRA_TEXT))
+        assertEquals(4_000L, n.timeoutAfter)
+        assertEquals("a quiet channel: no second pop-up", VoiceChannels.HINT, n.channelId)
     }
 }

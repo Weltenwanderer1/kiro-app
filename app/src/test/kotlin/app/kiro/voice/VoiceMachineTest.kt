@@ -355,7 +355,7 @@ class VoiceMachineTest {
     fun theWatchIsOnlyOpenWhileSpeaking() {
         // over a whole round trip the watch effects come in strict start/stop pairs
         val r = Run().send(VoiceEvent.Begin, VoiceEvent.Heard("Hallo"), VoiceEvent.SpeechStarted, VoiceEvent.ReplyFinished(),
-            VoiceEvent.Heard("Nochmal"), VoiceEvent.SpeechStarted, VoiceEvent.BargeIn, VoiceEvent.Heard("Stopp"), VoiceEvent.SpeechStarted, VoiceEvent.End)
+            VoiceEvent.Heard("Nochmal"), VoiceEvent.SpeechStarted, VoiceEvent.BargeIn, VoiceEvent.Heard("Und weiter"), VoiceEvent.SpeechStarted, VoiceEvent.End)
         val watch = r.take().filter { it == StartBargeWatch || it == StopBargeWatch }
         assertEquals(listOf<VoiceEffect>(StartBargeWatch, StopBargeWatch, StartBargeWatch, StopBargeWatch, StartBargeWatch, StopBargeWatch), watch)
     }
@@ -426,5 +426,42 @@ class VoiceMachineBackgroundTest {
             assertTrue(step.effects.none { it is VoiceEffect.Submit })
         }
         for (w in listOf("das Ende der Welt", "Wie spät ist es", "tschüss sagen auf Italienisch")) assertFalse(w, VoiceCommands.isEnd(w))
+    }
+
+    @Test fun `the live conversation ends by voice in all the spoken variants (0_9_9)`() {
+        val ends = listOf(
+            // the old ones stay
+            "Tschüss Kiro", "tschüss, Kiro!", "Ende", "Auf Wiedersehen", "Gespräch beenden", "Kiro beenden", "Beenden", "tschüs", "Tschuess Kiro",
+            // new targets, with beenden and stoppen
+            "Live-Chat beenden", "live chat beenden", "Livechat beenden", "Live-Gespräch beenden", "Live Modus beenden", "Chat beenden",
+            "Unterhaltung beenden", "Live-Chat stoppen", "Livechat stoppen", "Live-Gespräch stoppen", "Live-Modus stoppen", "Chat stoppen",
+            "Unterhaltung stoppen", "Gespräch stoppen", "Stopp", "Stop", "stopp!",
+            // filler words in front and behind
+            "Kiro, Gespräch beenden bitte", "Okay, Live-Chat beenden", "Live Chat beenden, danke", "Hey Kiro, Chat beenden", "ok kiro stopp",
+            "So, jetzt Live-Gespräch beenden", "Stopp bitte", "Kiro stop", "okay hey kiro bitte jetzt Ende danke", "Gespräch beenden. Danke!",
+        )
+        for (w in ends) {
+            assertTrue(w, VoiceCommands.isEnd(w))
+            val step = VoiceMachine.reduce(bg(), VoiceEvent.Heard(w))
+            assertEquals(w, Phase.ENDED, step.ui.phase)
+            assertTrue(w, step.effects.none { it is VoiceEffect.Submit })
+        }
+    }
+
+    @Test fun `what is not an ending goes on to the server (0_9_9)`() {
+        val keep = listOf(
+            "Timer beenden", "Navigation beenden", "Wie kann ich das Gespräch beenden?", "das Ende der Welt", "beende den Wecker",
+            "Wie spät ist es", "tschüss sagen auf Italienisch", "Musik stoppen", "Stoppe den Timer", "Chat mit Anna beenden",
+            "Kannst du das Gespräch mit Anna beenden", "Gespräch", "Live-Chat", "okay", "Kiro", "hey kiro", "bitte", "", "   ", "danke so",
+            "Stopp den Timer", "beenden Timer",
+        )
+        for (w in keep) {
+            assertFalse(w, VoiceCommands.isEnd(w))
+            if (w.isNotBlank()) {
+                val step = VoiceMachine.reduce(bg(), VoiceEvent.Heard(w))
+                assertEquals(w, Phase.THINKING, step.ui.phase)
+                assertTrue(w, step.effects.any { it is VoiceEffect.Submit })
+            }
+        }
     }
 }
