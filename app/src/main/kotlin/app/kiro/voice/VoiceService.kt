@@ -172,7 +172,10 @@ object VoiceNotifications {
             .setOngoing(true)
             .setOnlyAlertOnce(true)
             .setShowWhen(false)
-            .setSilent(true)
+            // Not setSilent() on the pop-up: androidx puts silent notifications into a "silent" group with
+            // GROUP_ALERT_SUMMARY, and SystemUI never pops up a group child (suppressAlertingDueToGrouping).
+            // The voice_live channel itself has no sound and no vibration, so the pop-up stays quiet anyway.
+            .apply { if (!notice.headsUp) setSilent(true) }
             .setCategory(NotificationCompat.CATEGORY_SERVICE)
             // On the lock screen only the headline: no conversation content ever goes into this notification.
             .setVisibility(NotificationCompat.VISIBILITY_PRIVATE)

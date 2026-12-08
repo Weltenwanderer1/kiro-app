@@ -215,6 +215,9 @@ class VoiceServiceTest {
         assertNull(n.publicVersion.extras.getCharSequence(android.app.Notification.EXTRA_TEXT))
         assertEquals(listOf("Beenden"), n.actions.map { it.title.toString() })
         assertTrue(n.flags and android.app.Notification.FLAG_ONLY_ALERT_ONCE != 0)
+        // 0.9.9 had setSilent(true) here: androidx then groups it as "silent" with GROUP_ALERT_SUMMARY and the pop-up never shows.
+        assertNull("the pop-up must not sit in a group, a group child never pops up", n.group)
+        assertEquals(android.app.Notification.GROUP_ALERT_ALL, n.groupAlertBehavior)
         assertEquals(VoiceChannels.SERVICE, VoiceNotifications.service(ctx, notice.copy(headsUp = false)).channelId)
     }
 
