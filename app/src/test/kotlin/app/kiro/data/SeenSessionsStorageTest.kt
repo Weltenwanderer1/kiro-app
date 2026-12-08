@@ -82,9 +82,9 @@ class SeenSessionsStorageTest {
 
     @Test
     fun photoPickerAsksFor40ButNeverMoreThanTheSystemAllows() {
-        assertEquals(40, AttachmentPolicy.photoPickerLimit(null)) // no system picker: the document picker takes any number
-        assertEquals(40, AttachmentPolicy.photoPickerLimit(100))
-        assertEquals(30, AttachmentPolicy.photoPickerLimit(30)) // AndroidX throws above the system's own limit
+        assertEquals(10, AttachmentPolicy.photoPickerLimit(null)) // no system picker: the document picker takes any number
+        assertEquals(10, AttachmentPolicy.photoPickerLimit(100))
+        assertEquals(5, AttachmentPolicy.photoPickerLimit(5)) // AndroidX throws above the system's own limit
         assertEquals(2, AttachmentPolicy.photoPickerLimit(1)) // a multi-pick needs at least 2
     }
 }

@@ -29,8 +29,11 @@ object AttachmentPolicy {
     const val MAX_FILE_BYTES = 15L * 1024 * 1024
     // Image size and quality: see [ImageBudget] (one budget per message since 0.9.8).
 
-    /** 0.9.5: photos in one go from the picker (was 5). */
-    const val MAX_PHOTOS = 40
+    /**
+     * Photos per message. The limit comes from the server: Hermes' `gateway/session_ingress_media.py` has `_ATTACHMENT_LIMIT = 10`
+     * (fixed in code, not configurable); more makes `prompt.submit` fail with `invalid_params`. 0.9.5 had 40, which never went through.
+     */
+    const val MAX_PHOTOS = 10
 
     /**
      * How many photos the picker may be asked for: [MAX_PHOTOS], but never more than the system's own limit ([systemMax], from

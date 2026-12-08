@@ -86,6 +86,7 @@ sealed interface Prepared {
 object PrepareText {
     const val TOO_BIG = app.kiro.protocol.TOO_MANY_IMAGES
     const val UNREADABLE = "Anhang konnte nicht vorbereitet werden"
+    const val TOO_MANY_PHOTOS = "Hermes nimmt höchstens 10 Fotos pro Nachricht – bitte aufteilen"
 }
 
 /**
@@ -95,6 +96,8 @@ object PrepareText {
  */
 class OutgoingPreparer(private val make: suspend (DraftAttachment, ImageTarget) -> OutgoingAttachment) {
     suspend fun prepare(drafts: List<DraftAttachment>): Prepared = withContext(Dispatchers.IO) {
+        // Every way into a message (picker, document picker, share, several rounds) ends here: count the images the server takes, nothing is sent above the limit.
+        if (drafts.count { it.isImage } > AttachmentPolicy.MAX_PHOTOS) return@withContext Prepared.Failed(PrepareText.TOO_MANY_PHOTOS)
         for (relaxed in listOf(false, true)) {
             try {
                 return@withContext Prepared.Ok(run(drafts, relaxed))

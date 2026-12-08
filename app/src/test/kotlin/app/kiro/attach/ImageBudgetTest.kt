@@ -68,15 +68,15 @@ class ImageBudgetTest {
     }
 
     @Test
-    fun fortyPhotosStayUnderTheTotalBudgetEvenWhenEachOneWouldLikeMore() = runTest {
+    fun tenPhotosStayUnderTheTotalBudgetEvenWhenEachOneWouldLikeMore() = runTest {
         // A fake encoder that fills whatever it may take (a worst case: every photo is big and detailed).
         val seen = mutableListOf<ImageTarget>()
         val prep = OutgoingPreparer { d, t ->
             seen += t
             OutgoingAttachment.Image(d.displayName, "A".repeat(minOf(t.maxBytes, 3 * 1024 * 1024) / 3 * 4))
         }
-        val r = prep.prepare((1..40).map { draft(it) }) as Prepared.Ok
-        assertEquals(40, r.items.size)
+        val r = prep.prepare((1..AttachmentPolicy.MAX_PHOTOS).map { draft(it) }) as Prepared.Ok
+        assertEquals(10, r.items.size)
         val bytes = r.items.sumOf { ImageBudget.jpegBytes((it as OutgoingAttachment.Image).base64) }
         assertTrue("total $bytes", bytes <= total)
         // As base64 text this is the most the heap ever holds for the whole message.
@@ -91,7 +91,7 @@ class ImageBudgetTest {
             seen += t
             OutgoingAttachment.Image(d.displayName, "A".repeat(40 * 1024 / 3 * 4)) // 40 KB each, far below the share
         }
-        prep.prepare((1..40).map { draft(it) })
+        prep.prepare((1..10).map { draft(it) })
         assertEquals("same edge and quality for all", 1, seen.map { it.maxEdge to it.quality }.distinct().size)
         assertTrue("later images may take more: ${seen.first().maxBytes} -> ${seen.last().maxBytes}", seen.last().maxBytes > seen.first().maxBytes)
     }
@@ -128,7 +128,7 @@ class ImageBudgetTest {
 
     @Test
     fun outOfMemoryTwiceIsAGermanMessageAndTheDraftStaysUntouched() = runTest {
-        val drafts = (1..40).map { draft(it) }
+        val drafts = (1..10).map { draft(it) }
         val before = drafts.toList()
         var calls = 0
         val prep = OutgoingPreparer { _, _ -> calls++; throw OutOfMemoryError("Failed to allocate") }
@@ -143,5 +143,29 @@ class ImageBudgetTest {
     fun anUnreadableImageIsTheOldMessageNotACrash() = runTest {
         val prep = OutgoingPreparer { _, _ -> throw IllegalStateException("Bild nicht lesbar") }
         assertEquals(Prepared.Failed(PrepareText.UNREADABLE), prep.prepare(listOf(draft(1))))
+    }
+
+    @Test
+    fun moreThanTenPhotosInOneMessageAreRefusedBeforeAnythingIsReadAndTheDraftStays() = runTest {
+        // Hermes takes at most 10 image attachments per prompt.submit (_ATTACHMENT_LIMIT); the picker, the document picker, a share and
+        // several rounds of "add" can all get past 10 in one draft.
+        val drafts = (1..11).map { draft(it) }
+        val before = drafts.toList()
+        var calls = 0
+        val prep = OutgoingPreparer { d, _ -> calls++; OutgoingAttachment.Image(d.displayName, "QUJD") }
+        val r = prep.prepare(drafts)
+        assertEquals(Prepared.Failed(PrepareText.TOO_MANY_PHOTOS), r)
+        assertEquals("Hermes nimmt höchstens 10 Fotos pro Nachricht – bitte aufteilen", (r as Prepared.Failed).text)
+        assertEquals("nothing was encoded", 0, calls)
+        assertEquals(before, drafts)
+    }
+
+    @Test
+    fun exactlyTenPhotosAndAnyNumberOfFilesGoThrough() = runTest {
+        val prep = OutgoingPreparer { d, _ ->
+            if (d.isImage) OutgoingAttachment.Image(d.displayName, "QUJD") else OutgoingAttachment.File(d.displayName, "data:application/pdf;base64,QUJD")
+        }
+        val drafts = (1..10).map { draft(it) } + (11..16).map { draft(it, "application/pdf") }
+        assertEquals(16, (prep.prepare(drafts) as Prepared.Ok).items.size)
     }
 }

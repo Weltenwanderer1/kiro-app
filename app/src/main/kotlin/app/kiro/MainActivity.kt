@@ -543,7 +543,7 @@ private fun HomeRoot(
 
     fun stageAll(uris: List<Uri>) {
         scope.launch {
-            // Each file on its own: one broken or too large file never stops the others (up to 40 photos come in one go).
+            // Each file on its own: one broken or too large file never stops the others (up to 10 photos per message).
             // One notice at the end instead of one toast per file.
             val problems = mutableListOf<String>()
             for (u in uris) {
@@ -562,7 +562,7 @@ private fun HomeRoot(
         }
     }
 
-    // 0.9.5: up to 40 photos at once, fewer where the system picker allows less (AndroidX throws above its limit).
+    // Up to 10 photos at once (the server's limit per message), fewer where the system picker allows less (AndroidX throws above its limit).
     val photoLimit = remember { AttachmentPolicy.photoPickerLimit(AttachmentPolicy.systemPhotoPickerMax()) }
     val pickImage = rememberLauncherForActivityResult(ActivityResultContracts.PickMultipleVisualMedia(photoLimit)) { uris -> stageAll(uris) }
     val pickFile = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { uris -> stageAll(uris) }
