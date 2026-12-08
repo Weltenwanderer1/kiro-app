@@ -125,7 +125,11 @@ kotlin {
 }
 
 // The Robolectric flow tests each start a whole app container; with Gradle's default 512 MB the suite ran out of memory (0.9.3).
-tasks.withType<Test>().configureEach { maxHeapSize = "1536m" }
+tasks.withType<Test>().configureEach {
+    maxHeapSize = "1536m"
+    // A test that fails only on the CI runner (timing) must say why in the log, not just "FAILED".
+    testLogging { exceptionFormat = org.gradle.api.tasks.testing.logging.TestExceptionFormat.FULL; showCauses = true }
+}
 
 // Everything that packs or compiles against the library waits for the (verified) download.
 tasks.matching { it.name.matches(Regex("merge.*JniLibFolders|merge.*NativeLibs|strip.*DebugSymbols")) }
