@@ -223,7 +223,10 @@ class AppContainer(
         kit = { sc -> voiceFactory(_session.value!!, sc) },
         chat = { profile -> ControllerVoiceChat(_session.value!!.hub.controller(profile), { DeviceState.locked(app) || lock.needsUnlock() }) },
         awaitConnected = { ms -> _session.value?.let { s -> withTimeoutOrNull(ms) { s.client.state.first { it is ConnectionState.Connected } } != null } ?: false },
-        openChat = { profile -> _session.value?.hub?.ensureOpen(profile) ?: Unit },
+        // "Hey Kiro" starts the live conversation exactly like the live button (0.9.7): a new chat with the live model and depth
+        // of the settings, and the empty one is removed again at the end. No activity involved: this runs with the screen off.
+        openLive = { profile -> _session.value?.hub?.startLive(profile) ?: Unit },
+        closeLive = { profile -> _session.value?.hub?.closeLive(profile) },
         handsFree = { settings.talkHandsFree },
         bargeIn = { settings.talkBargeIn },
         micAllowed = ::micAllowed,
@@ -237,6 +240,9 @@ class AppContainer(
         onChange = { wake.refresh() },
         latency = voiceLatency,
     )
+
+    /** What the activation word starts (0.9.7): the live conversation with Kiro, headless. False: refused (see [ConversationHost.begin]). */
+    fun beginWakeConversation(): Boolean = talk.begin(Contacts.all.first().profile, Origin.WAKE)
 
     /** "Hey Kiro": the keyword listener. Off until the user switches it on. */
     val wake: WakeController = WakeController(
@@ -253,7 +259,7 @@ class AppContainer(
         service = serviceProxy,
         chime = chime,
         notifier = heyKiroNotifier,
-        converse = { _ -> talk.begin(Contacts.all.first().profile, Origin.WAKE) },
+        converse = { _ -> beginWakeConversation() },
     )
 
     /** The "Testen" of "Hey Kiro" (0.7): own microphone loop while the sheet is on screen; the listener steps aside meanwhile. */

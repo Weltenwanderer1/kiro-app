@@ -12,6 +12,8 @@ import app.kiro.protocol.QueuedAttachment
 import app.kiro.protocol.QueuedMessage
 import app.kiro.protocol.ScheduledStore
 import app.kiro.protocol.IncomingFrame
+import app.kiro.protocol.LiveModel
+import app.kiro.protocol.LiveModelResolution
 import app.kiro.protocol.ModelOption
 import app.kiro.protocol.SeenSessionStorage
 import app.kiro.protocol.SessionBrowser
@@ -28,6 +30,7 @@ import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
 
 /** Message the user is composing for one contact (text + staged attachments); survives rotation and share intents. */
 data class Draft(val text: String = "", val attachments: List<DraftAttachment> = emptyList())
@@ -130,6 +133,20 @@ class ChatHub(
         warming[profile] = scope.launch { runCatching { controller(profile).warmSession() } }
     }
 
+    /**
+     * The one start of a live conversation (0.9.7), for the live button and for "Hey Kiro" alike, and independent of any screen:
+     * the model list comes from the server (waits [CATALOG_WAIT_MS] at most), the live model and depth of the settings are resolved
+     * against it (a model that is gone there falls back to the server default, [LiveModelResolution.notice] says so), then
+     * [openLive]. The caller opens the talk mode afterwards and calls [closeLive] when it is over.
+     */
+    suspend fun startLive(profile: String): LiveModelResolution {
+        val c = controller(profile)
+        if (c.catalog.value.catalog == null) withTimeoutOrNull(CATALOG_WAIT_MS) { c.loadCatalog() }
+        val live = LiveModel.resolve(c.catalog.value.catalog, settings.liveChoice())
+        openLive(profile, live.option, live.effort)
+        return live
+    }
+
     /** The live conversation is over: a chat that never got a word is not left behind as an empty "Neues Gespräch". */
     fun closeLive(profile: String) {
         // Waits for the warm-up: ending the talk within a blink of the tap must not leave the just-created session behind.
@@ -212,5 +229,10 @@ class ChatHub(
     fun reset() {
         controllers.values.forEach { it.detachController() }
         opened.clear()
+    }
+
+    companion object {
+        /** How long a live start waits for the model list before it uses the server default. */
+        const val CATALOG_WAIT_MS = 2_500L
     }
 }

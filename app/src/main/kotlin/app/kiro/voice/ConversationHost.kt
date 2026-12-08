@@ -105,7 +105,11 @@ class ConversationHost(
     private val kit: (CoroutineScope) -> VoiceKit,
     private val chat: (profile: String) -> VoiceChat,
     private val awaitConnected: suspend (timeoutMs: Long) -> Boolean,
-    private val openChat: (profile: String) -> Unit,
+    /**
+     * 0.9.7, the activation word only: opens the live conversation's chat (a NEW chat with the live model and depth of the settings,
+     * the same start as the live button) once the connection is there. Runs without any screen.
+     */
+    private val openLive: suspend (profile: String) -> Unit,
     private val handsFree: () -> Boolean,
     private val bargeIn: () -> Boolean,
     private val micAllowed: () -> Boolean,
@@ -120,6 +124,8 @@ class ConversationHost(
     private val onFalseStart: () -> Unit = {},
     /** The conversation started or ended: the keyword listener decides again whether the microphone is its. */
     private val onChange: () -> Unit = {},
+    /** 0.9.7: the activation word's live conversation is over; a chat that never got a word is removed again. */
+    private val closeLive: (profile: String) -> Unit = {},
     private val idleMs: Long = IDLE_MS,
     private val connectMs: Long = CONNECT_MS,
     private val gapMs: Long = GAP_MS,
@@ -141,6 +147,8 @@ class ConversationHost(
     private var finished = false
     private var origin = Origin.APP
     private var endNotice: String? = null
+    /** The agent whose live chat this host opened for a wake conversation: [closeLive] is owed for it. */
+    private var liveProfile: String? = null
 
     /** Opens the conversation. False: there is one already, nobody is signed in, or the microphone is not allowed. */
     fun begin(profile: String, origin: Origin): Boolean {
@@ -185,15 +193,26 @@ class ConversationHost(
     }
 
     private suspend fun startHeadless(profile: String, c: VoiceConversation) {
-        runCatching { openChat(profile) }
         if (!awaitConnected(connectMs)) {
             pending = EndReason.NO_CONNECTION
             endNotice = "Keine Verbindung zu Kiro"
             if (_state.value.active && conv === c) c.end()
             return
         }
+        // Owed from here on: whatever happens next, finish() hands the chat back to closeLive.
+        liveProfile = profile
+        runCatching { openLive(profile) }
+        // Ended while the live chat was being opened (call, sign-out, "Beenden" within a blink): nothing more to start. finish() has
+        // already handed the chat back once, but its warm-up may have begun after that, so it is handed back again (harmless twice).
+        if (!_state.value.active || conv !== c) { runCatching { closeLive(profile) }; return }
         delay(gapMs) // the confirmation sound must not be what the recognizer hears first
         c.start()
+    }
+
+    private fun closeLiveChat() {
+        val p = liveProfile ?: return
+        liveProfile = null
+        runCatching { closeLive(p) }
     }
 
     private fun onUi(u: VoiceUi) {
@@ -247,6 +266,7 @@ class ConversationHost(
         runCatching { headset.close() }
         val wasWake = origin == Origin.WAKE
         val unattended = background
+        closeLiveChat()
         conv = null
         convScope?.cancel(); convScope = null
         _state.update { it.copy(active = false, ui = ended, ended = EndInfo(reason, notice)) }

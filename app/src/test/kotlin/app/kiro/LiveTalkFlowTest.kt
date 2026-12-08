@@ -300,4 +300,88 @@ class LiveTalkFlowTest {
         assertEquals("nothing deleted", 2, mutates().size)
         assertEquals("local-2", container.session.value!!.hub.controller("default").state.value.sessionId)
     }
+
+    // ---- 0.9.7: "Hey Kiro" starts the very same live conversation (ChatHub.startLive), also without the button ----
+
+    /**
+     * Waits for a state the headless wake path reaches: no screen event drives it, so the main looper is pumped by hand (its clock is a
+     * fake one: the 350 ms gap before listening only passes when it is advanced, `compose.waitUntil` does not do that here).
+     */
+    private fun waitWake(what: String, timeoutMs: Long = 40_000, cond: () -> Boolean) {
+        val end = System.currentTimeMillis() + timeoutMs
+        while (crashes.isEmpty() && !cond()) {
+            if (System.currentTimeMillis() > end) throw AssertionError("timeout waiting for $what; rpc: ${synchronized(rpc) { rpc.map { it.take(110) } }}\nmock: ${synchronized(mockLog) { mockLog.toList() }}")
+            shadowOf(android.os.Looper.getMainLooper()).idleFor(java.time.Duration.ofMillis(50))
+            Thread.sleep(10)
+        }
+        assertTrue("crashed: ${crashes.joinToString { it.stackTraceToString() }}", crashes.isEmpty())
+    }
+
+    @Test
+    fun heyKiroStartsANewLiveChatWithTheLiveModelAndDepthFromTheSettings() {
+        container.settings.setLiveModel(app.kiro.protocol.ModelOption("mistral", "mistral-large-4"))
+        container.settings.liveEffort = "medium"
+        signIn()
+        assertEquals(0, calls("session.create").size)
+        compose.runOnUiThread { assertTrue(container.beginWakeConversation()) }
+
+        waitWake("model and depth set") { mutates().size == 2 }
+        assertEquals("a NEW session, not the chat that was open", 1, calls("session.create").size)
+        val (model, depth) = mutates()
+        assertTrue(model, "\"operation\":\"model\"" in model && "\"model\":\"mistral-large-4\"" in model && "\"provider\":\"mistral\"" in model)
+        assertTrue(depth, "\"operation\":\"reasoning\"" in depth && "\"effort\":\"medium\"" in depth)
+        assertTrue("on the new session", "\"session_id\":\"local-2\"" in model && "\"session_id\":\"local-2\"" in depth)
+        assertEquals("per session only: never config.set", 0, synchronized(rpc) { rpc.count { "config.set" in it } })
+        waitWake("listening") { listener.starts == 1 }
+        assertEquals("local-2", container.session.value!!.hub.controller("default").state.value.sessionId)
+        assertEquals("nothing is sent before the user speaks", 0, calls("prompt.submit").size)
+        assertTrue(crashes.isEmpty())
+    }
+
+    @Test
+    fun heyKiroWithTheDefaultSettingsUsesHaikuAndLowDepth() {
+        signIn()
+        compose.runOnUiThread { assertTrue(container.beginWakeConversation()) }
+        waitWake("model and depth set") { mutates().size == 2 }
+        val (model, depth) = mutates()
+        assertTrue(model, "\"model\":\"claude-haiku-5-5[1m]\"" in model)
+        assertTrue(depth, "\"effort\":\"low\"" in depth)
+    }
+
+    @Test
+    fun endingAHeyKiroConversationWithoutAWordRemovesTheEmptyChatAgain() {
+        signIn()
+        compose.runOnUiThread { assertTrue(container.beginWakeConversation()) }
+        waitWake("model and depth set") { mutates().size == 2 }
+        waitWake("listening") { listener.starts == 1 }
+        compose.runOnUiThread { container.talk.end() }
+        waitWake("the empty chat is deleted") { mutates().size == 3 }
+        assertTrue(mutates()[2], "\"operation\":\"delete\"" in mutates()[2] && "\"session_id\":\"local-2\"" in mutates()[2])
+        waitWake("a draft again") { container.session.value!!.hub.controller("default").state.value.sessionId == null }
+    }
+
+    @Test
+    fun heyKiroDoesNotInterruptATurnRunningInTheChatShownBefore() {
+        oldChatRunning = true
+        signIn()
+        waitWake("the old chat is running") { container.session.value!!.hub.controller("default").state.value.chat.running }
+        compose.runOnUiThread { assertTrue(container.beginWakeConversation()) }
+        waitWake("model and depth set") { mutates().size == 2 }
+        assertEquals(1, calls("session.create").size)
+        assertEquals("the running turn was not interrupted", 0, calls("session.interrupt").size)
+    }
+
+    @Test
+    fun heyKiroKeepsTheChatWhenSomethingWasSaid() {
+        signIn()
+        compose.runOnUiThread { assertTrue(container.beginWakeConversation()) }
+        waitWake("model and depth set") { mutates().size == 2 }
+        waitWake("listening") { listener.starts == 1 }
+        container.scope.launch { container.session.value!!.hub.controller("default").send("Hallo", emptyList(), app.kiro.protocol.VoiceTurn(interrupted = false)) }
+        waitWake("the spoken sentence is sent") { calls("prompt.submit").isNotEmpty() }
+        compose.runOnUiThread { container.talk.end() }
+        repeat(10) { Thread.sleep(100); compose.waitForIdle() }
+        assertEquals("nothing deleted", 2, mutates().size)
+        assertEquals("local-2", container.session.value!!.hub.controller("default").state.value.sessionId)
+    }
 }

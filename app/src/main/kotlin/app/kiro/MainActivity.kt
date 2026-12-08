@@ -82,10 +82,8 @@ import app.kiro.protocol.CommandResult
 import app.kiro.protocol.parseSlashInput
 import app.kiro.protocol.RestartState
 import app.kiro.protocol.ConnectionState
-import app.kiro.protocol.LiveModel
 import app.kiro.protocol.chipText
 import app.kiro.ui.LiveModelSettingsUi
-import kotlinx.coroutines.withTimeoutOrNull
 import app.kiro.ui.ChatActions
 import app.kiro.ui.ChatScreen
 import app.kiro.ui.ConnectionBanner
@@ -502,10 +500,7 @@ private fun HomeRoot(
         if (talking) return
         val profile = selected
         scope.launch {
-            val c = hub.controller(profile)
-            if (c.catalog.value.catalog == null) withTimeoutOrNull(2_500) { c.loadCatalog() }
-            val live = LiveModel.resolve(c.catalog.value.catalog, container.settings.liveChoice())
-            hub.openLive(profile, live.option, live.effort)
+            val live = hub.startLive(profile) // the same start "Hey Kiro" uses (ChatHub.startLive)
             liveProfile = profile
             startTalk()
             live.notice?.let { snackbar.showSnackbar(it) }

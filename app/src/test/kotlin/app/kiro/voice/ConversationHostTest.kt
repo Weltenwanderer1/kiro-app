@@ -76,11 +76,12 @@ class ConversationHostTest {
     private inner class Rig(val scope: TestScope) {
         val chat = FakeChat(); val listener = FakeListener(); val svc = Svc(); val hold = Hold()
         val sounds = Sounds(); val notes = Notes(); val focus = Focus()
+        val opened = mutableListOf<String>(); val closed = mutableListOf<String>(); var openGate: kotlinx.coroutines.CompletableDeferred<Unit>? = null
         var connected = true; var mic = true; var ready = true; var falseStarts = 0; var changes = 0
         val host = ConversationHost(
-            scope.backgroundScope, { ready }, { VoiceKit(listener, NoSpeaker()) }, { chat }, { connected }, { },
+            scope.backgroundScope, { ready }, { VoiceKit(listener, NoSpeaker()) }, { chat }, { connected }, { p -> opened += "$p:${if (connected) "online" else "offline"}"; openGate?.await() },
             handsFree = { true }, bargeIn = { false }, micAllowed = { mic }, service = svc, gateway = hold, chime = sounds,
-            focus = focus, notifier = notes, onFalseStart = { falseStarts++ }, onChange = { changes++ },
+            focus = focus, notifier = notes, onFalseStart = { falseStarts++ }, onChange = { changes++ }, closeLive = { closed += it },
         )
         fun begin(origin: Origin) = host.begin("default", origin).also { scope.runCurrent() }
         fun ended() = host.state.value.ended
@@ -101,6 +102,41 @@ class ConversationHostTest {
         assertEquals(1, r.listener.starts)
         assertTrue(r.host.active)
         assertEquals(Origin.WAKE, r.host.state.value.origin)
+    }
+
+    @Test fun `a wake start opens the live chat once the connection is there and hands it back when the conversation ends`() = runTest {
+        val r = rig()
+        assertTrue(r.begin(Origin.WAKE))
+        assertEquals("the live chat is opened with the connection in place (the model list needs it)", listOf("default:online"), r.opened)
+        assertTrue(r.closed.isEmpty())
+        pass(ConversationHost.GAP_MS + 10)
+        assertEquals(1, r.listener.starts)
+        r.host.end(EndReason.USER); r.scope.runCurrent()
+        assertEquals("ending hands the chat back, so an empty one is removed", listOf("default"), r.closed)
+    }
+
+    @Test fun `a wake start without a connection opens no live chat and has nothing to give back`() = runTest {
+        val r = rig().also { it.connected = false }
+        assertTrue(r.begin(Origin.WAKE))
+        assertTrue(r.opened.isEmpty())
+        assertEquals(EndReason.NO_CONNECTION, r.ended()?.reason)
+        assertTrue(r.closed.isEmpty())
+    }
+
+    @Test fun `ending while the live chat is still being opened gives it back and never starts listening`() = runTest {
+        val r = rig().also { it.openGate = kotlinx.coroutines.CompletableDeferred() }
+        assertTrue(r.begin(Origin.WAKE))
+        r.host.end(EndReason.USER); r.scope.runCurrent()
+        r.openGate!!.complete(Unit); r.scope.runCurrent(); pass(ConversationHost.GAP_MS + 10)
+        assertEquals(0, r.listener.starts)
+        assertTrue("handed back (twice is harmless)", r.closed.isNotEmpty() && r.closed.all { it == "default" })
+    }
+
+    @Test fun `a conversation started in the app never touches the live chat, the screen owns that one`() = runTest {
+        val r = rig()
+        assertTrue(r.begin(Origin.APP)); pass(ConversationHost.GAP_MS + 10)
+        r.host.end(EndReason.USER); r.scope.runCurrent()
+        assertTrue(r.opened.isEmpty() && r.closed.isEmpty())
     }
 
     @Test fun `no second conversation, none without sign-in, none without the microphone`() = runTest {
