@@ -424,11 +424,13 @@ private fun HomeRoot(
                 snackbar.showSnackbar(app.kiro.protocol.ScheduleText.COMMAND)
                 return@launch
             }
-            val out = try {
-                d.attachments.map { container.attachments.toOutgoing(it) }
-            } catch (e: Exception) {
-                Toast.makeText(context, "Anhang konnte nicht vorbereitet werden", Toast.LENGTH_LONG).show()
-                return@launch
+            // One budget for all photos, one after the other, off the main thread; an OutOfMemoryError ends here as a message (the draft stays).
+            val out = when (val p = container.attachments.prepare(d.attachments)) {
+                is app.kiro.attach.Prepared.Ok -> p.items
+                is app.kiro.attach.Prepared.Failed -> {
+                    snackbar.showSnackbar(p.text)
+                    return@launch
+                }
             }
             val sid = hub.controller(profile).scheduleTarget()
             when (val r = container.scheduler.schedule(profile, sid, d.text, out, at)) {
@@ -609,13 +611,15 @@ private fun HomeRoot(
                     }
                 }
             }
-            val out = try {
-                d.attachments.map { container.attachments.toOutgoing(it) }
-            } catch (e: Exception) {
-                Toast.makeText(context, "Anhang konnte nicht vorbereitet werden", Toast.LENGTH_LONG).show()
-                hub.setDraftText(selected, text)
-                d.attachments.forEach { hub.addAttachment(selected, it) }
-                return@launch
+            val out = when (val p = container.attachments.prepare(d.attachments)) {
+                is app.kiro.attach.Prepared.Ok -> p.items
+                is app.kiro.attach.Prepared.Failed -> {
+                    // The draft comes back as it was (text and every photo), and the user is told why.
+                    hub.setDraftText(selected, text)
+                    d.attachments.forEach { hub.addAttachment(selected, it) }
+                    snackbar.showSnackbar(p.text)
+                    return@launch
+                }
             }
             controller.send(text, out)
             d.attachments.forEach { container.attachments.cleanup(it) }

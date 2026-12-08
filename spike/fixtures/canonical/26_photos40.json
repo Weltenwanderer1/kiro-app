@@ -1,0 +1,2465 @@
+{
+ "scenario": "26_photos40",
+ "hermes": "0.23.5",
+ "recorded": "2026-12-08T12:15:51+0100",
+ "notes": "0.9.8: 40 photos sized by the per-message budget (10 MB) in one prompt.submit; interrupted at once; own probe session, mistral-small-latest, deleted afterwards",
+ "frames": [
+  {
+   "dir": "recv",
+   "frame": {
+    "jsonrpc": "2.0",
+    "method": "event",
+    "params": {
+     "type": "gateway.ready",
+     "payload": {
+      "skin": "<dropped>",
+      "change_events": true,
+      "heartbeat": true,
+      "replay_epoch": "bc5732652e5b4cbe98c9b2588342c11f",
+      "session_authority": true
+     }
+    }
+   }
+  },
+  {
+   "dir": "send",
+   "frame": {
+    "jsonrpc": "2.0",
+    "id": 1,
+    "method": "client.capabilities",
+    "params": {
+     "server_requests": true
+    }
+   }
+  },
+  {
+   "dir": "recv",
+   "frame": {
+    "jsonrpc": "2.0",
+    "id": 1,
+    "result": {
+     "server_requests": [
+      "approval",
+      "clarify",
+      "display.install.sudo",
+      "preview.act",
+      "preview.read",
+      "secret",
+      "setup_beat",
+      "sudo",
+      "terminal.read",
+      "theme.apply",
+      "theme.pick",
+      "tour",
+      "vault.code",
+      "vault.save_login",
+      "vault.unlock_prompt",
+      "window.read"
+     ],
+     "declines_not_shown": true,
+     "canonical_clarify_batch": true,
+     "client_activity": true,
+     "project_sessions_paging": true
+    }
+   }
+  },
+  {
+   "dir": "send",
+   "frame": {
+    "jsonrpc": "2.0",
+    "id": 2,
+    "method": "session.create",
+    "params": {
+     "profile": "default",
+     "source": "gui",
+     "client": {
+      "name": "kiro-app",
+      "version": "0.1.0",
+      "kind": "mobile"
+     },
+     "title": "Kiro-App Probe photos40 4b2f"
+    }
+   }
+  },
+  {
+   "dir": "recv",
+   "frame": {
+    "jsonrpc": "2.0",
+    "id": 2,
+    "result": {
+     "session_id": "local-33d83b649ebaf2b5b64c18b712f446edde858a104fd335e5dac7b59c02ae3725",
+     "stored_session_id": "local-33d83b649ebaf2b5b64c18b712f446edde858a104fd335e5dac7b59c02ae3725",
+     "messages": [],
+     "message_count": 0,
+     "todo_state": null,
+     "running": false,
+     "authority_epoch": 23,
+     "replay_epoch": "7170adf21d0b4db5af8d0c355489b4cc",
+     "last_sequence": 0,
+     "subscription_id": "0860d84446d540a6a0e2d8690c1a84b5",
+     "revision": 0,
+     "execution_generation": 0,
+     "pending": [],
+     "queue_held": false,
+     "prompts": [],
+     "info": {
+      "tools": "<dropped>",
+      "skills": "<dropped>",
+      "mcp_servers": "<dropped>",
+      "version": "0.23.6",
+      "release_date": "2026.9.24",
+      "update_behind": 1,
+      "update_command": "hermes update",
+      "branch": "",
+      "project": null,
+      "provider": "claude-subscription-directsdk-experimental",
+      "enabled_toolsets": "<dropped>",
+      "tool_availability": "<dropped>",
+      "source": "gui",
+      "model": "claude-sonnet-5-5[1m]",
+      "lazy": true,
+      "profile_id": "/home/gsus/.hermes",
+      "desktop_protocol": "hermes-gateway-v1",
+      "profile_name": "default",
+      "cwd": "/home/gsus/kiro",
+      "reasoning_effort": "high",
+      "reasoning_effort_wire": "high",
+      "service_tier": "",
+      "fast": false,
+      "launch_request": "<dropped>",
+      "client": {
+       "kind": "mobile",
+       "name": "kiro-app",
+       "version": "0.1.0"
+      },
+      "title": "Kiro-App Probe photos40 4b2f",
+      "started_at": 1796728524.628768,
+      "last_active_at": 1796728524.628768,
+      "yolo": false,
+      "archived": false,
+      "api_mode": "chat_completions",
+      "tool_count": 35,
+      "credential_hint": null,
+      "usage": {
+       "model": "claude-sonnet-5-5[1m]",
+       "input": 0,
+       "output": 0,
+       "reasoning": 0,
+       "prompt": 0,
+       "completion": 0,
+       "total": 0,
+       "calls": 0
+      }
+     },
+     "pending_connection": null,
+     "open_requests": []
+    }
+   }
+  },
+  {
+   "dir": "send",
+   "frame": {
+    "jsonrpc": "2.0",
+    "id": 3,
+    "method": "session.mutate",
+    "params": {
+     "session_id": "local-33d83b649ebaf2b5b64c18b712f446edde858a104fd335e5dac7b59c02ae3725",
+     "profile": "default",
+     "request_id": "a87ee6c1-ad7b-409f-99a5-f60456ee156f",
+     "expected_revision": 0,
+     "expected_generation": 0,
+     "operation": "model",
+     "payload": {
+      "model": "mistral-small-latest",
+      "provider": "mistral"
+     }
+    }
+   }
+  },
+  {
+   "dir": "recv",
+   "frame": {
+    "jsonrpc": "2.0",
+    "method": "event",
+    "params": {
+     "type": "sessions.changed",
+     "session_id": "",
+     "payload": {
+      "profiles": [
+       "default"
+      ],
+      "changes": [
+       {
+        "profile": "default",
+        "seq": 1476,
+        "full_refresh": false,
+        "tree_changed": true,
+        "session_ids": [
+         "local-33d83b649ebaf2b5b64c18b712f446edde858a104fd335e5dac7b59c02ae3725"
+        ]
+       }
+      ],
+      "broadcast_id": "bc5732652e5b4cbe98c9b2588342c11f:1476"
+     }
+    }
+   }
+  },
+  {
+   "dir": "recv",
+   "frame": {
+    "jsonrpc": "2.0",
+    "id": 3,
+    "result": {
+     "session_id": "local-33d83b649ebaf2b5b64c18b712f446edde858a104fd335e5dac7b59c02ae3725",
+     "revision": 1,
+     "execution_generation": 1,
+     "operation": "model",
+     "model": "mistral-small-latest",
+     "provider": "mistral"
+    }
+   }
+  },
+  {
+   "dir": "send",
+   "frame": {
+    "jsonrpc": "2.0",
+    "id": 4,
+    "method": "image.attach_bytes",
+    "params": {
+     "session_id": "local-33d83b649ebaf2b5b64c18b712f446edde858a104fd335e5dac7b59c02ae3725",
+     "profile": "default",
+     "content_base64": "/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAkGBwgHBgkIBwgK...<164932 chars>",
+     "filename": "foto01.jpg"
+    }
+   }
+  },
+  {
+   "dir": "recv",
+   "frame": {
+    "jsonrpc": "2.0",
+    "method": "event",
+    "params": {
+     "type": "session.info",
+     "session_id": "local-33d83b649ebaf2b5b64c18b712f446edde858a104fd335e5dac7b59c02ae3725",
+     "payload": {
+      "source": "gui",
+      "model": "mistral-small-latest",
+      "provider": "mistral",
+      "lazy": true,
+      "profile_id": "/home/gsus/.hermes",
+      "desktop_protocol": "hermes-gateway-v1",
+      "profile_name": "default",
+      "cwd": "/home/gsus/kiro",
+      "reasoning_effort": "high",
+      "reasoning_effort_wire": "high",
+      "service_tier": "",
+      "fast": false,
+      "launch_request": "<dropped>",
+      "client": {
+       "kind": "mobile",
+       "name": "kiro-app",
+       "version": "0.1.0"
+      },
+      "title": "Kiro-App Probe photos40 4b2f",
+      "started_at": 1796728524.628768,
+      "last_active_at": 1796728524.628768,
+      "yolo": false,
+      "archived": false,
+      "api_mode": "chat_completions",
+      "tool_count": null,
+      "credential_hint": null,
+      "execution_generation": 1,
+      "revision": 1
+     },
+     "replay_epoch": "7170adf21d0b4db5af8d0c355489b4cc",
+     "seq": 1
+    }
+   }
+  },
+  {
+   "dir": "recv",
+   "frame": {
+    "jsonrpc": "2.0",
+    "method": "event",
+    "params": {
+     "type": "session.usage",
+     "session_id": "local-33d83b649ebaf2b5b64c18b712f446edde858a104fd335e5dac7b59c02ae3725",
+     "payload": {
+      "prompt_cache_warm_until": 0.0
+     },
+     "replay_epoch": "7170adf21d0b4db5af8d0c355489b4cc",
+     "seq": 2
+    }
+   }
+  },
+  {
+   "dir": "recv",
+   "frame": {
+    "jsonrpc": "2.0",
+    "method": "event",
+    "params": {
+     "type": "session.updated",
+     "session_id": "local-33d83b649ebaf2b5b64c18b712f446edde858a104fd335e5dac7b59c02ae3725",
+     "payload": {
+      "session_id": "local-33d83b649ebaf2b5b64c18b712f446edde858a104fd335e5dac7b59c02ae3725",
+      "revision": 1,
+      "execution_generation": 1,
+      "operation": "model",
+      "model": "mistral-small-latest",
+      "provider": "mistral"
+     },
+     "replay_epoch": "7170adf21d0b4db5af8d0c355489b4cc",
+     "seq": 3
+    }
+   }
+  },
+  {
+   "dir": "recv",
+   "frame": {
+    "jsonrpc": "2.0",
+    "id": 4,
+    "result": {
+     "attached": true,
+     "path": "/home/gsus/.hermes/cache/images/upload_c2nn7ztz.jpg",
+     "mime": "image/jpeg",
+     "name": "upload_c2nn7ztz.jpg",
+     "count": 1,
+     "remainder": "",
+     "text": "[User attached image: upload_c2nn7ztz.jpg]",
+     "bytes": 123697
+    }
+   }
+  },
+  {
+   "dir": "send",
+   "frame": {
+    "jsonrpc": "2.0",
+    "id": 5,
+    "method": "image.attach_bytes",
+    "params": {
+     "session_id": "local-33d83b649ebaf2b5b64c18b712f446edde858a104fd335e5dac7b59c02ae3725",
+     "profile": "default",
+     "content_base64": "/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAkGBwgHBgkIBwgK...<174120 chars>",
+     "filename": "foto02.jpg"
+    }
+   }
+  },
+  {
+   "dir": "recv",
+   "frame": {
+    "jsonrpc": "2.0",
+    "id": 5,
+    "result": {
+     "attached": true,
+     "path": "/home/gsus/.hermes/cache/images/upload_16vvdl1m.jpg",
+     "mime": "image/jpeg",
+     "name": "upload_16vvdl1m.jpg",
+     "count": 1,
+     "remainder": "",
+     "text": "[User attached image: upload_16vvdl1m.jpg]",
+     "bytes": 130590
+    }
+   }
+  },
+  {
+   "dir": "send",
+   "frame": {
+    "jsonrpc": "2.0",
+    "id": 6,
+    "method": "image.attach_bytes",
+    "params": {
+     "session_id": "local-33d83b649ebaf2b5b64c18b712f446edde858a104fd335e5dac7b59c02ae3725",
+     "profile": "default",
+     "content_base64": "/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAkGBwgHBgkIBwgK...<166520 chars>",
+     "filename": "foto03.jpg"
+    }
+   }
+  },
+  {
+   "dir": "recv",
+   "frame": {
+    "jsonrpc": "2.0",
+    "id": 6,
+    "result": {
+     "attached": true,
+     "path": "/home/gsus/.hermes/cache/images/upload_c67lxj73.jpg",
+     "mime": "image/jpeg",
+     "name": "upload_c67lxj73.jpg",
+     "count": 1,
+     "remainder": "",
+     "text": "[User attached image: upload_c67lxj73.jpg]",
+     "bytes": 124890
+    }
+   }
+  },
+  {
+   "dir": "send",
+   "frame": {
+    "jsonrpc": "2.0",
+    "id": 7,
+    "method": "image.attach_bytes",
+    "params": {
+     "session_id": "local-33d83b649ebaf2b5b64c18b712f446edde858a104fd335e5dac7b59c02ae3725",
+     "profile": "default",
+     "content_base64": "/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAkGBwgHBgkIBwgK...<194256 chars>",
+     "filename": "foto04.jpg"
+    }
+   }
+  },
+  {
+   "dir": "recv",
+   "frame": {
+    "jsonrpc": "2.0",
+    "id": 7,
+    "result": {
+     "attached": true,
+     "path": "/home/gsus/.hermes/cache/images/upload_1gjgyvac.jpg",
+     "mime": "image/jpeg",
+     "name": "upload_1gjgyvac.jpg",
+     "count": 1,
+     "remainder": "",
+     "text": "[User attached image: upload_1gjgyvac.jpg]",
+     "bytes": 145691
+    }
+   }
+  },
+  {
+   "dir": "send",
+   "frame": {
+    "jsonrpc": "2.0",
+    "id": 8,
+    "method": "image.attach_bytes",
+    "params": {
+     "session_id": "local-33d83b649ebaf2b5b64c18b712f446edde858a104fd335e5dac7b59c02ae3725",
+     "profile": "default",
+     "content_base64": "/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAkGBwgHBgkIBwgK...<165976 chars>",
+     "filename": "foto05.jpg"
+    }
+   }
+  },
+  {
+   "dir": "recv",
+   "frame": {
+    "jsonrpc": "2.0",
+    "id": 8,
+    "result": {
+     "attached": true,
+     "path": "/home/gsus/.hermes/cache/images/upload_1g8facel.jpg",
+     "mime": "image/jpeg",
+     "name": "upload_1g8facel.jpg",
+     "count": 1,
+     "remainder": "",
+     "text": "[User attached image: upload_1g8facel.jpg]",
+     "bytes": 124482
+    }
+   }
+  },
+  {
+   "dir": "send",
+   "frame": {
+    "jsonrpc": "2.0",
+    "id": 9,
+    "method": "image.attach_bytes",
+    "params": {
+     "session_id": "local-33d83b649ebaf2b5b64c18b712f446edde858a104fd335e5dac7b59c02ae3725",
+     "profile": "default",
+     "content_base64": "/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAkGBwgHBgkIBwgK...<171316 chars>",
+     "filename": "foto06.jpg"
+    }
+   }
+  },
+  {
+   "dir": "recv",
+   "frame": {
+    "jsonrpc": "2.0",
+    "id": 9,
+    "result": {
+     "attached": true,
+     "path": "/home/gsus/.hermes/cache/images/upload_jgwoqbca.jpg",
+     "mime": "image/jpeg",
+     "name": "upload_jgwoqbca.jpg",
+     "count": 1,
+     "remainder": "",
+     "text": "[User attached image: upload_jgwoqbca.jpg]",
+     "bytes": 128485
+    }
+   }
+  },
+  {
+   "dir": "send",
+   "frame": {
+    "jsonrpc": "2.0",
+    "id": 10,
+    "method": "image.attach_bytes",
+    "params": {
+     "session_id": "local-33d83b649ebaf2b5b64c18b712f446edde858a104fd335e5dac7b59c02ae3725",
+     "profile": "default",
+     "content_base64": "/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAkGBwgHBgkIBwgK...<170016 chars>",
+     "filename": "foto07.jpg"
+    }
+   }
+  },
+  {
+   "dir": "recv",
+   "frame": {
+    "jsonrpc": "2.0",
+    "id": 10,
+    "result": {
+     "attached": true,
+     "path": "/home/gsus/.hermes/cache/images/upload_eaold2a7.jpg",
+     "mime": "image/jpeg",
+     "name": "upload_eaold2a7.jpg",
+     "count": 1,
+     "remainder": "",
+     "text": "[User attached image: upload_eaold2a7.jpg]",
+     "bytes": 127511
+    }
+   }
+  },
+  {
+   "dir": "send",
+   "frame": {
+    "jsonrpc": "2.0",
+    "id": 11,
+    "method": "image.attach_bytes",
+    "params": {
+     "session_id": "local-33d83b649ebaf2b5b64c18b712f446edde858a104fd335e5dac7b59c02ae3725",
+     "profile": "default",
+     "content_base64": "/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAkGBwgHBgkIBwgK...<166368 chars>",
+     "filename": "foto08.jpg"
+    }
+   }
+  },
+  {
+   "dir": "recv",
+   "frame": {
+    "jsonrpc": "2.0",
+    "id": 11,
+    "result": {
+     "attached": true,
+     "path": "/home/gsus/.hermes/cache/images/upload_kqsyi8hd.jpg",
+     "mime": "image/jpeg",
+     "name": "upload_kqsyi8hd.jpg",
+     "count": 1,
+     "remainder": "",
+     "text": "[User attached image: upload_kqsyi8hd.jpg]",
+     "bytes": 124774
+    }
+   }
+  },
+  {
+   "dir": "send",
+   "frame": {
+    "jsonrpc": "2.0",
+    "id": 12,
+    "method": "image.attach_bytes",
+    "params": {
+     "session_id": "local-33d83b649ebaf2b5b64c18b712f446edde858a104fd335e5dac7b59c02ae3725",
+     "profile": "default",
+     "content_base64": "/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAkGBwgHBgkIBwgK...<175960 chars>",
+     "filename": "foto09.jpg"
+    }
+   }
+  },
+  {
+   "dir": "recv",
+   "frame": {
+    "jsonrpc": "2.0",
+    "id": 12,
+    "result": {
+     "attached": true,
+     "path": "/home/gsus/.hermes/cache/images/upload_8zuk2ldr.jpg",
+     "mime": "image/jpeg",
+     "name": "upload_8zuk2ldr.jpg",
+     "count": 1,
+     "remainder": "",
+     "text": "[User attached image: upload_8zuk2ldr.jpg]",
+     "bytes": 131970
+    }
+   }
+  },
+  {
+   "dir": "send",
+   "frame": {
+    "jsonrpc": "2.0",
+    "id": 13,
+    "method": "image.attach_bytes",
+    "params": {
+     "session_id": "local-33d83b649ebaf2b5b64c18b712f446edde858a104fd335e5dac7b59c02ae3725",
+     "profile": "default",
+     "content_base64": "/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAkGBwgHBgkIBwgK...<165492 chars>",
+     "filename": "foto10.jpg"
+    }
+   }
+  },
+  {
+   "dir": "recv",
+   "frame": {
+    "jsonrpc": "2.0",
+    "id": 13,
+    "result": {
+     "attached": true,
+     "path": "/home/gsus/.hermes/cache/images/upload_j_49ktn4.jpg",
+     "mime": "image/jpeg",
+     "name": "upload_j_49ktn4.jpg",
+     "count": 1,
+     "remainder": "",
+     "text": "[User attached image: upload_j_49ktn4.jpg]",
+     "bytes": 124119
+    }
+   }
+  },
+  {
+   "dir": "send",
+   "frame": {
+    "jsonrpc": "2.0",
+    "id": 14,
+    "method": "image.attach_bytes",
+    "params": {
+     "session_id": "local-33d83b649ebaf2b5b64c18b712f446edde858a104fd335e5dac7b59c02ae3725",
+     "profile": "default",
+     "content_base64": "/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAkGBwgHBgkIBwgK...<174208 chars>",
+     "filename": "foto11.jpg"
+    }
+   }
+  },
+  {
+   "dir": "recv",
+   "frame": {
+    "jsonrpc": "2.0",
+    "id": 14,
+    "result": {
+     "attached": true,
+     "path": "/home/gsus/.hermes/cache/images/upload_3v5eelid.jpg",
+     "mime": "image/jpeg",
+     "name": "upload_3v5eelid.jpg",
+     "count": 1,
+     "remainder": "",
+     "text": "[User attached image: upload_3v5eelid.jpg]",
+     "bytes": 130654
+    }
+   }
+  },
+  {
+   "dir": "send",
+   "frame": {
+    "jsonrpc": "2.0",
+    "id": 15,
+    "method": "image.attach_bytes",
+    "params": {
+     "session_id": "local-33d83b649ebaf2b5b64c18b712f446edde858a104fd335e5dac7b59c02ae3725",
+     "profile": "default",
+     "content_base64": "/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAkGBwgHBgkIBwgK...<181932 chars>",
+     "filename": "foto12.jpg"
+    }
+   }
+  },
+  {
+   "dir": "recv",
+   "frame": {
+    "jsonrpc": "2.0",
+    "id": 15,
+    "result": {
+     "attached": true,
+     "path": "/home/gsus/.hermes/cache/images/upload_bwud3f9s.jpg",
+     "mime": "image/jpeg",
+     "name": "upload_bwud3f9s.jpg",
+     "count": 1,
+     "remainder": "",
+     "text": "[User attached image: upload_bwud3f9s.jpg]",
+     "bytes": 136448
+    }
+   }
+  },
+  {
+   "dir": "send",
+   "frame": {
+    "jsonrpc": "2.0",
+    "id": 16,
+    "method": "image.attach_bytes",
+    "params": {
+     "session_id": "local-33d83b649ebaf2b5b64c18b712f446edde858a104fd335e5dac7b59c02ae3725",
+     "profile": "default",
+     "content_base64": "/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAkGBwgHBgkIBwgK...<159188 chars>",
+     "filename": "foto13.jpg"
+    }
+   }
+  },
+  {
+   "dir": "recv",
+   "frame": {
+    "jsonrpc": "2.0",
+    "id": 16,
+    "result": {
+     "attached": true,
+     "path": "/home/gsus/.hermes/cache/images/upload_68gyk4vg.jpg",
+     "mime": "image/jpeg",
+     "name": "upload_68gyk4vg.jpg",
+     "count": 1,
+     "remainder": "",
+     "text": "[User attached image: upload_68gyk4vg.jpg]",
+     "bytes": 119390
+    }
+   }
+  },
+  {
+   "dir": "send",
+   "frame": {
+    "jsonrpc": "2.0",
+    "id": 17,
+    "method": "image.attach_bytes",
+    "params": {
+     "session_id": "local-33d83b649ebaf2b5b64c18b712f446edde858a104fd335e5dac7b59c02ae3725",
+     "profile": "default",
+     "content_base64": "/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAkGBwgHBgkIBwgK...<180892 chars>",
+     "filename": "foto14.jpg"
+    }
+   }
+  },
+  {
+   "dir": "recv",
+   "frame": {
+    "jsonrpc": "2.0",
+    "id": 17,
+    "result": {
+     "attached": true,
+     "path": "/home/gsus/.hermes/cache/images/upload_h297pzy8.jpg",
+     "mime": "image/jpeg",
+     "name": "upload_h297pzy8.jpg",
+     "count": 1,
+     "remainder": "",
+     "text": "[User attached image: upload_h297pzy8.jpg]",
+     "bytes": 135669
+    }
+   }
+  },
+  {
+   "dir": "send",
+   "frame": {
+    "jsonrpc": "2.0",
+    "id": 18,
+    "method": "image.attach_bytes",
+    "params": {
+     "session_id": "local-33d83b649ebaf2b5b64c18b712f446edde858a104fd335e5dac7b59c02ae3725",
+     "profile": "default",
+     "content_base64": "/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAkGBwgHBgkIBwgK...<173724 chars>",
+     "filename": "foto15.jpg"
+    }
+   }
+  },
+  {
+   "dir": "recv",
+   "frame": {
+    "jsonrpc": "2.0",
+    "id": 18,
+    "result": {
+     "attached": true,
+     "path": "/home/gsus/.hermes/cache/images/upload_2jez_v6u.jpg",
+     "mime": "image/jpeg",
+     "name": "upload_2jez_v6u.jpg",
+     "count": 1,
+     "remainder": "",
+     "text": "[User attached image: upload_2jez_v6u.jpg]",
+     "bytes": 130293
+    }
+   }
+  },
+  {
+   "dir": "send",
+   "frame": {
+    "jsonrpc": "2.0",
+    "id": 19,
+    "method": "image.attach_bytes",
+    "params": {
+     "session_id": "local-33d83b649ebaf2b5b64c18b712f446edde858a104fd335e5dac7b59c02ae3725",
+     "profile": "default",
+     "content_base64": "/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAkGBwgHBgkIBwgK...<171912 chars>",
+     "filename": "foto16.jpg"
+    }
+   }
+  },
+  {
+   "dir": "recv",
+   "frame": {
+    "jsonrpc": "2.0",
+    "id": 19,
+    "result": {
+     "attached": true,
+     "path": "/home/gsus/.hermes/cache/images/upload_iyomb2fo.jpg",
+     "mime": "image/jpeg",
+     "name": "upload_iyomb2fo.jpg",
+     "count": 1,
+     "remainder": "",
+     "text": "[User attached image: upload_iyomb2fo.jpg]",
+     "bytes": 128932
+    }
+   }
+  },
+  {
+   "dir": "send",
+   "frame": {
+    "jsonrpc": "2.0",
+    "id": 20,
+    "method": "image.attach_bytes",
+    "params": {
+     "session_id": "local-33d83b649ebaf2b5b64c18b712f446edde858a104fd335e5dac7b59c02ae3725",
+     "profile": "default",
+     "content_base64": "/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAkGBwgHBgkIBwgK...<190464 chars>",
+     "filename": "foto17.jpg"
+    }
+   }
+  },
+  {
+   "dir": "recv",
+   "frame": {
+    "jsonrpc": "2.0",
+    "id": 20,
+    "result": {
+     "attached": true,
+     "path": "/home/gsus/.hermes/cache/images/upload_21bolo7l.jpg",
+     "mime": "image/jpeg",
+     "name": "upload_21bolo7l.jpg",
+     "count": 1,
+     "remainder": "",
+     "text": "[User attached image: upload_21bolo7l.jpg]",
+     "bytes": 142846
+    }
+   }
+  },
+  {
+   "dir": "send",
+   "frame": {
+    "jsonrpc": "2.0",
+    "id": 21,
+    "method": "image.attach_bytes",
+    "params": {
+     "session_id": "local-33d83b649ebaf2b5b64c18b712f446edde858a104fd335e5dac7b59c02ae3725",
+     "profile": "default",
+     "content_base64": "/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAkGBwgHBgkIBwgK...<182512 chars>",
+     "filename": "foto18.jpg"
+    }
+   }
+  },
+  {
+   "dir": "recv",
+   "frame": {
+    "jsonrpc": "2.0",
+    "id": 21,
+    "result": {
+     "attached": true,
+     "path": "/home/gsus/.hermes/cache/images/upload_sdmk8f9f.jpg",
+     "mime": "image/jpeg",
+     "name": "upload_sdmk8f9f.jpg",
+     "count": 1,
+     "remainder": "",
+     "text": "[User attached image: upload_sdmk8f9f.jpg]",
+     "bytes": 136883
+    }
+   }
+  },
+  {
+   "dir": "send",
+   "frame": {
+    "jsonrpc": "2.0",
+    "id": 22,
+    "method": "image.attach_bytes",
+    "params": {
+     "session_id": "local-33d83b649ebaf2b5b64c18b712f446edde858a104fd335e5dac7b59c02ae3725",
+     "profile": "default",
+     "content_base64": "/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAkGBwgHBgkIBwgK...<163792 chars>",
+     "filename": "foto19.jpg"
+    }
+   }
+  },
+  {
+   "dir": "recv",
+   "frame": {
+    "jsonrpc": "2.0",
+    "id": 22,
+    "result": {
+     "attached": true,
+     "path": "/home/gsus/.hermes/cache/images/upload_xfewodhy.jpg",
+     "mime": "image/jpeg",
+     "name": "upload_xfewodhy.jpg",
+     "count": 1,
+     "remainder": "",
+     "text": "[User attached image: upload_xfewodhy.jpg]",
+     "bytes": 122844
+    }
+   }
+  },
+  {
+   "dir": "send",
+   "frame": {
+    "jsonrpc": "2.0",
+    "id": 23,
+    "method": "image.attach_bytes",
+    "params": {
+     "session_id": "local-33d83b649ebaf2b5b64c18b712f446edde858a104fd335e5dac7b59c02ae3725",
+     "profile": "default",
+     "content_base64": "/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAkGBwgHBgkIBwgK...<135412 chars>",
+     "filename": "foto20.jpg"
+    }
+   }
+  },
+  {
+   "dir": "recv",
+   "frame": {
+    "jsonrpc": "2.0",
+    "id": 23,
+    "result": {
+     "attached": true,
+     "path": "/home/gsus/.hermes/cache/images/upload_rcqm1i5k.jpg",
+     "mime": "image/jpeg",
+     "name": "upload_rcqm1i5k.jpg",
+     "count": 1,
+     "remainder": "",
+     "text": "[User attached image: upload_rcqm1i5k.jpg]",
+     "bytes": 101558
+    }
+   }
+  },
+  {
+   "dir": "send",
+   "frame": {
+    "jsonrpc": "2.0",
+    "id": 24,
+    "method": "image.attach_bytes",
+    "params": {
+     "session_id": "local-33d83b649ebaf2b5b64c18b712f446edde858a104fd335e5dac7b59c02ae3725",
+     "profile": "default",
+     "content_base64": "/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAkGBwgHBgkIBwgK...<168188 chars>",
+     "filename": "foto21.jpg"
+    }
+   }
+  },
+  {
+   "dir": "recv",
+   "frame": {
+    "jsonrpc": "2.0",
+    "id": 24,
+    "result": {
+     "attached": true,
+     "path": "/home/gsus/.hermes/cache/images/upload_wp3hkqsd.jpg",
+     "mime": "image/jpeg",
+     "name": "upload_wp3hkqsd.jpg",
+     "count": 1,
+     "remainder": "",
+     "text": "[User attached image: upload_wp3hkqsd.jpg]",
+     "bytes": 126139
+    }
+   }
+  },
+  {
+   "dir": "send",
+   "frame": {
+    "jsonrpc": "2.0",
+    "id": 25,
+    "method": "image.attach_bytes",
+    "params": {
+     "session_id": "local-33d83b649ebaf2b5b64c18b712f446edde858a104fd335e5dac7b59c02ae3725",
+     "profile": "default",
+     "content_base64": "/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAkGBwgHBgkIBwgK...<199288 chars>",
+     "filename": "foto22.jpg"
+    }
+   }
+  },
+  {
+   "dir": "recv",
+   "frame": {
+    "jsonrpc": "2.0",
+    "id": 25,
+    "result": {
+     "attached": true,
+     "path": "/home/gsus/.hermes/cache/images/upload_lef2wljl.jpg",
+     "mime": "image/jpeg",
+     "name": "upload_lef2wljl.jpg",
+     "count": 1,
+     "remainder": "",
+     "text": "[User attached image: upload_lef2wljl.jpg]",
+     "bytes": 149464
+    }
+   }
+  },
+  {
+   "dir": "send",
+   "frame": {
+    "jsonrpc": "2.0",
+    "id": 26,
+    "method": "image.attach_bytes",
+    "params": {
+     "session_id": "local-33d83b649ebaf2b5b64c18b712f446edde858a104fd335e5dac7b59c02ae3725",
+     "profile": "default",
+     "content_base64": "/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAkGBwgHBgkIBwgK...<168308 chars>",
+     "filename": "foto23.jpg"
+    }
+   }
+  },
+  {
+   "dir": "recv",
+   "frame": {
+    "jsonrpc": "2.0",
+    "id": 26,
+    "result": {
+     "attached": true,
+     "path": "/home/gsus/.hermes/cache/images/upload_megrkphg.jpg",
+     "mime": "image/jpeg",
+     "name": "upload_megrkphg.jpg",
+     "count": 1,
+     "remainder": "",
+     "text": "[User attached image: upload_megrkphg.jpg]",
+     "bytes": 126229
+    }
+   }
+  },
+  {
+   "dir": "send",
+   "frame": {
+    "jsonrpc": "2.0",
+    "id": 27,
+    "method": "image.attach_bytes",
+    "params": {
+     "session_id": "local-33d83b649ebaf2b5b64c18b712f446edde858a104fd335e5dac7b59c02ae3725",
+     "profile": "default",
+     "content_base64": "/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAkGBwgHBgkIBwgK...<155196 chars>",
+     "filename": "foto24.jpg"
+    }
+   }
+  },
+  {
+   "dir": "recv",
+   "frame": {
+    "jsonrpc": "2.0",
+    "id": 27,
+    "result": {
+     "attached": true,
+     "path": "/home/gsus/.hermes/cache/images/upload_67b6i_f4.jpg",
+     "mime": "image/jpeg",
+     "name": "upload_67b6i_f4.jpg",
+     "count": 1,
+     "remainder": "",
+     "text": "[User attached image: upload_67b6i_f4.jpg]",
+     "bytes": 116395
+    }
+   }
+  },
+  {
+   "dir": "send",
+   "frame": {
+    "jsonrpc": "2.0",
+    "id": 28,
+    "method": "image.attach_bytes",
+    "params": {
+     "session_id": "local-33d83b649ebaf2b5b64c18b712f446edde858a104fd335e5dac7b59c02ae3725",
+     "profile": "default",
+     "content_base64": "/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAkGBwgHBgkIBwgK...<160944 chars>",
+     "filename": "foto25.jpg"
+    }
+   }
+  },
+  {
+   "dir": "recv",
+   "frame": {
+    "jsonrpc": "2.0",
+    "id": 28,
+    "result": {
+     "attached": true,
+     "path": "/home/gsus/.hermes/cache/images/upload_pw2g4po0.jpg",
+     "mime": "image/jpeg",
+     "name": "upload_pw2g4po0.jpg",
+     "count": 1,
+     "remainder": "",
+     "text": "[User attached image: upload_pw2g4po0.jpg]",
+     "bytes": 120707
+    }
+   }
+  },
+  {
+   "dir": "send",
+   "frame": {
+    "jsonrpc": "2.0",
+    "id": 29,
+    "method": "image.attach_bytes",
+    "params": {
+     "session_id": "local-33d83b649ebaf2b5b64c18b712f446edde858a104fd335e5dac7b59c02ae3725",
+     "profile": "default",
+     "content_base64": "/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAkGBwgHBgkIBwgK...<171296 chars>",
+     "filename": "foto26.jpg"
+    }
+   }
+  },
+  {
+   "dir": "recv",
+   "frame": {
+    "jsonrpc": "2.0",
+    "id": 29,
+    "result": {
+     "attached": true,
+     "path": "/home/gsus/.hermes/cache/images/upload_wow_lq7n.jpg",
+     "mime": "image/jpeg",
+     "name": "upload_wow_lq7n.jpg",
+     "count": 1,
+     "remainder": "",
+     "text": "[User attached image: upload_wow_lq7n.jpg]",
+     "bytes": 128472
+    }
+   }
+  },
+  {
+   "dir": "send",
+   "frame": {
+    "jsonrpc": "2.0",
+    "id": 30,
+    "method": "image.attach_bytes",
+    "params": {
+     "session_id": "local-33d83b649ebaf2b5b64c18b712f446edde858a104fd335e5dac7b59c02ae3725",
+     "profile": "default",
+     "content_base64": "/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAkGBwgHBgkIBwgK...<167756 chars>",
+     "filename": "foto27.jpg"
+    }
+   }
+  },
+  {
+   "dir": "recv",
+   "frame": {
+    "jsonrpc": "2.0",
+    "id": 30,
+    "result": {
+     "attached": true,
+     "path": "/home/gsus/.hermes/cache/images/upload_jdb2t6l0.jpg",
+     "mime": "image/jpeg",
+     "name": "upload_jdb2t6l0.jpg",
+     "count": 1,
+     "remainder": "",
+     "text": "[User attached image: upload_jdb2t6l0.jpg]",
+     "bytes": 125815
+    }
+   }
+  },
+  {
+   "dir": "send",
+   "frame": {
+    "jsonrpc": "2.0",
+    "id": 31,
+    "method": "image.attach_bytes",
+    "params": {
+     "session_id": "local-33d83b649ebaf2b5b64c18b712f446edde858a104fd335e5dac7b59c02ae3725",
+     "profile": "default",
+     "content_base64": "/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAkGBwgHBgkIBwgK...<170816 chars>",
+     "filename": "foto28.jpg"
+    }
+   }
+  },
+  {
+   "dir": "recv",
+   "frame": {
+    "jsonrpc": "2.0",
+    "id": 31,
+    "result": {
+     "attached": true,
+     "path": "/home/gsus/.hermes/cache/images/upload_md07xls6.jpg",
+     "mime": "image/jpeg",
+     "name": "upload_md07xls6.jpg",
+     "count": 1,
+     "remainder": "",
+     "text": "[User attached image: upload_md07xls6.jpg]",
+     "bytes": 128110
+    }
+   }
+  },
+  {
+   "dir": "send",
+   "frame": {
+    "jsonrpc": "2.0",
+    "id": 32,
+    "method": "image.attach_bytes",
+    "params": {
+     "session_id": "local-33d83b649ebaf2b5b64c18b712f446edde858a104fd335e5dac7b59c02ae3725",
+     "profile": "default",
+     "content_base64": "/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAkGBwgHBgkIBwgK...<168308 chars>",
+     "filename": "foto29.jpg"
+    }
+   }
+  },
+  {
+   "dir": "recv",
+   "frame": {
+    "jsonrpc": "2.0",
+    "id": 32,
+    "result": {
+     "attached": true,
+     "path": "/home/gsus/.hermes/cache/images/upload_963es1xn.jpg",
+     "mime": "image/jpeg",
+     "name": "upload_963es1xn.jpg",
+     "count": 1,
+     "remainder": "",
+     "text": "[User attached image: upload_963es1xn.jpg]",
+     "bytes": 126229
+    }
+   }
+  },
+  {
+   "dir": "send",
+   "frame": {
+    "jsonrpc": "2.0",
+    "id": 33,
+    "method": "image.attach_bytes",
+    "params": {
+     "session_id": "local-33d83b649ebaf2b5b64c18b712f446edde858a104fd335e5dac7b59c02ae3725",
+     "profile": "default",
+     "content_base64": "/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAkGBwgHBgkIBwgK...<161704 chars>",
+     "filename": "foto30.jpg"
+    }
+   }
+  },
+  {
+   "dir": "recv",
+   "frame": {
+    "jsonrpc": "2.0",
+    "id": 33,
+    "result": {
+     "attached": true,
+     "path": "/home/gsus/.hermes/cache/images/upload_ik_tjgak.jpg",
+     "mime": "image/jpeg",
+     "name": "upload_ik_tjgak.jpg",
+     "count": 1,
+     "remainder": "",
+     "text": "[User attached image: upload_ik_tjgak.jpg]",
+     "bytes": 121276
+    }
+   }
+  },
+  {
+   "dir": "send",
+   "frame": {
+    "jsonrpc": "2.0",
+    "id": 34,
+    "method": "image.attach_bytes",
+    "params": {
+     "session_id": "local-33d83b649ebaf2b5b64c18b712f446edde858a104fd335e5dac7b59c02ae3725",
+     "profile": "default",
+     "content_base64": "/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAkGBwgHBgkIBwgK...<172764 chars>",
+     "filename": "foto31.jpg"
+    }
+   }
+  },
+  {
+   "dir": "recv",
+   "frame": {
+    "jsonrpc": "2.0",
+    "id": 34,
+    "result": {
+     "attached": true,
+     "path": "/home/gsus/.hermes/cache/images/upload_jgm3elkv.jpg",
+     "mime": "image/jpeg",
+     "name": "upload_jgm3elkv.jpg",
+     "count": 1,
+     "remainder": "",
+     "text": "[User attached image: upload_jgm3elkv.jpg]",
+     "bytes": 129572
+    }
+   }
+  },
+  {
+   "dir": "send",
+   "frame": {
+    "jsonrpc": "2.0",
+    "id": 35,
+    "method": "image.attach_bytes",
+    "params": {
+     "session_id": "local-33d83b649ebaf2b5b64c18b712f446edde858a104fd335e5dac7b59c02ae3725",
+     "profile": "default",
+     "content_base64": "/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAkGBwgHBgkIBwgK...<181188 chars>",
+     "filename": "foto32.jpg"
+    }
+   }
+  },
+  {
+   "dir": "recv",
+   "frame": {
+    "jsonrpc": "2.0",
+    "id": 35,
+    "result": {
+     "attached": true,
+     "path": "/home/gsus/.hermes/cache/images/upload_k9s8s4b3.jpg",
+     "mime": "image/jpeg",
+     "name": "upload_k9s8s4b3.jpg",
+     "count": 1,
+     "remainder": "",
+     "text": "[User attached image: upload_k9s8s4b3.jpg]",
+     "bytes": 135890
+    }
+   }
+  },
+  {
+   "dir": "send",
+   "frame": {
+    "jsonrpc": "2.0",
+    "id": 36,
+    "method": "image.attach_bytes",
+    "params": {
+     "session_id": "local-33d83b649ebaf2b5b64c18b712f446edde858a104fd335e5dac7b59c02ae3725",
+     "profile": "default",
+     "content_base64": "/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAkGBwgHBgkIBwgK...<166948 chars>",
+     "filename": "foto33.jpg"
+    }
+   }
+  },
+  {
+   "dir": "recv",
+   "frame": {
+    "jsonrpc": "2.0",
+    "id": 36,
+    "result": {
+     "attached": true,
+     "path": "/home/gsus/.hermes/cache/images/upload_60j7lrlf.jpg",
+     "mime": "image/jpeg",
+     "name": "upload_60j7lrlf.jpg",
+     "count": 1,
+     "remainder": "",
+     "text": "[User attached image: upload_60j7lrlf.jpg]",
+     "bytes": 125210
+    }
+   }
+  },
+  {
+   "dir": "send",
+   "frame": {
+    "jsonrpc": "2.0",
+    "id": 37,
+    "method": "image.attach_bytes",
+    "params": {
+     "session_id": "local-33d83b649ebaf2b5b64c18b712f446edde858a104fd335e5dac7b59c02ae3725",
+     "profile": "default",
+     "content_base64": "/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAkGBwgHBgkIBwgK...<159292 chars>",
+     "filename": "foto34.jpg"
+    }
+   }
+  },
+  {
+   "dir": "recv",
+   "frame": {
+    "jsonrpc": "2.0",
+    "id": 37,
+    "result": {
+     "attached": true,
+     "path": "/home/gsus/.hermes/cache/images/upload__ctp5ere.jpg",
+     "mime": "image/jpeg",
+     "name": "upload__ctp5ere.jpg",
+     "count": 1,
+     "remainder": "",
+     "text": "[User attached image: upload__ctp5ere.jpg]",
+     "bytes": 119467
+    }
+   }
+  },
+  {
+   "dir": "send",
+   "frame": {
+    "jsonrpc": "2.0",
+    "id": 38,
+    "method": "image.attach_bytes",
+    "params": {
+     "session_id": "local-33d83b649ebaf2b5b64c18b712f446edde858a104fd335e5dac7b59c02ae3725",
+     "profile": "default",
+     "content_base64": "/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAkGBwgHBgkIBwgK...<175700 chars>",
+     "filename": "foto35.jpg"
+    }
+   }
+  },
+  {
+   "dir": "recv",
+   "frame": {
+    "jsonrpc": "2.0",
+    "id": 38,
+    "result": {
+     "attached": true,
+     "path": "/home/gsus/.hermes/cache/images/upload_teyxzijr.jpg",
+     "mime": "image/jpeg",
+     "name": "upload_teyxzijr.jpg",
+     "count": 1,
+     "remainder": "",
+     "text": "[User attached image: upload_teyxzijr.jpg]",
+     "bytes": 131774
+    }
+   }
+  },
+  {
+   "dir": "send",
+   "frame": {
+    "jsonrpc": "2.0",
+    "id": 39,
+    "method": "image.attach_bytes",
+    "params": {
+     "session_id": "local-33d83b649ebaf2b5b64c18b712f446edde858a104fd335e5dac7b59c02ae3725",
+     "profile": "default",
+     "content_base64": "/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAkGBwgHBgkIBwgK...<178608 chars>",
+     "filename": "foto36.jpg"
+    }
+   }
+  },
+  {
+   "dir": "recv",
+   "frame": {
+    "jsonrpc": "2.0",
+    "id": 39,
+    "result": {
+     "attached": true,
+     "path": "/home/gsus/.hermes/cache/images/upload_4mjxiwyo.jpg",
+     "mime": "image/jpeg",
+     "name": "upload_4mjxiwyo.jpg",
+     "count": 1,
+     "remainder": "",
+     "text": "[User attached image: upload_4mjxiwyo.jpg]",
+     "bytes": 133955
+    }
+   }
+  },
+  {
+   "dir": "send",
+   "frame": {
+    "jsonrpc": "2.0",
+    "id": 40,
+    "method": "image.attach_bytes",
+    "params": {
+     "session_id": "local-33d83b649ebaf2b5b64c18b712f446edde858a104fd335e5dac7b59c02ae3725",
+     "profile": "default",
+     "content_base64": "/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAkGBwgHBgkIBwgK...<182352 chars>",
+     "filename": "foto37.jpg"
+    }
+   }
+  },
+  {
+   "dir": "recv",
+   "frame": {
+    "jsonrpc": "2.0",
+    "id": 40,
+    "result": {
+     "attached": true,
+     "path": "/home/gsus/.hermes/cache/images/upload_20pzh65s.jpg",
+     "mime": "image/jpeg",
+     "name": "upload_20pzh65s.jpg",
+     "count": 1,
+     "remainder": "",
+     "text": "[User attached image: upload_20pzh65s.jpg]",
+     "bytes": 136762
+    }
+   }
+  },
+  {
+   "dir": "send",
+   "frame": {
+    "jsonrpc": "2.0",
+    "id": 41,
+    "method": "image.attach_bytes",
+    "params": {
+     "session_id": "local-33d83b649ebaf2b5b64c18b712f446edde858a104fd335e5dac7b59c02ae3725",
+     "profile": "default",
+     "content_base64": "/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAkGBwgHBgkIBwgK...<162888 chars>",
+     "filename": "foto38.jpg"
+    }
+   }
+  },
+  {
+   "dir": "recv",
+   "frame": {
+    "jsonrpc": "2.0",
+    "id": 41,
+    "result": {
+     "attached": true,
+     "path": "/home/gsus/.hermes/cache/images/upload_rp1jm8fd.jpg",
+     "mime": "image/jpeg",
+     "name": "upload_rp1jm8fd.jpg",
+     "count": 1,
+     "remainder": "",
+     "text": "[User attached image: upload_rp1jm8fd.jpg]",
+     "bytes": 122164
+    }
+   }
+  },
+  {
+   "dir": "send",
+   "frame": {
+    "jsonrpc": "2.0",
+    "id": 42,
+    "method": "image.attach_bytes",
+    "params": {
+     "session_id": "local-33d83b649ebaf2b5b64c18b712f446edde858a104fd335e5dac7b59c02ae3725",
+     "profile": "default",
+     "content_base64": "/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAkGBwgHBgkIBwgK...<183000 chars>",
+     "filename": "foto39.jpg"
+    }
+   }
+  },
+  {
+   "dir": "recv",
+   "frame": {
+    "jsonrpc": "2.0",
+    "id": 42,
+    "result": {
+     "attached": true,
+     "path": "/home/gsus/.hermes/cache/images/upload_ljn3qi4y.jpg",
+     "mime": "image/jpeg",
+     "name": "upload_ljn3qi4y.jpg",
+     "count": 1,
+     "remainder": "",
+     "text": "[User attached image: upload_ljn3qi4y.jpg]",
+     "bytes": 137249
+    }
+   }
+  },
+  {
+   "dir": "send",
+   "frame": {
+    "jsonrpc": "2.0",
+    "id": 43,
+    "method": "image.attach_bytes",
+    "params": {
+     "session_id": "local-33d83b649ebaf2b5b64c18b712f446edde858a104fd335e5dac7b59c02ae3725",
+     "profile": "default",
+     "content_base64": "/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAkGBwgHBgkIBwgK...<186820 chars>",
+     "filename": "foto40.jpg"
+    }
+   }
+  },
+  {
+   "dir": "recv",
+   "frame": {
+    "jsonrpc": "2.0",
+    "id": 43,
+    "result": {
+     "attached": true,
+     "path": "/home/gsus/.hermes/cache/images/upload_7cqnum2h.jpg",
+     "mime": "image/jpeg",
+     "name": "upload_7cqnum2h.jpg",
+     "count": 1,
+     "remainder": "",
+     "text": "[User attached image: upload_7cqnum2h.jpg]",
+     "bytes": 140114
+    }
+   }
+  },
+  {
+   "dir": "send",
+   "frame": {
+    "jsonrpc": "2.0",
+    "id": 44,
+    "method": "prompt.submit",
+    "params": {
+     "session_id": "local-33d83b649ebaf2b5b64c18b712f446edde858a104fd335e5dac7b59c02ae3725",
+     "profile": "default",
+     "text": "Wie viele Bilder siehst du? Antworte mit einer Zahl.",
+     "submission_id": "793eeab5-ed26-4693-8473-b083ceaad663",
+     "attachments": [
+      {
+       "path": "/home/gsus/.hermes/cache/images/upload_c2nn7ztz.jpg",
+       "mime": "image/jpeg"
+      },
+      {
+       "path": "/home/gsus/.hermes/cache/images/upload_16vvdl1m.jpg",
+       "mime": "image/jpeg"
+      },
+      {
+       "path": "/home/gsus/.hermes/cache/images/upload_c67lxj73.jpg",
+       "mime": "image/jpeg"
+      },
+      {
+       "path": "/home/gsus/.hermes/cache/images/upload_1gjgyvac.jpg",
+       "mime": "image/jpeg"
+      },
+      {
+       "path": "/home/gsus/.hermes/cache/images/upload_1g8facel.jpg",
+       "mime": "image/jpeg"
+      },
+      {
+       "path": "/home/gsus/.hermes/cache/images/upload_jgwoqbca.jpg",
+       "mime": "image/jpeg"
+      },
+      {
+       "path": "/home/gsus/.hermes/cache/images/upload_eaold2a7.jpg",
+       "mime": "image/jpeg"
+      },
+      {
+       "path": "/home/gsus/.hermes/cache/images/upload_kqsyi8hd.jpg",
+       "mime": "image/jpeg"
+      },
+      {
+       "path": "/home/gsus/.hermes/cache/images/upload_8zuk2ldr.jpg",
+       "mime": "image/jpeg"
+      },
+      {
+       "path": "/home/gsus/.hermes/cache/images/upload_j_49ktn4.jpg",
+       "mime": "image/jpeg"
+      },
+      {
+       "path": "/home/gsus/.hermes/cache/images/upload_3v5eelid.jpg",
+       "mime": "image/jpeg"
+      },
+      {
+       "path": "/home/gsus/.hermes/cache/images/upload_bwud3f9s.jpg",
+       "mime": "image/jpeg"
+      },
+      {
+       "path": "/home/gsus/.hermes/cache/images/upload_68gyk4vg.jpg",
+       "mime": "image/jpeg"
+      },
+      {
+       "path": "/home/gsus/.hermes/cache/images/upload_h297pzy8.jpg",
+       "mime": "image/jpeg"
+      },
+      {
+       "path": "/home/gsus/.hermes/cache/images/upload_2jez_v6u.jpg",
+       "mime": "image/jpeg"
+      },
+      {
+       "path": "/home/gsus/.hermes/cache/images/upload_iyomb2fo.jpg",
+       "mime": "image/jpeg"
+      },
+      {
+       "path": "/home/gsus/.hermes/cache/images/upload_21bolo7l.jpg",
+       "mime": "image/jpeg"
+      },
+      {
+       "path": "/home/gsus/.hermes/cache/images/upload_sdmk8f9f.jpg",
+       "mime": "image/jpeg"
+      },
+      {
+       "path": "/home/gsus/.hermes/cache/images/upload_xfewodhy.jpg",
+       "mime": "image/jpeg"
+      },
+      {
+       "path": "/home/gsus/.hermes/cache/images/upload_rcqm1i5k.jpg",
+       "mime": "image/jpeg"
+      },
+      {
+       "path": "/home/gsus/.hermes/cache/images/upload_wp3hkqsd.jpg",
+       "mime": "image/jpeg"
+      },
+      {
+       "path": "/home/gsus/.hermes/cache/images/upload_lef2wljl.jpg",
+       "mime": "image/jpeg"
+      },
+      {
+       "path": "/home/gsus/.hermes/cache/images/upload_megrkphg.jpg",
+       "mime": "image/jpeg"
+      },
+      {
+       "path": "/home/gsus/.hermes/cache/images/upload_67b6i_f4.jpg",
+       "mime": "image/jpeg"
+      },
+      {
+       "path": "/home/gsus/.hermes/cache/images/upload_pw2g4po0.jpg",
+       "mime": "image/jpeg"
+      },
+      {
+       "path": "/home/gsus/.hermes/cache/images/upload_wow_lq7n.jpg",
+       "mime": "image/jpeg"
+      },
+      {
+       "path": "/home/gsus/.hermes/cache/images/upload_jdb2t6l0.jpg",
+       "mime": "image/jpeg"
+      },
+      {
+       "path": "/home/gsus/.hermes/cache/images/upload_md07xls6.jpg",
+       "mime": "image/jpeg"
+      },
+      {
+       "path": "/home/gsus/.hermes/cache/images/upload_963es1xn.jpg",
+       "mime": "image/jpeg"
+      },
+      {
+       "path": "/home/gsus/.hermes/cache/images/upload_ik_tjgak.jpg",
+       "mime": "image/jpeg"
+      },
+      "...<10 more>"
+     ]
+    }
+   }
+  },
+  {
+   "dir": "recv",
+   "frame": {
+    "jsonrpc": "2.0",
+    "id": 44,
+    "error": {
+     "code": 4001,
+     "message": "invalid_params",
+     "data": {
+      "reason": "invalid_params"
+     }
+    }
+   }
+  },
+  {
+   "dir": "send",
+   "frame": {
+    "jsonrpc": "2.0",
+    "id": 45,
+    "method": "prompt.submit",
+    "params": {
+     "session_id": "local-33d83b649ebaf2b5b64c18b712f446edde858a104fd335e5dac7b59c02ae3725",
+     "profile": "default",
+     "text": "Wie viele Bilder siehst du? Antworte mit einer Zahl.",
+     "submission_id": "4d4264ed-67d0-484c-9cb7-7438a92caf60",
+     "attachments": [
+      {
+       "path": "/home/gsus/.hermes/cache/images/upload_c2nn7ztz.jpg",
+       "mime": "image/jpeg"
+      },
+      {
+       "path": "/home/gsus/.hermes/cache/images/upload_16vvdl1m.jpg",
+       "mime": "image/jpeg"
+      },
+      {
+       "path": "/home/gsus/.hermes/cache/images/upload_c67lxj73.jpg",
+       "mime": "image/jpeg"
+      },
+      {
+       "path": "/home/gsus/.hermes/cache/images/upload_1gjgyvac.jpg",
+       "mime": "image/jpeg"
+      },
+      {
+       "path": "/home/gsus/.hermes/cache/images/upload_1g8facel.jpg",
+       "mime": "image/jpeg"
+      },
+      {
+       "path": "/home/gsus/.hermes/cache/images/upload_jgwoqbca.jpg",
+       "mime": "image/jpeg"
+      },
+      {
+       "path": "/home/gsus/.hermes/cache/images/upload_eaold2a7.jpg",
+       "mime": "image/jpeg"
+      },
+      {
+       "path": "/home/gsus/.hermes/cache/images/upload_kqsyi8hd.jpg",
+       "mime": "image/jpeg"
+      },
+      {
+       "path": "/home/gsus/.hermes/cache/images/upload_8zuk2ldr.jpg",
+       "mime": "image/jpeg"
+      },
+      {
+       "path": "/home/gsus/.hermes/cache/images/upload_j_49ktn4.jpg",
+       "mime": "image/jpeg"
+      },
+      {
+       "path": "/home/gsus/.hermes/cache/images/upload_3v5eelid.jpg",
+       "mime": "image/jpeg"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "dir": "recv",
+   "frame": {
+    "jsonrpc": "2.0",
+    "id": 45,
+    "error": {
+     "code": 4001,
+     "message": "invalid_params",
+     "data": {
+      "reason": "invalid_params"
+     }
+    }
+   }
+  },
+  {
+   "dir": "send",
+   "frame": {
+    "jsonrpc": "2.0",
+    "id": 46,
+    "method": "prompt.submit",
+    "params": {
+     "session_id": "local-33d83b649ebaf2b5b64c18b712f446edde858a104fd335e5dac7b59c02ae3725",
+     "profile": "default",
+     "text": "Wie viele Bilder siehst du? Antworte mit einer Zahl.",
+     "submission_id": "b0a2c874-a773-44a0-a7bf-e4b04e26a0e1",
+     "attachments": [
+      {
+       "path": "/home/gsus/.hermes/cache/images/upload_c2nn7ztz.jpg",
+       "mime": "image/jpeg"
+      },
+      {
+       "path": "/home/gsus/.hermes/cache/images/upload_16vvdl1m.jpg",
+       "mime": "image/jpeg"
+      },
+      {
+       "path": "/home/gsus/.hermes/cache/images/upload_c67lxj73.jpg",
+       "mime": "image/jpeg"
+      },
+      {
+       "path": "/home/gsus/.hermes/cache/images/upload_1gjgyvac.jpg",
+       "mime": "image/jpeg"
+      },
+      {
+       "path": "/home/gsus/.hermes/cache/images/upload_1g8facel.jpg",
+       "mime": "image/jpeg"
+      },
+      {
+       "path": "/home/gsus/.hermes/cache/images/upload_jgwoqbca.jpg",
+       "mime": "image/jpeg"
+      },
+      {
+       "path": "/home/gsus/.hermes/cache/images/upload_eaold2a7.jpg",
+       "mime": "image/jpeg"
+      },
+      {
+       "path": "/home/gsus/.hermes/cache/images/upload_kqsyi8hd.jpg",
+       "mime": "image/jpeg"
+      },
+      {
+       "path": "/home/gsus/.hermes/cache/images/upload_8zuk2ldr.jpg",
+       "mime": "image/jpeg"
+      },
+      {
+       "path": "/home/gsus/.hermes/cache/images/upload_j_49ktn4.jpg",
+       "mime": "image/jpeg"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "dir": "recv",
+   "frame": {
+    "jsonrpc": "2.0",
+    "id": 46,
+    "result": {
+     "admission_id": "ce37dea3f0b74c41bd9acf0eece196ef",
+     "ref": {
+      "profile_id": "/home/gsus/.hermes",
+      "session_id": "local-33d83b649ebaf2b5b64c18b712f446edde858a104fd335e5dac7b59c02ae3725"
+     },
+     "sequence": 1133,
+     "status": "queued",
+     "outcome": null,
+     "authority_epoch": 23,
+     "execution_generation": null
+    }
+   }
+  },
+  {
+   "dir": "recv",
+   "frame": {
+    "jsonrpc": "2.0",
+    "method": "event",
+    "params": {
+     "type": "session.info",
+     "session_id": "local-33d83b649ebaf2b5b64c18b712f446edde858a104fd335e5dac7b59c02ae3725",
+     "payload": {
+      "stored_session_id": "local-33d83b649ebaf2b5b64c18b712f446edde858a104fd335e5dac7b59c02ae3725",
+      "pending": [
+       {
+        "admission_id": "ce37dea3f0b74c41bd9acf0eece196ef",
+        "ref": {
+         "profile_id": "/home/gsus/.hermes",
+         "session_id": "local-33d83b649ebaf2b5b64c18b712f446edde858a104fd335e5dac7b59c02ae3725"
+        },
+        "sequence": 1133,
+        "status": "queued",
+        "outcome": null,
+        "authority_epoch": 23,
+        "execution_generation": null,
+        "input_id": "b0a2c874-a773-44a0-a7bf-e4b04e26a0e1",
+        "text": "Wie viele Bilder siehst du? Antworte mit einer Zahl.",
+        "controls": [],
+        "steering": false,
+        "client": null,
+        "automation": false,
+        "display_kind": null
+       }
+      ],
+      "authority_epoch": 23,
+      "queue_held": false,
+      "desktop_protocol": "hermes-gateway-v1",
+      "running": false,
+      "execution_generation": 1,
+      "revision": 1
+     },
+     "replay_epoch": "7170adf21d0b4db5af8d0c355489b4cc",
+     "seq": 4
+    }
+   }
+  },
+  {
+   "dir": "recv",
+   "frame": {
+    "jsonrpc": "2.0",
+    "method": "event",
+    "params": {
+     "authority_epoch": 23,
+     "execution_generation": 2,
+     "admission_id": "ce37dea3f0b74c41bd9acf0eece196ef",
+     "type": "message.start",
+     "session_id": "local-33d83b649ebaf2b5b64c18b712f446edde858a104fd335e5dac7b59c02ae3725",
+     "payload": {},
+     "replay_epoch": "7170adf21d0b4db5af8d0c355489b4cc",
+     "seq": 5
+    }
+   }
+  },
+  {
+   "dir": "send",
+   "frame": {
+    "jsonrpc": "2.0",
+    "id": 47,
+    "method": "session.interrupt",
+    "params": {
+     "session_id": "local-33d83b649ebaf2b5b64c18b712f446edde858a104fd335e5dac7b59c02ae3725",
+     "profile": "default",
+     "execution_generation": 2
+    }
+   }
+  },
+  {
+   "dir": "recv",
+   "frame": {
+    "jsonrpc": "2.0",
+    "method": "event",
+    "params": {
+     "authority_epoch": 23,
+     "execution_generation": 2,
+     "admission_id": "ce37dea3f0b74c41bd9acf0eece196ef",
+     "type": "session.info",
+     "session_id": "local-33d83b649ebaf2b5b64c18b712f446edde858a104fd335e5dac7b59c02ae3725",
+     "payload": {
+      "stored_session_id": "local-33d83b649ebaf2b5b64c18b712f446edde858a104fd335e5dac7b59c02ae3725",
+      "pending": [
+       {
+        "admission_id": "ce37dea3f0b74c41bd9acf0eece196ef",
+        "ref": {
+         "profile_id": "/home/gsus/.hermes",
+         "session_id": "local-33d83b649ebaf2b5b64c18b712f446edde858a104fd335e5dac7b59c02ae3725"
+        },
+        "sequence": 1133,
+        "status": "started",
+        "outcome": null,
+        "authority_epoch": 23,
+        "execution_generation": 2,
+        "input_id": "b0a2c874-a773-44a0-a7bf-e4b04e26a0e1",
+        "text": "Wie viele Bilder siehst du? Antworte mit einer Zahl.",
+        "controls": [],
+        "steering": false,
+        "client": null,
+        "automation": false,
+        "display_kind": null
+       }
+      ],
+      "authority_epoch": 23,
+      "queue_held": false,
+      "desktop_protocol": "hermes-gateway-v1",
+      "running": true,
+      "execution_generation": 2,
+      "revision": 1
+     },
+     "replay_epoch": "7170adf21d0b4db5af8d0c355489b4cc",
+     "seq": 6
+    }
+   }
+  },
+  {
+   "dir": "recv",
+   "frame": {
+    "jsonrpc": "2.0",
+    "id": 47,
+    "result": {
+     "ref": {
+      "profile_id": "/home/gsus/.hermes",
+      "session_id": "local-33d83b649ebaf2b5b64c18b712f446edde858a104fd335e5dac7b59c02ae3725"
+     },
+     "instance_id": "8a82d5d800604a2787f5b62fe37f2535",
+     "authority_epoch": 23,
+     "revision": 1,
+     "execution_generation": 2,
+     "execution_state": "running"
+    }
+   }
+  },
+  {
+   "dir": "recv",
+   "frame": {
+    "jsonrpc": "2.0",
+    "method": "event",
+    "params": {
+     "type": "sessions.changed",
+     "session_id": "",
+     "payload": {
+      "profiles": [
+       "default"
+      ],
+      "changes": [
+       {
+        "profile": "default",
+        "seq": 1477,
+        "full_refresh": false,
+        "tree_changed": false,
+        "session_ids": [
+         "local-33d83b649ebaf2b5b64c18b712f446edde858a104fd335e5dac7b59c02ae3725"
+        ]
+       }
+      ],
+      "broadcast_id": "bc5732652e5b4cbe98c9b2588342c11f:1477"
+     }
+    }
+   }
+  },
+  {
+   "dir": "recv",
+   "frame": {
+    "jsonrpc": "2.0",
+    "method": "event",
+    "params": {
+     "authority_epoch": 23,
+     "execution_generation": 2,
+     "admission_id": "ce37dea3f0b74c41bd9acf0eece196ef",
+     "type": "session.usage",
+     "session_id": "local-33d83b649ebaf2b5b64c18b712f446edde858a104fd335e5dac7b59c02ae3725",
+     "payload": {
+      "usage": {
+       "model": "mistral-small-latest",
+       "input": 0,
+       "output": 0,
+       "reasoning": 0,
+       "prompt": 0,
+       "completion": 0,
+       "total": 0,
+       "calls": 0,
+       "compressions": 0,
+       "active_subagents": 0
+      },
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "cache_read_tokens": 0,
+      "cache_write_tokens": 0,
+      "prompt_tokens": 0,
+      "completion_tokens": 0,
+      "total_tokens": 0,
+      "reasoning_tokens": 0,
+      "api_calls": 0,
+      "last_prompt_tokens": 0,
+      "context_tokens": 0,
+      "context_length": 262144,
+      "config_context_length": null,
+      "context_source": "provider_usage",
+      "compression_count": 0,
+      "avg_latency_s": null,
+      "tokens_per_s": null,
+      "last_turn_tokens": 0,
+      "rate_limit": null,
+      "active_subagents": 0,
+      "model": "mistral-small-latest",
+      "provider": "custom",
+      "fallback_model": null
+     },
+     "replay_epoch": "7170adf21d0b4db5af8d0c355489b4cc",
+     "seq": 7
+    }
+   }
+  },
+  {
+   "dir": "recv",
+   "frame": {
+    "jsonrpc": "2.0",
+    "method": "event",
+    "params": {
+     "authority_epoch": 23,
+     "execution_generation": 2,
+     "admission_id": "ce37dea3f0b74c41bd9acf0eece196ef",
+     "type": "session.info",
+     "session_id": "local-33d83b649ebaf2b5b64c18b712f446edde858a104fd335e5dac7b59c02ae3725",
+     "payload": {
+      "provider": "mistral",
+      "tools": "<dropped>",
+      "system_prompt": "<dropped>",
+      "context_length": 262144,
+      "source": "gui",
+      "model": "mistral-small-latest",
+      "lazy": false,
+      "profile_id": "/home/gsus/.hermes",
+      "desktop_protocol": "hermes-gateway-v1",
+      "profile_name": "default",
+      "cwd": "/home/gsus/kiro",
+      "reasoning_effort": "high",
+      "reasoning_effort_wire": "high",
+      "service_tier": "",
+      "fast": false,
+      "launch_request": "<dropped>",
+      "client": {
+       "kind": "mobile",
+       "name": "kiro-app",
+       "version": "0.1.0"
+      },
+      "title": "Kiro-App Probe photos40 4b2f",
+      "started_at": 1796728524.628768,
+      "last_active_at": 1796728524.628768,
+      "yolo": false,
+      "archived": false,
+      "api_mode": "chat_completions",
+      "tool_count": 40,
+      "credential_hint": "mstr...YIbl"
+     },
+     "replay_epoch": "7170adf21d0b4db5af8d0c355489b4cc",
+     "seq": 8
+    }
+   }
+  },
+  {
+   "dir": "recv",
+   "frame": {
+    "jsonrpc": "2.0",
+    "method": "event",
+    "params": {
+     "authority_epoch": 23,
+     "execution_generation": 2,
+     "admission_id": "ce37dea3f0b74c41bd9acf0eece196ef",
+     "type": "message.complete",
+     "session_id": "local-33d83b649ebaf2b5b64c18b712f446edde858a104fd335e5dac7b59c02ae3725",
+     "payload": {
+      "text": "Stopped before this turn started. Your message was not processed.",
+      "content": "Stopped before this turn started. Your message was not processed.",
+      "admission_id": "ce37dea3f0b74c41bd9acf0eece196ef",
+      "outcome": "cancelled",
+      "status": "interrupted",
+      "usage": {
+       "model": "mistral-small-latest",
+       "input": 0,
+       "output": 0,
+       "reasoning": 0,
+       "prompt": 0,
+       "completion": 0,
+       "total": 0,
+       "calls": 0,
+       "compressions": 0,
+       "active_subagents": 0
+      }
+     },
+     "replay_epoch": "7170adf21d0b4db5af8d0c355489b4cc",
+     "seq": 9
+    }
+   }
+  },
+  {
+   "dir": "recv",
+   "frame": {
+    "jsonrpc": "2.0",
+    "method": "event",
+    "params": {
+     "authority_epoch": 23,
+     "execution_generation": 2,
+     "admission_id": "ce37dea3f0b74c41bd9acf0eece196ef",
+     "type": "session.info",
+     "session_id": "local-33d83b649ebaf2b5b64c18b712f446edde858a104fd335e5dac7b59c02ae3725",
+     "payload": {
+      "stored_session_id": "local-33d83b649ebaf2b5b64c18b712f446edde858a104fd335e5dac7b59c02ae3725",
+      "pending": [],
+      "authority_epoch": 23,
+      "queue_held": false,
+      "desktop_protocol": "hermes-gateway-v1",
+      "running": false,
+      "execution_generation": 2,
+      "revision": 2
+     },
+     "replay_epoch": "7170adf21d0b4db5af8d0c355489b4cc",
+     "seq": 10
+    }
+   }
+  },
+  {
+   "dir": "recv",
+   "frame": {
+    "jsonrpc": "2.0",
+    "method": "event",
+    "params": {
+     "type": "sessions.changed",
+     "session_id": "",
+     "payload": {
+      "profiles": [
+       "default"
+      ],
+      "changes": [
+       {
+        "profile": "default",
+        "seq": 1478,
+        "full_refresh": false,
+        "tree_changed": true,
+        "session_ids": [
+         "local-33d83b649ebaf2b5b64c18b712f446edde858a104fd335e5dac7b59c02ae3725"
+        ]
+       }
+      ],
+      "broadcast_id": "bc5732652e5b4cbe98c9b2588342c11f:1478"
+     }
+    }
+   }
+  },
+  {
+   "dir": "send",
+   "frame": {
+    "jsonrpc": "2.0",
+    "id": 48,
+    "method": "session.resume",
+    "params": {
+     "session_id": "local-33d83b649ebaf2b5b64c18b712f446edde858a104fd335e5dac7b59c02ae3725",
+     "profile": "default"
+    }
+   }
+  },
+  {
+   "dir": "recv",
+   "frame": {
+    "jsonrpc": "2.0",
+    "id": 48,
+    "result": {
+     "session_id": "local-33d83b649ebaf2b5b64c18b712f446edde858a104fd335e5dac7b59c02ae3725",
+     "stored_session_id": "local-33d83b649ebaf2b5b64c18b712f446edde858a104fd335e5dac7b59c02ae3725",
+     "messages": [],
+     "message_count": 0,
+     "todo_state": null,
+     "running": false,
+     "authority_epoch": 23,
+     "replay_epoch": "7170adf21d0b4db5af8d0c355489b4cc",
+     "last_sequence": 10,
+     "subscription_id": "0860d84446d540a6a0e2d8690c1a84b5",
+     "revision": 2,
+     "execution_generation": 2,
+     "pending": [],
+     "queue_held": false,
+     "prompts": [],
+     "info": {
+      "tools": "<dropped>",
+      "skills": "<dropped>",
+      "mcp_servers": "<dropped>",
+      "version": "0.23.6",
+      "release_date": "2026.9.24",
+      "update_behind": 1,
+      "update_command": "hermes update",
+      "branch": "",
+      "project": null,
+      "provider": "mistral",
+      "system_prompt": "<dropped>",
+      "context_length": 262144,
+      "enabled_toolsets": "<dropped>",
+      "tool_availability": "<dropped>",
+      "source": "gui",
+      "model": "mistral-small-latest",
+      "lazy": false,
+      "profile_id": "/home/gsus/.hermes",
+      "desktop_protocol": "hermes-gateway-v1",
+      "profile_name": "default",
+      "cwd": "/home/gsus/kiro",
+      "reasoning_effort": "high",
+      "reasoning_effort_wire": "high",
+      "service_tier": "",
+      "fast": false,
+      "launch_request": "<dropped>",
+      "client": {
+       "kind": "mobile",
+       "name": "kiro-app",
+       "version": "0.1.0"
+      },
+      "title": "Kiro-App Probe photos40 4b2f",
+      "started_at": 1796728524.628768,
+      "last_active_at": 1796728524.628768,
+      "yolo": false,
+      "archived": false,
+      "api_mode": "chat_completions",
+      "tool_count": 40,
+      "credential_hint": "mstr...YIbl",
+      "usage": {
+       "model": "mistral-small-latest",
+       "input": 0,
+       "output": 0,
+       "reasoning": 0,
+       "prompt": 0,
+       "completion": 0,
+       "total": 0,
+       "calls": 0
+      }
+     },
+     "pending_connection": null,
+     "open_requests": []
+    }
+   }
+  },
+  {
+   "dir": "send",
+   "frame": {
+    "jsonrpc": "2.0",
+    "id": 49,
+    "method": "session.mutate",
+    "params": {
+     "session_id": "local-33d83b649ebaf2b5b64c18b712f446edde858a104fd335e5dac7b59c02ae3725",
+     "profile": "default",
+     "request_id": "abeca9ca-0ab1-43b3-ba7b-e750aa5671ec",
+     "expected_revision": 2,
+     "expected_generation": 2,
+     "operation": "delete",
+     "payload": {}
+    }
+   }
+  },
+  {
+   "dir": "recv",
+   "frame": {
+    "jsonrpc": "2.0",
+    "method": "event",
+    "params": {
+     "type": "session.updated",
+     "session_id": "local-33d83b649ebaf2b5b64c18b712f446edde858a104fd335e5dac7b59c02ae3725",
+     "payload": {
+      "session_id": "local-33d83b649ebaf2b5b64c18b712f446edde858a104fd335e5dac7b59c02ae3725",
+      "revision": 3,
+      "execution_generation": 2,
+      "operation": "delete",
+      "deleted_ids": [
+       "local-33d83b649ebaf2b5b64c18b712f446edde858a104fd335e5dac7b59c02ae3725"
+      ]
+     },
+     "replay_epoch": "7170adf21d0b4db5af8d0c355489b4cc",
+     "seq": 11
+    }
+   }
+  },
+  {
+   "dir": "recv",
+   "frame": {
+    "jsonrpc": "2.0",
+    "method": "event",
+    "params": {
+     "type": "sessions.changed",
+     "session_id": "",
+     "payload": {
+      "profiles": [
+       "default"
+      ],
+      "changes": [
+       {
+        "profile": "default",
+        "seq": 1479,
+        "full_refresh": false,
+        "tree_changed": true,
+        "deleted_ids": [
+         "local-33d83b649ebaf2b5b64c18b712f446edde858a104fd335e5dac7b59c02ae3725"
+        ]
+       }
+      ],
+      "broadcast_id": "bc5732652e5b4cbe98c9b2588342c11f:1479"
+     }
+    }
+   }
+  },
+  {
+   "dir": "recv",
+   "frame": {
+    "jsonrpc": "2.0",
+    "id": 49,
+    "result": {
+     "session_id": "local-33d83b649ebaf2b5b64c18b712f446edde858a104fd335e5dac7b59c02ae3725",
+     "revision": 3,
+     "execution_generation": 2,
+     "operation": "delete",
+     "deleted_ids": [
+      "local-33d83b649ebaf2b5b64c18b712f446edde858a104fd335e5dac7b59c02ae3725"
+     ]
+    }
+   }
+  }
+ ],
+ "extra": {
+  "sizes": {
+   "photos": 40,
+   "source_total_bytes": 142696675,
+   "new_jpeg_total_bytes": 5152719,
+   "new_base64_total_chars": 6870356,
+   "new_jpeg_max_bytes": 149464,
+   "budget_bytes": 10485760,
+   "old_pipeline_jpeg_total_bytes": 18316238,
+   "old_pipeline_base64_total_chars": 24421648,
+   "per_image_new_bytes": [
+    123697,
+    130590,
+    124890,
+    145691,
+    124482,
+    128485,
+    127511,
+    124774,
+    131970,
+    124119,
+    130654,
+    136448,
+    119390,
+    135669,
+    130293,
+    128932,
+    142846,
+    136883,
+    122844,
+    101558,
+    126139,
+    149464,
+    126229,
+    116395,
+    120707,
+    128472,
+    125815,
+    128110,
+    126229,
+    121276,
+    "...<10 more>"
+   ]
+  },
+  "outcome": {
+   "attached": 40,
+   "tries": [
+    {
+     "attachments": 40,
+     "accepted": false,
+     "result": {},
+     "error": {
+      "code": 4001,
+      "message": "invalid_params",
+      "data": {
+       "reason": "invalid_params"
+      }
+     }
+    },
+    {
+     "attachments": 11,
+     "accepted": false,
+     "result": {},
+     "error": {
+      "code": 4001,
+      "message": "invalid_params",
+      "data": {
+       "reason": "invalid_params"
+      }
+     }
+    },
+    {
+     "attachments": 10,
+     "accepted": true,
+     "result": {
+      "admission_id": "ce37dea3f0b74c41bd9acf0eece196ef",
+      "ref": {
+       "profile_id": "/home/gsus/.hermes",
+       "session_id": "local-33d83b649ebaf2b5b64c18b712f446edde858a104fd335e5dac7b59c02ae3725"
+      },
+      "sequence": 1133,
+      "status": "queued",
+      "outcome": null,
+      "authority_epoch": 23,
+      "execution_generation": null
+     },
+     "error": null,
+     "turn_end": {
+      "status": "interrupted",
+      "outcome": "cancelled"
+     }
+    }
+   ],
+   "deleted": true
+  }
+ }
+}

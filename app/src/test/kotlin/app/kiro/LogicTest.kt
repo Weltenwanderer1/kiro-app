@@ -72,10 +72,11 @@ class AttachmentPolicyTest {
     fun downscaleMath() {
         assertEquals(1, AttachmentPolicy.sampleSize(1600, 1200))
         assertEquals(2, AttachmentPolicy.sampleSize(4608, 3456)) // S25 Ultra 12 MP photo: sample 2 -> 2304 px, then scale
-        assertEquals(2, AttachmentPolicy.sampleSize(8000, 6000)) // 4000 px, then scaled to 2048
-        assertEquals(4, AttachmentPolicy.sampleSize(16000, 12000))
+        assertEquals(4, AttachmentPolicy.sampleSize(8000, 6000)) // 2000 px, then scaled to 1568
+        assertEquals(8, AttachmentPolicy.sampleSize(16000, 12000)) // 200 MP: 2000 px, a 12 MB bitmap instead of 768 MB
+        assertEquals(1, AttachmentPolicy.sampleSize(4000, 3000, maxEdge = 2100)) // a larger target samples less
         assertEquals(1f, AttachmentPolicy.scaleFor(1000, 800), 0f)
-        assertEquals(2048f / 2304f, AttachmentPolicy.scaleFor(2304, 1728), 1e-6f)
+        assertEquals(1568f / 2304f, AttachmentPolicy.scaleFor(2304, 1728), 1e-6f)
     }
 
     @Test

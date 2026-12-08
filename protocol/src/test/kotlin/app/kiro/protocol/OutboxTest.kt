@@ -44,8 +44,13 @@ class OutboxTest {
         override suspend fun steer(profile: String, sessionId: String, generation: Long, text: String) = "queued"
         override suspend fun answerClarify(profile: String, sessionId: String, p: ChatItem.Prompt, answer: String) = Unit
         override suspend fun answerApproval(profile: String, sessionId: String, p: ChatItem.Prompt, choice: String) = Unit
-        override suspend fun attachImage(profile: String, sessionId: String, base64: String, filename: String) =
-            StagedImage(filename, "/up/$filename", "image/jpeg").also { log += "image:$filename" }
+        /** Simulates the heap running out while an image goes over the wire. */
+        var oomOnImage = false
+        override suspend fun attachImage(profile: String, sessionId: String, base64: String, filename: String): StagedImage {
+            if (oomOnImage) throw OutOfMemoryError("test")
+            log += "image:$filename"
+            return StagedImage(filename, "/up/$filename", "image/jpeg")
+        }
         override suspend fun attachFile(profile: String, sessionId: String, dataUrl: String, name: String) =
             StagedFile(name, "/att/$name", "@file:/att/$name").also { log += "file:$name" }
         override suspend fun eventsSince(profile: String, sessionId: String, lastSeq: Long, epoch: String?) = ReplayResult(emptyList(), snapshotRequired = true, truncated = false)
@@ -59,6 +64,8 @@ class OutboxTest {
         val stored = mutableMapOf<String, List<OutgoingAttachment>>()
         var failStash = false
         var failLoad = false
+        var oomLoad = false
+        var onLoad: (QueuedAttachment) -> Unit = {}
         override suspend fun stash(messageId: String, attachments: List<OutgoingAttachment>): List<QueuedAttachment> {
             if (failStash) throw java.io.IOException("voll")
             stored[messageId] = attachments
@@ -66,6 +73,8 @@ class OutboxTest {
         }
         override suspend fun load(a: QueuedAttachment): OutgoingAttachment {
             if (failLoad) throw java.io.IOException("weg")
+            if (oomLoad) throw OutOfMemoryError("test")
+            onLoad(a)
             val (id, i) = a.path.split("/")
             return stored.getValue(id)[i.toInt()]
         }
@@ -384,6 +393,48 @@ class OutboxTest {
         r.goOnline(scope = this)
         assertTrue(r.backend.sent.isEmpty())
         assertEquals(true, r.outbox.items.value.single().error?.contains("Anhang"))
+    }
+
+    @Test
+    fun queuedFilesAreReadAndUploadedOneByOne() = runTest {
+        val r = Rig(this, connected = false)
+        r.controller.open("s1")
+        r.controller.send("Fotos", listOf(OutgoingAttachment.Image("a.jpg", "QUJD"), OutgoingAttachment.Image("b.jpg", "QUJD"), OutgoingAttachment.Image("c.jpg", "QUJD")))
+        runCurrent()
+        r.files.onLoad = { r.backend.log += "load:${it.displayName}" }
+        r.goOnline(scope = this)
+        val io = r.backend.log.filter { it.startsWith("load:") || it.startsWith("image:") }
+        assertEquals(listOf("load:a.jpg", "image:a.jpg", "load:b.jpg", "image:b.jpg", "load:c.jpg", "image:c.jpg"), io)
+        assertEquals(listOf("Fotos"), r.texts())
+    }
+
+    @Test
+    fun outOfMemoryWhileSendingFromTheQueueIsAMessageNotACrash() = runTest {
+        val r = Rig(this, connected = false)
+        r.controller.open("s1")
+        r.controller.send("Fotos", listOf(OutgoingAttachment.Image("a.jpg", "QUJD")))
+        runCurrent()
+        r.files.oomLoad = true
+        r.goOnline(scope = this)
+        assertTrue(r.backend.sent.isEmpty())
+        val q = r.outbox.items.value.single()
+        assertEquals(TOO_MANY_IMAGES, q.error)
+        assertEquals("the message stays in the queue", "Fotos", q.text)
+    }
+
+    @Test
+    fun outOfMemoryWhileSendingIsAFailedBubbleNotACrash() = runTest {
+        val r = Rig(this, connected = true)
+        r.controller.open("s1")
+        r.backend.oomOnImage = true
+        assertFalse(r.controller.send("Foto", listOf(OutgoingAttachment.Image("a.jpg", "QUJD"))))
+        val bubble = r.controller.state.value.chat.items.single() as ChatItem.User
+        assertEquals(SendState.FAILED, bubble.sendState)
+        assertEquals(TOO_MANY_IMAGES, bubble.error)
+        // "Erneut senden" works once memory is back.
+        r.backend.oomOnImage = false
+        r.controller.retry(bubble.id)
+        assertEquals(listOf("Foto"), r.texts())
     }
 
     @Test

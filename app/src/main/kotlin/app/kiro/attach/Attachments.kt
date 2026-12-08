@@ -27,8 +27,7 @@ class AttachmentTooLarge(val limitBytes: Long) : Exception("Datei ist größer a
 /** Size and type rules, separate from Android so they are unit-tested. */
 object AttachmentPolicy {
     const val MAX_FILE_BYTES = 15L * 1024 * 1024
-    const val MAX_IMAGE_EDGE = 2048
-    const val JPEG_QUALITY = 85
+    // Image size and quality: see [ImageBudget] (one budget per message since 0.9.8).
 
     /** 0.9.5: photos in one go from the picker (was 5). */
     const val MAX_PHOTOS = 40
@@ -51,7 +50,7 @@ object AttachmentPolicy {
     fun isInlineImage(mime: String): Boolean = mime.lowercase() in setOf("image/jpeg", "image/jpg", "image/png", "image/webp")
 
     /** Power-of-two `inSampleSize` that brings the longer edge to at most [maxEdge] while staying >= it. */
-    fun sampleSize(width: Int, height: Int, maxEdge: Int = MAX_IMAGE_EDGE): Int {
+    fun sampleSize(width: Int, height: Int, maxEdge: Int = ImageBudget.MAX_EDGE): Int {
         var sample = 1
         var edge = maxOf(width, height)
         while (edge / 2 >= maxEdge) {
@@ -62,7 +61,7 @@ object AttachmentPolicy {
     }
 
     /** Final scale factor after sampling (1.0 = no further scaling). */
-    fun scaleFor(width: Int, height: Int, maxEdge: Int = MAX_IMAGE_EDGE): Float {
+    fun scaleFor(width: Int, height: Int, maxEdge: Int = ImageBudget.MAX_EDGE): Float {
         val edge = maxOf(width, height)
         return if (edge <= maxEdge) 1f else maxEdge.toFloat() / edge
     }
@@ -118,42 +117,69 @@ class AttachmentReader(private val context: Context) {
     fun adopt(file: File, mime: String): DraftAttachment =
         DraftAttachment(UUID.randomUUID().toString(), file.absolutePath, file.name, mime)
 
-    /** Reads, downscales (images) and base64-encodes for the wire. Runs off the main thread. */
-    suspend fun toOutgoing(d: DraftAttachment): OutgoingAttachment = withContext(Dispatchers.IO) {
-        if (d.isImage) {
-            val jpeg = downscaleToJpeg(d.file)
-            val name = d.displayName.substringBeforeLast('.') + ".jpg"
-            OutgoingAttachment.Image(name, Base64.encodeToString(jpeg, Base64.NO_WRAP))
-        } else {
-            val b64 = Base64.encodeToString(d.file.readBytes(), Base64.NO_WRAP)
-            OutgoingAttachment.File(d.displayName, "data:${d.mime};base64,$b64")
-        }
-    }
+    /**
+     * Prepares all attachments of one message for the wire: images one after the other against the shared budget, an
+     * OutOfMemoryError caught (one retry with a smaller budget). Runs off the main thread; the drafts stay untouched.
+     */
+    suspend fun prepare(drafts: List<DraftAttachment>): Prepared = OutgoingPreparer(::toOutgoing).prepare(drafts)
 
-    private fun downscaleToJpeg(file: File): ByteArray {
+    /** Reads, downscales (images, to [target]) and base64-encodes for the wire. Runs off the main thread. */
+    suspend fun toOutgoing(d: DraftAttachment, target: ImageTarget = ImageBudget.target(1, 1, ImageBudget.TOTAL_BYTES.toLong())): OutgoingAttachment =
+        withContext(Dispatchers.IO) {
+            if (d.isImage) {
+                val jpeg = downscaleToJpeg(d.file, target)
+                val name = d.displayName.substringBeforeLast('.') + ".jpg"
+                OutgoingAttachment.Image(name, Base64.encodeToString(jpeg, Base64.NO_WRAP))
+            } else {
+                val b64 = Base64.encodeToString(d.file.readBytes(), Base64.NO_WRAP)
+                OutgoingAttachment.File(d.displayName, "data:${d.mime};base64,$b64")
+            }
+        }
+
+    /**
+     * Decodes at the smallest sample size that still covers [ImageTarget.maxEdge], turns/scales in one step, and encodes. One
+     * bitmap (two while scaling) is alive at a time, each recycled at once; the result is a few hundred KB.
+     */
+    private fun downscaleToJpeg(file: File, target: ImageTarget): ByteArray {
         val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
         BitmapFactory.decodeFile(file.path, bounds)
-        val opts = BitmapFactory.Options().apply { inSampleSize = AttachmentPolicy.sampleSize(bounds.outWidth, bounds.outHeight) }
+        val opts = BitmapFactory.Options().apply { inSampleSize = AttachmentPolicy.sampleSize(bounds.outWidth, bounds.outHeight, target.maxEdge) }
         var bmp = BitmapFactory.decodeFile(file.path, opts) ?: throw IllegalStateException("Bild nicht lesbar")
-        val scale = AttachmentPolicy.scaleFor(bmp.width, bmp.height)
-        val rotation = runCatching {
-            when (ExifInterface(file.path).getAttributeInt(ExifInterface.TAG_ORIENTATION, ExifInterface.ORIENTATION_NORMAL)) {
-                ExifInterface.ORIENTATION_ROTATE_90 -> 90f
-                ExifInterface.ORIENTATION_ROTATE_180 -> 180f
-                ExifInterface.ORIENTATION_ROTATE_270 -> 270f
-                else -> 0f
+        try {
+            var rotation = runCatching {
+                when (ExifInterface(file.path).getAttributeInt(ExifInterface.TAG_ORIENTATION, ExifInterface.ORIENTATION_NORMAL)) {
+                    ExifInterface.ORIENTATION_ROTATE_90 -> 90f
+                    ExifInterface.ORIENTATION_ROTATE_180 -> 180f
+                    ExifInterface.ORIENTATION_ROTATE_270 -> 270f
+                    else -> 0f
+                }
+            }.getOrDefault(0f)
+            var edge = target.maxEdge
+            var quality = target.quality
+            while (true) {
+                val scale = AttachmentPolicy.scaleFor(bmp.width, bmp.height, edge)
+                if (scale < 1f || rotation != 0f) {
+                    val m = Matrix().apply { postScale(scale, scale); postRotate(rotation) }
+                    val next = Bitmap.createBitmap(bmp, 0, 0, bmp.width, bmp.height, m, true)
+                    if (next !== bmp) bmp.recycle()
+                    bmp = next
+                    rotation = 0f // turned once
+                }
+                val out = ByteArrayOutputStream(target.maxBytes.coerceIn(16 * 1024, 4 * 1024 * 1024))
+                while (true) {
+                    out.reset()
+                    bmp.compress(Bitmap.CompressFormat.JPEG, quality, out)
+                    if (out.size() <= target.maxBytes || quality <= target.minQuality) break
+                    quality = maxOf(target.minQuality, quality - 5)
+                }
+                // Still too big at the lowest quality (a noisy photo): a smaller edge, down to the hard floor.
+                val smaller = (maxOf(bmp.width, bmp.height) * 0.85f).toInt()
+                if (out.size() <= target.maxBytes || smaller < target.minEdge) return out.toByteArray()
+                edge = smaller
             }
-        }.getOrDefault(0f)
-        if (scale < 1f || rotation != 0f) {
-            val m = Matrix().apply { postScale(scale, scale); postRotate(rotation) }
-            val next = Bitmap.createBitmap(bmp, 0, 0, bmp.width, bmp.height, m, true)
-            if (next !== bmp) bmp.recycle()
-            bmp = next
+        } finally {
+            bmp.recycle()
         }
-        val out = ByteArrayOutputStream()
-        bmp.compress(Bitmap.CompressFormat.JPEG, AttachmentPolicy.JPEG_QUALITY, out)
-        bmp.recycle()
-        return out.toByteArray()
     }
 
     /** Deletes every staged outgoing file (sign-out). */

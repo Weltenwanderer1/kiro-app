@@ -28,6 +28,9 @@ sealed interface OutgoingAttachment {
     data class File(override val displayName: String, val dataUrl: String) : OutgoingAttachment
 }
 
+/** Shown when the images of a message do not fit into memory (preparing, sending or sending again from the queue). */
+const val TOO_MANY_IMAGES = "Zu viele/zu große Bilder – bitte in zwei Nachrichten aufteilen"
+
 data class ChatScreenState(
     val chat: ChatState = ChatState(),
     val sessionId: String? = null,
@@ -395,15 +398,26 @@ class ChatController(
             }
             setUserState(localId, SendState.FAILED, describe(e, "Senden fehlgeschlagen"))
             return false
+        } catch (e: OutOfMemoryError) {
+            // An Error, not an Exception: the bubble turns red (with retry) instead of the app dying.
+            setUserState(localId, SendState.FAILED, TOO_MANY_IMAGES)
+            return false
         }
     }
 
     /** Uploads the attachments and submits the prompt; the one place where a message goes to the gateway. */
-    private suspend fun submitTo(sid: String, text: String, attachments: List<OutgoingAttachment>, submissionId: String, voice: VoiceTurn?, queued: Boolean = false): Admission {
+    private suspend fun submitTo(sid: String, text: String, attachments: List<OutgoingAttachment>, submissionId: String, voice: VoiceTurn?, queued: Boolean = false): Admission =
+        submitTo(sid, text, attachments.size, { attachments[it] }, submissionId, voice, queued)
+
+    /**
+     * Same, with the attachments fetched one at a time by [attachmentAt]: a queued message reads its (encrypted) file, uploads
+     * it and lets go of it before the next one, so its images are never all in memory together.
+     */
+    private suspend fun submitTo(sid: String, text: String, count: Int, attachmentAt: suspend (Int) -> OutgoingAttachment, submissionId: String, voice: VoiceTurn?, queued: Boolean = false): Admission {
         val images = mutableListOf<StagedImage>()
         val refs = mutableListOf<String>()
-        for (a in attachments) {
-            when (a) {
+        for (i in 0 until count) {
+            when (val a = attachmentAt(i)) {
                 is OutgoingAttachment.Image -> images += backend.attachImage(profile, sid, a.base64, a.displayName)
                 is OutgoingAttachment.File -> refs += backend.attachFile(profile, sid, a.dataUrl, a.displayName).refText
             }
@@ -439,6 +453,9 @@ class ChatController(
         } catch (e: Exception) {
             runCatching { outboxFiles?.delete(submissionId) }
             return false
+        } catch (e: OutOfMemoryError) {
+            runCatching { outboxFiles?.delete(submissionId) }
+            return false // the message then shows as not sent (retry), instead of the app dying
         }
         ob.add(QueuedMessage(submissionId, profile, sessionId, text, stored, clock()))
         _state.update { it.copy(error = null) }
@@ -486,12 +503,17 @@ class ChatController(
     /** One pass of the drain: [m] goes to the gateway; on success it leaves the queue. */
     private suspend fun deliverQueued(m: QueuedMessage): DeliveryResult {
         val ob = outbox ?: return DeliveryResult.Failed("Warteschlange nicht verfügbar")
-        val atts = try {
-            m.attachments.map { a -> (outboxFiles ?: throw IllegalStateException("keine Dateien")).load(a) }
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: Exception) {
-            return DeliveryResult.Failed("Anhang nicht mehr lesbar – bearbeiten oder verwerfen")
+        val files = outboxFiles
+        if (files == null && m.attachments.isNotEmpty()) return DeliveryResult.Failed("Anhang nicht mehr lesbar – bearbeiten oder verwerfen")
+        // Read one by one while uploading (see submitTo), not all at once.
+        val atts = QueuedFiles(m.attachments.map { it.displayName }) { i ->
+            try {
+                files!!.load(m.attachments[i])
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                throw AttachmentUnreadable(e)
+            }
         }
         try {
             val open = _state.value.readOnly == null && currentConversation() == m.conversation
@@ -502,20 +524,30 @@ class ChatController(
             return DeliveryResult.Sent
         } catch (e: CancellationException) {
             throw e
+        } catch (e: AttachmentUnreadable) {
+            return DeliveryResult.Failed("Anhang nicht mehr lesbar – bearbeiten oder verwerfen")
+        } catch (e: OutOfMemoryError) {
+            // An Error, not an Exception: without this the app would die in the background drain.
+            return DeliveryResult.Failed(TOO_MANY_IMAGES)
         } catch (e: Exception) {
             return if (e.isConnectionProblem()) DeliveryResult.Offline else DeliveryResult.Failed(describe(e, "Senden fehlgeschlagen"))
         }
     }
 
+    /** The files of a queued message, read one at a time. */
+    private class QueuedFiles(val names: List<String>, val at: suspend (Int) -> OutgoingAttachment)
+
+    private class AttachmentUnreadable(cause: Throwable) : Exception(cause)
+
     /** The queued message belongs to the chat on screen: it ends up as an ordinary bubble in it. */
-    private suspend fun deliverToOpenChat(m: QueuedMessage, atts: List<OutgoingAttachment>) {
+    private suspend fun deliverToOpenChat(m: QueuedMessage, atts: QueuedFiles) {
         val sid = ensureSession()
         if (m.sessionId == null) outbox?.bindDraft(profile, sid)
         if (_state.value.pending != null) flushPicks()
-        val adm = submitTo(sid, m.text, atts, m.id, null)
+        val adm = submitTo(sid, m.text, atts.names.size, atts.at, m.id, null)
         val due = m.scheduledForMs
         val bubble = ChatItem.User(
-            "l:${m.id}", m.text, atts.map { it.displayName },
+            "l:${m.id}", m.text, atts.names,
             if (adm.queued && _state.value.chat.running) SendState.QUEUED else SendState.SENT,
             note = due?.let { ScheduleText.sentNote(it, clock(), SchedulePolicy.isLate(it, clock())) },
         )
@@ -523,13 +555,13 @@ class ChatController(
     }
 
     /** The user went to another chat while offline: send into the queued one without opening it. */
-    private suspend fun deliverDetached(m: QueuedMessage, atts: List<OutgoingAttachment>) {
+    private suspend fun deliverDetached(m: QueuedMessage, atts: QueuedFiles) {
         val existing = m.sessionId
         val snap = if (existing == null) backend.createSession(profile) else backend.resumeSession(profile, existing)
         val sid = existing ?: snap.sessionId
         if (existing == null) outbox?.bindDraft(profile, sid)
         try {
-            submitTo(sid, m.text, atts, m.id, null)
+            submitTo(sid, m.text, atts.names.size, atts.at, m.id, null)
         } finally {
             snap.subscriptionId?.let { sub -> runCatching { backend.detach(sid, sub) } }
         }
