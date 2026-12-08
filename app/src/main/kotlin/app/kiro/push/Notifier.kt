@@ -27,6 +27,12 @@ interface PushNotifier {
 
     /** The offline queue sent [count] messages while the app was in the background (0.5). */
     fun queueSent(count: Int) {}
+
+    /** 0.9.4: a scheduled message went out while the app was in the background; [late]: later than planned (offline at the time, or the phone was off). */
+    fun scheduledSent(profile: String, dueAtMs: Long, sentAtMs: Long, late: Boolean) {}
+
+    /** 0.9.4: a scheduled message is due but cannot go out (not signed in, or the server refused it): it waits in the app, this says so. */
+    fun scheduledStuck(profile: String, id: String, reason: String) {}
 }
 
 object PushChannels {
@@ -141,7 +147,44 @@ object NotificationFactory {
             .build()
     }
 
+    /**
+     * 0.9.4: "Geplante Nachricht gesendet" / "… verspätet gesendet". Never the text of the message (it stays private, also on the lock
+     * screen, where nothing but the headline of the public version shows).
+     */
+    fun scheduledSent(context: Context, profile: String, dueAtMs: Long, sentAtMs: Long, late: Boolean): Notification {
+        val name = Contacts.byProfile(profile).name
+        val tap = openApp(context, MainActivity.intentFor(context, profile), SCHEDULED_REQUEST + indexOf(profile))
+        return NotificationCompat.Builder(context, PushChannels.REPORTS)
+            .setSmallIcon(R.drawable.ic_stat_kiro)
+            .setContentTitle(if (late) "Geplante Nachricht an $name verspätet gesendet" else "Geplante Nachricht an $name gesendet")
+            .setContentText(app.kiro.protocol.ScheduleText.sentNote(dueAtMs, sentAtMs, late))
+            .setCategory(NotificationCompat.CATEGORY_STATUS)
+            .setAutoCancel(true)
+            .setContentIntent(tap)
+            .also { hideOnLockScreen(it, context, PushChannels.REPORTS, "Geplante Nachricht gesendet") }
+            .build()
+    }
+
+    fun scheduledStuck(context: Context, profile: String, reason: String): Notification {
+        val name = Contacts.byProfile(profile).name
+        val tap = openApp(context, MainActivity.intentFor(context, profile), SCHEDULED_REQUEST + indexOf(profile))
+        return NotificationCompat.Builder(context, PushChannels.IMPORTANT)
+            .setSmallIcon(R.drawable.ic_stat_kiro)
+            .setContentTitle("Geplante Nachricht an $name nicht gesendet")
+            .setContentText(reason)
+            .setCategory(NotificationCompat.CATEGORY_STATUS)
+            .setAutoCancel(true)
+            .setContentIntent(tap)
+            .also { hideOnLockScreen(it, context, PushChannels.IMPORTANT, "Geplante Nachricht nicht gesendet") }
+            .build()
+    }
+
+    /** One notification per scheduled message, so a second one does not replace the first. */
+    fun scheduledNotificationId(id: String) = SCHEDULED_NOTIFICATION_BASE + (id.hashCode() and 0xFFF)
+
     const val STATUS_ID = 1
+    private const val SCHEDULED_REQUEST = 300
+    private const val SCHEDULED_NOTIFICATION_BASE = 9200
     private const val QUEUE_REQUEST = 2
     const val QUEUE_NOTIFICATION_ID = 9100
     private const val STATUS_REQUEST = 1
@@ -192,4 +235,10 @@ class AndroidNotifier(private val context: Context, private val car: CarConversa
         poster.post(NotificationFactory.turnNotificationId(profile, true), NotificationFactory.needsYou(context, profile))
 
     override fun queueSent(count: Int) = poster.post(NotificationFactory.QUEUE_NOTIFICATION_ID, NotificationFactory.queueSent(context, count))
+
+    override fun scheduledSent(profile: String, dueAtMs: Long, sentAtMs: Long, late: Boolean) =
+        poster.post(NotificationFactory.scheduledNotificationId("$profile:$dueAtMs"), NotificationFactory.scheduledSent(context, profile, dueAtMs, sentAtMs, late))
+
+    override fun scheduledStuck(profile: String, id: String, reason: String) =
+        poster.post(NotificationFactory.scheduledNotificationId(id), NotificationFactory.scheduledStuck(context, profile, reason))
 }

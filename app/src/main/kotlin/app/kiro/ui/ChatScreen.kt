@@ -7,6 +7,7 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
 import androidx.compose.foundation.background
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectTapGestures
@@ -122,6 +123,13 @@ class ChatActions(
     val onQueuedEdit: (String) -> Unit = {},
     /** "Verwerfen". */
     val onQueuedDiscard: (String) -> Unit = {},
+    /** 0.9.4: the send button was held ("Senden planen"). */
+    val onSchedule: () -> Unit = {},
+    /** 0.9.4: a scheduled message in the chat: "Zeit ändern", "Jetzt senden", "Bearbeiten", "Löschen". */
+    val onScheduledChangeTime: (String) -> Unit = {},
+    val onScheduledSendNow: (String) -> Unit = {},
+    val onScheduledEdit: (String) -> Unit = {},
+    val onScheduledDelete: (String) -> Unit = {},
 )
 
 /**
@@ -192,6 +200,8 @@ fun ChatScreen(
     commands: SlashCatalogState = SlashCatalogState(),
     /** Messages of this chat that wait for a connection, oldest first; shown below the conversation. */
     queued: List<QueuedMessage> = emptyList(),
+    /** 0.9.4: messages of this chat planned for later, soonest first; shown below the waiting ones with a clock and their time. */
+    scheduled: List<app.kiro.protocol.ScheduledMessage> = emptyList(),
     /** Raised by the widget's "Schreiben": every increase puts the cursor in the composer and opens the keyboard. */
     focusRequest: Int = 0,
     /** Search hit (0.7): the start of a message to scroll to once the chat is open; older pages are loaded on the way, a few at most. */
@@ -229,8 +239,8 @@ fun ChatScreen(
     // The list: [older] rows queued [typing] [end]. The 1 dp "end" item is what we scroll to: it is always last, so the list
     // lands with the bottom of the last message at the bottom edge, however tall that message is.
     val showTyping = chat.running && chat.items.lastOrNull() !is ChatItem.Assistant && !chat.hasOpenPrompt
-    val endIndex = (if (screen.historyCursor != null) 1 else 0) + rows.size + queued.size + (if (showTyping) 1 else 0)
-    val listShown = !screen.loading && !(rows.isEmpty() && queued.isEmpty() && chat.items.isEmpty())
+    val endIndex = (if (screen.historyCursor != null) 1 else 0) + rows.size + queued.size + scheduled.size + (if (showTyping) 1 else 0)
+    val listShown = !screen.loading && !(rows.isEmpty() && queued.isEmpty() && scheduled.isEmpty() && chat.items.isEmpty())
 
     LaunchedEffect(findText, findSession, rows, screen.loading, screen.olderLoading, screen.sessionId) {
         if (findText == null || screen.loading || screen.olderLoading) return@LaunchedEffect
@@ -337,6 +347,13 @@ fun ChatScreen(
                     }
                     items(queued, key = { "o:" + it.id }) { m ->
                         QueuedBubble(m, onSendNow = { actions.onQueuedSendNow(m.id) }, onEdit = { actions.onQueuedEdit(m.id) }, onDiscard = { actions.onQueuedDiscard(m.id) })
+                    }
+                    items(scheduled, key = { "t:" + it.id }) { m ->
+                        ScheduledBubble(
+                            m, System.currentTimeMillis(),
+                            onChangeTime = { actions.onScheduledChangeTime(m.id) }, onSendNow = { actions.onScheduledSendNow(m.id) },
+                            onEdit = { actions.onScheduledEdit(m.id) }, onDelete = { actions.onScheduledDelete(m.id) },
+                        )
                     }
                     if (showTyping) {
                         item(key = "typing") { TypingDots() }
@@ -541,11 +558,34 @@ private fun Composer(contact: Contact, draft: Draft, running: Boolean, actions: 
                 if (running && draft.text.isNotBlank()) {
                     TextButton(onClick = actions.onSteer) { Text("Umlenken") }
                 }
-                IconButton(
-                    onClick = actions.onSend, enabled = hasContent,
-                    colors = IconButtonDefaults.iconButtonColors(containerColor = KiroColors.AccentFill, disabledContainerColor = KiroColors.SurfaceHigh, contentColor = KiroColors.OnUser, disabledContentColor = KiroColors.TextSoft),
-                ) { Icon(Icons.Default.Send, contentDescription = if (running) "In Warteschlange" else "Senden") }
+                SendButton(enabled = hasContent, running = running, onSend = actions.onSend, onSchedule = actions.onSchedule)
             }
         }
+    }
+}
+
+/**
+ * The send button (0.9.4). A tap sends as before. Holding it - with a short buzz, so the finger knows - opens "Senden planen". The
+ * long press is also offered to TalkBack as an action ("Senden planen"). The look is the one of the old icon button: a blue disc,
+ * 48 dp, white arrow.
+ */
+@OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
+@Composable
+internal fun SendButton(enabled: Boolean, running: Boolean, onSend: () -> Unit, onSchedule: () -> Unit, modifier: Modifier = Modifier) {
+    val haptic = androidx.compose.ui.platform.LocalHapticFeedback.current
+    Box(
+        modifier.size(48.dp).clip(CircleShape).background(if (enabled) KiroColors.AccentFill else KiroColors.SurfaceHigh)
+            .combinedClickable(
+                enabled = enabled, role = Role.Button, onClick = onSend,
+                onLongClickLabel = "Senden planen",
+                onLongClick = {
+                    haptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.LongPress)
+                    onSchedule()
+                },
+            )
+            .semantics { contentDescription = if (running) "In Warteschlange" else "Senden" },
+        contentAlignment = Alignment.Center,
+    ) {
+        Icon(Icons.Default.Send, contentDescription = null, tint = if (enabled) KiroColors.OnUser else KiroColors.TextSoft)
     }
 }

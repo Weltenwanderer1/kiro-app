@@ -74,6 +74,7 @@ class EncryptedOutboxStorage(private val file: File, private val box: SecureBox)
                             put("at", m.createdAtMs)
                             put("status", m.status.name)
                             m.error?.let { put("error", it) }
+                            m.scheduledForMs?.let { put("due", it) }
                             put(
                                 "files",
                                 JsonArray(
@@ -111,6 +112,7 @@ class EncryptedOutboxStorage(private val file: File, private val box: SecureBox)
                     createdAtMs = o.long("at") ?: 0L,
                     status = runCatching { QueueStatus.valueOf(o.str("status").orEmpty()) }.getOrDefault(QueueStatus.WAITING),
                     error = o.str("error")?.takeIf { it.isNotBlank() },
+                    scheduledForMs = o.long("due"),
                 )
             }
         }

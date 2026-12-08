@@ -49,6 +49,11 @@ data class QueuedMessage(
     val status: QueueStatus = QueueStatus.WAITING,
     /** Why the last try was refused by the server (short German text); null while it just waits for the connection. */
     val error: String? = null,
+    /**
+     * 0.9.4: the time the user planned this message for ("Senden planen"); null for an ordinary queued message. Such a message is
+     * [QueueStatus.FORCED] from the moment it is due: it is never held back for its age, because the wait was the user's wish.
+     */
+    val scheduledForMs: Long? = null,
 ) {
     /** Messages of one conversation keep their order; different conversations do not wait for each other. */
     val conversation: String get() = conversationKey(sessionId)
@@ -92,6 +97,7 @@ class Outbox(
     val items: StateFlow<List<QueuedMessage>> = _items.asStateFlow()
 
     @Volatile private var loaded = false
+    private val loadedLatch = java.util.concurrent.CountDownLatch(1)
 
     /** Merges what the storage held (call once, off the main thread); what was queued in the meantime stays behind it. */
     fun load(stored: List<QueuedMessage>) {
@@ -102,6 +108,23 @@ class Outbox(
         loaded = true
         val snapshot = _items.value
         writer.execute { runCatching { storage.save(snapshot) } }
+        loadedLatch.countDown()
+    }
+
+    /** Waits until [load] ran (the stored queue is in memory). False after [timeoutMs]. Call off the main thread. */
+    fun awaitLoaded(timeoutMs: Long = 5_000): Boolean = loadedLatch.await(timeoutMs, java.util.concurrent.TimeUnit.MILLISECONDS)
+
+    /**
+     * Waits until every change made so far is on disk (0.9.4: a scheduled message may only leave its own list once it is safe here).
+     * False when the queue was never loaded or the disk did not answer within [timeoutMs]. Call off the main thread.
+     */
+    fun sync(timeoutMs: Long = 4_000): Boolean {
+        val start = System.nanoTime()
+        if (!loadedLatch.await(timeoutMs, java.util.concurrent.TimeUnit.MILLISECONDS)) return false
+        val done = java.util.concurrent.CountDownLatch(1)
+        writer.execute { done.countDown() }
+        val left = timeoutMs - (System.nanoTime() - start) / 1_000_000
+        return done.await(left.coerceAtLeast(1), java.util.concurrent.TimeUnit.MILLISECONDS)
     }
 
     /** Appends [m]; false when its id is already queued. */

@@ -81,6 +81,8 @@ fun UserBubble(item: ChatItem.User, onRetry: () -> Unit) {
             }
             SendState.SENT -> Unit
         }
+        // 0.9.4: a message that was planned; says when it went out and whether that was later than planned.
+        item.note?.let { Hint("⏰ $it") }
     }
 }
 

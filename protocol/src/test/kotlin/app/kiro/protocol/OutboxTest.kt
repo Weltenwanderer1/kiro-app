@@ -82,7 +82,11 @@ class OutboxTest {
 
     private val sameThread = java.util.concurrent.Executor { it.run() }
 
-    private inner class Rig(scope: TestScope, connected: Boolean, stored: List<QueuedMessage> = emptyList(), val storage: MemStorage = MemStorage()) {
+    private inner class Rig(
+        scope: TestScope, connected: Boolean, stored: List<QueuedMessage> = emptyList(), val storage: MemStorage = MemStorage(),
+        val scheduled: ScheduledStore? = null,
+    ) {
+        val delivered = mutableListOf<QueuedMessage>()
         val backend = FakeBackend()
         val files = FakeFiles()
         val events = MutableSharedFlow<IncomingFrame.Event>(extraBufferCapacity = 64)
@@ -94,7 +98,7 @@ class OutboxTest {
         val controller = ChatController(
             "default", backend, scope.backgroundScope, events, connection,
             outbox = outbox, outboxFiles = files, clock = { now }, onQueueSent = { sentNotices += it },
-            newSubmissionId = { "m${++n}" },
+            newSubmissionId = { "m${++n}" }, scheduled = scheduled, onDelivered = { delivered += it },
         )
 
         init { controller.attach(); scope.runCurrent() }
@@ -389,6 +393,122 @@ class OutboxTest {
         r.backend.submitFailures += NotConnectedException()
         assertFalse(r.controller.send("gesprochen", voice = VoiceTurn(interrupted = false)))
         assertTrue(r.outbox.items.value.isEmpty())
+    }
+
+    // ---- 0.9.4: scheduled messages arrive in the queue as FORCED messages with their planned time ----
+
+    private fun due(id: String, text: String, plannedFor: Long, session: String? = "s1") =
+        QueuedMessage(id, "default", session, text, emptyList(), plannedFor, QueueStatus.FORCED, scheduledForMs = plannedFor)
+
+    @Test
+    fun aScheduledMessageThatIsDueWhileOfflineGoesOutWhenTheConnectionIsBackAndIsMarkedLate() = runTest {
+        val r = Rig(this, connected = false)
+        r.controller.open("s1")
+        r.outbox.add(due("t1", "Erinnerung", plannedFor = r.now - 40 * 60_000L))
+        r.goOnline(scope = this)
+        assertEquals(listOf("Erinnerung"), r.texts())
+        assertEquals("the planned id is the gateway's id: a second try cannot run it twice", "t1", r.backend.sent.single().submissionId)
+        assertEquals(listOf("t1"), r.delivered.map { it.id })
+        assertEquals(r.now - 40 * 60_000L, r.delivered.single().scheduledForMs)
+        val bubble = r.controller.state.value.chat.items.filterIsInstance<ChatItem.User>().single()
+        assertEquals(true, bubble.note?.contains("verspätet"))
+        assertTrue(r.outbox.items.value.isEmpty())
+    }
+
+    @Test
+    fun aScheduledMessageThatWaitedLongerThanTwelveHoursIsNotHeldBackForItsAge() = runTest {
+        // The ordinary queue asks "Noch senden?" after 12 hours; a planned message waited because the user wanted it to.
+        val r = Rig(this, connected = false)
+        r.controller.open("s1")
+        r.outbox.add(due("t1", "Geburtstag", plannedFor = r.now - Outbox.MAX_AUTO_AGE_MS - 60_000L))
+        r.goOnline(scope = this)
+        assertEquals(listOf("Geburtstag"), r.texts())
+    }
+
+    @Test
+    fun aScheduledMessageOnTimeHasNoLateNote() = runTest {
+        val r = Rig(this, connected = true)
+        r.controller.open("s1")
+        r.outbox.add(due("t1", "pünktlich", plannedFor = r.now - 20_000L))
+        r.goOffline(); r.goOnline(link = 2, scope = this)
+        val note = r.controller.state.value.chat.items.filterIsInstance<ChatItem.User>().single().note
+        assertEquals(true, note?.startsWith("Geplante Nachricht gesendet"))
+        assertEquals(false, note?.contains("verspätet"))
+    }
+
+    @Test
+    fun aScheduledMessageForAChatThatIsNotOpenGoesToThatChat() = runTest {
+        val r = Rig(this, connected = false)
+        r.controller.open("s2")
+        r.outbox.add(due("t1", "für s1", plannedFor = r.now - 1_000L, session = "s1"))
+        r.goOnline(scope = this)
+        assertEquals("s1", r.backend.sent.single().sessionId)
+        assertEquals(listOf("t1"), r.delivered.map { it.id })
+    }
+
+    @Test
+    fun anOrdinaryQueuedMessageDoesNotCallTheScheduleHookAsAScheduledOne() = runTest {
+        val r = Rig(this, connected = false)
+        r.controller.open("s1")
+        r.controller.send("gewöhnlich")
+        runCurrent()
+        r.goOnline(scope = this)
+        assertEquals(null, r.delivered.single().scheduledForMs)
+        assertEquals(null, r.controller.state.value.chat.items.filterIsInstance<ChatItem.User>().single().note)
+    }
+
+    @Test
+    fun aHookThatThrowsDoesNotStopTheDelivery() = runTest {
+        val backend = FakeBackend()
+        val events = MutableSharedFlow<IncomingFrame.Event>(extraBufferCapacity = 64)
+        val connection = MutableStateFlow<ConnectionState>(ConnectionState.Connected(1))
+        val outbox = Outbox(MemStorage(), sameThread).also { it.load(emptyList()) }
+        val c = ChatController(
+            "default", backend, backgroundScope, events, connection, outbox = outbox, outboxFiles = FakeFiles(),
+            clock = { 1_000_000_000L }, onDelivered = { error("Benachrichtigung kaputt") },
+        )
+        c.attach(); runCurrent(); c.open("s1")
+        outbox.add(due("t1", "geht trotzdem", 999_999_000L))
+        connection.value = ConnectionState.Connected(2); runCurrent()
+        assertEquals(listOf("geht trotzdem"), backend.sent.map { it.text })
+        assertTrue(outbox.items.value.isEmpty())
+    }
+
+    @Test
+    fun anEmptyNewChatIsKeptWhileAMessageIsPlannedForIt() = runTest {
+        val store = ScheduledStore({ }, sameThread).also { it.load(ScheduledState()) }
+        val r = Rig(this, connected = true, scheduled = store)
+        r.controller.open(null)
+        runCurrent()
+        val sid = r.controller.scheduleTarget()
+        assertEquals("new-1", sid)
+        assertEquals("a second call gives the same chat", sid, r.controller.scheduleTarget())
+        assertEquals(1, r.backend.created)
+        store.add(ScheduledMessage("t1", "default", sid, "später", emptyList(), r.now + 60_000L, r.now))
+        // The chat has no content, but a message is planned for it: it is not thrown away (the fake backend would throw on "delete").
+        assertFalse(r.controller.discardEmptySession())
+        assertEquals(sid, r.controller.sessionId)
+    }
+
+    @Test
+    fun theNewChatOfAPlannedMessageIsBoundWhenItIsCreatedLater() = runTest {
+        val store = ScheduledStore({ }, sameThread).also { it.load(ScheduledState()) }
+        val r = Rig(this, connected = false, scheduled = store)
+        r.controller.open(null)
+        store.add(ScheduledMessage("t1", "default", null, "später", emptyList(), r.now + 60_000L, r.now))
+        r.goOnline(scope = this)
+        r.controller.send("jetzt") // creates the chat on the server
+        runCurrent()
+        assertEquals("new-1", store.find("t1")?.sessionId)
+    }
+
+    @Test
+    fun noConnectionMeansNoSessionYetAndThePlanGoesIntoANewChatLater() = runTest {
+        val r = Rig(this, connected = false)
+        r.controller.open(null)
+        runCurrent()
+        assertNull(r.controller.scheduleTarget())
+        assertEquals(0, r.backend.created)
     }
 
     @Test

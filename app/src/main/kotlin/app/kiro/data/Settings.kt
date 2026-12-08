@@ -164,6 +164,14 @@ class Settings(val prefs: SharedPreferences) : WakeConfig, UpdatePrefs {
         get() = prefs.getBoolean("notification_permission_asked", false)
         set(v) = prefs.edit().putBoolean("notification_permission_asked", v).apply()
 
+    /**
+     * 0.9.4 "Senden planen": the question about exact alarms ("Wecker & Erinnerungen") was shown once. It is never shown again, whatever
+     * the answer was; the overview of the scheduled messages keeps the way to the system setting.
+     */
+    var exactAlarmAsked: Boolean
+        get() = prefs.getBoolean("exact_alarm_asked", false)
+        set(v) = prefs.edit().putBoolean("exact_alarm_asked", v).apply()
+
     var selectedContact: String
         get() = prefs.getString("selected_contact", "default") ?: "default"
         set(v) = prefs.edit().putString("selected_contact", v).apply()

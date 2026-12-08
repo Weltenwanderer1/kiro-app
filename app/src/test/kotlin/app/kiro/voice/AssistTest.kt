@@ -50,6 +50,7 @@ class AssistIntentTest {
         assertFalse("no VoiceInteractionService needed", text.contains("VoiceInteractionService") || text.contains("BIND_VOICE_INTERACTION"))
         val perms = Regex("<uses-permission[^>]*android:name=\"([^\"]+)\"").findAll(text).map { it.groupValues[1] }.toSet()
         // The list of 0.6.0 (docs/SPEC-0.7: "keine neuen uses-permission"); the built APK is compared with aapt2 as well.
+        // 0.9.4 adds exactly one: SCHEDULE_EXACT_ALARM, so "Senden planen" can go out on the minute (docs/SPEC-0.9.4.md).
         assertEquals(
             setOf(
                 "android.permission.INTERNET", "android.permission.ACCESS_NETWORK_STATE", "android.permission.USE_BIOMETRIC",
@@ -57,6 +58,7 @@ class AssistIntentTest {
                 "android.permission.FOREGROUND_SERVICE", "android.permission.FOREGROUND_SERVICE_REMOTE_MESSAGING",
                 "android.permission.RECEIVE_BOOT_COMPLETED", "com.android.alarm.permission.SET_ALARM",
                 "android.permission.ACCESS_NOTIFICATION_POLICY", "android.permission.FOREGROUND_SERVICE_MICROPHONE", "android.permission.WAKE_LOCK",
+                "android.permission.SCHEDULE_EXACT_ALARM",
             ),
             perms,
         )

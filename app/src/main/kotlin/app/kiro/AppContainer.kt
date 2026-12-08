@@ -20,6 +20,19 @@ import app.kiro.net.VpnState
 import app.kiro.outbox.EncryptedOutboxFiles
 import app.kiro.outbox.EncryptedOutboxStorage
 import app.kiro.protocol.Outbox
+import app.kiro.protocol.QueuedMessage
+import app.kiro.protocol.ScheduleText
+import app.kiro.protocol.SchedulePolicy
+import app.kiro.protocol.ScheduledOutcome
+import app.kiro.protocol.ScheduledStore
+import app.kiro.schedule.AndroidScheduleBackend
+import app.kiro.schedule.EncryptedScheduledStorage
+import app.kiro.schedule.MessageScheduler
+import app.kiro.schedule.ScheduleBackend
+import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.SharedFlow
+import kotlinx.coroutines.flow.asSharedFlow
+import kotlinx.coroutines.withContext
 import app.kiro.widget.KiroWidget
 import app.kiro.push.AndroidNotifier
 import app.kiro.push.FileInboxStorage
@@ -295,6 +308,19 @@ class AppContainer(
     val outbox = Outbox(outboxStorage)
     val outboxFiles = EncryptedOutboxFiles(java.io.File(app.filesDir, "outbox"), box, java.io.File(app.cacheDir, "outgoing"))
 
+    // ---- scheduled messages (0.9.4): "Senden planen" on the send button; due ones move into the queue above ----
+    private val scheduledStorage = EncryptedScheduledStorage(java.io.File(app.filesDir, "scheduled.bin"), box)
+    val scheduled = ScheduledStore(scheduledStorage)
+
+    /** The alarm and the WorkManager jobs; tests swap in a recorder. */
+    var scheduleBackend: ScheduleBackend = AndroidScheduleBackend(app)
+    val scheduler = MessageScheduler(scheduled, outbox, outboxFiles, backend = { scheduleBackend })
+
+    /** One line per scheduled message that went out while the app was open ("Geplante Nachricht gesendet" / "… verspätet gesendet"). */
+    private val _scheduledNotices = MutableSharedFlow<String>(extraBufferCapacity = 8)
+    val scheduledNotices: SharedFlow<String> = _scheduledNotices.asSharedFlow()
+    private var scheduledSentInPass = java.util.concurrent.atomic.AtomicInteger(0)
+
     val push = PushController(app, settings, pushState, inbox, notifier, vpn, CoroutineScope(SupervisorJob() + Dispatchers.IO), actions = actions::handle)
 
     /** Watches the running turns while the app is in the background; only with push switched on (the service keeps the process alive). */
@@ -334,6 +360,11 @@ class AppContainer(
             inbox.unread.collect { n -> KiroWidget.refresh(app, n) }
         }
         scope.launch(Dispatchers.IO) { outbox.load(outboxStorage.load()) }
+        // Scheduled messages: read, then look at once whether one came due while the app was not running (a lost alarm, a reboot).
+        scope.launch(Dispatchers.IO) {
+            scheduled.load(scheduledStorage.load())
+            withContext(Dispatchers.Main) { runCatching { scheduleTick(waitMs = 0, deliver = false) } }
+        }
         updates.cleanup()
         heute.loadSaved()
         speechModels.refresh()
@@ -367,6 +398,7 @@ class AppContainer(
         val hub = ChatHub(
             api, client.events, client.state, sessionScope, settings,
             outbox = outbox, outboxFiles = outboxFiles, restoreFile = outboxFiles::restore, onQueueSent = ::queueSent,
+            scheduled = scheduled, onDelivered = ::queuedDelivered,
         )
         val restart = RestartTracker(sessionScope, client.state, ServerRestarter { http.restartGateway() })
         val s = AppSession(url, http, client, api, hub, sessionScope, restart)
@@ -452,12 +484,84 @@ class AppContainer(
     /** Explicit sign-out: the queued messages and their files go with it (an expired session keeps them for the same account). */
     private fun clearOutbox() {
         outbox.clear()
+        runCatching { scheduler.clearAll() } // the planned messages are the old account's as well; the alarm goes with them
         scope.launch(Dispatchers.IO) { runCatching { outboxFiles.deleteAll() } }
     }
 
-    /** The offline queue sent [n] messages; a notice only when nobody was looking at the app. */
+    /** The offline queue sent [n] messages; a notice only when nobody was looking at the app. Scheduled ones have their own notice. */
     private fun queueSent(n: Int) {
-        if (!foreground) runCatching { notifier.queueSent(n) }
+        val plain = n - scheduledSentInPass.getAndSet(0)
+        if (!foreground && plain > 0) runCatching { notifier.queueSent(plain) }
+    }
+
+    /**
+     * A queued message went out. One that came from the schedule is recorded ("Zuletzt gesendet"), marked late when it was more than
+     * [SchedulePolicy.LATE_AFTER_MS] after its time, and said: as a line in the open app, as a notification when nobody is looking.
+     */
+    private fun queuedDelivered(m: QueuedMessage) {
+        val due = m.scheduledForMs ?: return
+        val now = System.currentTimeMillis()
+        val late = SchedulePolicy.isLate(due, now)
+        scheduledSentInPass.incrementAndGet()
+        scheduled.recordSent(ScheduledOutcome(m.id, m.profile, m.sessionId, m.text.take(80), due, now, late))
+        if (foreground) _scheduledNotices.tryEmit(ScheduleText.sentNote(due, now, late))
+        else runCatching { notifier.scheduledSent(m.profile, due, now, late) }
+    }
+
+    // ---- scheduled messages: what an alarm, the safety net, a reboot or the app start does ----
+
+    /**
+     * Moves what is due into the queue, points the alarm at the next message, and delivers what came due: the receiver of the alarm
+     * waits [waitMs] for the connection here, then hands over to the delivery worker. True when nothing is left to deliver.
+     */
+    suspend fun scheduleTick(waitMs: Long, deliver: Boolean = true): Boolean {
+        withTimeoutOrNull(LOAD_WAIT_MS) { scheduled.loaded.first { it } }
+        if (!scheduled.loaded.value) return false
+        val moved = scheduler.fireDue()
+        if (moved.isNotEmpty() || scheduled.items.value.isNotEmpty()) scheduler.rearm()
+        // The app start and "app comes to the front" only move: the open app's own queue sends by itself as soon as it is connected.
+        if (!deliver) return true
+        withContext(Dispatchers.IO) { outbox.awaitLoaded(LOAD_WAIT_MS) }
+        if (!scheduler.hasUndelivered()) return true
+        val done = deliverScheduled(waitMs)
+        if (!done) scheduleBackend.requestDelivery()
+        return done
+    }
+
+    /**
+     * Gets the scheduled messages that are in the queue to the gateway: holds the connection, waits up to [waitMs] for it, hands the queue
+     * over. False while something is still on its way (the caller tries again later); true when nothing is left that could go out now.
+     * What cannot go out at all (not signed in, refused by the server) is said as a notification: nothing is lost silently.
+     */
+    suspend fun deliverScheduled(waitMs: Long): Boolean {
+        withContext(Dispatchers.IO) { outbox.awaitLoaded(LOAD_WAIT_MS) }
+        if (!scheduler.hasUndelivered()) return true
+        val s = _session.value
+        if (_auth.value is AuthState.Checking) return false // not decided yet: the caller tries again
+        if (s == null || _auth.value != AuthState.SignedIn) {
+            reportStuck(signedIn = false)
+            return true // only a new sign-in helps; the messages wait in the queue and go out then
+        }
+        gatewayHold.hold()
+        try {
+            withTimeoutOrNull(waitMs) {
+                s.client.state.first { it is ConnectionState.Connected }
+                s.hub.controllers.values.forEach { it.kickOutbox() }
+                outbox.items.first { !scheduler.hasUndelivered() }
+            }
+        } finally {
+            gatewayHold.release()
+        }
+        return if (scheduler.hasUndelivered()) false else reportStuck()
+    }
+
+    /** Messages of the schedule that the server refused (they keep their error text in the queue): said once as a notification. Always true: nothing more to do. */
+    private fun reportStuck(signedIn: Boolean = true): Boolean {
+        outbox.items.value.filter { it.scheduledForMs != null && (it.error != null || !signedIn) }.forEach { m ->
+            val why = if (!signedIn) "Die Kiro-App ist nicht angemeldet. Melde dich an, dann geht sie raus." else (m.error ?: "Senden fehlgeschlagen")
+            runCatching { notifier.scheduledStuck(m.profile, m.id, "$why Die Nachricht wartet in der Kiro-App.") }
+        }
+        return true
     }
 
     /**
@@ -497,6 +601,7 @@ class AppContainer(
         foreground = true
         runCatching { actions.sweepExpired() }
         runCatching { car.markAllRead() } // the user sees the chat now: what was announced is read
+        scope.launch { runCatching { scheduleTick(waitMs = 0, deliver = false) } } // a message that came due while the app was away goes into the queue
         talk.setBackground(false)
         // The microphone service may only be started while the app is visible: this is the moment (also after a reboot).
         runCatching { wake.refresh() }
@@ -603,6 +708,9 @@ class AppContainer(
     }
 
     private companion object {
+        /** How long the schedule waits for the stored lists to be read (the disk is fast; a start by the alarm is faster). */
+        const val LOAD_WAIT_MS = 8_000L
+
         /** After a watched turn is over, how long the socket stays so the last events are in. */
         const val HOLD_RELEASE_MS = 5_000L
 

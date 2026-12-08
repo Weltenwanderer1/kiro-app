@@ -87,6 +87,10 @@ class ChatController(
     private val clock: () -> Long = System::currentTimeMillis,
     /** The queue sent [n] messages (one pass); the app shows "N Nachrichten gesendet" when it was in the background. */
     private val onQueueSent: (n: Int) -> Unit = {},
+    /** 0.9.4: scheduled messages ("Senden planen"); only asked whether this chat still has one (an empty session is not thrown away then). */
+    private val scheduled: ScheduledStore? = null,
+    /** 0.9.4: a queued message went out (also one that was scheduled): the app records it and says so when nobody is looking. */
+    private val onDelivered: (QueuedMessage) -> Unit = {},
     private val newRequestId: () -> String = { UUID.randomUUID().toString() },
     private val newSubmissionId: () -> String = { UUID.randomUUID().toString() },
 ) {
@@ -438,6 +442,20 @@ class ChatController(
         return true
     }
 
+    /** Tries the queue now (a scheduled message just became due, or the app was started by its alarm). */
+    fun kickOutbox() { drain?.kick(reset = true) }
+
+    /**
+     * The conversation a message planned now belongs to: the open session, or - for a new chat that has no session yet - one created
+     * right away, so "in diesem Gespräch" stays true. Null when that is not possible now (no connection): the message then goes into
+     * a new chat when its time comes.
+     */
+    suspend fun scheduleTarget(): String? {
+        sessionId?.let { return it }
+        if (connection.value !is ConnectionState.Connected) return null
+        return try { ensureSession() } catch (e: CancellationException) { throw e } catch (e: Exception) { null }
+    }
+
     /** "Jetzt senden" (or "Senden" on a message that was too old): tries again at once, in order. */
     fun sendQueuedNow(id: String) {
         val ob = outbox ?: return
@@ -476,6 +494,7 @@ class ChatController(
             if (open) deliverToOpenChat(m, atts) else deliverDetached(m, atts)
             ob.remove(m.id)
             runCatching { outboxFiles?.delete(m.id) }
+            try { onDelivered(m) } catch (e: CancellationException) { throw e } catch (e: Exception) { /* a record that fails is not worth the delivery */ }
             return DeliveryResult.Sent
         } catch (e: CancellationException) {
             throw e
@@ -490,9 +509,11 @@ class ChatController(
         if (m.sessionId == null) outbox?.bindDraft(profile, sid)
         if (_state.value.pending != null) flushPicks()
         val adm = submitTo(sid, m.text, atts, m.id, null)
+        val due = m.scheduledForMs
         val bubble = ChatItem.User(
             "l:${m.id}", m.text, atts.map { it.displayName },
             if (adm.queued && _state.value.chat.running) SendState.QUEUED else SendState.SENT,
+            note = due?.let { ScheduleText.sentNote(it, clock(), SchedulePolicy.isLate(it, clock())) },
         )
         _state.update { s -> if (s.chat.items.any { it.id == bubble.id }) s else s.copy(chat = s.chat.copy(items = s.chat.items + bubble)) }
     }
@@ -529,6 +550,8 @@ class ChatController(
                     )
                 }
                 startEvents(snap.sessionId)
+                // Messages planned in this new chat while it had no session yet now have one.
+                scheduled?.bindDraft(profile, snap.sessionId)
                 snap.sessionId
             }
         }
@@ -788,6 +811,7 @@ class ChatController(
         val sid = s.sessionId ?: return false
         if (s.readOnly != null || s.chat.items.isNotEmpty() || s.chat.running) return false
         if (outbox?.items?.value?.any { it.profile == profile && it.conversation == conversationKey(sid) } == true) return false
+        if ((scheduled?.countIn(profile, conversationKey(sid)) ?: 0) > 0) return false
         // Fenced like any change of the session; while still attached, so a refusal leaves the chat as it was.
         val closed = pickLock.withLock { mutate("delete", kotlinx.serialization.json.JsonObject(emptyMap())) == MutateOutcome.Applied }
         if (closed) open(null) // detaches and shows an empty draft

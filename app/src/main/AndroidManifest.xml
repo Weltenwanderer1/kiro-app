@@ -28,6 +28,11 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MICROPHONE" />
     <uses-permission android:name="android.permission.WAKE_LOCK" />
 
+    <!-- "Senden planen" (0.9.4): a scheduled message goes out at the minute it was planned for. Android 12+ lets the user decide
+         ("Wecker & Erinnerungen"); the app asks once and works without it (an alarm that may be a few minutes late). The reboot
+         receiver above needs RECEIVE_BOOT_COMPLETED, already declared. USE_EXACT_ALARM is not used: it is meant for clock apps. -->
+    <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />
+
     <uses-feature android:name="android.hardware.camera" android:required="false" />
     <uses-feature android:name="android.hardware.microphone" android:required="false" />
 
@@ -164,6 +169,20 @@
             <intent-filter>
                 <action android:name="android.intent.action.BOOT_COMPLETED" />
                 <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+            </intent-filter>
+        </receiver>
+
+        <!-- Scheduled messages (0.9.4): the alarm, and everything that makes Android forget alarms (reboot, update) or change them
+             (clock, time zone, the exact-alarm permission). Not exported: the system's broadcasts reach it, nobody else does. -->
+        <receiver
+            android:name=".schedule.ScheduledReceiver"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+                <action android:name="android.intent.action.TIME_SET" />
+                <action android:name="android.intent.action.TIMEZONE_CHANGED" />
+                <action android:name="android.app.action.SCHEDULE_EXACT_ALARM_PERMISSION_STATE_CHANGED" />
             </intent-filter>
         </receiver>
 

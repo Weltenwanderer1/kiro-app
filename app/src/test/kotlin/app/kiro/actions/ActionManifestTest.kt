@@ -26,6 +26,10 @@ class ActionManifestTest {
         assertTrue("android.permission.ACCESS_NOTIFICATION_POLICY" in requested)
     }
 
+    @Test fun `the exact alarm permission came with the schedule of 0_9_4`() {
+        assertTrue("android.permission.SCHEDULE_EXACT_ALARM" in requested)
+    }
+
     @Test fun `no permission that could call, text, find, watch or draw over`() {
         val never = listOf(
             "android.permission.CALL_PHONE", "android.permission.CALL_PRIVILEGED", "android.permission.SEND_SMS", "android.permission.READ_SMS",
@@ -33,7 +37,8 @@ class ActionManifestTest {
             "android.permission.ACCESS_FINE_LOCATION", "android.permission.ACCESS_COARSE_LOCATION", "android.permission.ACCESS_BACKGROUND_LOCATION",
             "android.permission.SYSTEM_ALERT_WINDOW", "android.permission.BIND_ACCESSIBILITY_SERVICE", "android.permission.CAMERA",
             "android.permission.READ_PHONE_STATE", "android.permission.READ_CALL_LOG", "android.permission.QUERY_ALL_PACKAGES",
-            "android.permission.SCHEDULE_EXACT_ALARM", "android.permission.USE_EXACT_ALARM", "android.permission.WRITE_SETTINGS",
+            // SCHEDULE_EXACT_ALARM came with 0.9.4 ("Senden planen", docs/SPEC-0.9.4.md); USE_EXACT_ALARM (clock apps) stays out.
+            "android.permission.USE_EXACT_ALARM", "android.permission.WRITE_SETTINGS",
             "android.permission.BIND_NOTIFICATION_LISTENER_SERVICE", "android.permission.MODIFY_AUDIO_SETTINGS",
         )
         for (p in never) assertFalse("$p must not be requested", p in requested)

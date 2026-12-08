@@ -8,6 +8,8 @@ import app.kiro.protocol.ConnectionState
 import app.kiro.protocol.Outbox
 import app.kiro.protocol.OutboxFiles
 import app.kiro.protocol.QueuedAttachment
+import app.kiro.protocol.QueuedMessage
+import app.kiro.protocol.ScheduledStore
 import app.kiro.protocol.IncomingFrame
 import app.kiro.protocol.ModelOption
 import app.kiro.protocol.SessionBrowser
@@ -41,12 +43,16 @@ class ChatHub(
     /** "Bearbeiten" of a queued message: puts a stored file back as a draft attachment. */
     private val restoreFile: (suspend (QueuedAttachment) -> DraftAttachment)? = null,
     onQueueSent: (Int) -> Unit = {},
+    /** 0.9.4: scheduled messages ("Senden planen") and what to do when a queued message went out. */
+    scheduled: ScheduledStore? = null,
+    onDelivered: (QueuedMessage) -> Unit = {},
 ) {
     val controllers: Map<String, ChatController> =
         Contacts.all.associate {
             it.profile to ChatController(
                 it.profile, backend, scope, events, connection,
                 outbox = outbox, outboxFiles = outboxFiles, onQueueSent = onQueueSent,
+                scheduled = scheduled, onDelivered = onDelivered,
             )
         }
 
@@ -163,6 +169,19 @@ class ChatHub(
             val m = c.takeQueued(id) ?: return@launch
             val files = m.attachments.mapNotNull { a -> runCatching { restoreFile?.invoke(a) }.getOrNull() }
             c.releaseQueuedFiles(id)
+            val d = drafts.getValue(profile)
+            d.update { cur -> cur.copy(text = listOf(cur.text, m.text).filter { it.isNotBlank() }.joinToString("\n"), attachments = cur.attachments + files) }
+        }
+    }
+
+    /**
+     * 0.9.4 "Bearbeiten" on a scheduled message: it leaves the schedule ([take]) and its text and files are back in the composer.
+     * [release] deletes the stored copies of the files once they are restored. Files that cannot be read are left out; the text stays.
+     */
+    fun editScheduled(profile: String, m: app.kiro.protocol.ScheduledMessage, release: () -> Unit) {
+        scope.launch {
+            val files = m.attachments.mapNotNull { a -> runCatching { restoreFile?.invoke(a) }.getOrNull() }
+            release()
             val d = drafts.getValue(profile)
             d.update { cur -> cur.copy(text = listOf(cur.text, m.text).filter { it.isNotBlank() }.joinToString("\n"), attachments = cur.attachments + files) }
         }

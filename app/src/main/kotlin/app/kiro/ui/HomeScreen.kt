@@ -102,6 +102,9 @@ fun ContactBar(
     /** Agents whose turn finished while another one was on screen (a new answer waits there). */
     unseen: Set<String> = emptySet(),
     onLive: () -> Unit = {},
+    /** 0.9.4: how many messages are planned for later (all agents); the menu entry opens the overview. */
+    scheduledCount: Int = 0,
+    onScheduled: () -> Unit = {},
 ) {
     var menu by remember { mutableStateOf(false) }
     // No background of its own: the host draws the glass bar behind it (ChatScreen, 0.8.1). Icons use TextSoft: 4.3:1 even over pure white.
@@ -121,6 +124,7 @@ fun ContactBar(
             DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
                 DropdownMenuItem(text = { Text("Neues Gespräch") }, onClick = { menu = false; onNewChat() })
                 DropdownMenuItem(text = { Text("Gespräche") }, onClick = { menu = false; onChats() })
+                DropdownMenuItem(text = { Text(if (scheduledCount > 0) "Geplante Nachrichten ($scheduledCount)" else "Geplante Nachrichten") }, onClick = { menu = false; onScheduled() })
                 DropdownMenuItem(text = { Text("Neu laden") }, onClick = { menu = false; onReload() })
                 DropdownMenuItem(text = { Text("Einstellungen") }, onClick = { menu = false; onSettings() })
             }
@@ -271,6 +275,7 @@ fun SettingsSheet(
     chat: ChatDisplaySettingsUi? = null,
     speech: SpeechSettingsUi? = null,
     liveModel: LiveModelSettingsUi? = null,
+    scheduled: ScheduledSettingsUi? = null,
 ) {
     var confirm by remember { mutableStateOf(false) }
     var licenses by remember { mutableStateOf(false) }
@@ -290,6 +295,7 @@ fun SettingsSheet(
                 }
                 Switch(checked = lockEnabled && lockAvailable, onCheckedChange = onLockChange, enabled = lockAvailable)
             }
+            if (scheduled != null) ScheduledSettings(scheduled)
             if (push != null) PushSettings(push)
             if (actions != null) ActionSettings(actions)
             if (speech != null) SpeechSettings(speech)
@@ -351,6 +357,24 @@ private fun InfoRow(label: String, value: String) {
     Row {
         Text(label, color = KiroColors.TextDim, modifier = Modifier.width(88.dp))
         Text(value, maxLines = 2, overflow = TextOverflow.Ellipsis)
+    }
+}
+
+/** 0.9.4: the entry to the planned messages; [exactAllowed] is the state of the Android permission "Wecker & Erinnerungen". */
+data class ScheduledSettingsUi(val count: Int, val exactAllowed: Boolean, val onOpen: () -> Unit)
+
+@Composable
+private fun ScheduledSettings(s: ScheduledSettingsUi) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Column(Modifier.weight(1f)) {
+            Text("Geplante Nachrichten")
+            Text(
+                (if (s.count == 0) "Nichts geplant" else if (s.count == 1) "1 geplant" else "${s.count} geplant") +
+                    (if (s.exactAllowed) " · auf die Minute genau" else " · Abweichung bis ca. 10 Min."),
+                color = KiroColors.TextDim, style = MaterialTheme.typography.labelMedium,
+            )
+        }
+        TextButton(onClick = s.onOpen) { Text("Öffnen") }
     }
 }
 

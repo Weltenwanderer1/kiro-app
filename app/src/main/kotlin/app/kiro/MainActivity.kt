@@ -13,6 +13,10 @@ import app.kiro.actions.AndroidPhone
 import app.kiro.search.HitKind
 import app.kiro.search.SearchIndex
 import app.kiro.ui.AssistSettingsUi
+import app.kiro.ui.ExactAlarmDialog
+import app.kiro.ui.ScheduleSheet
+import app.kiro.ui.ScheduledScreen
+import app.kiro.ui.ScheduledSettingsUi
 import app.kiro.ui.SearchScreen
 import app.kiro.ui.UpdateDialog
 import app.kiro.ui.UpdateProgressDialog
@@ -385,6 +389,92 @@ private fun HomeRoot(
     val screen by controller.state.collectAsStateWithLifecycle()
     val queued by controller.queued.collectAsStateWithLifecycle()
     val draft by hub.draft(selected).collectAsStateWithLifecycle()
+
+    // ---- "Senden planen" (0.9.4): hold the send button ----
+    val scheduledAll by container.scheduled.items.collectAsStateWithLifecycle()
+    val scheduledSent by container.scheduled.sent.collectAsStateWithLifecycle()
+    val scheduledHere = remember(scheduledAll, selected, screen.sessionId) {
+        scheduledAll.filter { it.profile == selected && it.conversation == app.kiro.protocol.conversationKey(screen.sessionId) }
+    }
+    var scheduleSheet by remember { mutableStateOf(false) }
+    var rescheduleId by remember { mutableStateOf<String?>(null) }
+    var showScheduled by remember { mutableStateOf(false) }
+    var askExact by remember { mutableStateOf(false) }
+    var exactAllowed by remember { mutableStateOf(container.scheduleBackend.canScheduleExact()) }
+    androidx.lifecycle.compose.LifecycleEventEffect(androidx.lifecycle.Lifecycle.Event.ON_RESUME) {
+        exactAllowed = container.scheduleBackend.canScheduleExact()
+        container.scheduler.rearm() // the permission may have changed while the app was away: the next alarm is set again, exact or not
+    }
+    LaunchedEffect(Unit) { container.scheduledNotices.collect { snackbar.showSnackbar(it) } }
+
+    /** Plans the draft of the open chat for [at]; the draft is only cleared once the message is safely on the list. */
+    fun planDraft(at: Long) {
+        val d = draft
+        val profile = selected
+        if (d.text.isBlank() && d.attachments.isEmpty()) return
+        scope.launch {
+            if (d.attachments.isEmpty() && Regex("^/[A-Za-z]").containsMatchIn(d.text.trimStart())) {
+                snackbar.showSnackbar(app.kiro.protocol.ScheduleText.COMMAND)
+                return@launch
+            }
+            val out = try {
+                d.attachments.map { container.attachments.toOutgoing(it) }
+            } catch (e: Exception) {
+                Toast.makeText(context, "Anhang konnte nicht vorbereitet werden", Toast.LENGTH_LONG).show()
+                return@launch
+            }
+            val sid = hub.controller(profile).scheduleTarget()
+            when (val r = container.scheduler.schedule(profile, sid, d.text, out, at)) {
+                is app.kiro.schedule.MessageScheduler.Result.Done -> {
+                    hub.clearDraft(profile)
+                    d.attachments.forEach { container.attachments.cleanup(it) }
+                    scheduleSheet = false
+                    snackbar.showSnackbar(app.kiro.protocol.ScheduleText.waiting(r.message, System.currentTimeMillis()).replaceFirstChar { it.uppercase() })
+                    // Android 12+: the exact minute needs the user's permission. Asked once, ever; the overview keeps the way back.
+                    if (!r.exact && Build.VERSION.SDK_INT >= 31 && !container.settings.exactAlarmAsked) {
+                        container.settings.exactAlarmAsked = true
+                        askExact = true
+                    }
+                }
+                is app.kiro.schedule.MessageScheduler.Result.Past -> snackbar.showSnackbar(app.kiro.protocol.ScheduleText.PAST)
+                is app.kiro.schedule.MessageScheduler.Result.Failed -> snackbar.showSnackbar(r.text)
+            }
+        }
+    }
+
+    fun reschedule(id: String, at: Long) {
+        when (val r = container.scheduler.reschedule(id, at)) {
+            is app.kiro.schedule.MessageScheduler.Result.Done -> {
+                rescheduleId = null
+                scope.launch { snackbar.showSnackbar(app.kiro.protocol.ScheduleText.waiting(r.message, System.currentTimeMillis()).replaceFirstChar { it.uppercase() }) }
+            }
+            is app.kiro.schedule.MessageScheduler.Result.Past -> scope.launch { snackbar.showSnackbar(app.kiro.protocol.ScheduleText.PAST) }
+            is app.kiro.schedule.MessageScheduler.Result.Failed -> { rescheduleId = null; scope.launch { snackbar.showSnackbar(r.text) } }
+        }
+    }
+
+    fun editScheduled(m: app.kiro.protocol.ScheduledMessage) {
+        val taken = container.scheduler.take(m.id) ?: return
+        hub.editScheduled(taken.profile, taken) { container.scheduler.releaseFiles(taken.id) }
+    }
+
+    fun sendScheduledNow(id: String) {
+        val m = container.scheduled.find(id) ?: return
+        scope.launch {
+            if (container.scheduler.sendNow(id)) hub.controller(m.profile).kickOutbox()
+        }
+    }
+
+    fun deleteScheduled(id: String) {
+        scope.launch {
+            if (container.scheduler.delete(id)) {
+                val r = snackbar.showSnackbar("Geplante Nachricht gelöscht", duration = androidx.compose.material3.SnackbarDuration.Short)
+                if (r == SnackbarResult.ActionPerformed) Unit
+            } else {
+                snackbar.showSnackbar("Die Nachricht ist schon weg (vielleicht eben gesendet).")
+            }
+        }
+    }
     val connection by session.client.state.collectAsStateWithLifecycle()
     val busyStates = Contacts.all.map { hub.controller(it.profile).state.collectAsStateWithLifecycle() }
     val busy = Contacts.all.filterIndexed { i, _ -> busyStates[i].value.chat.running }.map { it.profile }.toSet()
@@ -529,6 +619,11 @@ private fun HomeRoot(
         onQueuedSendNow = { id -> controller.sendQueuedNow(id) },
         onQueuedEdit = { id -> hub.editQueued(selected, id) },
         onQueuedDiscard = { id -> controller.discardQueued(id) },
+        onSchedule = { if (draft.text.isNotBlank() || draft.attachments.isNotEmpty()) scheduleSheet = true },
+        onScheduledChangeTime = { id -> rescheduleId = id },
+        onScheduledSendNow = ::sendScheduledNow,
+        onScheduledEdit = { id -> container.scheduled.find(id)?.let(::editScheduled) },
+        onScheduledDelete = ::deleteScheduled,
     )
 
     val chatList = ChatListActions(
@@ -560,7 +655,7 @@ private fun HomeRoot(
         // inside it, over the list. The "Heute" card is no longer drawn here (code, data and the morning brief are untouched).
         ChatScreen(
             contact, screen, draft, container.media, actions, Modifier.fillMaxSize(),
-            modelChip = screen.chipText(catalogState.catalog), commands = slashState, queued = queued, focusRequest = focusRequest,
+            modelChip = screen.chipText(catalogState.catalog), commands = slashState, queued = queued, scheduled = scheduledHere, focusRequest = focusRequest,
             findText = findText, findSession = findSession, onFindDone = { findText = null; findSession = null },
             showToolCalls = showToolCalls,
             topBar = {
@@ -572,6 +667,7 @@ private fun HomeRoot(
                     onSettings = { showSettings = true },
                     unread = unread, onInbox = { inboxFocus = null; showInbox = true },
                     unseen = unseen, onLive = ::startLive,
+                    scheduledCount = scheduledAll.size, onScheduled = { showScheduled = true },
                 )
                 ConnectionBanner(connection, { session.client.nudge() }, restarting = restartState is RestartState.Requesting || restartState is RestartState.Restarting)
             },
@@ -583,6 +679,25 @@ private fun HomeRoot(
                 onRead = container.inbox::markRead, onDelete = container.inbox::delete, onAllRead = container.inbox::markAllRead,
                 onBack = { showInbox = false; inboxFocus = null },
                 onSearch = { showSearch = true },
+            )
+        }
+        if (showScheduled) {
+            ScheduledScreen(
+                items = scheduledAll, sent = scheduledSent, exactAllowed = exactAllowed, now = System.currentTimeMillis(),
+                onBack = { showScheduled = false },
+                onChangeTime = { id -> rescheduleId = id },
+                onSendNow = ::sendScheduledNow,
+                onEdit = { m -> showScheduled = false; selected = m.profile; editScheduled(m) },
+                onDelete = ::deleteScheduled,
+                onOpenChat = { m ->
+                    showScheduled = false
+                    selected = m.profile
+                    m.sessionId?.let { hub.openSession(m.profile, it) }
+                },
+                onExactSettings = {
+                    runCatching { context.startActivity(app.kiro.schedule.AndroidScheduleBackend.exactAlarmSettingsIntent(context)) }
+                        .onFailure { scope.launch { snackbar.showSnackbar("Die Einstellungen lassen sich nicht öffnen") } }
+                },
             )
         }
         if (showSearch) {
@@ -640,6 +755,34 @@ private fun HomeRoot(
         )
     }
 
+    if (scheduleSheet) {
+        ScheduleSheet(
+            title = "Senden planen an ${contact.name}",
+            preview = draft.text.ifBlank { draft.attachments.joinToString { it.displayName } },
+            onPick = { at -> planDraft(at) },
+            onDismiss = { scheduleSheet = false },
+        )
+    }
+    rescheduleId?.let { id ->
+        val m = container.scheduled.find(id)
+        if (m == null) rescheduleId = null
+        else ScheduleSheet(
+            title = "Zeit ändern", preview = m.text.ifBlank { m.attachments.joinToString { it.displayName } },
+            initialAtMs = m.dueAtMs,
+            onPick = { at -> reschedule(id, at) },
+            onDismiss = { rescheduleId = null },
+        )
+    }
+    if (askExact) {
+        ExactAlarmDialog(
+            onAllow = {
+                askExact = false
+                runCatching { context.startActivity(app.kiro.schedule.AndroidScheduleBackend.exactAlarmSettingsIntent(context)) }
+            },
+            onWithout = { askExact = false },
+        )
+    }
+
     if (confirmRestart) {
         AlertDialog(
             onDismissRequest = { confirmRestart = false },
@@ -689,6 +832,7 @@ private fun HomeRoot(
             onLogout = { showSettings = false; container.logout() },
             onDismiss = { showSettings = false },
             chat = ChatDisplaySettingsUi(showToolCalls) { on -> showToolCalls = on; container.settings.showToolCalls = on },
+            scheduled = ScheduledSettingsUi(scheduledAll.size, exactAllowed) { showSettings = false; showScheduled = true },
             speech = SpeechSettingsUi(
                 mode = speechMode, modelId = speechModelId, silenceMs = speechSilence, states = speechStates, latencyLines = latencyLines,
                 onMode = { m ->

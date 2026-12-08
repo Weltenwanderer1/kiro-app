@@ -17,6 +17,8 @@ sealed interface ChatItem {
         val attachmentNames: List<String> = emptyList(),
         val sendState: SendState = SendState.SENT,
         val error: String? = null,
+        /** 0.9.4: a short line under the bubble, e.g. that a scheduled message went out late. */
+        val note: String? = null,
     ) : ChatItem
 
     data class Assistant(
