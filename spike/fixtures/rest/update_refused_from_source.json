@@ -1,0 +1,9 @@
+{
+  "_note": "NOT captured live (that would need POST /api/hermes/update). Shape from hermes_cli/web_routers/actions.py _update_refused(): HTTP 200, ok:false. error is one of commit-build, dashboard_update_managed_externally, docker_update_unsupported, apt_update_required, nix_update_unsupported, update_not_in_place (default); update_command may be ''.",
+  "ok": false,
+  "pid": null,
+  "name": "hermes-update",
+  "error": "dashboard_update_managed_externally",
+  "message": "Hermes updates are managed outside this dashboard in containerized environments. The built-in local updater is disabled here.",
+  "update_command": ""
+}

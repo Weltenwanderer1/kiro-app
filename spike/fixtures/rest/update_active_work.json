@@ -1,0 +1,19 @@
+{
+  "active_work": [
+    {
+      "kind": "managed",
+      "session_key": "agent:forge:local:dm:local-df76cdbc3ec904135c513e360075b3955d0b39ca35cdd399af2bd1da9f86fb73",
+      "session_id": "local-df76cdbc3ec904135c513e360075b3955d0b39ca35cdd399af2bd1da9f86fb73",
+      "profile": "forge",
+      "title": "Kiro App 0.9.11: /update – Hermes aus der App aktualisieren",
+      "model": null,
+      "current_tool": null,
+      "elapsed_s": null,
+      "waiting_for_user": false,
+      "pid": 1686815,
+      "job_id": null,
+      "work_id": null
+    }
+  ],
+  "count": 1
+}

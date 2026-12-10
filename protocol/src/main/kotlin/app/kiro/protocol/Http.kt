@@ -39,6 +39,9 @@ class VpnRequiredException(message: String = VPN_REQUIRED_TEXT) : IOException(me
 /** True if this failure (or a cause) is the VPN guard refusing the request, not a network problem. */
 fun Throwable.isVpnRequired(): Boolean = generateSequence(this) { it.cause }.any { it is VpnRequiredException }
 
+/** Status code and (when it is a JSON object) the body of a dashboard REST call. */
+class RestReply(val code: Int, val body: JsonObject?)
+
 class FileTransfer(val mime: String?, val length: Long, val stream: InputStream, private val response: Response) : AutoCloseable {
     override fun close() = response.close()
 }
@@ -128,6 +131,19 @@ class GatewayHttp(val baseUrl: HttpUrl, val client: OkHttpClient) {
             }
         }
     }
+
+    /**
+     * A dashboard REST call that answers JSON: the status code is the caller's to judge ([body] is null for anything that is
+     * not a JSON object). Used by `/update` (`HttpHermesUpdate`), which must tell 404 from 5xx. [restGet] sends a GET and
+     * nothing else; [restPost] exists for the one route that starts something.
+     */
+    suspend fun restGet(path: String): RestReply =
+        exchange(Request.Builder().url(url(path)).get().build()) { r -> RestReply(r.code, parseObject(r.body.string())) }
+
+    suspend fun restPost(path: String, jsonBody: String): RestReply =
+        exchange(Request.Builder().url(url(path)).post(jsonBody.toRequestBody(json)).build()) { r -> RestReply(r.code, parseObject(r.body.string())) }
+
+    private fun parseObject(text: String): JsonObject? = runCatching { GatewayJson.parseToJsonElement(text) as? JsonObject }.getOrNull()
 
     suspend fun logout() {
         runCatching { exchange(Request.Builder().url(url("auth/logout")).post("".toRequestBody(json)).build()) { } }

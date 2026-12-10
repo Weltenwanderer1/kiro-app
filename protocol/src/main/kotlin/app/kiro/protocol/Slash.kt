@@ -8,7 +8,7 @@ import kotlinx.serialization.json.contentOrNull
 
 /** Where a "/" command runs. */
 enum class CommandKind {
-    /** Handled by the app itself (`/new`, `/restart`, `/queue`, `/compress`). */
+    /** Handled by the app itself (`/new`, `/restart`, `/queue`, `/compress`, `/update`). */
     LOCAL,
 
     /** `slash.exec` on the gateway (built-ins, quick and plugin commands). */
@@ -79,7 +79,9 @@ class SlashCatalog(
         val RESTART = SlashCommand("/restart", "Server neu starten (laufende Antworten brechen ab)", CommandKind.LOCAL)
         val QUEUE = SlashCommand("/queue", "Nachricht nach der laufenden Antwort senden", CommandKind.LOCAL, usage = "/queue <Nachricht>")
         val COMPRESS = SlashCommand("/compress", "Gespräch komprimieren (Verlauf zusammenfassen)", CommandKind.LOCAL, usage = "/compress [Thema]")
-        val LOCAL: List<SlashCommand> = listOf(NEW, RESTART, QUEUE, COMPRESS)
+        /** Hermes' own `/update` is a terminal command (hidden here), so the app runs it over the dashboard routes: [HermesUpdateTracker]. */
+        val UPDATE = SlashCommand("/update", "Hermes auf dem Server aktualisieren", CommandKind.LOCAL)
+        val LOCAL: List<SlashCommand> = listOf(NEW, RESTART, QUEUE, COMPRESS, UPDATE)
 
         /** Names the app answers itself, aliases `reset` and `q` included. */
         val LOCAL_ALIASES: Map<String, String> = mapOf("reset" to "new", "q" to "queue", "compact" to "compress")
@@ -186,6 +188,9 @@ sealed interface CommandResult {
 
     /** `/restart`: ask first, then restart the server. */
     data object RestartRequested : CommandResult
+
+    /** `/update`: the composer starts [HermesUpdateTracker] (check, confirmation, update); nothing goes to the model. */
+    data object UpdateRequested : CommandResult
 
     /** Not a command of this server: nothing was sent; the line goes back into the composer. */
     data class Unknown(val name: String) : CommandResult

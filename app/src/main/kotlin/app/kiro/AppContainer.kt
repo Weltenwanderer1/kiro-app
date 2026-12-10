@@ -91,6 +91,8 @@ import app.kiro.protocol.ChatItem
 import app.kiro.protocol.ChatScreenState
 import app.kiro.protocol.ConnectionState
 import app.kiro.protocol.PromptState
+import app.kiro.protocol.HermesUpdateTracker
+import app.kiro.protocol.HttpHermesUpdate
 import app.kiro.protocol.RestartTracker
 import app.kiro.protocol.ServerRestarter
 import app.kiro.protocol.GatewayApi
@@ -135,6 +137,8 @@ class AppSession(
     val scope: CoroutineScope,
     /** `/restart`: asks the server once and follows the expected connection drop. */
     val restart: RestartTracker,
+    /** `/update`: Hermes updates itself on the server (dashboard routes), followed until the receipt says how it ended. */
+    val update: HermesUpdateTracker,
 )
 
 /**
@@ -419,7 +423,8 @@ class AppContainer(
             scheduled = scheduled, onDelivered = ::queuedDelivered, seen = seenSessions,
         )
         val restart = RestartTracker(sessionScope, client.state, ServerRestarter { http.restartGateway() })
-        val s = AppSession(url, http, client, api, hub, sessionScope, restart)
+        val update = HermesUpdateTracker(sessionScope, HttpHermesUpdate(http))
+        val s = AppSession(url, http, client, api, hub, sessionScope, restart, update)
         _session.value = s
         hub.bell.setForeground(foreground)
         hub.start()

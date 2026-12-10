@@ -1,0 +1,33 @@
+{
+  "name": "hermes-update",
+  "running": false,
+  "exit_code": null,
+  "pid": null,
+  "lines": [
+    "",
+    "Fleet version check:",
+    "  ✓ default (pid 2816827) @ e0550c97 — up to date",
+    "",
+    "  ℹ Left to the Desktop app (still on pre-update code until it is relaunched):",
+    "    • serve [default] pid 2814496 — owned by a Desktop connected over SSH; it picks up the update when that Desktop reconnects"
+  ],
+  "waiting_for_idle": false,
+  "can_cancel": false,
+  "cancelling": false,
+  "cancelled": false,
+  "wait_remaining_s": null,
+  "receipt": {
+    "outcome": "success",
+    "started_at": "2026-12-09T02:05:25.604861+00:00",
+    "finished_at": "2026-12-09T02:15:52.553212+00:00",
+    "action_id": null,
+    "pre_sha": "ba7b9d22ec7bf4e98d2075f9c1bdd3ed85cde9ce",
+    "post_sha": "de69cdd79603bfeebed126d87c546e09e6011066",
+    "post_version": "1.0.0",
+    "fleet_states": [
+      "current"
+    ],
+    "followups": [],
+    "user_action": null
+  }
+}

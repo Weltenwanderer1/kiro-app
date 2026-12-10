@@ -1,0 +1,1 @@
+{"_note": "Shape from actions.py update_hermes(); the real success body was documented by Kiro on 10.12. Not captured by this card (POST never sent to the real server).", "ok": true, "pid": 123456, "name": "hermes-update", "action_id": "0123456789abcdef0123456789abcdef"}

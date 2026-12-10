@@ -642,6 +642,7 @@ class ChatController(
         // The two the app answers itself: a new chat is opened here, never "the current session replaced" on the server.
         if (name == "new") return CommandResult.NewChat
         if (name == "restart") return CommandResult.RestartRequested
+        if (name == "update") return CommandResult.UpdateRequested
         if (_state.value.readOnly != null) return CommandResult.Failed("Dieses Gespräch ist nur zum Lesen – erst „Hier weitermachen“.")
         if (name == "queue") {
             // The server marks `/queue` slash_exec:false, so the app does it: while a turn runs the message goes out with

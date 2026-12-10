@@ -14,6 +14,7 @@ import app.kiro.search.HitKind
 import app.kiro.search.SearchIndex
 import app.kiro.ui.AssistSettingsUi
 import app.kiro.ui.ExactAlarmDialog
+import app.kiro.ui.HermesUpdateDialog
 import app.kiro.ui.ScheduleSheet
 import app.kiro.ui.ScheduledScreen
 import app.kiro.ui.ScheduledSettingsUi
@@ -80,6 +81,7 @@ import app.kiro.lock.BiometricGate
 import app.kiro.protocol.ChatItem
 import app.kiro.protocol.CommandResult
 import app.kiro.protocol.parseSlashInput
+import app.kiro.protocol.HermesUpdateUi
 import app.kiro.protocol.RestartState
 import app.kiro.protocol.ConnectionState
 import app.kiro.protocol.chipText
@@ -598,6 +600,11 @@ private fun HomeRoot(
                     CommandResult.Handled -> return@launch
                     CommandResult.NewChat -> { hub.openSession(selected, null); return@launch }
                     CommandResult.RestartRequested -> { confirmRestart = true; return@launch }
+                    CommandResult.UpdateRequested -> {
+                        // Check, question and update run in the session's tracker; its lines come back as local system lines of this chat.
+                        session.update.begin({ title, line, isError -> controller.note(title, line, isError) }, screen.sessionId, screen.chat.running)
+                        return@launch
+                    }
                     is CommandResult.Prefill -> { hub.setDraftText(selected, r.text); return@launch }
                     is CommandResult.Unknown -> {
                         hub.setDraftText(selected, text) // nothing was sent: the line stays for editing
@@ -846,6 +853,11 @@ private fun HomeRoot(
             },
             onWithout = { askExact = false },
         )
+    }
+
+    val updateUi by session.update.state.collectAsStateWithLifecycle()
+    (updateUi as? HermesUpdateUi.Confirm)?.let { ask ->
+        HermesUpdateDialog(ask, onUpdate = { session.update.confirm() }, onCancel = { session.update.cancel() })
     }
 
     if (confirmRestart) {

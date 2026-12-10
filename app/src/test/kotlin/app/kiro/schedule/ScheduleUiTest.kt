@@ -124,7 +124,9 @@ class ScheduleUiTest {
     // ---- the planned message in the chat ----
 
     @Test fun aPlannedMessageShowsItsTextAndWhenItGoesOut() {
-        chat(scheduled = listOf(msg("a", "Zahnarzt anrufen", at(20, 0, day = 9))))
+        // "morgen" is judged against the real clock (ChatScreen has no clock to inject), so the date must follow the real day too.
+        val tomorrow20 = java.time.LocalDate.now(zone).plusDays(1).atTime(20, 0).atZone(zone).toInstant().toEpochMilli()
+        chat(scheduled = listOf(msg("a", "Zahnarzt anrufen", tomorrow20)))
         compose.onNodeWithText("Zahnarzt anrufen").assertIsDisplayed()
         compose.onNodeWithText("geplant für morgen 20:00", substring = true).assertIsDisplayed()
     }

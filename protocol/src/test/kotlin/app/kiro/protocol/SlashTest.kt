@@ -102,10 +102,11 @@ class SlashTest {
     fun theRealCatalogueOffersWhatSlashExecCanRunAndKeepsTheRestKnown() {
         val c = catalogOfFixture()
         val names = c.offered.map { it.name }
-        // The app's own four come first and are local (`/compress` too: the registry marks it slash_exec false).
-        assertEquals(listOf("/new", "/restart", "/queue", "/compress"), names.take(4))
-        assertTrue(c.offered.take(4).all { it.kind == CommandKind.LOCAL })
+        // The app's own five come first and are local (`/compress` too: the registry marks it slash_exec false; `/update` is a terminal command there).
+        assertEquals(listOf("/new", "/restart", "/queue", "/compress", "/update"), names.take(5))
+        assertTrue(c.offered.take(5).all { it.kind == CommandKind.LOCAL })
         assertEquals(1, names.count { it == "/compress" })
+        assertEquals(1, names.count { it == "/update" })
         assertEquals(SlashCatalog.COMPRESS, c.find("compact"))
         assertEquals("compress", c.canonical("compact"))
         assertTrue("/plan" in names)
@@ -280,6 +281,23 @@ class SlashTest {
         assertEquals(CommandResult.NewChat, r.controller.command("/new"))
         assertEquals(CommandResult.RestartRequested, r.controller.command("/restart"))
         assertTrue(r.backend.sent.isEmpty())
+    }
+
+    @Test
+    fun updateIsALocalCommandThatNeverReachesTheModelOrTheChat() = runTest {
+        assertEquals(SlashCommand("/update", "Hermes auf dem Server aktualisieren", CommandKind.LOCAL), SlashCatalog.UPDATE)
+        assertEquals("/update", catalogOfFixture().suggest("/upd").first().name) // names that start with it come first
+        assertEquals(listOf("/update"), SlashCatalog.EMPTY.suggest("/upd").map { it.name })
+        for (cat in listOf(catalogOfFixture(), null)) {
+            val r = Rig(this, cat)
+            r.controller.open("local-1")
+            r.backend.log.clear()
+            val before = r.items.size
+            assertEquals(CommandResult.UpdateRequested, r.controller.command("/update"))
+            assertEquals(CommandResult.UpdateRequested, r.controller.command("/UPDATE now"))
+            assertTrue(r.backend.sent.isEmpty() && r.backend.log.isEmpty())
+            assertEquals("no message, no system line from the command itself", before, r.items.size)
+        }
     }
 
     @Test

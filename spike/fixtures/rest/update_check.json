@@ -1,0 +1,14 @@
+{
+  "install_method": "git",
+  "current_version": "1.0.0+394.gde69cdd.dirty",
+  "behind": -1,
+  "update_available": true,
+  "can_apply": true,
+  "update_command": "hermes update",
+  "message": null,
+  "channel": null,
+  "branch": "main",
+  "source_version": null,
+  "ahead_of_release": null,
+  "commits": []
+}
