@@ -128,10 +128,10 @@
       "source": "gui",
       "model": "claude-sonnet-5-5[1m]",
       "lazy": true,
-      "profile_id": "/home/gsus/.hermes",
+      "profile_id": "/home/user/.hermes",
       "desktop_protocol": "hermes-gateway-v1",
       "profile_name": "default",
-      "cwd": "/home/gsus/kiro",
+      "cwd": "/home/user/kiro",
       "reasoning_effort": "high",
       "reasoning_effort_wire": "high",
       "service_tier": "",
@@ -188,7 +188,7 @@
     "result": {
      "admission_id": "17dbaefd8efb4410b631f3ac23f7cbbb",
      "ref": {
-      "profile_id": "/home/gsus/.hermes",
+      "profile_id": "/home/user/.hermes",
       "session_id": "local-bc9d3e4561d3622dd8248b18b47081fa16f5707d94b0a8601c8fa5f735b15d44"
      },
      "sequence": 810,
@@ -213,7 +213,7 @@
        {
         "admission_id": "17dbaefd8efb4410b631f3ac23f7cbbb",
         "ref": {
-         "profile_id": "/home/gsus/.hermes",
+         "profile_id": "/home/user/.hermes",
          "session_id": "local-bc9d3e4561d3622dd8248b18b47081fa16f5707d94b0a8601c8fa5f735b15d44"
         },
         "sequence": 810,
@@ -278,7 +278,7 @@
        {
         "admission_id": "17dbaefd8efb4410b631f3ac23f7cbbb",
         "ref": {
-         "profile_id": "/home/gsus/.hermes",
+         "profile_id": "/home/user/.hermes",
          "session_id": "local-bc9d3e4561d3622dd8248b18b47081fa16f5707d94b0a8601c8fa5f735b15d44"
         },
         "sequence": 810,
@@ -1189,7 +1189,7 @@
     "id": 4,
     "result": {
      "ref": {
-      "profile_id": "/home/gsus/.hermes",
+      "profile_id": "/home/user/.hermes",
       "session_id": "local-bc9d3e4561d3622dd8248b18b47081fa16f5707d94b0a8601c8fa5f735b15d44"
      },
      "instance_id": "ed5373abd2fc4ef686b92dfeedcb3383",
@@ -1310,10 +1310,10 @@
       "source": "gui",
       "model": "claude-sonnet-5-5[1m]",
       "lazy": false,
-      "profile_id": "/home/gsus/.hermes",
+      "profile_id": "/home/user/.hermes",
       "desktop_protocol": "hermes-gateway-v1",
       "profile_name": "default",
-      "cwd": "/home/gsus/kiro",
+      "cwd": "/home/user/kiro",
       "reasoning_effort": "high",
       "reasoning_effort_wire": "high",
       "service_tier": "",

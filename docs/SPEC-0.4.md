@@ -52,7 +52,7 @@ Stand 2026-12-05, Kiro. Wunsch Alex: Kiro soll am Handy Dinge tun können — ei
 - Kein Netzwerk-I/O am Main-Thread, keine Exceptions aus Callbacks, `LoginFlowTest` grün, keine Aktionsinhalte in Logs.
 - Neue Permissions nur, wenn nötig (`SET_ALARM` normal; Taschenlampe ohne CAMERA via `CameraManager.setTorchMode`; `ACCESS_NOTIFICATION_POLICY`). **Kein** CALL_PHONE, SEND_SMS, READ_CONTACTS, Standort, Accessibility, SYSTEM_ALERT_WINDOW.
 - Server-Proben nur mit `kiro-phone.py … --dry-run` oder eigenen Testnachrichten; nichts am Server-Setup ändern.
-- Build: `export ANDROID_HOME=/home/gsus/android-sdk; ./gradlew --no-daemon -q :protocol:test :app:testDebugUnitTest :app:assembleDebug`.
+- Build: `export ANDROID_HOME=/home/user/android-sdk; ./gradlew --no-daemon -q :protocol:test :app:testDebugUnitTest :app:assembleDebug`.
 
 ## Fertig heißt
 

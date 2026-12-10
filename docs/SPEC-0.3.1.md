@@ -31,7 +31,7 @@ Heute existiert nur ⋮ → „Verlauf“ (Bottom-Sheet, `session.list`, 40 Eint
 - Kein Netzwerk-I/O am Main-Thread; keine Exceptions aus Callbacks; `LoginFlowTest` grün; keine Inhalte in Logs.
 - Live-Proben nur mit Mistral-Modellen (Claude-Kontingent schonen), Probe-Sessions danach löschen.
 - Kein `config.set`, keine Server-Config/.env anfassen, kein echter `/restart` am Server während der Arbeit (Dialog + Reconnect mit Fake testen).
-- Build: `export ANDROID_HOME=/home/gsus/android-sdk; ./gradlew --no-daemon -q :protocol:test :app:testDebugUnitTest :app:assembleDebug`.
+- Build: `export ANDROID_HOME=/home/user/android-sdk; ./gradlew --no-daemon -q :protocol:test :app:testDebugUnitTest :app:assembleDebug`.
 
 ## Fertig heißt
 

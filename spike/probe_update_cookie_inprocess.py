@@ -9,7 +9,7 @@ This proves the routes need nothing but the cookie session; it is NOT the live :
 import os, sys, tempfile
 home = tempfile.mkdtemp(prefix="hermes-probe-home-")
 os.environ["HERMES_HOME"] = home
-sys.path.insert(0, "/home/gsus/.hermes/hermes-agent")
+sys.path.insert(0, "/home/user/.hermes/hermes-agent")
 from fastapi.testclient import TestClient
 from hermes_cli import web_server
 from hermes_cli.dashboard_auth import clear_providers, register_provider

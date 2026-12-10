@@ -116,10 +116,10 @@
       "source": "gui",
       "model": "deepseek-v4-1-flash-1017",
       "lazy": true,
-      "profile_id": "/home/gsus/.hermes/profiles/batman",
+      "profile_id": "/home/user/.hermes/profiles/batman",
       "desktop_protocol": "hermes-gateway-v1",
       "profile_name": "batman",
-      "cwd": "/home/gsus/batman",
+      "cwd": "/home/user/batman",
       "reasoning_effort": "low",
       "reasoning_effort_wire": "low",
       "service_tier": "",
@@ -176,7 +176,7 @@
     "result": {
      "admission_id": "dc0f17955670459090198497244a995b",
      "ref": {
-      "profile_id": "/home/gsus/.hermes/profiles/batman",
+      "profile_id": "/home/user/.hermes/profiles/batman",
       "session_id": "local-fa04f95638e09aaa50d4c16f9c2dc54a6d5916268c280f465fc397bb4289ae29"
      },
      "sequence": 15,
@@ -201,7 +201,7 @@
        {
         "admission_id": "dc0f17955670459090198497244a995b",
         "ref": {
-         "profile_id": "/home/gsus/.hermes/profiles/batman",
+         "profile_id": "/home/user/.hermes/profiles/batman",
          "session_id": "local-fa04f95638e09aaa50d4c16f9c2dc54a6d5916268c280f465fc397bb4289ae29"
         },
         "sequence": 15,
@@ -266,7 +266,7 @@
        {
         "admission_id": "dc0f17955670459090198497244a995b",
         "ref": {
-         "profile_id": "/home/gsus/.hermes/profiles/batman",
+         "profile_id": "/home/user/.hermes/profiles/batman",
          "session_id": "local-fa04f95638e09aaa50d4c16f9c2dc54a6d5916268c280f465fc397bb4289ae29"
         },
         "sequence": 15,
@@ -755,10 +755,10 @@
       "source": "gui",
       "model": "deepseek-v4-1-flash-1017",
       "lazy": false,
-      "profile_id": "/home/gsus/.hermes/profiles/batman",
+      "profile_id": "/home/user/.hermes/profiles/batman",
       "desktop_protocol": "hermes-gateway-v1",
       "profile_name": "batman",
-      "cwd": "/home/gsus/batman",
+      "cwd": "/home/user/batman",
       "reasoning_effort": "low",
       "reasoning_effort_wire": "low",
       "service_tier": "",

@@ -118,10 +118,10 @@
       "source": "gui",
       "model": "claude-sonnet-5-5[1m]",
       "lazy": true,
-      "profile_id": "/home/gsus/.hermes",
+      "profile_id": "/home/user/.hermes",
       "desktop_protocol": "hermes-gateway-v1",
       "profile_name": "default",
-      "cwd": "/home/gsus/kiro",
+      "cwd": "/home/user/kiro",
       "reasoning_effort": "high",
       "reasoning_effort_wire": "high",
       "service_tier": "",
@@ -246,10 +246,10 @@
       "model": "mistral-small-latest",
       "provider": "mistral",
       "lazy": true,
-      "profile_id": "/home/gsus/.hermes",
+      "profile_id": "/home/user/.hermes",
       "desktop_protocol": "hermes-gateway-v1",
       "profile_name": "default",
-      "cwd": "/home/gsus/kiro",
+      "cwd": "/home/user/kiro",
       "reasoning_effort": "high",
       "reasoning_effort_wire": "high",
       "service_tier": "",
@@ -320,7 +320,7 @@
     "id": 4,
     "result": {
      "attached": true,
-     "path": "/home/gsus/.hermes/cache/images/upload_c2nn7ztz.jpg",
+     "path": "/home/user/.hermes/cache/images/upload_c2nn7ztz.jpg",
      "mime": "image/jpeg",
      "name": "upload_c2nn7ztz.jpg",
      "count": 1,
@@ -351,7 +351,7 @@
     "id": 5,
     "result": {
      "attached": true,
-     "path": "/home/gsus/.hermes/cache/images/upload_16vvdl1m.jpg",
+     "path": "/home/user/.hermes/cache/images/upload_16vvdl1m.jpg",
      "mime": "image/jpeg",
      "name": "upload_16vvdl1m.jpg",
      "count": 1,
@@ -382,7 +382,7 @@
     "id": 6,
     "result": {
      "attached": true,
-     "path": "/home/gsus/.hermes/cache/images/upload_c67lxj73.jpg",
+     "path": "/home/user/.hermes/cache/images/upload_c67lxj73.jpg",
      "mime": "image/jpeg",
      "name": "upload_c67lxj73.jpg",
      "count": 1,
@@ -413,7 +413,7 @@
     "id": 7,
     "result": {
      "attached": true,
-     "path": "/home/gsus/.hermes/cache/images/upload_1gjgyvac.jpg",
+     "path": "/home/user/.hermes/cache/images/upload_1gjgyvac.jpg",
      "mime": "image/jpeg",
      "name": "upload_1gjgyvac.jpg",
      "count": 1,
@@ -444,7 +444,7 @@
     "id": 8,
     "result": {
      "attached": true,
-     "path": "/home/gsus/.hermes/cache/images/upload_1g8facel.jpg",
+     "path": "/home/user/.hermes/cache/images/upload_1g8facel.jpg",
      "mime": "image/jpeg",
      "name": "upload_1g8facel.jpg",
      "count": 1,
@@ -475,7 +475,7 @@
     "id": 9,
     "result": {
      "attached": true,
-     "path": "/home/gsus/.hermes/cache/images/upload_jgwoqbca.jpg",
+     "path": "/home/user/.hermes/cache/images/upload_jgwoqbca.jpg",
      "mime": "image/jpeg",
      "name": "upload_jgwoqbca.jpg",
      "count": 1,
@@ -506,7 +506,7 @@
     "id": 10,
     "result": {
      "attached": true,
-     "path": "/home/gsus/.hermes/cache/images/upload_eaold2a7.jpg",
+     "path": "/home/user/.hermes/cache/images/upload_eaold2a7.jpg",
      "mime": "image/jpeg",
      "name": "upload_eaold2a7.jpg",
      "count": 1,
@@ -537,7 +537,7 @@
     "id": 11,
     "result": {
      "attached": true,
-     "path": "/home/gsus/.hermes/cache/images/upload_kqsyi8hd.jpg",
+     "path": "/home/user/.hermes/cache/images/upload_kqsyi8hd.jpg",
      "mime": "image/jpeg",
      "name": "upload_kqsyi8hd.jpg",
      "count": 1,
@@ -568,7 +568,7 @@
     "id": 12,
     "result": {
      "attached": true,
-     "path": "/home/gsus/.hermes/cache/images/upload_8zuk2ldr.jpg",
+     "path": "/home/user/.hermes/cache/images/upload_8zuk2ldr.jpg",
      "mime": "image/jpeg",
      "name": "upload_8zuk2ldr.jpg",
      "count": 1,
@@ -599,7 +599,7 @@
     "id": 13,
     "result": {
      "attached": true,
-     "path": "/home/gsus/.hermes/cache/images/upload_j_49ktn4.jpg",
+     "path": "/home/user/.hermes/cache/images/upload_j_49ktn4.jpg",
      "mime": "image/jpeg",
      "name": "upload_j_49ktn4.jpg",
      "count": 1,
@@ -630,7 +630,7 @@
     "id": 14,
     "result": {
      "attached": true,
-     "path": "/home/gsus/.hermes/cache/images/upload_3v5eelid.jpg",
+     "path": "/home/user/.hermes/cache/images/upload_3v5eelid.jpg",
      "mime": "image/jpeg",
      "name": "upload_3v5eelid.jpg",
      "count": 1,
@@ -661,7 +661,7 @@
     "id": 15,
     "result": {
      "attached": true,
-     "path": "/home/gsus/.hermes/cache/images/upload_bwud3f9s.jpg",
+     "path": "/home/user/.hermes/cache/images/upload_bwud3f9s.jpg",
      "mime": "image/jpeg",
      "name": "upload_bwud3f9s.jpg",
      "count": 1,
@@ -692,7 +692,7 @@
     "id": 16,
     "result": {
      "attached": true,
-     "path": "/home/gsus/.hermes/cache/images/upload_68gyk4vg.jpg",
+     "path": "/home/user/.hermes/cache/images/upload_68gyk4vg.jpg",
      "mime": "image/jpeg",
      "name": "upload_68gyk4vg.jpg",
      "count": 1,
@@ -723,7 +723,7 @@
     "id": 17,
     "result": {
      "attached": true,
-     "path": "/home/gsus/.hermes/cache/images/upload_h297pzy8.jpg",
+     "path": "/home/user/.hermes/cache/images/upload_h297pzy8.jpg",
      "mime": "image/jpeg",
      "name": "upload_h297pzy8.jpg",
      "count": 1,
@@ -754,7 +754,7 @@
     "id": 18,
     "result": {
      "attached": true,
-     "path": "/home/gsus/.hermes/cache/images/upload_2jez_v6u.jpg",
+     "path": "/home/user/.hermes/cache/images/upload_2jez_v6u.jpg",
      "mime": "image/jpeg",
      "name": "upload_2jez_v6u.jpg",
      "count": 1,
@@ -785,7 +785,7 @@
     "id": 19,
     "result": {
      "attached": true,
-     "path": "/home/gsus/.hermes/cache/images/upload_iyomb2fo.jpg",
+     "path": "/home/user/.hermes/cache/images/upload_iyomb2fo.jpg",
      "mime": "image/jpeg",
      "name": "upload_iyomb2fo.jpg",
      "count": 1,
@@ -816,7 +816,7 @@
     "id": 20,
     "result": {
      "attached": true,
-     "path": "/home/gsus/.hermes/cache/images/upload_21bolo7l.jpg",
+     "path": "/home/user/.hermes/cache/images/upload_21bolo7l.jpg",
      "mime": "image/jpeg",
      "name": "upload_21bolo7l.jpg",
      "count": 1,
@@ -847,7 +847,7 @@
     "id": 21,
     "result": {
      "attached": true,
-     "path": "/home/gsus/.hermes/cache/images/upload_sdmk8f9f.jpg",
+     "path": "/home/user/.hermes/cache/images/upload_sdmk8f9f.jpg",
      "mime": "image/jpeg",
      "name": "upload_sdmk8f9f.jpg",
      "count": 1,
@@ -878,7 +878,7 @@
     "id": 22,
     "result": {
      "attached": true,
-     "path": "/home/gsus/.hermes/cache/images/upload_xfewodhy.jpg",
+     "path": "/home/user/.hermes/cache/images/upload_xfewodhy.jpg",
      "mime": "image/jpeg",
      "name": "upload_xfewodhy.jpg",
      "count": 1,
@@ -909,7 +909,7 @@
     "id": 23,
     "result": {
      "attached": true,
-     "path": "/home/gsus/.hermes/cache/images/upload_rcqm1i5k.jpg",
+     "path": "/home/user/.hermes/cache/images/upload_rcqm1i5k.jpg",
      "mime": "image/jpeg",
      "name": "upload_rcqm1i5k.jpg",
      "count": 1,
@@ -940,7 +940,7 @@
     "id": 24,
     "result": {
      "attached": true,
-     "path": "/home/gsus/.hermes/cache/images/upload_wp3hkqsd.jpg",
+     "path": "/home/user/.hermes/cache/images/upload_wp3hkqsd.jpg",
      "mime": "image/jpeg",
      "name": "upload_wp3hkqsd.jpg",
      "count": 1,
@@ -971,7 +971,7 @@
     "id": 25,
     "result": {
      "attached": true,
-     "path": "/home/gsus/.hermes/cache/images/upload_lef2wljl.jpg",
+     "path": "/home/user/.hermes/cache/images/upload_lef2wljl.jpg",
      "mime": "image/jpeg",
      "name": "upload_lef2wljl.jpg",
      "count": 1,
@@ -1002,7 +1002,7 @@
     "id": 26,
     "result": {
      "attached": true,
-     "path": "/home/gsus/.hermes/cache/images/upload_megrkphg.jpg",
+     "path": "/home/user/.hermes/cache/images/upload_megrkphg.jpg",
      "mime": "image/jpeg",
      "name": "upload_megrkphg.jpg",
      "count": 1,
@@ -1033,7 +1033,7 @@
     "id": 27,
     "result": {
      "attached": true,
-     "path": "/home/gsus/.hermes/cache/images/upload_67b6i_f4.jpg",
+     "path": "/home/user/.hermes/cache/images/upload_67b6i_f4.jpg",
      "mime": "image/jpeg",
      "name": "upload_67b6i_f4.jpg",
      "count": 1,
@@ -1064,7 +1064,7 @@
     "id": 28,
     "result": {
      "attached": true,
-     "path": "/home/gsus/.hermes/cache/images/upload_pw2g4po0.jpg",
+     "path": "/home/user/.hermes/cache/images/upload_pw2g4po0.jpg",
      "mime": "image/jpeg",
      "name": "upload_pw2g4po0.jpg",
      "count": 1,
@@ -1095,7 +1095,7 @@
     "id": 29,
     "result": {
      "attached": true,
-     "path": "/home/gsus/.hermes/cache/images/upload_wow_lq7n.jpg",
+     "path": "/home/user/.hermes/cache/images/upload_wow_lq7n.jpg",
      "mime": "image/jpeg",
      "name": "upload_wow_lq7n.jpg",
      "count": 1,
@@ -1126,7 +1126,7 @@
     "id": 30,
     "result": {
      "attached": true,
-     "path": "/home/gsus/.hermes/cache/images/upload_jdb2t6l0.jpg",
+     "path": "/home/user/.hermes/cache/images/upload_jdb2t6l0.jpg",
      "mime": "image/jpeg",
      "name": "upload_jdb2t6l0.jpg",
      "count": 1,
@@ -1157,7 +1157,7 @@
     "id": 31,
     "result": {
      "attached": true,
-     "path": "/home/gsus/.hermes/cache/images/upload_md07xls6.jpg",
+     "path": "/home/user/.hermes/cache/images/upload_md07xls6.jpg",
      "mime": "image/jpeg",
      "name": "upload_md07xls6.jpg",
      "count": 1,
@@ -1188,7 +1188,7 @@
     "id": 32,
     "result": {
      "attached": true,
-     "path": "/home/gsus/.hermes/cache/images/upload_963es1xn.jpg",
+     "path": "/home/user/.hermes/cache/images/upload_963es1xn.jpg",
      "mime": "image/jpeg",
      "name": "upload_963es1xn.jpg",
      "count": 1,
@@ -1219,7 +1219,7 @@
     "id": 33,
     "result": {
      "attached": true,
-     "path": "/home/gsus/.hermes/cache/images/upload_ik_tjgak.jpg",
+     "path": "/home/user/.hermes/cache/images/upload_ik_tjgak.jpg",
      "mime": "image/jpeg",
      "name": "upload_ik_tjgak.jpg",
      "count": 1,
@@ -1250,7 +1250,7 @@
     "id": 34,
     "result": {
      "attached": true,
-     "path": "/home/gsus/.hermes/cache/images/upload_jgm3elkv.jpg",
+     "path": "/home/user/.hermes/cache/images/upload_jgm3elkv.jpg",
      "mime": "image/jpeg",
      "name": "upload_jgm3elkv.jpg",
      "count": 1,
@@ -1281,7 +1281,7 @@
     "id": 35,
     "result": {
      "attached": true,
-     "path": "/home/gsus/.hermes/cache/images/upload_k9s8s4b3.jpg",
+     "path": "/home/user/.hermes/cache/images/upload_k9s8s4b3.jpg",
      "mime": "image/jpeg",
      "name": "upload_k9s8s4b3.jpg",
      "count": 1,
@@ -1312,7 +1312,7 @@
     "id": 36,
     "result": {
      "attached": true,
-     "path": "/home/gsus/.hermes/cache/images/upload_60j7lrlf.jpg",
+     "path": "/home/user/.hermes/cache/images/upload_60j7lrlf.jpg",
      "mime": "image/jpeg",
      "name": "upload_60j7lrlf.jpg",
      "count": 1,
@@ -1343,7 +1343,7 @@
     "id": 37,
     "result": {
      "attached": true,
-     "path": "/home/gsus/.hermes/cache/images/upload__ctp5ere.jpg",
+     "path": "/home/user/.hermes/cache/images/upload__ctp5ere.jpg",
      "mime": "image/jpeg",
      "name": "upload__ctp5ere.jpg",
      "count": 1,
@@ -1374,7 +1374,7 @@
     "id": 38,
     "result": {
      "attached": true,
-     "path": "/home/gsus/.hermes/cache/images/upload_teyxzijr.jpg",
+     "path": "/home/user/.hermes/cache/images/upload_teyxzijr.jpg",
      "mime": "image/jpeg",
      "name": "upload_teyxzijr.jpg",
      "count": 1,
@@ -1405,7 +1405,7 @@
     "id": 39,
     "result": {
      "attached": true,
-     "path": "/home/gsus/.hermes/cache/images/upload_4mjxiwyo.jpg",
+     "path": "/home/user/.hermes/cache/images/upload_4mjxiwyo.jpg",
      "mime": "image/jpeg",
      "name": "upload_4mjxiwyo.jpg",
      "count": 1,
@@ -1436,7 +1436,7 @@
     "id": 40,
     "result": {
      "attached": true,
-     "path": "/home/gsus/.hermes/cache/images/upload_20pzh65s.jpg",
+     "path": "/home/user/.hermes/cache/images/upload_20pzh65s.jpg",
      "mime": "image/jpeg",
      "name": "upload_20pzh65s.jpg",
      "count": 1,
@@ -1467,7 +1467,7 @@
     "id": 41,
     "result": {
      "attached": true,
-     "path": "/home/gsus/.hermes/cache/images/upload_rp1jm8fd.jpg",
+     "path": "/home/user/.hermes/cache/images/upload_rp1jm8fd.jpg",
      "mime": "image/jpeg",
      "name": "upload_rp1jm8fd.jpg",
      "count": 1,
@@ -1498,7 +1498,7 @@
     "id": 42,
     "result": {
      "attached": true,
-     "path": "/home/gsus/.hermes/cache/images/upload_ljn3qi4y.jpg",
+     "path": "/home/user/.hermes/cache/images/upload_ljn3qi4y.jpg",
      "mime": "image/jpeg",
      "name": "upload_ljn3qi4y.jpg",
      "count": 1,
@@ -1529,7 +1529,7 @@
     "id": 43,
     "result": {
      "attached": true,
-     "path": "/home/gsus/.hermes/cache/images/upload_7cqnum2h.jpg",
+     "path": "/home/user/.hermes/cache/images/upload_7cqnum2h.jpg",
      "mime": "image/jpeg",
      "name": "upload_7cqnum2h.jpg",
      "count": 1,
@@ -1552,123 +1552,123 @@
      "submission_id": "793eeab5-ed26-4693-8473-b083ceaad663",
      "attachments": [
       {
-       "path": "/home/gsus/.hermes/cache/images/upload_c2nn7ztz.jpg",
+       "path": "/home/user/.hermes/cache/images/upload_c2nn7ztz.jpg",
        "mime": "image/jpeg"
       },
       {
-       "path": "/home/gsus/.hermes/cache/images/upload_16vvdl1m.jpg",
+       "path": "/home/user/.hermes/cache/images/upload_16vvdl1m.jpg",
        "mime": "image/jpeg"
       },
       {
-       "path": "/home/gsus/.hermes/cache/images/upload_c67lxj73.jpg",
+       "path": "/home/user/.hermes/cache/images/upload_c67lxj73.jpg",
        "mime": "image/jpeg"
       },
       {
-       "path": "/home/gsus/.hermes/cache/images/upload_1gjgyvac.jpg",
+       "path": "/home/user/.hermes/cache/images/upload_1gjgyvac.jpg",
        "mime": "image/jpeg"
       },
       {
-       "path": "/home/gsus/.hermes/cache/images/upload_1g8facel.jpg",
+       "path": "/home/user/.hermes/cache/images/upload_1g8facel.jpg",
        "mime": "image/jpeg"
       },
       {
-       "path": "/home/gsus/.hermes/cache/images/upload_jgwoqbca.jpg",
+       "path": "/home/user/.hermes/cache/images/upload_jgwoqbca.jpg",
        "mime": "image/jpeg"
       },
       {
-       "path": "/home/gsus/.hermes/cache/images/upload_eaold2a7.jpg",
+       "path": "/home/user/.hermes/cache/images/upload_eaold2a7.jpg",
        "mime": "image/jpeg"
       },
       {
-       "path": "/home/gsus/.hermes/cache/images/upload_kqsyi8hd.jpg",
+       "path": "/home/user/.hermes/cache/images/upload_kqsyi8hd.jpg",
        "mime": "image/jpeg"
       },
       {
-       "path": "/home/gsus/.hermes/cache/images/upload_8zuk2ldr.jpg",
+       "path": "/home/user/.hermes/cache/images/upload_8zuk2ldr.jpg",
        "mime": "image/jpeg"
       },
       {
-       "path": "/home/gsus/.hermes/cache/images/upload_j_49ktn4.jpg",
+       "path": "/home/user/.hermes/cache/images/upload_j_49ktn4.jpg",
        "mime": "image/jpeg"
       },
       {
-       "path": "/home/gsus/.hermes/cache/images/upload_3v5eelid.jpg",
+       "path": "/home/user/.hermes/cache/images/upload_3v5eelid.jpg",
        "mime": "image/jpeg"
       },
       {
-       "path": "/home/gsus/.hermes/cache/images/upload_bwud3f9s.jpg",
+       "path": "/home/user/.hermes/cache/images/upload_bwud3f9s.jpg",
        "mime": "image/jpeg"
       },
       {
-       "path": "/home/gsus/.hermes/cache/images/upload_68gyk4vg.jpg",
+       "path": "/home/user/.hermes/cache/images/upload_68gyk4vg.jpg",
        "mime": "image/jpeg"
       },
       {
-       "path": "/home/gsus/.hermes/cache/images/upload_h297pzy8.jpg",
+       "path": "/home/user/.hermes/cache/images/upload_h297pzy8.jpg",
        "mime": "image/jpeg"
       },
       {
-       "path": "/home/gsus/.hermes/cache/images/upload_2jez_v6u.jpg",
+       "path": "/home/user/.hermes/cache/images/upload_2jez_v6u.jpg",
        "mime": "image/jpeg"
       },
       {
-       "path": "/home/gsus/.hermes/cache/images/upload_iyomb2fo.jpg",
+       "path": "/home/user/.hermes/cache/images/upload_iyomb2fo.jpg",
        "mime": "image/jpeg"
       },
       {
-       "path": "/home/gsus/.hermes/cache/images/upload_21bolo7l.jpg",
+       "path": "/home/user/.hermes/cache/images/upload_21bolo7l.jpg",
        "mime": "image/jpeg"
       },
       {
-       "path": "/home/gsus/.hermes/cache/images/upload_sdmk8f9f.jpg",
+       "path": "/home/user/.hermes/cache/images/upload_sdmk8f9f.jpg",
        "mime": "image/jpeg"
       },
       {
-       "path": "/home/gsus/.hermes/cache/images/upload_xfewodhy.jpg",
+       "path": "/home/user/.hermes/cache/images/upload_xfewodhy.jpg",
        "mime": "image/jpeg"
       },
       {
-       "path": "/home/gsus/.hermes/cache/images/upload_rcqm1i5k.jpg",
+       "path": "/home/user/.hermes/cache/images/upload_rcqm1i5k.jpg",
        "mime": "image/jpeg"
       },
       {
-       "path": "/home/gsus/.hermes/cache/images/upload_wp3hkqsd.jpg",
+       "path": "/home/user/.hermes/cache/images/upload_wp3hkqsd.jpg",
        "mime": "image/jpeg"
       },
       {
-       "path": "/home/gsus/.hermes/cache/images/upload_lef2wljl.jpg",
+       "path": "/home/user/.hermes/cache/images/upload_lef2wljl.jpg",
        "mime": "image/jpeg"
       },
       {
-       "path": "/home/gsus/.hermes/cache/images/upload_megrkphg.jpg",
+       "path": "/home/user/.hermes/cache/images/upload_megrkphg.jpg",
        "mime": "image/jpeg"
       },
       {
-       "path": "/home/gsus/.hermes/cache/images/upload_67b6i_f4.jpg",
+       "path": "/home/user/.hermes/cache/images/upload_67b6i_f4.jpg",
        "mime": "image/jpeg"
       },
       {
-       "path": "/home/gsus/.hermes/cache/images/upload_pw2g4po0.jpg",
+       "path": "/home/user/.hermes/cache/images/upload_pw2g4po0.jpg",
        "mime": "image/jpeg"
       },
       {
-       "path": "/home/gsus/.hermes/cache/images/upload_wow_lq7n.jpg",
+       "path": "/home/user/.hermes/cache/images/upload_wow_lq7n.jpg",
        "mime": "image/jpeg"
       },
       {
-       "path": "/home/gsus/.hermes/cache/images/upload_jdb2t6l0.jpg",
+       "path": "/home/user/.hermes/cache/images/upload_jdb2t6l0.jpg",
        "mime": "image/jpeg"
       },
       {
-       "path": "/home/gsus/.hermes/cache/images/upload_md07xls6.jpg",
+       "path": "/home/user/.hermes/cache/images/upload_md07xls6.jpg",
        "mime": "image/jpeg"
       },
       {
-       "path": "/home/gsus/.hermes/cache/images/upload_963es1xn.jpg",
+       "path": "/home/user/.hermes/cache/images/upload_963es1xn.jpg",
        "mime": "image/jpeg"
       },
       {
-       "path": "/home/gsus/.hermes/cache/images/upload_ik_tjgak.jpg",
+       "path": "/home/user/.hermes/cache/images/upload_ik_tjgak.jpg",
        "mime": "image/jpeg"
       },
       "...<10 more>"
@@ -1703,47 +1703,47 @@
      "submission_id": "4d4264ed-67d0-484c-9cb7-7438a92caf60",
      "attachments": [
       {
-       "path": "/home/gsus/.hermes/cache/images/upload_c2nn7ztz.jpg",
+       "path": "/home/user/.hermes/cache/images/upload_c2nn7ztz.jpg",
        "mime": "image/jpeg"
       },
       {
-       "path": "/home/gsus/.hermes/cache/images/upload_16vvdl1m.jpg",
+       "path": "/home/user/.hermes/cache/images/upload_16vvdl1m.jpg",
        "mime": "image/jpeg"
       },
       {
-       "path": "/home/gsus/.hermes/cache/images/upload_c67lxj73.jpg",
+       "path": "/home/user/.hermes/cache/images/upload_c67lxj73.jpg",
        "mime": "image/jpeg"
       },
       {
-       "path": "/home/gsus/.hermes/cache/images/upload_1gjgyvac.jpg",
+       "path": "/home/user/.hermes/cache/images/upload_1gjgyvac.jpg",
        "mime": "image/jpeg"
       },
       {
-       "path": "/home/gsus/.hermes/cache/images/upload_1g8facel.jpg",
+       "path": "/home/user/.hermes/cache/images/upload_1g8facel.jpg",
        "mime": "image/jpeg"
       },
       {
-       "path": "/home/gsus/.hermes/cache/images/upload_jgwoqbca.jpg",
+       "path": "/home/user/.hermes/cache/images/upload_jgwoqbca.jpg",
        "mime": "image/jpeg"
       },
       {
-       "path": "/home/gsus/.hermes/cache/images/upload_eaold2a7.jpg",
+       "path": "/home/user/.hermes/cache/images/upload_eaold2a7.jpg",
        "mime": "image/jpeg"
       },
       {
-       "path": "/home/gsus/.hermes/cache/images/upload_kqsyi8hd.jpg",
+       "path": "/home/user/.hermes/cache/images/upload_kqsyi8hd.jpg",
        "mime": "image/jpeg"
       },
       {
-       "path": "/home/gsus/.hermes/cache/images/upload_8zuk2ldr.jpg",
+       "path": "/home/user/.hermes/cache/images/upload_8zuk2ldr.jpg",
        "mime": "image/jpeg"
       },
       {
-       "path": "/home/gsus/.hermes/cache/images/upload_j_49ktn4.jpg",
+       "path": "/home/user/.hermes/cache/images/upload_j_49ktn4.jpg",
        "mime": "image/jpeg"
       },
       {
-       "path": "/home/gsus/.hermes/cache/images/upload_3v5eelid.jpg",
+       "path": "/home/user/.hermes/cache/images/upload_3v5eelid.jpg",
        "mime": "image/jpeg"
       }
      ]
@@ -1777,43 +1777,43 @@
      "submission_id": "b0a2c874-a773-44a0-a7bf-e4b04e26a0e1",
      "attachments": [
       {
-       "path": "/home/gsus/.hermes/cache/images/upload_c2nn7ztz.jpg",
+       "path": "/home/user/.hermes/cache/images/upload_c2nn7ztz.jpg",
        "mime": "image/jpeg"
       },
       {
-       "path": "/home/gsus/.hermes/cache/images/upload_16vvdl1m.jpg",
+       "path": "/home/user/.hermes/cache/images/upload_16vvdl1m.jpg",
        "mime": "image/jpeg"
       },
       {
-       "path": "/home/gsus/.hermes/cache/images/upload_c67lxj73.jpg",
+       "path": "/home/user/.hermes/cache/images/upload_c67lxj73.jpg",
        "mime": "image/jpeg"
       },
       {
-       "path": "/home/gsus/.hermes/cache/images/upload_1gjgyvac.jpg",
+       "path": "/home/user/.hermes/cache/images/upload_1gjgyvac.jpg",
        "mime": "image/jpeg"
       },
       {
-       "path": "/home/gsus/.hermes/cache/images/upload_1g8facel.jpg",
+       "path": "/home/user/.hermes/cache/images/upload_1g8facel.jpg",
        "mime": "image/jpeg"
       },
       {
-       "path": "/home/gsus/.hermes/cache/images/upload_jgwoqbca.jpg",
+       "path": "/home/user/.hermes/cache/images/upload_jgwoqbca.jpg",
        "mime": "image/jpeg"
       },
       {
-       "path": "/home/gsus/.hermes/cache/images/upload_eaold2a7.jpg",
+       "path": "/home/user/.hermes/cache/images/upload_eaold2a7.jpg",
        "mime": "image/jpeg"
       },
       {
-       "path": "/home/gsus/.hermes/cache/images/upload_kqsyi8hd.jpg",
+       "path": "/home/user/.hermes/cache/images/upload_kqsyi8hd.jpg",
        "mime": "image/jpeg"
       },
       {
-       "path": "/home/gsus/.hermes/cache/images/upload_8zuk2ldr.jpg",
+       "path": "/home/user/.hermes/cache/images/upload_8zuk2ldr.jpg",
        "mime": "image/jpeg"
       },
       {
-       "path": "/home/gsus/.hermes/cache/images/upload_j_49ktn4.jpg",
+       "path": "/home/user/.hermes/cache/images/upload_j_49ktn4.jpg",
        "mime": "image/jpeg"
       }
      ]
@@ -1828,7 +1828,7 @@
     "result": {
      "admission_id": "ce37dea3f0b74c41bd9acf0eece196ef",
      "ref": {
-      "profile_id": "/home/gsus/.hermes",
+      "profile_id": "/home/user/.hermes",
       "session_id": "local-33d83b649ebaf2b5b64c18b712f446edde858a104fd335e5dac7b59c02ae3725"
      },
      "sequence": 1133,
@@ -1853,7 +1853,7 @@
        {
         "admission_id": "ce37dea3f0b74c41bd9acf0eece196ef",
         "ref": {
-         "profile_id": "/home/gsus/.hermes",
+         "profile_id": "/home/user/.hermes",
          "session_id": "local-33d83b649ebaf2b5b64c18b712f446edde858a104fd335e5dac7b59c02ae3725"
         },
         "sequence": 1133,
@@ -1929,7 +1929,7 @@
        {
         "admission_id": "ce37dea3f0b74c41bd9acf0eece196ef",
         "ref": {
-         "profile_id": "/home/gsus/.hermes",
+         "profile_id": "/home/user/.hermes",
          "session_id": "local-33d83b649ebaf2b5b64c18b712f446edde858a104fd335e5dac7b59c02ae3725"
         },
         "sequence": 1133,
@@ -1965,7 +1965,7 @@
     "id": 47,
     "result": {
      "ref": {
-      "profile_id": "/home/gsus/.hermes",
+      "profile_id": "/home/user/.hermes",
       "session_id": "local-33d83b649ebaf2b5b64c18b712f446edde858a104fd335e5dac7b59c02ae3725"
      },
      "instance_id": "8a82d5d800604a2787f5b62fe37f2535",
@@ -2076,10 +2076,10 @@
       "source": "gui",
       "model": "mistral-small-latest",
       "lazy": false,
-      "profile_id": "/home/gsus/.hermes",
+      "profile_id": "/home/user/.hermes",
       "desktop_protocol": "hermes-gateway-v1",
       "profile_name": "default",
-      "cwd": "/home/gsus/kiro",
+      "cwd": "/home/user/kiro",
       "reasoning_effort": "high",
       "reasoning_effort_wire": "high",
       "service_tier": "",
@@ -2244,10 +2244,10 @@
       "source": "gui",
       "model": "mistral-small-latest",
       "lazy": false,
-      "profile_id": "/home/gsus/.hermes",
+      "profile_id": "/home/user/.hermes",
       "desktop_protocol": "hermes-gateway-v1",
       "profile_name": "default",
-      "cwd": "/home/gsus/kiro",
+      "cwd": "/home/user/kiro",
       "reasoning_effort": "high",
       "reasoning_effort_wire": "high",
       "service_tier": "",
@@ -2443,7 +2443,7 @@
      "result": {
       "admission_id": "ce37dea3f0b74c41bd9acf0eece196ef",
       "ref": {
-       "profile_id": "/home/gsus/.hermes",
+       "profile_id": "/home/user/.hermes",
        "session_id": "local-33d83b649ebaf2b5b64c18b712f446edde858a104fd335e5dac7b59c02ae3725"
       },
       "sequence": 1133,

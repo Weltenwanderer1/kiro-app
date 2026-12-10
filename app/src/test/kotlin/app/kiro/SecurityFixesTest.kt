@@ -77,19 +77,19 @@ class SecurityFixesTest {
                 .setSocketPolicy(SocketPolicy.DISCONNECT_DURING_RESPONSE_BODY),
         )
         try {
-            cache.fetch("/home/gsus/out/bericht.pdf")
+            cache.fetch("/home/user/out/bericht.pdf")
             fail("a truncated download must fail")
         } catch (e: Exception) {
             // expected: transport error or explicit length mismatch
         }
-        assertNull(cache.cached("/home/gsus/out/bericht.pdf"))
+        assertNull(cache.cached("/home/user/out/bericht.pdf"))
         val leftovers = File(ctx.cacheDir, "media").walk().filter { it.isFile }.toList()
         assertTrue("no fragments left: $leftovers", leftovers.isEmpty())
 
         server.enqueue(MockResponse().setBody("vollständig"))
-        val f = cache.fetch("/home/gsus/out/bericht.pdf")
+        val f = cache.fetch("/home/user/out/bericht.pdf")
         assertEquals("vollständig", f.readText())
-        assertEquals(f, cache.cached("/home/gsus/out/bericht.pdf"))
+        assertEquals(f, cache.cached("/home/user/out/bericht.pdf"))
     }
 
     @Test

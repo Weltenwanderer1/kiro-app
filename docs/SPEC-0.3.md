@@ -33,7 +33,7 @@ Antworten/Schreiben über ntfy (Topic ist für die App read-only), Anhänge, Uni
 - Kein Netzwerk-I/O am Main-Thread; keine Exceptions aus OkHttp-/Service-Callbacks; `LoginFlowTest` bleibt grün.
 - Keine Inhalte in Logs/CrashLog außer IDs.
 - Android-Fallen: `~/.hermes/skills/software-development/development-workflow/references/android-kotlin-apps.md`.
-- Build: `export ANDROID_HOME=/home/gsus/android-sdk; ./gradlew --no-daemon -q :protocol:test :app:testDebugUnitTest :app:assembleDebug` (Exitcode + Testzahlen aus den XML-Reports).
+- Build: `export ANDROID_HOME=/home/user/android-sdk; ./gradlew --no-daemon -q :protocol:test :app:testDebugUnitTest :app:assembleDebug` (Exitcode + Testzahlen aus den XML-Reports).
 
 ## Fertig heißt
 

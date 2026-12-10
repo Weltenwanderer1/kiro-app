@@ -78,7 +78,7 @@
     "id": 2,
     "result": {
      "instance_id": "ed5373abd2fc4ef686b92dfeedcb3383",
-     "profile_id": "/home/gsus/.hermes",
+     "profile_id": "/home/user/.hermes",
      "authority_epoch": 20,
      "capabilities": [
       "durable-admission-v1",

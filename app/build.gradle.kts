@@ -9,7 +9,7 @@ plugins {
     alias(libs.plugins.kotlin.compose)
 }
 
-// Signing comes from the environment (CI secrets, or /home/gsus/kiro/secrets/kiro-app/signing.env locally).
+// Signing comes from the environment (CI secrets, or /home/user/kiro/secrets/kiro-app/signing.env locally).
 // The keystore never lives in the repository.
 val keystorePath: String? = System.getenv("KIRO_KEYSTORE_PATH")
 

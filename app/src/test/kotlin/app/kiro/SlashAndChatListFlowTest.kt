@@ -212,10 +212,10 @@ class SlashAndChatListFlowTest {
         assertTrue(calls("prompt.submit").isEmpty())
 
         // 5. a path is no command: it goes out as an ordinary message
-        field().performTextReplacement("/home/gsus/notizen.txt")
+        field().performTextReplacement("/home/user/notizen.txt")
         send()
         waitFor("path sent as a message") { calls("prompt.submit").isNotEmpty() }
-        assertTrue(calls("prompt.submit").single().contains("/home/gsus/notizen.txt"))
+        assertTrue(calls("prompt.submit").single().contains("/home/user/notizen.txt"))
         assertEquals(1, calls("slash.exec").size)
 
         // 6. /restart: the dialog asks first; "Abbrechen" calls nothing

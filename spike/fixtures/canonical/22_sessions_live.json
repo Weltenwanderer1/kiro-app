@@ -494,13 +494,13 @@
        "message_count": 2,
        "model": "claude-sonnet-5-5[1m]",
        "running": false,
-       "preview": "Sende mir die Datei /home/gsus/.hermes/profiles/forge/cache/...",
+       "preview": "Sende mir die Datei /home/user/.hermes/profiles/forge/cache/...",
        "cwd": "<path>",
        "workspace": "<path>",
        "git_branch": null,
        "last_active_at": 1796404547.4269857,
        "pinned": false,
-       "last_reply": "MEDIA:/home/gsus/.hermes/profiles/forge/cache/scratch/kiro-m..."
+       "last_reply": "MEDIA:/home/user/.hermes/profiles/forge/cache/scratch/kiro-m..."
       },
       {
        "id": "local-d2bfde1e5c39050d5f3527ef5a8a45468b9e95d09828f097ee59a4ebf4cb1633",
@@ -710,13 +710,13 @@
        "message_count": 4,
        "model": "claude-sonnet-5-5[1m]",
        "running": false,
-       "preview": "Sende mir die Datei /home/gsus/.hermes/profiles/forge/cache/...",
+       "preview": "Sende mir die Datei /home/user/.hermes/profiles/forge/cache/...",
        "cwd": "<path>",
        "workspace": "<path>",
        "git_branch": null,
        "last_active_at": 1796404189.730116,
        "pinned": false,
-       "last_reply": "MEDIA:/home/gsus/.hermes/profiles/forge/cache/scratch/kiro-m..."
+       "last_reply": "MEDIA:/home/user/.hermes/profiles/forge/cache/scratch/kiro-m..."
       }
      ],
      "scope": "stored",

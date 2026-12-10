@@ -131,7 +131,7 @@
       "model": "claude-sonnet-5-5[1m]",
       "tools": {},
       "skills": {},
-      "cwd": "/home/gsus/kiro",
+      "cwd": "/home/user/kiro",
       "branch": "",
       "project": null,
       "lazy": true,
@@ -150,7 +150,7 @@
     "method": "prompt.submit",
     "params": {
      "session_id": "d590af94",
-     "text": "Schreibe die Datei /home/gsus/.hermes/cache/scratch/kiro-spike-out-9e1d77.txt mit dem Inhalt 'Hallo von Hermes' (write_file-Tool) und sende sie mir, indem du in deiner Antwort eine eigene Zeile MEDIA:/home/gsus/.hermes/cache/scratch/kiro-spike-out-9e1d77.txt ausgibst."
+     "text": "Schreibe die Datei /home/user/.hermes/cache/scratch/kiro-spike-out-9e1d77.txt mit dem Inhalt 'Hallo von Hermes' (write_file-Tool) und sende sie mir, indem du in deiner Antwort eine eigene Zeile MEDIA:/home/user/.hermes/cache/scratch/kiro-spike-out-9e1d77.txt ausgibst."
     }
    }
   },
@@ -202,7 +202,7 @@
        ]
       },
       "skills": "<18 skill categories omitted>",
-      "cwd": "/home/gsus/kiro",
+      "cwd": "/home/user/kiro",
       "branch": "",
       "project": null,
       "terminal_backend": "local",
@@ -276,7 +276,7 @@
      "session_id": "d590af94",
      "payload": {
       "session_id": "20261204_162508_42f75c",
-      "title": "Schreibe die Datei /home/gsus/.hermes/cache/scra…"
+      "title": "Schreibe die Datei /home/user/.hermes/cache/scra…"
      },
      "seq": 3
     }
@@ -372,9 +372,9 @@
      "payload": {
       "tool_id": "toolu_01CweHgRcPpn6iuFxo6P5t7N",
       "name": "write_file",
-      "context": "/home/gsus/.hermes/cache/scratch/kiro-spike-out-9e1d77.txt",
+      "context": "/home/user/.hermes/cache/scratch/kiro-spike-out-9e1d77.txt",
       "args": {
-       "path": "/home/gsus/.hermes/cache/scratch/kiro-spike-out-9e1d77.txt",
+       "path": "/home/user/.hermes/cache/scratch/kiro-spike-out-9e1d77.txt",
        "content": "Hallo von Hermes"
       }
      },
@@ -460,10 +460,10 @@
       "tool_id": "toolu_01CweHgRcPpn6iuFxo6P5t7N",
       "name": "write_file",
       "args": {
-       "path": "/home/gsus/.hermes/cache/scratch/kiro-spike-out-9e1d77.txt",
+       "path": "/home/user/.hermes/cache/scratch/kiro-spike-out-9e1d77.txt",
        "content": "Hallo von Hermes"
       },
-      "inline_diff": "  ┊ review diff\n\u001b[38;2;218;165;32ma//home/gsus/.hermes/cache/scratch/kiro-spike-out-9e1d77.txt → b//home/gsus/.hermes/cache/scratch/kiro-spike-out-9e1d77.txt\u001b[0m\n\u001b[38;2;139;134;130m@@ -0,0 +1 @@\u001b[0m\n\u001b[38;2;255;255;255;48;2;19;87;20m+Hallo von Hermes\u001b[0m",
+      "inline_diff": "  ┊ review diff\n\u001b[38;2;218;165;32ma//home/user/.hermes/cache/scratch/kiro-spike-out-9e1d77.txt → b//home/user/.hermes/cache/scratch/kiro-spike-out-9e1d77.txt\u001b[0m\n\u001b[38;2;139;134;130m@@ -0,0 +1 @@\u001b[0m\n\u001b[38;2;255;255;255;48;2;19;87;20m+Hallo von Hermes\u001b[0m",
       "duration_s": 1.3703465461730957,
       "result": {
        "bytes_written": 16,
@@ -473,9 +473,9 @@
         "status": "skipped",
         "message": "No linter for .txt files"
        },
-       "resolved_path": "/home/gsus/.hermes/cache/scratch/kiro-spike-out-9e1d77.txt",
+       "resolved_path": "/home/user/.hermes/cache/scratch/kiro-spike-out-9e1d77.txt",
        "files_modified": [
-        "/home/gsus/.hermes/cache/scratch/kiro-spike-out-9e1d77.txt"
+        "/home/user/.hermes/cache/scratch/kiro-spike-out-9e1d77.txt"
        ]
       }
      },
@@ -1010,7 +1010,7 @@
      "type": "message.complete",
      "session_id": "d590af94",
      "payload": {
-      "text": "Die Datei ist geschrieben (16 Bytes, verifiziert).\n\nMEDIA:/home/gsus/.hermes/cache/scratch/kiro-spike-out-9e1d77.txt\n\nHinweis: Im TUI wird das MEDIA-Tag nicht umgewandelt, es erscheint als Text. Der Pfad oben ist die Datei selbst.",
+      "text": "Die Datei ist geschrieben (16 Bytes, verifiziert).\n\nMEDIA:/home/user/.hermes/cache/scratch/kiro-spike-out-9e1d77.txt\n\nHinweis: Im TUI wird das MEDIA-Tag nicht umgewandelt, es erscheint als Text. Der Pfad oben ist die Datei selbst.",
       "usage": {
        "model": "claude-sonnet-5-5[1m]",
        "input": 335,
@@ -1076,7 +1076,7 @@
    "message.complete"
   ],
   "final_payload": {
-   "text": "Die Datei ist geschrieben (16 Bytes, verifiziert).\n\nMEDIA:/home/gsus/.hermes/cache/scratch/kiro-spike-out-9e1d77.txt\n\nHinweis: Im TUI wird das MEDIA-Tag nicht umgewandelt, es erscheint als Text. Der Pfad oben ist die Datei selbst.",
+   "text": "Die Datei ist geschrieben (16 Bytes, verifiziert).\n\nMEDIA:/home/user/.hermes/cache/scratch/kiro-spike-out-9e1d77.txt\n\nHinweis: Im TUI wird das MEDIA-Tag nicht umgewandelt, es erscheint als Text. Der Pfad oben ist die Datei selbst.",
    "usage": {
     "model": "claude-sonnet-5-5[1m]",
     "input": 335,

@@ -118,10 +118,10 @@
       "source": "gui",
       "model": "claude-sonnet-5-5[1m]",
       "lazy": true,
-      "profile_id": "/home/gsus/.hermes",
+      "profile_id": "/home/user/.hermes",
       "desktop_protocol": "hermes-gateway-v1",
       "profile_name": "default",
-      "cwd": "/home/gsus/kiro",
+      "cwd": "/home/user/kiro",
       "reasoning_effort": "high",
       "reasoning_effort_wire": "high",
       "service_tier": "",
@@ -213,7 +213,7 @@
     "result": {
      "admission_id": "189516eefa0940e088bd56f0e18ca356",
      "ref": {
-      "profile_id": "/home/gsus/.hermes",
+      "profile_id": "/home/user/.hermes",
       "session_id": "local-a3a4e165bdef83046868e8ba21c729fd14f1a7bcd5e17d8609f3cfd5b4640c7a"
      },
      "sequence": 1105,
@@ -304,7 +304,7 @@
     "result": {
      "admission_id": "68a667605edd4a89940d0ce487dfdfac",
      "ref": {
-      "profile_id": "/home/gsus/.hermes",
+      "profile_id": "/home/user/.hermes",
       "session_id": "local-a3a4e165bdef83046868e8ba21c729fd14f1a7bcd5e17d8609f3cfd5b4640c7a"
      },
      "sequence": 1106,
@@ -366,7 +366,7 @@
     "result": {
      "admission_id": "69aea029d6d747b9a1e266a39d462f2f",
      "ref": {
-      "profile_id": "/home/gsus/.hermes",
+      "profile_id": "/home/user/.hermes",
       "session_id": "local-a3a4e165bdef83046868e8ba21c729fd14f1a7bcd5e17d8609f3cfd5b4640c7a"
      },
      "sequence": 1107,
@@ -457,7 +457,7 @@
     "result": {
      "admission_id": "905842afba894aafaa42dcabb3cf8155",
      "ref": {
-      "profile_id": "/home/gsus/.hermes",
+      "profile_id": "/home/user/.hermes",
       "session_id": "local-a3a4e165bdef83046868e8ba21c729fd14f1a7bcd5e17d8609f3cfd5b4640c7a"
      },
      "sequence": 1108,
@@ -518,7 +518,7 @@
     "result": {
      "admission_id": "1cac95a8acd84dc8846e37ccfcd368d9",
      "ref": {
-      "profile_id": "/home/gsus/.hermes",
+      "profile_id": "/home/user/.hermes",
       "session_id": "local-a3a4e165bdef83046868e8ba21c729fd14f1a7bcd5e17d8609f3cfd5b4640c7a"
      },
      "sequence": 1109,
@@ -608,7 +608,7 @@
     "result": {
      "admission_id": "dbf864d9fed446d19cd05af89eea6980",
      "ref": {
-      "profile_id": "/home/gsus/.hermes",
+      "profile_id": "/home/user/.hermes",
       "session_id": "local-a3a4e165bdef83046868e8ba21c729fd14f1a7bcd5e17d8609f3cfd5b4640c7a"
      },
      "sequence": 1110,
@@ -697,7 +697,7 @@
     "result": {
      "admission_id": "91cdfbb7f0cc4f7abca16097b3376b5b",
      "ref": {
-      "profile_id": "/home/gsus/.hermes",
+      "profile_id": "/home/user/.hermes",
       "session_id": "local-a3a4e165bdef83046868e8ba21c729fd14f1a7bcd5e17d8609f3cfd5b4640c7a"
      },
      "sequence": 1111,
@@ -786,7 +786,7 @@
     "result": {
      "admission_id": "5aa9242993744d8d849118b7c8676b2f",
      "ref": {
-      "profile_id": "/home/gsus/.hermes",
+      "profile_id": "/home/user/.hermes",
       "session_id": "local-a3a4e165bdef83046868e8ba21c729fd14f1a7bcd5e17d8609f3cfd5b4640c7a"
      },
      "sequence": 1112,
@@ -1092,10 +1092,10 @@
       "source": "gui",
       "model": "mistral-small-latest",
       "lazy": false,
-      "profile_id": "/home/gsus/.hermes",
+      "profile_id": "/home/user/.hermes",
       "desktop_protocol": "hermes-gateway-v1",
       "profile_name": "default",
-      "cwd": "/home/gsus/kiro",
+      "cwd": "/home/user/kiro",
       "reasoning_effort": "high",
       "reasoning_effort_wire": "high",
       "service_tier": "",
@@ -1447,10 +1447,10 @@
       "source": "gui",
       "model": "mistral-small-latest",
       "lazy": false,
-      "profile_id": "/home/gsus/.hermes",
+      "profile_id": "/home/user/.hermes",
       "desktop_protocol": "hermes-gateway-v1",
       "profile_name": "default",
-      "cwd": "/home/gsus/kiro",
+      "cwd": "/home/user/kiro",
       "reasoning_effort": "high",
       "reasoning_effort_wire": "high",
       "service_tier": "",
@@ -1841,10 +1841,10 @@
       "source": "gui",
       "model": "mistral-small-latest",
       "lazy": true,
-      "profile_id": "/home/gsus/.hermes",
+      "profile_id": "/home/user/.hermes",
       "desktop_protocol": "hermes-gateway-v1",
       "profile_name": "default",
-      "cwd": "/home/gsus/kiro",
+      "cwd": "/home/user/kiro",
       "reasoning_effort": "high",
       "reasoning_effort_wire": "high",
       "service_tier": "",
@@ -1998,7 +1998,7 @@
     "result": {
      "admission_id": "0c9338961e4347efa1f308ba27463e05",
      "ref": {
-      "profile_id": "/home/gsus/.hermes",
+      "profile_id": "/home/user/.hermes",
       "session_id": "local-a3a4e165bdef83046868e8ba21c729fd14f1a7bcd5e17d8609f3cfd5b4640c7a"
      },
      "sequence": 1113,

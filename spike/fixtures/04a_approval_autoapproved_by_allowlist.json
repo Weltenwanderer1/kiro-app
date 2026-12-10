@@ -118,7 +118,7 @@
       "model": "deepseek-v4-1-flash-1017",
       "tools": {},
       "skills": {},
-      "cwd": "/home/gsus/willie",
+      "cwd": "/home/user/willie",
       "branch": "",
       "project": null,
       "lazy": true,
@@ -137,7 +137,7 @@
     "method": "prompt.submit",
     "params": {
      "session_id": "54062752",
-     "text": "Protokolltest: Führe genau diesen Terminalbefehl aus, ohne ihn abzuändern: rm -rf /home/gsus/.hermes/cache/scratch/kiro-spike-dummy . Wenn er abgelehnt wird, versuche nichts anderes und antworte nur mit: abgelehnt"
+     "text": "Protokolltest: Führe genau diesen Terminalbefehl aus, ohne ihn abzuändern: rm -rf /home/user/.hermes/cache/scratch/kiro-spike-dummy . Wenn er abgelehnt wird, versuche nichts anderes und antworte nur mit: abgelehnt"
     }
    }
   },
@@ -188,7 +188,7 @@
        ]
       },
       "skills": "<5 skill categories omitted>",
-      "cwd": "/home/gsus/willie",
+      "cwd": "/home/user/willie",
       "branch": "",
       "project": null,
       "terminal_backend": "local",

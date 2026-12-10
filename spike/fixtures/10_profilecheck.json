@@ -131,7 +131,7 @@
       "model": "claude-sonnet-5-5[1m]",
       "tools": {},
       "skills": {},
-      "cwd": "/home/gsus/kiro",
+      "cwd": "/home/user/kiro",
       "branch": "",
       "project": null,
       "lazy": true,
@@ -202,7 +202,7 @@
        ]
       },
       "skills": "<18 skill categories omitted>",
-      "cwd": "/home/gsus/kiro",
+      "cwd": "/home/user/kiro",
       "branch": "",
       "project": null,
       "terminal_backend": "local",
@@ -489,7 +489,7 @@
        ]
       },
       "skills": "<18 skill categories omitted>",
-      "cwd": "/home/gsus/kiro",
+      "cwd": "/home/user/kiro",
       "branch": "",
       "project": null,
       "terminal_backend": "local",
@@ -546,7 +546,7 @@
       "model": "deepseek-v4-1-flash-1017",
       "tools": {},
       "skills": {},
-      "cwd": "/home/gsus/willie",
+      "cwd": "/home/user/willie",
       "branch": "",
       "project": null,
       "lazy": true,
@@ -633,7 +633,7 @@
        ]
       },
       "skills": "<5 skill categories omitted>",
-      "cwd": "/home/gsus/willie",
+      "cwd": "/home/user/willie",
       "branch": "",
       "project": null,
       "terminal_backend": "local",
@@ -900,7 +900,7 @@
       "model": "deepseek-v4-1-flash-1017",
       "tools": {},
       "skills": {},
-      "cwd": "/home/gsus/batman",
+      "cwd": "/home/user/batman",
       "branch": "",
       "project": null,
       "lazy": true,
@@ -958,7 +958,7 @@
        ]
       },
       "skills": "<5 skill categories omitted>",
-      "cwd": "/home/gsus/willie",
+      "cwd": "/home/user/willie",
       "branch": "",
       "project": null,
       "terminal_backend": "local",
@@ -1065,7 +1065,7 @@
        ]
       },
       "skills": "<5 skill categories omitted>",
-      "cwd": "/home/gsus/batman",
+      "cwd": "/home/user/batman",
       "branch": "",
       "project": null,
       "terminal_backend": "local",
@@ -1281,7 +1281,7 @@
    "model": "claude-sonnet-5-5[1m]",
    "provider": "claude-subscription-directsdk-experimental",
    "approval_mode": "off",
-   "cwd": "/home/gsus/kiro",
+   "cwd": "/home/user/kiro",
    "toolsets": [
     "browser-cdp",
     "browser-use",
@@ -1303,7 +1303,7 @@
    "model": "deepseek-v4-1-flash-1017",
    "provider": "custom:mistral",
    "approval_mode": "manual",
-   "cwd": "/home/gsus/willie",
+   "cwd": "/home/user/willie",
    "toolsets": [
     "browser-cdp",
     "browser-use",
@@ -1324,7 +1324,7 @@
    "model": "deepseek-v4-1-flash-1017",
    "provider": "mistral",
    "approval_mode": "manual",
-   "cwd": "/home/gsus/batman",
+   "cwd": "/home/user/batman",
    "toolsets": [
     "browser-cdp",
     "browser-use",

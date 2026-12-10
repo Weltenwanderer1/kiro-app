@@ -8,8 +8,8 @@ WLAN↔Mobil funktionieren.
 
 ## Allgemeine Regeln (beide Teile)
 
-- Repo `/home/gsus/kiro/kiro-app`, Branch `main`. Kotlin/Compose, Module `protocol` (reines JVM) und `app`.
-- Build/Tests lokal: `export ANDROID_HOME=/home/gsus/android-sdk` (kein `local.properties`), dann
+- Repo `/home/user/kiro/kiro-app`, Branch `main`. Kotlin/Compose, Module `protocol` (reines JVM) und `app`.
+- Build/Tests lokal: `export ANDROID_HOME=/home/user/android-sdk` (kein `local.properties`), dann
   `./gradlew --no-daemon -q :protocol:test :app:testDebugUnitTest :app:assembleDebug`. Exitcode sichern,
   Testzahlen aus `*/build/test-results/**/*.xml` summieren.
 - **Android-Fallen, die schon einmal am Gerät gecrasht sind:** Kein Netzwerk-I/O auf dem Main-Thread —

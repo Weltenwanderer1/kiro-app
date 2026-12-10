@@ -118,7 +118,7 @@
       "model": "claude-sonnet-5-5[1m]",
       "tools": {},
       "skills": {},
-      "cwd": "/home/gsus/kiro",
+      "cwd": "/home/user/kiro",
       "branch": "",
       "project": null,
       "lazy": true,
@@ -150,7 +150,7 @@
     "id": "k4",
     "result": {
      "attached": true,
-     "path": "/home/gsus/.hermes/images/upload_cahncbie.png",
+     "path": "/home/user/.hermes/images/upload_cahncbie.png",
      "count": 1,
      "remainder": "",
      "text": "[User attached image: upload_cahncbie.png]",
@@ -197,7 +197,7 @@
     "method": "file.attach",
     "params": {
      "session_id": "4ebd0516",
-     "path": "/home/gsus/.hermes/cache/scratch/kiro-spike-upload.pdf"
+     "path": "/home/user/.hermes/cache/scratch/kiro-spike-upload.pdf"
     }
    }
   },
@@ -223,9 +223,9 @@
     "result": {
      "attached": true,
      "name": "kiro-spike-upload.pdf",
-     "path": "/home/gsus/.hermes/attachments/kiro-spike-upload.pdf",
-     "ref_path": "/home/gsus/.hermes/attachments/kiro-spike-upload.pdf",
-     "ref_text": "@file:/home/gsus/.hermes/attachments/kiro-spike-upload.pdf",
+     "path": "/home/user/.hermes/attachments/kiro-spike-upload.pdf",
+     "ref_path": "/home/user/.hermes/attachments/kiro-spike-upload.pdf",
+     "ref_text": "@file:/home/user/.hermes/attachments/kiro-spike-upload.pdf",
      "uploaded": true
     }
    }
@@ -253,9 +253,9 @@
     "result": {
      "attached": true,
      "name": "spike2.pdf",
-     "path": "/home/gsus/.hermes/attachments/spike2.pdf",
-     "ref_path": "/home/gsus/.hermes/attachments/spike2.pdf",
-     "ref_text": "@file:/home/gsus/.hermes/attachments/spike2.pdf",
+     "path": "/home/user/.hermes/attachments/spike2.pdf",
+     "ref_path": "/home/user/.hermes/attachments/spike2.pdf",
+     "ref_text": "@file:/home/user/.hermes/attachments/spike2.pdf",
      "uploaded": true
     }
    }
@@ -266,7 +266,7 @@
    "frame": {
     "POST": "/api/files/upload",
     "body": {
-     "path": "/home/gsus/.hermes/cache/scratch/kiro-spike-upload.png",
+     "path": "/home/user/.hermes/cache/scratch/kiro-spike-upload.png",
      "data_url": "data:image/png;base64,<b64>",
      "overwrite": true
     },
@@ -275,13 +275,13 @@
      "ok": true,
      "entry": {
       "name": "kiro-spike-upload.pdf",
-      "path": "/home/gsus/.hermes/cache/scratch/kiro-spike-upload.pdf",
+      "path": "/home/user/.hermes/cache/scratch/kiro-spike-upload.pdf",
       "is_directory": false,
       "size": 604,
       "mtime": 1796397940.4381232,
       "mime_type": "application/pdf"
      },
-     "path": "/home/gsus/.hermes/cache/scratch/kiro-spike-upload.pdf",
+     "path": "/home/user/.hermes/cache/scratch/kiro-spike-upload.pdf",
      "root": null,
      "locked_root": null,
      "can_change_path": true
@@ -349,7 +349,7 @@
        ]
       },
       "skills": "<18 skill categories omitted>",
-      "cwd": "/home/gsus/kiro",
+      "cwd": "/home/user/kiro",
       "branch": "",
       "project": null,
       "terminal_backend": "local",
@@ -950,7 +950,7 @@
  "notes": {
   "image.attach_bytes": {
    "attached": true,
-   "path": "/home/gsus/.hermes/images/upload_cahncbie.png",
+   "path": "/home/user/.hermes/images/upload_cahncbie.png",
    "count": 1,
    "remainder": "",
    "text": "[User attached image: upload_cahncbie.png]",
@@ -970,13 +970,13 @@
     "ok": true,
     "entry": {
      "name": "kiro-spike-upload.png",
-     "path": "/home/gsus/.hermes/cache/scratch/kiro-spike-upload.png",
+     "path": "/home/user/.hermes/cache/scratch/kiro-spike-upload.png",
      "is_directory": false,
      "size": 97,
      "mtime": 1796397940.3595428,
      "mime_type": "image/png"
     },
-    "path": "/home/gsus/.hermes/cache/scratch/kiro-spike-upload.png",
+    "path": "/home/user/.hermes/cache/scratch/kiro-spike-upload.png",
     "root": null,
     "locked_root": null,
     "can_change_path": true
@@ -988,17 +988,17 @@
   "file.attach(path pdf)": {
    "attached": true,
    "name": "kiro-spike-upload.pdf",
-   "path": "/home/gsus/.hermes/attachments/kiro-spike-upload.pdf",
-   "ref_path": "/home/gsus/.hermes/attachments/kiro-spike-upload.pdf",
-   "ref_text": "@file:/home/gsus/.hermes/attachments/kiro-spike-upload.pdf",
+   "path": "/home/user/.hermes/attachments/kiro-spike-upload.pdf",
+   "ref_path": "/home/user/.hermes/attachments/kiro-spike-upload.pdf",
+   "ref_text": "@file:/home/user/.hermes/attachments/kiro-spike-upload.pdf",
    "uploaded": true
   },
   "file.attach(data_url pdf)": {
    "attached": true,
    "name": "spike2.pdf",
-   "path": "/home/gsus/.hermes/attachments/spike2.pdf",
-   "ref_path": "/home/gsus/.hermes/attachments/spike2.pdf",
-   "ref_text": "@file:/home/gsus/.hermes/attachments/spike2.pdf",
+   "path": "/home/user/.hermes/attachments/spike2.pdf",
+   "ref_path": "/home/user/.hermes/attachments/spike2.pdf",
+   "ref_text": "@file:/home/user/.hermes/attachments/spike2.pdf",
    "uploaded": true
   },
   "session_id": "4ebd0516",

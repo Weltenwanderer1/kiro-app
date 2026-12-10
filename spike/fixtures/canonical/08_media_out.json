@@ -116,10 +116,10 @@
       "source": "gui",
       "model": "claude-sonnet-5-5[1m]",
       "lazy": true,
-      "profile_id": "/home/gsus/.hermes",
+      "profile_id": "/home/user/.hermes",
       "desktop_protocol": "hermes-gateway-v1",
       "profile_name": "default",
-      "cwd": "/home/gsus/kiro",
+      "cwd": "/home/user/kiro",
       "reasoning_effort": "high",
       "reasoning_effort_wire": "high",
       "service_tier": "",
@@ -163,7 +163,7 @@
     "params": {
      "session_id": "local-61b4d14f4236c80f433f7e1ee65acd32b0bf7bb746b196321a0e16fed4daf86e",
      "profile": "default",
-     "text": "Sende mir die Datei /home/gsus/.hermes/profiles/forge/cache/scratch/kiro-media-cd38c8.txt als Anhang: schreibe in deiner Antwort eine eigene Zeile exakt 'MEDIA:/home/gsus/.hermes/profiles/forge/cache/scratch/kiro-media-cd38c8.txt' und sonst nur 'bitte sehr'.",
+     "text": "Sende mir die Datei /home/user/.hermes/profiles/forge/cache/scratch/kiro-media-cd38c8.txt als Anhang: schreibe in deiner Antwort eine eigene Zeile exakt 'MEDIA:/home/user/.hermes/profiles/forge/cache/scratch/kiro-media-cd38c8.txt' und sonst nur 'bitte sehr'.",
      "submission_id": "9cd1617b-c360-45f7-b472-6c58a0b6201c"
     }
    }
@@ -176,7 +176,7 @@
     "result": {
      "admission_id": "af7c9489dffa4894abb1751f97400d47",
      "ref": {
-      "profile_id": "/home/gsus/.hermes",
+      "profile_id": "/home/user/.hermes",
       "session_id": "local-61b4d14f4236c80f433f7e1ee65acd32b0bf7bb746b196321a0e16fed4daf86e"
      },
      "sequence": 816,
@@ -201,7 +201,7 @@
        {
         "admission_id": "af7c9489dffa4894abb1751f97400d47",
         "ref": {
-         "profile_id": "/home/gsus/.hermes",
+         "profile_id": "/home/user/.hermes",
          "session_id": "local-61b4d14f4236c80f433f7e1ee65acd32b0bf7bb746b196321a0e16fed4daf86e"
         },
         "sequence": 816,
@@ -210,7 +210,7 @@
         "authority_epoch": 20,
         "execution_generation": null,
         "input_id": "9cd1617b-c360-45f7-b472-6c58a0b6201c",
-        "text": "Sende mir die Datei /home/gsus/.hermes/profiles/forge/cache/scratch/kiro-media-cd38c8.txt als Anhang: schreibe in deiner Antwort eine eigene Zeile exakt 'MEDIA:/home/gsus/.hermes/profiles/forge/cache/scratch/kiro-media-cd38c8.txt' und sonst nur 'bitte sehr'.",
+        "text": "Sende mir die Datei /home/user/.hermes/profiles/forge/cache/scratch/kiro-media-cd38c8.txt als Anhang: schreibe in deiner Antwort eine eigene Zeile exakt 'MEDIA:/home/user/.hermes/profiles/forge/cache/scratch/kiro-media-cd38c8.txt' und sonst nur 'bitte sehr'.",
         "controls": [
          "steer",
          "replace"
@@ -266,7 +266,7 @@
        {
         "admission_id": "af7c9489dffa4894abb1751f97400d47",
         "ref": {
-         "profile_id": "/home/gsus/.hermes",
+         "profile_id": "/home/user/.hermes",
          "session_id": "local-61b4d14f4236c80f433f7e1ee65acd32b0bf7bb746b196321a0e16fed4daf86e"
         },
         "sequence": 816,
@@ -275,7 +275,7 @@
         "authority_epoch": 20,
         "execution_generation": 1,
         "input_id": "9cd1617b-c360-45f7-b472-6c58a0b6201c",
-        "text": "Sende mir die Datei /home/gsus/.hermes/profiles/forge/cache/scratch/kiro-media-cd38c8.txt als Anhang: schreibe in deiner Antwort eine eigene Zeile exakt 'MEDIA:/home/gsus/.hermes/profiles/forge/cache/scratch/kiro-media-cd38c8.txt' und sonst nur 'bitte sehr'.",
+        "text": "Sende mir die Datei /home/user/.hermes/profiles/forge/cache/scratch/kiro-media-cd38c8.txt als Anhang: schreibe in deiner Antwort eine eigene Zeile exakt 'MEDIA:/home/user/.hermes/profiles/forge/cache/scratch/kiro-media-cd38c8.txt' und sonst nur 'bitte sehr'.",
         "controls": [],
         "steering": false,
         "client": null,
@@ -684,10 +684,10 @@
       "source": "gui",
       "model": "claude-sonnet-5-5[1m]",
       "lazy": false,
-      "profile_id": "/home/gsus/.hermes",
+      "profile_id": "/home/user/.hermes",
       "desktop_protocol": "hermes-gateway-v1",
       "profile_name": "default",
-      "cwd": "/home/gsus/kiro",
+      "cwd": "/home/user/kiro",
       "reasoning_effort": "high",
       "reasoning_effort_wire": "high",
       "service_tier": "",
@@ -724,8 +724,8 @@
      "type": "message.complete",
      "session_id": "local-61b4d14f4236c80f433f7e1ee65acd32b0bf7bb746b196321a0e16fed4daf86e",
      "payload": {
-      "text": "MEDIA:/home/gsus/.hermes/profiles/forge/cache/scratch/kiro-media-cd38c8.txt\nbitte sehr",
-      "content": "MEDIA:/home/gsus/.hermes/profiles/forge/cache/scratch/kiro-media-cd38c8.txt\nbitte sehr",
+      "text": "MEDIA:/home/user/.hermes/profiles/forge/cache/scratch/kiro-media-cd38c8.txt\nbitte sehr",
+      "content": "MEDIA:/home/user/.hermes/profiles/forge/cache/scratch/kiro-media-cd38c8.txt\nbitte sehr",
       "admission_id": "af7c9489dffa4894abb1751f97400d47",
       "outcome": "completed",
       "status": "complete",

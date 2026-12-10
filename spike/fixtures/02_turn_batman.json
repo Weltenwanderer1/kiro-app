@@ -131,7 +131,7 @@
       "model": "deepseek-v4-1-flash-1017",
       "tools": {},
       "skills": {},
-      "cwd": "/home/gsus/batman",
+      "cwd": "/home/user/batman",
       "branch": "",
       "project": null,
       "lazy": true,
@@ -214,7 +214,7 @@
        ]
       },
       "skills": "<5 skill categories omitted>",
-      "cwd": "/home/gsus/batman",
+      "cwd": "/home/user/batman",
       "branch": "",
       "project": null,
       "terminal_backend": "local",
@@ -474,7 +474,7 @@
        ]
       },
       "skills": "<5 skill categories omitted>",
-      "cwd": "/home/gsus/batman",
+      "cwd": "/home/user/batman",
       "branch": "",
       "project": null,
       "terminal_backend": "local",

@@ -85,7 +85,7 @@ class SlashTest {
 
     @Test
     fun pathsLonelySlashesAndSlashesInTheMiddleAreOrdinaryText() {
-        assertNull(parseSlashInput("/home/gsus/kiro/app.log"))
+        assertNull(parseSlashInput("/home/user/kiro/app.log"))
         assertNull(parseSlashInput("/"))
         assertNull(parseSlashInput("/ status"))
         assertNull(parseSlashInput("// kommentar"))
@@ -256,7 +256,7 @@ class SlashTest {
     fun aPathOrPlainTextIsLeftForTheNormalSendPath() = runTest {
         val r = Rig(this, catalogOfFixture())
         r.controller.open(null)
-        assertEquals(CommandResult.NotACommand, r.controller.command("/home/gsus/x.log"))
+        assertEquals(CommandResult.NotACommand, r.controller.command("/home/user/x.log"))
         assertEquals(CommandResult.NotACommand, r.controller.command("Hallo"))
         assertTrue(r.backend.log.isEmpty())
     }

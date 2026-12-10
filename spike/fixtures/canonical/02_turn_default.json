@@ -128,10 +128,10 @@
       "source": "gui",
       "model": "claude-sonnet-5-5[1m]",
       "lazy": true,
-      "profile_id": "/home/gsus/.hermes",
+      "profile_id": "/home/user/.hermes",
       "desktop_protocol": "hermes-gateway-v1",
       "profile_name": "default",
-      "cwd": "/home/gsus/kiro",
+      "cwd": "/home/user/kiro",
       "reasoning_effort": "high",
       "reasoning_effort_wire": "high",
       "service_tier": "",
@@ -188,7 +188,7 @@
     "result": {
      "admission_id": "de1f5f855b8242a2aa2abfbdf2ac35bc",
      "ref": {
-      "profile_id": "/home/gsus/.hermes",
+      "profile_id": "/home/user/.hermes",
       "session_id": "local-c021872aea106c60af70e55d41f0bb760b072170daeea717a60f2cadcc66ecbe"
      },
      "sequence": 808,
@@ -213,7 +213,7 @@
        {
         "admission_id": "de1f5f855b8242a2aa2abfbdf2ac35bc",
         "ref": {
-         "profile_id": "/home/gsus/.hermes",
+         "profile_id": "/home/user/.hermes",
          "session_id": "local-c021872aea106c60af70e55d41f0bb760b072170daeea717a60f2cadcc66ecbe"
         },
         "sequence": 808,
@@ -278,7 +278,7 @@
        {
         "admission_id": "de1f5f855b8242a2aa2abfbdf2ac35bc",
         "ref": {
-         "profile_id": "/home/gsus/.hermes",
+         "profile_id": "/home/user/.hermes",
          "session_id": "local-c021872aea106c60af70e55d41f0bb760b072170daeea717a60f2cadcc66ecbe"
         },
         "sequence": 808,
@@ -650,10 +650,10 @@
       "source": "gui",
       "model": "claude-sonnet-5-5[1m]",
       "lazy": false,
-      "profile_id": "/home/gsus/.hermes",
+      "profile_id": "/home/user/.hermes",
       "desktop_protocol": "hermes-gateway-v1",
       "profile_name": "default",
-      "cwd": "/home/gsus/kiro",
+      "cwd": "/home/user/kiro",
       "reasoning_effort": "high",
       "reasoning_effort_wire": "high",
       "service_tier": "",

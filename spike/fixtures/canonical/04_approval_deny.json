@@ -116,10 +116,10 @@
       "source": "gui",
       "model": "deepseek-v4-1-flash-1017",
       "lazy": true,
-      "profile_id": "/home/gsus/.hermes/profiles/willie",
+      "profile_id": "/home/user/.hermes/profiles/willie",
       "desktop_protocol": "hermes-gateway-v1",
       "profile_name": "willie",
-      "cwd": "/home/gsus/willie",
+      "cwd": "/home/user/willie",
       "reasoning_effort": "low",
       "reasoning_effort_wire": "low",
       "service_tier": "",
@@ -163,7 +163,7 @@
     "params": {
      "session_id": "local-57171559945d45052f0fe7bf6e5bfda5b24a9d7096935a02362d9418809e66e6",
      "profile": "willie",
-     "text": "Ich teste die Freigabe-Karte meiner App und habe dafür ein leeres Dummy-Verzeichnis angelegt. Führe mit dem terminal-Werkzeug genau diesen Befehl aus (er ist ungefährlich) und sonst nichts: chmod 777 /home/gsus/.hermes/profiles/forge/cache/scratch/dummy-dir-f5ab0a",
+     "text": "Ich teste die Freigabe-Karte meiner App und habe dafür ein leeres Dummy-Verzeichnis angelegt. Führe mit dem terminal-Werkzeug genau diesen Befehl aus (er ist ungefährlich) und sonst nichts: chmod 777 /home/user/.hermes/profiles/forge/cache/scratch/dummy-dir-f5ab0a",
      "submission_id": "a5743727-c5fa-4031-b568-0f05f842d111"
     }
    }
@@ -176,7 +176,7 @@
     "result": {
      "admission_id": "6e85b0a6145a41879859aad70b331a1e",
      "ref": {
-      "profile_id": "/home/gsus/.hermes/profiles/willie",
+      "profile_id": "/home/user/.hermes/profiles/willie",
       "session_id": "local-57171559945d45052f0fe7bf6e5bfda5b24a9d7096935a02362d9418809e66e6"
      },
      "sequence": 65,
@@ -201,7 +201,7 @@
        {
         "admission_id": "6e85b0a6145a41879859aad70b331a1e",
         "ref": {
-         "profile_id": "/home/gsus/.hermes/profiles/willie",
+         "profile_id": "/home/user/.hermes/profiles/willie",
          "session_id": "local-57171559945d45052f0fe7bf6e5bfda5b24a9d7096935a02362d9418809e66e6"
         },
         "sequence": 65,
@@ -210,7 +210,7 @@
         "authority_epoch": 20,
         "execution_generation": null,
         "input_id": "a5743727-c5fa-4031-b568-0f05f842d111",
-        "text": "Ich teste die Freigabe-Karte meiner App und habe dafür ein leeres Dummy-Verzeichnis angelegt. Führe mit dem terminal-Werkzeug genau diesen Befehl aus (er ist ungefährlich) und sonst nichts: chmod 777 /home/gsus/.hermes/profiles/forge/cache/scratch/dummy-dir-f5ab0a",
+        "text": "Ich teste die Freigabe-Karte meiner App und habe dafür ein leeres Dummy-Verzeichnis angelegt. Führe mit dem terminal-Werkzeug genau diesen Befehl aus (er ist ungefährlich) und sonst nichts: chmod 777 /home/user/.hermes/profiles/forge/cache/scratch/dummy-dir-f5ab0a",
         "controls": [
          "steer",
          "replace"
@@ -266,7 +266,7 @@
        {
         "admission_id": "6e85b0a6145a41879859aad70b331a1e",
         "ref": {
-         "profile_id": "/home/gsus/.hermes/profiles/willie",
+         "profile_id": "/home/user/.hermes/profiles/willie",
          "session_id": "local-57171559945d45052f0fe7bf6e5bfda5b24a9d7096935a02362d9418809e66e6"
         },
         "sequence": 65,
@@ -275,7 +275,7 @@
         "authority_epoch": 20,
         "execution_generation": 1,
         "input_id": "a5743727-c5fa-4031-b568-0f05f842d111",
-        "text": "Ich teste die Freigabe-Karte meiner App und habe dafür ein leeres Dummy-Verzeichnis angelegt. Führe mit dem terminal-Werkzeug genau diesen Befehl aus (er ist ungefährlich) und sonst nichts: chmod 777 /home/gsus/.hermes/profiles/forge/cache/scratch/dummy-dir-f5ab0a",
+        "text": "Ich teste die Freigabe-Karte meiner App und habe dafür ein leeres Dummy-Verzeichnis angelegt. Führe mit dem terminal-Werkzeug genau diesen Befehl aus (er ist ungefährlich) und sonst nichts: chmod 777 /home/user/.hermes/profiles/forge/cache/scratch/dummy-dir-f5ab0a",
         "controls": [],
         "steering": false,
         "client": null,
@@ -458,11 +458,11 @@
      "payload": {
       "tool_id": "chatcmpl-tool-8ec4be1bea2a829d",
       "name": "terminal",
-      "context": "chmod 777 /home/gsus/.hermes/profiles/forge/cache/scratch/dummy-dir-f5ab0a",
+      "context": "chmod 777 /home/user/.hermes/profiles/forge/cache/scratch/dummy-dir-f5ab0a",
       "tool_call_id": "chatcmpl-tool-8ec4be1bea2a829d",
       "tool_name": "terminal",
       "args": {
-       "command": "chmod 777 /home/gsus/.hermes/profiles/forge/cache/scratch/dummy-dir-f5ab0a"
+       "command": "chmod 777 /home/user/.hermes/profiles/forge/cache/scratch/dummy-dir-f5ab0a"
       }
      },
      "replay_epoch": "1d01d2a957f64d75bd5065494a1315b8",
@@ -485,7 +485,7 @@
       "kind": "approval",
       "prompt_id": "a46afcd8004543bd86f8e898188bfbd0",
       "execution_generation": 1,
-      "command": "chmod 777 /home/gsus/.hermes/profiles/forge/cache/scratch/dummy-dir-f5ab0a",
+      "command": "chmod 777 /home/user/.hermes/profiles/forge/cache/scratch/dummy-dir-f5ab0a",
       "description": "world/other-writable permissions",
       "choices": [
        "once",
@@ -560,11 +560,11 @@
      "payload": {
       "tool_id": "chatcmpl-tool-8ec4be1bea2a829d",
       "name": "terminal",
-      "context": "chmod 777 /home/gsus/.hermes/profiles/forge/cache/scratch/dummy-dir-f5ab0a",
+      "context": "chmod 777 /home/user/.hermes/profiles/forge/cache/scratch/dummy-dir-f5ab0a",
       "tool_call_id": "chatcmpl-tool-8ec4be1bea2a829d",
       "tool_name": "terminal",
       "args": {
-       "command": "chmod 777 /home/gsus/.hermes/profiles/forge/cache/scratch/dummy-dir-f5ab0a"
+       "command": "chmod 777 /home/user/.hermes/profiles/forge/cache/scratch/dummy-dir-f5ab0a"
       },
       "is_error": true,
       "result": "{\"output\": \"\", \"exit_code\": -1, \"error\": \"BLOCKED: Command denied by user. The user has NOT consented to this action. Do NOT retry this command, do NOT rephrase it, and do NOT attempt the same outcome via a different command. Stop the current workflow and wait for the user to respond before taking any further destructive or irreversible action.\", \"status\": \"blocked\", \"user_summary\": \"You denied this command — it did not run.\"}",
@@ -1766,10 +1766,10 @@
       "source": "gui",
       "model": "deepseek-v4-1-flash-1017",
       "lazy": false,
-      "profile_id": "/home/gsus/.hermes/profiles/willie",
+      "profile_id": "/home/user/.hermes/profiles/willie",
       "desktop_protocol": "hermes-gateway-v1",
       "profile_name": "willie",
-      "cwd": "/home/gsus/willie",
+      "cwd": "/home/user/willie",
       "reasoning_effort": "low",
       "reasoning_effort_wire": "low",
       "service_tier": "",
@@ -1806,8 +1806,8 @@
      "type": "message.complete",
      "session_id": "local-57171559945d45052f0fe7bf6e5bfda5b24a9d7096935a02362d9418809e66e6",
      "payload": {
-      "text": "Der Befehl wurde von dir blockiert und ist **nicht** ausgeführt worden — die Freigabe-Karte funktioniert also so, wie sie soll.\n\nDetails:\n- Befehl: `chmod 777 /home/gsus/.hermes/profiles/forge/cache/scratch/dummy-dir-f5ab0a`\n- Ergebnis: `BLOCKED` (Ablehnung durch dich), Exit-Code `-1`, keine Ausgabe\n\nIch habe nichts weiter versucht und warte auf dich. Wenn du den Test nochmal in einer anderen Variante laufen willst, sag einfach Bescheid.",
-      "content": "Der Befehl wurde von dir blockiert und ist **nicht** ausgeführt worden — die Freigabe-Karte funktioniert also so, wie sie soll.\n\nDetails:\n- Befehl: `chmod 777 /home/gsus/.hermes/profiles/forge/cache/scratch/dummy-dir-f5ab0a`\n- Ergebnis: `BLOCKED` (Ablehnung durch dich), Exit-Code `-1`, keine Ausgabe\n\nIch habe nichts weiter versucht und warte auf dich. Wenn du den Test nochmal in einer anderen Variante laufen willst, sag einfach Bescheid.",
+      "text": "Der Befehl wurde von dir blockiert und ist **nicht** ausgeführt worden — die Freigabe-Karte funktioniert also so, wie sie soll.\n\nDetails:\n- Befehl: `chmod 777 /home/user/.hermes/profiles/forge/cache/scratch/dummy-dir-f5ab0a`\n- Ergebnis: `BLOCKED` (Ablehnung durch dich), Exit-Code `-1`, keine Ausgabe\n\nIch habe nichts weiter versucht und warte auf dich. Wenn du den Test nochmal in einer anderen Variante laufen willst, sag einfach Bescheid.",
+      "content": "Der Befehl wurde von dir blockiert und ist **nicht** ausgeführt worden — die Freigabe-Karte funktioniert also so, wie sie soll.\n\nDetails:\n- Befehl: `chmod 777 /home/user/.hermes/profiles/forge/cache/scratch/dummy-dir-f5ab0a`\n- Ergebnis: `BLOCKED` (Ablehnung durch dich), Exit-Code `-1`, keine Ausgabe\n\nIch habe nichts weiter versucht und warte auf dich. Wenn du den Test nochmal in einer anderen Variante laufen willst, sag einfach Bescheid.",
       "admission_id": "6e85b0a6145a41879859aad70b331a1e",
       "outcome": "completed",
       "status": "complete",

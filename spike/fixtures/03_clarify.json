@@ -118,7 +118,7 @@
       "model": "claude-sonnet-5-5[1m]",
       "tools": {},
       "skills": {},
-      "cwd": "/home/gsus/kiro",
+      "cwd": "/home/user/kiro",
       "branch": "",
       "project": null,
       "lazy": true,
@@ -189,7 +189,7 @@
        ]
       },
       "skills": "<18 skill categories omitted>",
-      "cwd": "/home/gsus/kiro",
+      "cwd": "/home/user/kiro",
       "branch": "",
       "project": null,
       "terminal_backend": "local",

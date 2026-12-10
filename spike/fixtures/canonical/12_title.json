@@ -116,10 +116,10 @@
       "source": "gui",
       "model": "claude-sonnet-5-5[1m]",
       "lazy": true,
-      "profile_id": "/home/gsus/.hermes",
+      "profile_id": "/home/user/.hermes",
       "desktop_protocol": "hermes-gateway-v1",
       "profile_name": "default",
-      "cwd": "/home/gsus/kiro",
+      "cwd": "/home/user/kiro",
       "reasoning_effort": "high",
       "reasoning_effort_wire": "high",
       "service_tier": "",
@@ -176,7 +176,7 @@
     "result": {
      "admission_id": "c87d6d4473044b7f96de2ffc7e209ad5",
      "ref": {
-      "profile_id": "/home/gsus/.hermes",
+      "profile_id": "/home/user/.hermes",
       "session_id": "local-a5d7fb3b66f1049a326c4fcf4cbbff69a990aab7aa8104d6a58f5d6567a8fbf1"
      },
      "sequence": 817,
@@ -201,7 +201,7 @@
        {
         "admission_id": "c87d6d4473044b7f96de2ffc7e209ad5",
         "ref": {
-         "profile_id": "/home/gsus/.hermes",
+         "profile_id": "/home/user/.hermes",
          "session_id": "local-a5d7fb3b66f1049a326c4fcf4cbbff69a990aab7aa8104d6a58f5d6567a8fbf1"
         },
         "sequence": 817,
@@ -266,7 +266,7 @@
        {
         "admission_id": "c87d6d4473044b7f96de2ffc7e209ad5",
         "ref": {
-         "profile_id": "/home/gsus/.hermes",
+         "profile_id": "/home/user/.hermes",
          "session_id": "local-a5d7fb3b66f1049a326c4fcf4cbbff69a990aab7aa8104d6a58f5d6567a8fbf1"
         },
         "sequence": 817,
@@ -496,10 +496,10 @@
       "source": "gui",
       "model": "claude-sonnet-5-5[1m]",
       "lazy": false,
-      "profile_id": "/home/gsus/.hermes",
+      "profile_id": "/home/user/.hermes",
       "desktop_protocol": "hermes-gateway-v1",
       "profile_name": "default",
-      "cwd": "/home/gsus/kiro",
+      "cwd": "/home/user/kiro",
       "reasoning_effort": "high",
       "reasoning_effort_wire": "high",
       "service_tier": "",
@@ -743,10 +743,10 @@
       "source": "gui",
       "model": "claude-sonnet-5-5[1m]",
       "lazy": false,
-      "profile_id": "/home/gsus/.hermes",
+      "profile_id": "/home/user/.hermes",
       "desktop_protocol": "hermes-gateway-v1",
       "profile_name": "default",
-      "cwd": "/home/gsus/kiro",
+      "cwd": "/home/user/kiro",
       "reasoning_effort": "high",
       "reasoning_effort_wire": "high",
       "service_tier": "",

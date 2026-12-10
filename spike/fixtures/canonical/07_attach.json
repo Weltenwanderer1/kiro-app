@@ -116,10 +116,10 @@
       "source": "gui",
       "model": "claude-sonnet-5-5[1m]",
       "lazy": true,
-      "profile_id": "/home/gsus/.hermes",
+      "profile_id": "/home/user/.hermes",
       "desktop_protocol": "hermes-gateway-v1",
       "profile_name": "default",
-      "cwd": "/home/gsus/kiro",
+      "cwd": "/home/user/kiro",
       "reasoning_effort": "high",
       "reasoning_effort_wire": "high",
       "service_tier": "",
@@ -175,7 +175,7 @@
     "id": 3,
     "result": {
      "attached": true,
-     "path": "/home/gsus/.hermes/cache/images/upload_to8n534f.png",
+     "path": "/home/user/.hermes/cache/images/upload_to8n534f.png",
      "mime": "image/png",
      "name": "upload_to8n534f.png",
      "count": 1,
@@ -198,7 +198,7 @@
      "submission_id": "5c441d2c-2662-429c-abcd-19b51f4d1353",
      "attachments": [
       {
-       "path": "/home/gsus/.hermes/cache/images/upload_to8n534f.png",
+       "path": "/home/user/.hermes/cache/images/upload_to8n534f.png",
        "mime": "image/png"
       }
      ]
@@ -213,7 +213,7 @@
     "result": {
      "admission_id": "3aed20f272424bffa0d12fa4d98a1343",
      "ref": {
-      "profile_id": "/home/gsus/.hermes",
+      "profile_id": "/home/user/.hermes",
       "session_id": "local-d2bfde1e5c39050d5f3527ef5a8a45468b9e95d09828f097ee59a4ebf4cb1633"
      },
      "sequence": 814,
@@ -238,7 +238,7 @@
        {
         "admission_id": "3aed20f272424bffa0d12fa4d98a1343",
         "ref": {
-         "profile_id": "/home/gsus/.hermes",
+         "profile_id": "/home/user/.hermes",
          "session_id": "local-d2bfde1e5c39050d5f3527ef5a8a45468b9e95d09828f097ee59a4ebf4cb1633"
         },
         "sequence": 814,
@@ -300,7 +300,7 @@
        {
         "admission_id": "3aed20f272424bffa0d12fa4d98a1343",
         "ref": {
-         "profile_id": "/home/gsus/.hermes",
+         "profile_id": "/home/user/.hermes",
          "session_id": "local-d2bfde1e5c39050d5f3527ef5a8a45468b9e95d09828f097ee59a4ebf4cb1633"
         },
         "sequence": 814,
@@ -542,10 +542,10 @@
       "source": "gui",
       "model": "claude-sonnet-5-5[1m]",
       "lazy": false,
-      "profile_id": "/home/gsus/.hermes",
+      "profile_id": "/home/user/.hermes",
       "desktop_protocol": "hermes-gateway-v1",
       "profile_name": "default",
-      "cwd": "/home/gsus/kiro",
+      "cwd": "/home/user/kiro",
       "reasoning_effort": "high",
       "reasoning_effort_wire": "high",
       "service_tier": "",
@@ -673,9 +673,9 @@
     "result": {
      "attached": true,
      "name": "probe-2.txt",
-     "path": "/home/gsus/.hermes/attachments/probe-2.txt",
-     "ref_path": "/home/gsus/.hermes/attachments/probe-2.txt",
-     "ref_text": "@file:/home/gsus/.hermes/attachments/probe-2.txt",
+     "path": "/home/user/.hermes/attachments/probe-2.txt",
+     "ref_path": "/home/user/.hermes/attachments/probe-2.txt",
+     "ref_text": "@file:/home/user/.hermes/attachments/probe-2.txt",
      "uploaded": true
     }
    }
@@ -689,7 +689,7 @@
     "params": {
      "session_id": "local-d2bfde1e5c39050d5f3527ef5a8a45468b9e95d09828f097ee59a4ebf4cb1633",
      "profile": "default",
-     "text": "@file:/home/gsus/.hermes/attachments/probe-2.txt\nWelches Geheimwort steht in der Datei? Antworte mit einem Wort.",
+     "text": "@file:/home/user/.hermes/attachments/probe-2.txt\nWelches Geheimwort steht in der Datei? Antworte mit einem Wort.",
      "submission_id": "fc7e8666-0f5e-4a65-b484-263834f98afe"
     }
    }
@@ -702,7 +702,7 @@
     "result": {
      "admission_id": "4d8642274b044fb4be13fa3d89efb630",
      "ref": {
-      "profile_id": "/home/gsus/.hermes",
+      "profile_id": "/home/user/.hermes",
       "session_id": "local-d2bfde1e5c39050d5f3527ef5a8a45468b9e95d09828f097ee59a4ebf4cb1633"
      },
      "sequence": 815,
@@ -727,7 +727,7 @@
        {
         "admission_id": "4d8642274b044fb4be13fa3d89efb630",
         "ref": {
-         "profile_id": "/home/gsus/.hermes",
+         "profile_id": "/home/user/.hermes",
          "session_id": "local-d2bfde1e5c39050d5f3527ef5a8a45468b9e95d09828f097ee59a4ebf4cb1633"
         },
         "sequence": 815,
@@ -736,7 +736,7 @@
         "authority_epoch": 20,
         "execution_generation": null,
         "input_id": "fc7e8666-0f5e-4a65-b484-263834f98afe",
-        "text": "@file:/home/gsus/.hermes/attachments/probe-2.txt\nWelches Geheimwort steht in der Datei? Antworte mit einem Wort.",
+        "text": "@file:/home/user/.hermes/attachments/probe-2.txt\nWelches Geheimwort steht in der Datei? Antworte mit einem Wort.",
         "controls": [],
         "steering": false,
         "client": null,
@@ -789,7 +789,7 @@
        {
         "admission_id": "4d8642274b044fb4be13fa3d89efb630",
         "ref": {
-         "profile_id": "/home/gsus/.hermes",
+         "profile_id": "/home/user/.hermes",
          "session_id": "local-d2bfde1e5c39050d5f3527ef5a8a45468b9e95d09828f097ee59a4ebf4cb1633"
         },
         "sequence": 815,
@@ -798,7 +798,7 @@
         "authority_epoch": 20,
         "execution_generation": 2,
         "input_id": "fc7e8666-0f5e-4a65-b484-263834f98afe",
-        "text": "@file:/home/gsus/.hermes/attachments/probe-2.txt\nWelches Geheimwort steht in der Datei? Antworte mit einem Wort.",
+        "text": "@file:/home/user/.hermes/attachments/probe-2.txt\nWelches Geheimwort steht in der Datei? Antworte mit einem Wort.",
         "controls": [],
         "steering": false,
         "client": null,
@@ -1019,10 +1019,10 @@
       "source": "gui",
       "model": "claude-sonnet-5-5[1m]",
       "lazy": false,
-      "profile_id": "/home/gsus/.hermes",
+      "profile_id": "/home/user/.hermes",
       "desktop_protocol": "hermes-gateway-v1",
       "profile_name": "default",
-      "cwd": "/home/gsus/kiro",
+      "cwd": "/home/user/kiro",
       "reasoning_effort": "high",
       "reasoning_effort_wire": "high",
       "service_tier": "",

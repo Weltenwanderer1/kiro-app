@@ -38,7 +38,7 @@ class SpeechTextTest {
 
     @Test
     fun mediaLinesAndTablesAndRulesAreDropped() {
-        val out = SpeechText.clean("Fertig.\nMEDIA:/home/gsus/out/bild.png\n| a | b |\n|---|---|\n| 1 | 2 |\n---\nSchau es dir an.")
+        val out = SpeechText.clean("Fertig.\nMEDIA:/home/user/out/bild.png\n| a | b |\n|---|---|\n| 1 | 2 |\n---\nSchau es dir an.")
         assertEquals("Fertig.\nSchau es dir an.", out)
     }
 

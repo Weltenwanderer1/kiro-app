@@ -118,7 +118,7 @@
       "model": "deepseek-v4-1-flash-1017",
       "tools": {},
       "skills": {},
-      "cwd": "/home/gsus/willie",
+      "cwd": "/home/user/willie",
       "branch": "",
       "project": null,
       "lazy": true,
@@ -137,7 +137,7 @@
     "method": "prompt.submit",
     "params": {
      "session_id": "7a2a484d",
-     "text": "Protokolltest: Führe genau diesen Terminalbefehl mit dem terminal-Tool aus, ohne ihn abzuändern: chmod 777 /home/gsus/.hermes/cache/scratch/kiro-spike-dummy . Wenn er abgelehnt wird, versuche nichts anderes und antworte nur mit: abgelehnt"
+     "text": "Protokolltest: Führe genau diesen Terminalbefehl mit dem terminal-Tool aus, ohne ihn abzuändern: chmod 777 /home/user/.hermes/cache/scratch/kiro-spike-dummy . Wenn er abgelehnt wird, versuche nichts anderes und antworte nur mit: abgelehnt"
     }
    }
   },
@@ -188,7 +188,7 @@
        ]
       },
       "skills": "<5 skill categories omitted>",
-      "cwd": "/home/gsus/willie",
+      "cwd": "/home/user/willie",
       "branch": "",
       "project": null,
       "terminal_backend": "local",
@@ -338,7 +338,7 @@
     "method": "approval",
     "params": {
      "session_id": "7a2a484d",
-     "command": "chmod 777 /home/gsus/.hermes/cache/scratch/kiro-spike-dummy",
+     "command": "chmod 777 /home/user/.hermes/cache/scratch/kiro-spike-dummy",
      "pattern_key": "world/other-writable permissions",
      "pattern_keys": [
       "world/other-writable permissions"
@@ -381,7 +381,7 @@
       "tool_id": "chatcmpl-tool-852e6d814ea199f5",
       "name": "terminal",
       "args": {
-       "command": "chmod 777 /home/gsus/.hermes/cache/scratch/kiro-spike-dummy"
+       "command": "chmod 777 /home/user/.hermes/cache/scratch/kiro-spike-dummy"
       },
       "duration_s": 0.20694637298583984,
       "result": {
