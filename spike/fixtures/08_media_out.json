@@ -633,7 +633,7 @@
      "type": "message.delta",
      "session_id": "d590af94",
      "payload": {
-      "text": "home/gsus/.h",
+      "text": "home/user/.h",
       "turn_id": "d3a7731dd9514982840f58baecbfd32b",
       "segment": 0,
       "offset": 61

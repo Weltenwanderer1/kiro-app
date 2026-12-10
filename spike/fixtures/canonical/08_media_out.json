@@ -443,7 +443,7 @@
      "type": "message.delta",
      "session_id": "local-61b4d14f4236c80f433f7e1ee65acd32b0bf7bb746b196321a0e16fed4daf86e",
      "payload": {
-      "text": "gsus/.hermes",
+      "text": "user/.hermes",
       "turn_id": "15ecb0368fa54843805e14abe52bda52",
       "segment": 0,
       "offset": 12
