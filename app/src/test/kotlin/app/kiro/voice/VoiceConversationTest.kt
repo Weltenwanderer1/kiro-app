@@ -1,5 +1,6 @@
 package app.kiro.voice
 
+import app.kiro.protocol.verbatim
 import app.kiro.protocol.ChatItem
 import app.kiro.protocol.ChatScreenState
 import app.kiro.protocol.ChatState
@@ -18,9 +19,14 @@ import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
 
 /** The talk mode wired to fakes: microphone, speaker and chat are scripted, the machine and the runner are real. */
 @OptIn(ExperimentalCoroutinesApi::class)
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [34])
 class VoiceConversationTest {
 
     private class FakeChat : VoiceChat {
@@ -34,7 +40,7 @@ class VoiceConversationTest {
         override suspend fun sendVoice(text: String, interrupted: Boolean): Boolean {
             sent += text to interrupted
             val id = "l:${++n}"
-            st.update { it.copy(chat = it.chat.copy(items = it.chat.items + ChatItem.User(id, text, sendState = if (accept) SendState.SENT else SendState.FAILED, error = if (accept) null else "Keine Verbindung – Senden fehlgeschlagen"))) }
+            st.update { it.copy(chat = it.chat.copy(items = it.chat.items + ChatItem.User(id, text, sendState = if (accept) SendState.SENT else SendState.FAILED, error = if (accept) null else verbatim("Keine Verbindung – Senden fehlgeschlagen")))) }
             return accept
         }
 

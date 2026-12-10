@@ -99,7 +99,7 @@ class GatewayClientTest {
         // attempt 1 after a stable-less connection: waits 1 s
         var st = c.state.value as ConnectionState.Waiting
         assertEquals(1_000L, st.retryInMs)
-        assertEquals("wifi gone", st.reason)
+        assertEquals("wifi gone", st.reason.de())
 
         advanceTimeBy(1_001)
         runCurrent()
@@ -148,7 +148,7 @@ class GatewayClientTest {
         val c = client(script)
         c.start()
         runCurrent()
-        assertEquals(ConnectionState.AuthRequired("Anmeldung abgelaufen"), c.state.value)
+        assertEquals(ConnectionState.AuthRequired(verbatim("Anmeldung abgelaufen")), c.state.value)
         advanceTimeBy(120_000)
         runCurrent()
         assertEquals(1, script.opens) // no hammering the login endpoint

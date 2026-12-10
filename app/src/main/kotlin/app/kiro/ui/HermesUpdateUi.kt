@@ -8,7 +8,9 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import app.kiro.R
 import androidx.compose.ui.text.style.TextOverflow
 import app.kiro.protocol.HermesUpdateUi
 
@@ -20,22 +22,22 @@ import app.kiro.protocol.HermesUpdateUi
 fun HermesUpdateDialog(ask: HermesUpdateUi.Confirm, onUpdate: () -> Unit, onCancel: () -> Unit) {
     AlertDialog(
         onDismissRequest = onCancel,
-        title = { Text("Hermes aktualisieren?") },
+        title = { Text(stringResource(R.string.update_hermes_title)) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(
-                    (ask.version?.let { "Aktuell Version $it. " } ?: "") +
-                        "Hermes startet dabei neu, laufende Antworten und Agenten-Arbeit brechen ab.",
+                    ask.version?.let { stringResource(R.string.update_hermes_body_version, it) }
+                        ?: stringResource(R.string.update_hermes_body),
                 )
                 if (ask.workCount > 0) {
-                    Text("Gerade aktiv: ${ask.workCount}", color = KiroColors.TextSoft, style = MaterialTheme.typography.bodyMedium)
+                    Text(stringResource(R.string.update_hermes_active, ask.workCount), color = KiroColors.TextSoft, style = MaterialTheme.typography.bodyMedium)
                     ask.workTitles.forEach { t ->
                         Text("• $t", color = KiroColors.TextSoft, style = MaterialTheme.typography.bodyMedium, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier)
                     }
                 }
             }
         },
-        confirmButton = { PrimaryButton(onClick = onUpdate) { Text("Aktualisieren") } },
-        dismissButton = { TextButton(onClick = onCancel) { Text("Abbrechen") } },
+        confirmButton = { PrimaryButton(onClick = onUpdate) { Text(stringResource(R.string.update_hermes_confirm)) } },
+        dismissButton = { TextButton(onClick = onCancel) { Text(stringResource(R.string.ui_cancel)) } },
     )
 }

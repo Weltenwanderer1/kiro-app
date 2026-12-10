@@ -1,5 +1,7 @@
 package app.kiro.crash
 
+import app.kiro.i18n.Lang
+import app.kiro.R
 import android.app.Activity
 import android.content.Intent
 import android.graphics.Color
@@ -21,6 +23,9 @@ import android.widget.TextView
  * "Absturzbericht" (long-press on the icon; the only way after a native crash).
  */
 class CrashActivity : Activity() {
+    /** The chosen app language (0.9.12) for this activity's resources; the system's own choice on its own for 13+. */
+    override fun attachBaseContext(newBase: android.content.Context) = super.attachBaseContext(app.kiro.i18n.Lang.wrap(newBase))
+
     lateinit var reportView: TextView
         private set
     lateinit var sendButton: Button
@@ -49,14 +54,14 @@ class CrashActivity : Activity() {
             }
         }
         val title = TextView(this).apply {
-            text = if (report.hasNativeCrash) "Kiro ist nativ abgestürzt" else "Absturzbericht"
+            text = Lang.s(if (report.hasNativeCrash) R.string.crash_title_native else R.string.crash_title)
             setTextColor(TEXT)
             textSize = 22f
             setTypeface(typeface, Typeface.BOLD)
             setPadding(pad, pad, pad, dp(4))
         }
         val hint = TextView(this).apply {
-            text = "Schick den Bericht an Kiro (z. B. per Telegram). Er enthält keine Chats und keine Passwörter."
+            text = Lang.s(R.string.crash_hint)
             setTextColor(TEXT_SOFT)
             textSize = 14f
             setPadding(pad, 0, pad, pad)
@@ -73,8 +78,8 @@ class CrashActivity : Activity() {
             addView(reportView, ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
             setBackgroundColor(SURFACE)
         }
-        sendButton = pill("Bericht senden", filled = true) { send() }
-        openButton = pill("Kiro trotzdem öffnen", filled = false) { openKiro() }
+        sendButton = pill(Lang.s(R.string.crash_send), filled = true) { send() }
+        openButton = pill(Lang.s(R.string.crash_open_anyway), filled = false) { openKiro() }
         val buttons = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(pad, pad, pad, pad)
@@ -90,9 +95,9 @@ class CrashActivity : Activity() {
 
     private fun send() {
         val intent = Intent(Intent.ACTION_SEND).setType("text/plain")
-            .putExtra(Intent.EXTRA_SUBJECT, "Kiro-Absturzbericht")
+            .putExtra(Intent.EXTRA_SUBJECT, Lang.s(R.string.crash_report_title))
             .putExtra(Intent.EXTRA_TEXT, report.text)
-        startActivity(Intent.createChooser(intent, "Bericht senden"))
+        startActivity(Intent.createChooser(intent, Lang.s(R.string.crash_send)))
     }
 
     /** Starts the app itself (main process) in a fresh task. If it crashes again within seconds, this screen comes back. */

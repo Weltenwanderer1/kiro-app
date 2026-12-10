@@ -196,42 +196,44 @@ object SchedulePolicy {
     }
 }
 
-/** The words for a time. German, short. */
+/** The words for a time: typed texts, the app puts them into the chosen language. */
 object ScheduleText {
-    private val DAYS = listOf("Mo", "Di", "Mi", "Do", "Fr", "Sa", "So")
+    private val DAYS = listOf(MsgId.DAY_MON, MsgId.DAY_TUE, MsgId.DAY_WED, MsgId.DAY_THU, MsgId.DAY_FRI, MsgId.DAY_SAT, MsgId.DAY_SUN)
 
     fun clock(atMs: Long, zone: ZoneId = ZoneId.systemDefault()): String {
         val t = Instant.ofEpochMilli(atMs).atZone(zone)
         return "%02d:%02d".format(t.hour, t.minute)
     }
 
-    /** "heute 20:00", "morgen 08:00", "Mi, 10.12. 08:00", with the year when it is not this one. */
-    fun whenLabel(atMs: Long, nowMs: Long, zone: ZoneId = ZoneId.systemDefault()): String {
+    /** "today 20:00", "tomorrow 08:00", "Wed, 10.12. 08:00" (the year is added when it is not this one). */
+    fun whenLabel(atMs: Long, nowMs: Long, zone: ZoneId = ZoneId.systemDefault()): UiText {
         val t = Instant.ofEpochMilli(atMs).atZone(zone)
         val today = Instant.ofEpochMilli(nowMs).atZone(zone).toLocalDate()
         val day = t.toLocalDate()
         val clock = clock(atMs, zone)
         return when (day) {
-            today -> "heute $clock"
-            today.plusDays(1) -> "morgen $clock"
-            today.minusDays(1) -> "gestern $clock"
+            today -> msg(MsgId.WHEN_TODAY, clock)
+            today.plusDays(1) -> msg(MsgId.WHEN_TOMORROW, clock)
+            today.minusDays(1) -> msg(MsgId.WHEN_YESTERDAY, clock)
             else -> {
-                val year = if (day.year != today.year) ".${day.year}" else "."
-                "${DAYS[day.dayOfWeek.value - 1]}, %d.%d%s %s".format(day.dayOfMonth, day.monthValue, year, clock)
+                val dow = msg(DAYS[day.dayOfWeek.value - 1])
+                if (day.year != today.year) msg(MsgId.WHEN_DATE_YEAR, dow, day.dayOfMonth, day.monthValue, day.year, clock)
+                else msg(MsgId.WHEN_DATE, dow, day.dayOfMonth, day.monthValue, clock)
             }
         }
     }
 
     /** The line under a waiting bubble in the chat. */
-    fun waiting(m: ScheduledMessage, nowMs: Long, zone: ZoneId = ZoneId.systemDefault()): String = "geplant für ${whenLabel(m.dueAtMs, nowMs, zone)}"
+    fun waiting(m: ScheduledMessage, nowMs: Long, zone: ZoneId = ZoneId.systemDefault()): UiText = msg(MsgId.SCHEDULED_FOR, whenLabel(m.dueAtMs, nowMs, zone))
 
     /** The note on a message that went out: on time or late. */
-    fun sentNote(dueAtMs: Long, sentAtMs: Long, late: Boolean, zone: ZoneId = ZoneId.systemDefault()): String =
-        if (late) "Geplante Nachricht verspätet gesendet (geplant ${whenLabel(dueAtMs, sentAtMs, zone)}, gesendet ${clock(sentAtMs, zone)})"
-        else "Geplante Nachricht gesendet (${whenLabel(dueAtMs, sentAtMs, zone)})"
+    fun sentNote(dueAtMs: Long, sentAtMs: Long, late: Boolean, zone: ZoneId = ZoneId.systemDefault()): UiText =
+        if (late) msg(MsgId.SCHEDULED_SENT_LATE, whenLabel(dueAtMs, sentAtMs, zone), clock(sentAtMs, zone))
+        else msg(MsgId.SCHEDULED_SENT, whenLabel(dueAtMs, sentAtMs, zone))
 
-    /** "Zeitpunkt liegt in der Vergangenheit". */
-    const val PAST = "Dieser Zeitpunkt liegt in der Vergangenheit. Wähle einen späteren."
+    /** The picked time is already over. */
+    val PAST: UiText = msg(MsgId.SCHEDULE_PAST)
 
-    const val COMMAND = "Befehle mit „/“ lassen sich nicht planen – sie wirken sofort."
+    /** A "/" command cannot be planned. */
+    val COMMAND: UiText = msg(MsgId.SCHEDULE_COMMAND)
 }

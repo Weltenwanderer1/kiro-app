@@ -1,5 +1,10 @@
 package app.kiro.voice.local
 
+import androidx.annotation.StringRes
+import app.kiro.R
+import app.kiro.i18n.Lang
+import java.util.Locale
+
 /** Which sherpa-onnx recognizer family a model belongs to. */
 enum class Engine { WHISPER, PARAKEET }
 
@@ -10,16 +15,36 @@ enum class Engine { WHISPER, PARAKEET }
 data class ModelFile(val name: String, val url: String, val bytes: Long, val sha256: String)
 
 /** A speech model the user can download once (the weights are not in the APK). */
-data class SpeechModel(
+class SpeechModel(
     val id: String,
-    val label: String,
+    label: String,
     val engine: Engine,
-    val note: String,
+    note: String,
     val license: String,
     val files: List<ModelFile>,
+    /** When set (not 0) the label / note come from this string resource in the app language; [label] / [note] are then the fallback. */
+    @StringRes private val labelRes: Int = 0,
+    @StringRes private val noteRes: Int = 0,
 ) {
+    private val plainLabel = label
+    private val plainNote = note
+
+    /** Shown name; resolved when read, so it follows the app language. */
+    val label: String get() = if (labelRes != 0) Lang.s(labelRes) else plainLabel
+
+    /** One line about the model; resolved when read. */
+    val note: String get() = if (noteRes != 0) Lang.s(noteRes) else plainNote
+
     val totalBytes: Long get() = files.sumOf { it.bytes }
     fun file(name: String): ModelFile = files.first { it.name == name }
+
+    override fun equals(other: Any?): Boolean =
+        other is SpeechModel && id == other.id && engine == other.engine && license == other.license && files == other.files &&
+            plainLabel == other.plainLabel && plainNote == other.plainNote
+
+    override fun hashCode(): Int = id.hashCode() * 31 + files.hashCode()
+
+    override fun toString(): String = "SpeechModel(id=$id, engine=$engine)"
 }
 
 /**
@@ -45,9 +70,11 @@ object SpeechModels {
 
     val PARAKEET_V3 = SpeechModel(
         id = "parakeet-v3",
-        label = "Parakeet v3 (Standard)",
+        label = "Parakeet v3",
+        labelRes = R.string.speech_model_parakeet_label,
         engine = Engine.PARAKEET,
-        note = "NVIDIA, 25 Sprachen mit Deutsch. Sehr genau und am schnellsten, aber der größte Download.",
+        note = "",
+        noteRes = R.string.speech_model_parakeet_note,
         license = "CC-BY-4.0",
         files = listOf(
             ModelFile(ENCODER, parakeet("encoder.int8.onnx"), 652_282_294, "1afbe69c1ffdabee94755f42e4daf1d93549131a3da11356bda84fcef0f2c479"),
@@ -61,7 +88,8 @@ object SpeechModels {
         id = "whisper-small",
         label = "Whisper Small",
         engine = Engine.WHISPER,
-        note = "OpenAI Whisper, kleiner Download. Ähnlich genau, aber etwa viermal langsamer.",
+        note = "",
+        noteRes = R.string.speech_model_small_note,
         license = "MIT",
         files = listOf(
             ModelFile(ENCODER, small("small-encoder.int8.onnx"), 112_442_483, "4cbe7b22fa9026b843b60a68640c747de05bafb1a11b57edc0e66c232d9f33a9"),
@@ -74,7 +102,8 @@ object SpeechModels {
         id = "whisper-base",
         label = "Whisper Base",
         engine = Engine.WHISPER,
-        note = "OpenAI Whisper, der kleinste Download. Merklich ungenauer bei Eigennamen und langen Sätzen.",
+        note = "",
+        noteRes = R.string.speech_model_base_note,
         license = "MIT",
         files = listOf(
             ModelFile(ENCODER, base("base-encoder.int8.onnx"), 29_120_534, "0b8fb1304b6109976038efff5ace81720e00386f3ff6b54ee8c75291ca0a1e11"),
@@ -89,21 +118,24 @@ object SpeechModels {
     fun byId(id: String?): SpeechModel? = all.firstOrNull { it.id == id }
 
     /** "671 MB" / "160 MB": decimal megabytes, as the download is announced. */
-    fun sizeText(bytes: Long): String =
-        if (bytes >= 1_000_000_000) "%.1f GB".format(java.util.Locale.GERMANY, bytes / 1_000_000_000.0)
+    fun sizeText(bytes: Long, locale: Locale = Lang.locale()): String =
+        if (bytes >= 1_000_000_000) "%.1f GB".format(locale, bytes / 1_000_000_000.0)
         else "${(bytes + 500_000) / 1_000_000} MB"
 }
 
 /** What the user picked under "Spracherkennung". */
-enum class SpeechMode(val code: String, val label: String) {
+enum class SpeechMode(val code: String, @StringRes private val labelRes: Int, private val plainLabel: String = "") {
     /** The model on the phone (Whisper/Parakeet) as soon as it is loaded; otherwise like [ANDROID]. The default. */
-    LOCAL("local", "Lokal (Whisper/Parakeet)"),
+    LOCAL("local", R.string.speech_mode_local),
 
     /** Android's own on-device recognizer, as before 0.9. */
-    ANDROID("android", "Android"),
+    ANDROID("android", 0, "Android"),
 
     /** The own server's transcription. */
-    SERVER("server", "Server");
+    SERVER("server", 0, "Server");
+
+    /** Name of the mode in the app language (Android / Server are the same in every language). */
+    val label: String get() = if (labelRes != 0) Lang.s(labelRes) else plainLabel
 
     companion object {
         fun of(code: String?): SpeechMode = entries.firstOrNull { it.code == code } ?: LOCAL

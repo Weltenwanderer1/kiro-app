@@ -17,7 +17,9 @@ import android.content.ContextWrapper
 import android.view.WindowManager
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import app.kiro.LoginFailure
+import app.kiro.R
 import app.kiro.net.Tailscale
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
@@ -75,30 +77,30 @@ fun LoginScreen(
         verticalArrangement = Arrangement.spacedBy(14.dp, androidx.compose.ui.Alignment.CenterVertically),
     ) {
         Text("Kiro", style = MaterialTheme.typography.displayMedium, color = KiroColors.Accent)
-        Text("Melde dich an deinem Hermes-Server an.", color = KiroColors.TextDim)
+        Text(stringResource(R.string.login_intro), color = KiroColors.TextDim)
         OutlinedTextField(
-            value = server, onValueChange = { server = it }, label = { Text("Server") }, singleLine = true, modifier = Modifier.fillMaxWidth(),
+            value = server, onValueChange = { server = it }, label = { Text(stringResource(R.string.login_server)) }, singleLine = true, modifier = Modifier.fillMaxWidth(),
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri, imeAction = ImeAction.Next),
         )
         OutlinedTextField(
-            value = user, onValueChange = { user = it }, label = { Text("Benutzername") }, singleLine = true, modifier = Modifier.fillMaxWidth(),
+            value = user, onValueChange = { user = it }, label = { Text(stringResource(R.string.login_user)) }, singleLine = true, modifier = Modifier.fillMaxWidth(),
             keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next),
         )
         OutlinedTextField(
-            value = password, onValueChange = { password = it }, label = { Text("Passwort") }, singleLine = true, modifier = Modifier.fillMaxWidth(),
+            value = password, onValueChange = { password = it }, label = { Text(stringResource(R.string.login_password)) }, singleLine = true, modifier = Modifier.fillMaxWidth(),
             visualTransformation = PasswordVisualTransformation(),
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, imeAction = ImeAction.Go),
             keyboardActions = KeyboardActions(onGo = { submit() }),
         )
         error?.let { e ->
             Text(e.message, color = KiroColors.Danger)
-            if (e.vpnRequired) SecondaryButton(onClick = { Tailscale.open(context) }, modifier = Modifier.fillMaxWidth()) { Text("Tailscale öffnen") }
+            if (e.vpnRequired) SecondaryButton(onClick = { Tailscale.open(context) }, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.login_open_tailscale)) }
         }
         PrimaryButton(onClick = ::submit, enabled = !busy, modifier = Modifier.fillMaxWidth()) {
-            if (busy) CircularProgressIndicator(Modifier.padding(2.dp), strokeWidth = 2.dp, color = KiroColors.Ground) else Text("Anmelden")
+            if (busy) CircularProgressIndicator(Modifier.padding(2.dp), strokeWidth = 2.dp, color = KiroColors.Ground) else Text(stringResource(R.string.login_submit))
         }
         Text(
-            "Das Passwort wird nicht gespeichert. Die Anmeldung bleibt verschlüsselt auf diesem Handy.",
+            stringResource(R.string.login_privacy),
             color = KiroColors.TextDim, style = MaterialTheme.typography.labelMedium,
         )
     }
@@ -114,8 +116,8 @@ internal tailrec fun Context.findActivity(): Activity? = when (this) {
 fun LockScreen(onUnlock: () -> Unit, hint: String?) {
     Column(Modifier.fillMaxSize().padding(32.dp), verticalArrangement = Arrangement.spacedBy(14.dp, androidx.compose.ui.Alignment.CenterVertically), horizontalAlignment = androidx.compose.ui.Alignment.CenterHorizontally) {
         Text("Kiro", style = MaterialTheme.typography.displayMedium, color = KiroColors.Accent)
-        Text("Gesperrt", color = KiroColors.TextDim)
+        Text(stringResource(R.string.lock_locked), color = KiroColors.TextDim)
         hint?.let { Text(it, color = KiroColors.Danger, style = MaterialTheme.typography.labelMedium) }
-        PrimaryButton(onClick = onUnlock) { Text("Entsperren") }
+        PrimaryButton(onClick = onUnlock) { Text(stringResource(R.string.lock_unlock)) }
     }
 }

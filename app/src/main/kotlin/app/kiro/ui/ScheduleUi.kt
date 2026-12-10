@@ -1,5 +1,6 @@
 package app.kiro.ui
 
+import app.kiro.i18n.text
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
@@ -48,12 +49,15 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import app.kiro.Contacts
 import app.kiro.R
+import app.kiro.i18n.Lang
 import app.kiro.protocol.SchedulePolicy
 import app.kiro.protocol.ScheduleText
 import app.kiro.protocol.ScheduledMessage
@@ -84,7 +88,7 @@ fun ScheduleSheet(
     var picking by remember { mutableStateOf(false) }
 
     fun pick(at: Long) {
-        if (!SchedulePolicy.isAllowed(at, now())) error = ScheduleText.PAST else onPick(at)
+        if (!SchedulePolicy.isAllowed(at, now())) error = ScheduleText.PAST.text() else onPick(at)
     }
 
     ModalBottomSheet(
@@ -101,10 +105,10 @@ fun ScheduleSheet(
                 Text(preview, color = KiroColors.TextSoft, style = MaterialTheme.typography.bodyMedium, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 4.dp, bottom = 8.dp))
             }
             for (o in options) {
-                QuickRow(quickLabel(o), ScheduleText.whenLabel(o.atMs, now(), zone)) { pick(o.atMs) }
+                QuickRow(quickLabel(o), ScheduleText.whenLabel(o.atMs, now(), zone).text()) { pick(o.atMs) }
             }
             HorizontalDivider(color = KiroColors.Outline, modifier = Modifier.padding(vertical = 6.dp))
-            QuickRow("Datum und Uhrzeit wählen …", "") { error = null; picking = true }
+            QuickRow(stringResource(R.string.sched_pick_datetime), "") { error = null; picking = true }
             error?.let { Text(it, color = KiroColors.Danger, style = MaterialTheme.typography.labelLarge, modifier = Modifier.padding(top = 6.dp)) }
         }
     }
@@ -120,10 +124,10 @@ fun ScheduleSheet(
 }
 
 private fun quickLabel(o: SchedulePolicy.QuickOption) = when (o.kind) {
-    SchedulePolicy.Quick.IN_ONE_HOUR -> "In 1 Stunde"
-    SchedulePolicy.Quick.TODAY_MORNING -> "Heute früh"
-    SchedulePolicy.Quick.TODAY_EVENING -> "Heute Abend"
-    SchedulePolicy.Quick.TOMORROW_MORNING -> "Morgen früh"
+    SchedulePolicy.Quick.IN_ONE_HOUR -> Lang.s(R.string.sched_quick_hour)
+    SchedulePolicy.Quick.TODAY_MORNING -> Lang.s(R.string.sched_quick_today_morning)
+    SchedulePolicy.Quick.TODAY_EVENING -> Lang.s(R.string.sched_quick_today_evening)
+    SchedulePolicy.Quick.TOMORROW_MORNING -> Lang.s(R.string.sched_quick_tomorrow_morning)
 }
 
 @Composable
@@ -154,18 +158,18 @@ private fun PickDateAndTime(initialAtMs: Long, now: () -> Long, zone: ZoneId, on
         )
         DatePickerDialog(
             onDismissRequest = onCancel,
-            confirmButton = { TextButton(onClick = { state.selectedDateMillis?.let { day = it } }, enabled = state.selectedDateMillis != null) { Text("Weiter") } },
-            dismissButton = { TextButton(onClick = onCancel) { Text("Abbrechen") } },
+            confirmButton = { TextButton(onClick = { state.selectedDateMillis?.let { day = it } }, enabled = state.selectedDateMillis != null) { Text(stringResource(R.string.sched_next)) } },
+            dismissButton = { TextButton(onClick = onCancel) { Text(stringResource(R.string.ui_cancel)) } },
         ) { DatePicker(state) }
     } else {
         val picked = day ?: return
         val time = rememberTimePickerState(initialHour = initial.hour, initialMinute = initial.minute, is24Hour = true)
         AlertDialog(
             onDismissRequest = onCancel,
-            title = { Text("Uhrzeit") },
+            title = { Text(stringResource(R.string.sched_time_title)) },
             text = { Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) { TimePicker(time) } },
-            confirmButton = { TextButton(onClick = { onDone(SchedulePolicy.combine(picked, time.hour, time.minute, zone)) }) { Text("Planen") } },
-            dismissButton = { TextButton(onClick = { day = null }) { Text("Zurück") } },
+            confirmButton = { TextButton(onClick = { onDone(SchedulePolicy.combine(picked, time.hour, time.minute, zone)) }) { Text(stringResource(R.string.sched_plan)) } },
+            dismissButton = { TextButton(onClick = { day = null }) { Text(stringResource(R.string.ui_back)) } },
         )
     }
 }
@@ -179,16 +183,12 @@ private fun PickDateAndTime(initialAtMs: Long, now: () -> Long, zone: ZoneId, on
 fun ExactAlarmDialog(onAllow: () -> Unit, onWithout: () -> Unit) {
     AlertDialog(
         onDismissRequest = onWithout,
-        title = { Text("Auf die Minute genau senden?") },
+        title = { Text(stringResource(R.string.sched_exact_title)) },
         text = {
-            Text(
-                "Damit geplante Nachrichten pünktlich rausgehen, braucht Kiro die Android-Erlaubnis „Wecker & Erinnerungen“. " +
-                    "Ohne sie kann eine Nachricht bei ruhendem Handy bis zu etwa 10 Minuten später kommen. Ich frage nur dieses eine Mal; " +
-                    "du kannst es jederzeit unter „Geplante Nachrichten“ ändern.",
-            )
+            Text(stringResource(R.string.sched_exact_text))
         },
-        confirmButton = { TextButton(onClick = onAllow) { Text("Erlauben") } },
-        dismissButton = { TextButton(onClick = onWithout) { Text("Ohne Erlaubnis") } },
+        confirmButton = { TextButton(onClick = onAllow) { Text(stringResource(R.string.sched_exact_allow)) } },
+        dismissButton = { TextButton(onClick = onWithout) { Text(stringResource(R.string.sched_exact_without)) } },
     )
 }
 
@@ -200,14 +200,15 @@ fun ExactAlarmDialog(onAllow: () -> Unit, onWithout: () -> Unit) {
 @Composable
 fun ScheduledBubble(m: ScheduledMessage, now: Long, onChangeTime: () -> Unit, onSendNow: () -> Unit, onEdit: () -> Unit, onDelete: () -> Unit) {
     var menu by remember { mutableStateOf(false) }
-    val whenText = ScheduleText.waiting(m, now)
+    val whenText = ScheduleText.waiting(m, now).text()
+    val bubbleDescription = stringResource(R.string.sched_bubble_description, whenText)
     Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.End) {
         Box {
             Column(
                 Modifier.widthIn(max = 320.dp)
                     .background(KiroColors.UserBubble.copy(alpha = 0.55f), RoundedCornerShape(20.dp, 20.dp, 4.dp, 20.dp))
                     .combinedClickable(onClick = { menu = true }, onLongClick = { menu = true })
-                    .semantics { contentDescription = "Geplante Nachricht, $whenText. Tippen für Optionen." }
+                    .semantics { contentDescription = bubbleDescription }
                     .padding(horizontal = 14.dp, vertical = 10.dp),
             ) {
                 if (m.attachments.isNotEmpty()) {
@@ -230,10 +231,10 @@ fun ScheduledBubble(m: ScheduledMessage, now: Long, onChangeTime: () -> Unit, on
 @Composable
 private fun ScheduledMenu(expanded: Boolean, onDismiss: () -> Unit, onChangeTime: () -> Unit, onSendNow: () -> Unit, onEdit: () -> Unit, onDelete: () -> Unit) {
     DropdownMenu(expanded = expanded, onDismissRequest = onDismiss) {
-        DropdownMenuItem(text = { Text("Zeit ändern") }, onClick = { onDismiss(); onChangeTime() })
-        DropdownMenuItem(text = { Text("Jetzt senden") }, onClick = { onDismiss(); onSendNow() })
-        DropdownMenuItem(text = { Text("Bearbeiten") }, onClick = { onDismiss(); onEdit() })
-        DropdownMenuItem(text = { Text("Löschen", color = KiroColors.Danger) }, onClick = { onDismiss(); onDelete() })
+        DropdownMenuItem(text = { Text(stringResource(R.string.sched_change_time)) }, onClick = { onDismiss(); onChangeTime() })
+        DropdownMenuItem(text = { Text(stringResource(R.string.bubble_send_now)) }, onClick = { onDismiss(); onSendNow() })
+        DropdownMenuItem(text = { Text(stringResource(R.string.bubble_edit)) }, onClick = { onDismiss(); onEdit() })
+        DropdownMenuItem(text = { Text(stringResource(R.string.ui_delete), color = KiroColors.Danger) }, onClick = { onDismiss(); onDelete() })
     }
 }
 
@@ -262,11 +263,11 @@ fun ScheduledScreen(
             Modifier.fillMaxWidth().background(KiroColors.Ground).statusBarsPadding().hairlineBottom().padding(start = 4.dp, end = 8.dp, top = 4.dp, bottom = 4.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Zurück", tint = KiroColors.TextDim) }
+            IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.ui_back), tint = KiroColors.TextDim) }
             Column(Modifier.weight(1f)) {
-                Text("Geplante Nachrichten", style = MaterialTheme.typography.titleMedium)
+                Text(stringResource(R.string.home_menu_scheduled), style = MaterialTheme.typography.titleMedium)
                 Text(
-                    when (items.size) { 0 -> "Nichts geplant"; 1 -> "1 geplant"; else -> "${items.size} geplant" },
+                    if (items.isEmpty()) stringResource(R.string.settings_scheduled_none) else pluralStringResource(R.plurals.settings_scheduled_count, items.size, items.size),
                     color = KiroColors.TextDim, style = MaterialTheme.typography.labelMedium,
                 )
             }
@@ -275,22 +276,22 @@ fun ScheduledScreen(
             item(key = "exact") {
                 Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
-                        Text(if (exactAllowed) "Auf die Minute genau: erlaubt" else "Auf die Minute genau: nicht erlaubt", style = MaterialTheme.typography.bodyMedium)
-                        if (!exactAllowed) Text("Nachrichten können bei ruhendem Handy bis zu etwa 10 Minuten später kommen.", color = KiroColors.TextSoft, style = MaterialTheme.typography.labelMedium)
+                        Text(stringResource(if (exactAllowed) R.string.sched_exact_allowed else R.string.sched_exact_not_allowed), style = MaterialTheme.typography.bodyMedium)
+                        if (!exactAllowed) Text(stringResource(R.string.sched_exact_late_note), color = KiroColors.TextSoft, style = MaterialTheme.typography.labelMedium)
                     }
-                    TextButton(onClick = onExactSettings) { Text(if (exactAllowed) "Ändern" else "Erlauben") }
+                    TextButton(onClick = onExactSettings) { Text(stringResource(if (exactAllowed) R.string.sched_exact_change else R.string.sched_exact_allow)) }
                 }
                 HorizontalDivider(color = KiroColors.Outline)
             }
             if (items.isEmpty()) item(key = "none") {
                 Text(
-                    "Halte den Senden-Knopf gedrückt, um eine Nachricht für später zu planen.",
+                    stringResource(R.string.sched_empty),
                     color = KiroColors.TextDim, modifier = Modifier.padding(16.dp),
                 )
             }
             items(items, key = { "s:" + it.id }) { m -> ScheduledRow(m, now, onChangeTime, onSendNow, onEdit, onDelete, onOpenChat) }
             if (sent.isNotEmpty()) {
-                item(key = "sent-head") { Text("Zuletzt gesendet", color = KiroColors.TextSoft, style = MaterialTheme.typography.labelLarge, modifier = Modifier.padding(start = 16.dp, top = 20.dp, bottom = 4.dp)) }
+                item(key = "sent-head") { Text(stringResource(R.string.sched_sent_head), color = KiroColors.TextSoft, style = MaterialTheme.typography.labelLarge, modifier = Modifier.padding(start = 16.dp, top = 20.dp, bottom = 4.dp)) }
                 items(sent, key = { "o:" + it.id }) { o -> SentRow(o) }
             }
         }
@@ -306,17 +307,17 @@ private fun ScheduledRow(
         Row(verticalAlignment = Alignment.CenterVertically) {
             Icon(painterResource(R.drawable.ic_schedule), contentDescription = null, tint = KiroColors.Accent, modifier = Modifier.size(16.dp))
             Text(
-                "${ScheduleText.whenLabel(m.dueAtMs, now)} · an ${Contacts.byProfile(m.profile).name}",
+                stringResource(R.string.sched_row_title, ScheduleText.whenLabel(m.dueAtMs, now).text(), Contacts.byProfile(m.profile).name),
                 style = MaterialTheme.typography.labelLarge, modifier = Modifier.padding(start = 6.dp),
             )
         }
         val body = m.text.ifBlank { m.attachments.joinToString { it.displayName } }
         Text(body, maxLines = 3, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(top = 4.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
-            TextButton(onClick = { onChangeTime(m.id) }) { Text("Zeit ändern") }
-            TextButton(onClick = { onSendNow(m.id) }) { Text("Jetzt senden") }
-            TextButton(onClick = { onEdit(m) }) { Text("Bearbeiten") }
-            TextButton(onClick = { onDelete(m.id) }) { Text("Löschen", color = KiroColors.Danger) }
+            TextButton(onClick = { onChangeTime(m.id) }) { Text(stringResource(R.string.sched_change_time)) }
+            TextButton(onClick = { onSendNow(m.id) }) { Text(stringResource(R.string.bubble_send_now)) }
+            TextButton(onClick = { onEdit(m) }) { Text(stringResource(R.string.bubble_edit)) }
+            TextButton(onClick = { onDelete(m.id) }) { Text(stringResource(R.string.ui_delete), color = KiroColors.Danger) }
         }
         HorizontalDivider(color = KiroColors.Outline)
     }
@@ -326,7 +327,7 @@ private fun ScheduledRow(
 private fun SentRow(o: ScheduledOutcome) {
     Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)) {
         Text(
-            ScheduleText.sentNote(o.dueAtMs, o.sentAtMs, o.late) + " · an ${Contacts.byProfile(o.profile).name}",
+            stringResource(R.string.sched_row_title, ScheduleText.sentNote(o.dueAtMs, o.sentAtMs, o.late).text(), Contacts.byProfile(o.profile).name),
             color = if (o.late) KiroColors.Warn else KiroColors.TextSoft, style = MaterialTheme.typography.labelMedium,
         )
         if (o.preview.isNotBlank()) Text(o.preview, color = KiroColors.TextSoft, maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.bodySmall)

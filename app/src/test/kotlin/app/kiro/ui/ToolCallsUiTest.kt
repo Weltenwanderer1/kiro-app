@@ -1,5 +1,6 @@
 package app.kiro.ui
 
+import app.kiro.protocol.verbatim
 import android.content.Context
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.test.junit4.createComposeRule
@@ -30,7 +31,7 @@ private val noActions = ChatActions({}, {}, {}, {}, {}, {}, {}, {}, { _, _ -> },
 
 /** 0.7.2: the tool chips in the chat can be switched off (default) without hiding anything else. */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [34], qualifiers = "w411dp-h1100dp-xxhdpi")
+@Config(sdk = [34], qualifiers = "de-w411dp-h1100dp-xxhdpi")
 class ToolCallsUiTest {
     @get:Rule val compose = createComposeRule()
 
@@ -42,8 +43,8 @@ class ToolCallsUiTest {
         ChatItem.User("u1", "Wie ist das Wetter?"),
         ChatItem.Tool("t1", "web_search", "Wetter Wien", ToolState.DONE),
         ChatItem.Assistant("a1", "Es ist sonnig.", streaming = false),
-        ChatItem.System("s1", null, "Verbindung verloren", true),
-        ChatItem.Prompt("p1", "approval", 1, "Befehl ausführen?", "ls", listOf("once", "deny"), false, PromptState.OPEN),
+        ChatItem.System("s1", null, verbatim("Verbindung verloren"), true),
+        ChatItem.Prompt("p1", "approval", 1, verbatim("Befehl ausführen?"), "ls", listOf("once", "deny"), false, PromptState.OPEN),
     )
 
     @Test

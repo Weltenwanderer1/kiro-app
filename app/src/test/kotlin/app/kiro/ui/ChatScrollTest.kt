@@ -38,7 +38,7 @@ private val noActions = ChatActions({}, {}, {}, {}, {}, {}, {}, {}, { _, _ -> },
  * when the list is not at the bottom and brings it back, the search jump is left alone, and older pages do not pull the list down.
  */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [34], qualifiers = "w411dp-h800dp-xxhdpi")
+@Config(sdk = [34], qualifiers = "de-w411dp-h800dp-xxhdpi")
 class ChatScrollTest {
     @get:Rule val compose = createComposeRule()
 

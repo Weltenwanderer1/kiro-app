@@ -13,6 +13,8 @@ import app.kiro.AppContainer
 import app.kiro.AppSession
 import app.kiro.Contact
 import app.kiro.Contacts
+import app.kiro.R
+import app.kiro.i18n.Lang
 import app.kiro.voice.Origin
 
 /**
@@ -42,7 +44,7 @@ fun TalkMode(
         val visible = owner.lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)
         if (!visible) onEnded(null)
         else if (host.begin(contact.profile, Origin.APP)) seenActive = true // even if it ended again at once, `ended` says so
-        else onEnded("Das Gespräch konnte nicht gestartet werden")
+        else onEnded(Lang.s(R.string.ui_talk_start_failed))
     }
     LaunchedEffect(state.active, state.ended) {
         if (state.active) seenActive = true

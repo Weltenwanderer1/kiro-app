@@ -1,5 +1,8 @@
 package app.kiro.push
 
+import org.robolectric.annotation.Config
+import org.robolectric.RobolectricTestRunner
+import org.junit.runner.RunWith
 import app.kiro.net.VpnGuardInterceptor
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -24,6 +27,8 @@ import java.util.Collections
 import java.util.concurrent.TimeUnit
 
 /** The stream against a scripted ntfy server: delivery, `since`, duplicates, backoff, no work on the main thread. */
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [34])
 class NtfyStreamTest {
     private val server = MockWebServer()
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)

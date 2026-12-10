@@ -22,6 +22,7 @@ import android.os.Handler
 import android.os.IBinder
 import android.os.Looper
 import android.os.PowerManager
+import androidx.annotation.StringRes
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.app.ServiceCompat
@@ -29,6 +30,7 @@ import androidx.core.content.ContextCompat
 import app.kiro.KiroApplication
 import app.kiro.MainActivity
 import app.kiro.R
+import app.kiro.i18n.Lang
 import app.kiro.wake.WakeState
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -40,11 +42,14 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.launch
 
 /** The buttons of the permanent notification. */
-enum class ServiceAction(val code: String, val label: String) {
-    END("end", "Beenden"),
-    PAUSE("pause", "Pause"),
-    RESUME("resume", "Weiter"),
-    OFF("off", "Aus"),
+enum class ServiceAction(val code: String, @StringRes private val labelRes: Int) {
+    END("end", R.string.voice_action_end),
+    PAUSE("pause", R.string.voice_action_pause),
+    RESUME("resume", R.string.voice_action_resume),
+    OFF("off", R.string.voice_action_off);
+
+    /** In the language the app is shown in right now (read when the notification is built). */
+    val label: String get() = Lang.s(labelRes)
 }
 
 /**
@@ -55,12 +60,12 @@ data class VoiceNotice(val title: String, val actions: List<ServiceAction>, val 
 
 /** The fixed sentences of the live conversation's status line (0.9.9), one per phase. Never what was said or answered. */
 object LiveStatusText {
-    const val STARTING = "Kiro startet …"
-    const val LISTENING = "Kiro hört zu – sprich jetzt"
-    const val THINKING = "Kiro denkt nach …"
-    const val SPEAKING = "Kiro spricht …"
-    const val PAUSED = "Gespräch pausiert"
-    const val ENDED = "Live-Gespräch beendet"
+    val STARTING: String get() = Lang.s(R.string.voice_status_starting)
+    val LISTENING: String get() = Lang.s(R.string.voice_status_listening)
+    val THINKING: String get() = Lang.s(R.string.voice_status_thinking)
+    val SPEAKING: String get() = Lang.s(R.string.voice_status_speaking)
+    val PAUSED: String get() = Lang.s(R.string.voice_status_paused)
+    val ENDED: String get() = Lang.s(R.string.voice_status_ended)
 
     fun of(phase: Phase): String = when (phase) {
         Phase.IDLE -> STARTING
@@ -76,10 +81,10 @@ object VoiceNoticeModel {
     /** Null: nothing to keep alive, the service stops. */
     fun of(talking: Boolean, wake: WakeState, phase: Phase = Phase.IDLE, headsUp: Boolean = false): VoiceNotice? = when {
         talking -> VoiceNotice(LiveStatusText.of(phase), listOf(ServiceAction.END), headsUp)
-        wake == WakeState.LISTENING -> VoiceNotice("Kiro hört auf „Hey Kiro“", listOf(ServiceAction.PAUSE, ServiceAction.OFF))
-        wake == WakeState.PAUSED -> VoiceNotice("„Hey Kiro“ ist pausiert", listOf(ServiceAction.RESUME, ServiceAction.OFF))
-        wake == WakeState.WAITING_FOR_CHARGER -> VoiceNotice("„Hey Kiro“ wartet auf das Ladegerät", listOf(ServiceAction.OFF))
-        wake == WakeState.UNAVAILABLE -> VoiceNotice("„Hey Kiro“ ist gerade nicht verfügbar", listOf(ServiceAction.OFF))
+        wake == WakeState.LISTENING -> VoiceNotice(Lang.s(R.string.voice_notice_wake_listening), listOf(ServiceAction.PAUSE, ServiceAction.OFF))
+        wake == WakeState.PAUSED -> VoiceNotice(Lang.s(R.string.voice_notice_wake_paused), listOf(ServiceAction.RESUME, ServiceAction.OFF))
+        wake == WakeState.WAITING_FOR_CHARGER -> VoiceNotice(Lang.s(R.string.voice_notice_wake_charger), listOf(ServiceAction.OFF))
+        wake == WakeState.UNAVAILABLE -> VoiceNotice(Lang.s(R.string.voice_notice_wake_unavailable), listOf(ServiceAction.OFF))
         else -> null
     }
 }
@@ -119,24 +124,25 @@ object VoiceChannels {
     /** 0.9.9: the status line of a conversation that started without the app on screen. Pops up (high), but makes no sound of its own. */
     const val LIVE = "voice_live"
 
+    /** Idempotent: callable again after a language switch (the channel names and descriptions are updated in place). */
     fun create(context: Context) {
         val nm = context.getSystemService(NotificationManager::class.java) ?: return
         nm.createNotificationChannels(
             listOf(
-                NotificationChannel(SERVICE, "Sprache", NotificationManager.IMPORTANCE_LOW).apply {
-                    description = "Dauer-Hinweis, solange Kiro zuhört („Hey Kiro“) oder ein Gespräch läuft."
+                NotificationChannel(SERVICE, Lang.s(R.string.voice_channel_service_name), NotificationManager.IMPORTANCE_LOW).apply {
+                    description = Lang.s(R.string.voice_channel_service_desc)
                     lockscreenVisibility = Notification.VISIBILITY_PRIVATE
                     setShowBadge(false)
                 },
-                NotificationChannel(LIVE, "Live-Gespräch", NotificationManager.IMPORTANCE_HIGH).apply {
-                    description = "Zeigt oben am Bildschirm, wie weit „Hey Kiro“ ist: startet, hört zu, denkt nach, spricht. Nur feste Sätze, ohne Ton."
+                NotificationChannel(LIVE, Lang.s(R.string.voice_channel_live_name), NotificationManager.IMPORTANCE_HIGH).apply {
+                    description = Lang.s(R.string.voice_channel_live_desc)
                     lockscreenVisibility = Notification.VISIBILITY_PRIVATE
                     setSound(null, null)
                     enableVibration(false)
                     setShowBadge(false)
                 },
-                NotificationChannel(HINT, "„Hey Kiro“-Hinweise", NotificationManager.IMPORTANCE_DEFAULT).apply {
-                    description = "„Entsperren, um mit Kiro zu reden“ und wenn ein Gespräch im Hintergrund enden musste."
+                NotificationChannel(HINT, Lang.s(R.string.voice_channel_hint_name), NotificationManager.IMPORTANCE_DEFAULT).apply {
+                    description = Lang.s(R.string.voice_channel_hint_desc)
                     lockscreenVisibility = Notification.VISIBILITY_PRIVATE
                     setSound(null, null)
                     setShowBadge(false)
@@ -221,8 +227,8 @@ object VoiceNotifications {
 
     const val ENDED_MS = 4_000L
 
-    const val UNLOCK_TEXT = "Entsperren, um mit Kiro zu reden"
-    const val PROBLEM_TITLE = "Gespräch mit Kiro beendet"
+    val UNLOCK_TEXT: String get() = Lang.s(R.string.voice_notice_unlock)
+    val PROBLEM_TITLE: String get() = Lang.s(R.string.voice_notice_problem_title)
 
     fun problem(context: Context, text: String): Notification =
         NotificationCompat.Builder(context, VoiceChannels.HINT)

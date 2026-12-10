@@ -21,23 +21,43 @@ import kotlin.coroutines.resume
 import kotlin.coroutines.resumeWithException
 
 /** The session is gone or the credentials are wrong: the user has to sign in again. */
-class AuthException(message: String, val rateLimited: Boolean = false) : Exception(message)
+class AuthException(val text: UiText, val rateLimited: Boolean = false) : Exception(text.debug()) {
+    /** A text the server or a lower layer gave, shown as it is. */
+    constructor(verbatimText: String, rateLimited: Boolean = false) : this(verbatim(verbatimText), rateLimited)
+}
 
 /** The server did not answer in a usable way (network, timeout, 5xx). Retrying later may help. */
-class ServerUnreachableException(message: String, cause: Throwable? = null) : Exception(message, cause)
+class ServerUnreachableException(val text: UiText, cause: Throwable? = null) : Exception(text.debug(), cause) {
+    constructor(verbatimText: String, cause: Throwable? = null) : this(verbatim(verbatimText), cause)
+}
 
 /**
  * Thrown by the app's transport guard when a plain-HTTP request would leave the phone without a VPN (Tailscale)
  * underneath: the request is refused before any connection, cookie or password is sent.
  */
-class VpnRequiredException(message: String = VPN_REQUIRED_TEXT) : IOException(message) {
+class VpnRequiredException : IOException(MsgId.VPN_OFF.name.lowercase()) {
     companion object {
-        const val VPN_REQUIRED_TEXT = "Tailscale ist aus – bitte einschalten"
+        /** What the user is told; the app puts it into words. */
+        val TEXT: UiText = msg(MsgId.VPN_OFF)
     }
 }
 
 /** True if this failure (or a cause) is the VPN guard refusing the request, not a network problem. */
 fun Throwable.isVpnRequired(): Boolean = generateSequence(this) { it.cause }.any { it is VpnRequiredException }
+
+/**
+ * What to tell the user about a failure: the typed text our own exceptions carry, a transport problem's own text, or [fallback].
+ * Never builds a sentence itself.
+ */
+fun Throwable.uiText(fallback: UiText): UiText = when (this) {
+    is AuthException -> text
+    is ServerUnreachableException -> text
+    is ConnectionLostException -> text
+    is NotConnectedException -> text
+    is VpnRequiredException -> VpnRequiredException.TEXT
+    is HermesUpdateNotOffered -> text
+    else -> message?.takeIf { it.isNotBlank() }?.let { verbatim(it) } ?: fallback
+}
 
 /** Status code and (when it is a JSON object) the body of a dashboard REST call. */
 class RestReply(val code: Int, val body: JsonObject?)
@@ -75,10 +95,10 @@ class GatewayHttp(val baseUrl: HttpUrl, val client: OkHttpClient) {
         exchange(Request.Builder().url(url("auth/password-login")).post(body).build()) { r ->
             when (r.code) {
                 200 -> Unit
-                401 -> throw AuthException("Benutzername oder Passwort falsch")
-                429 -> throw AuthException("Zu viele Versuche – kurz warten", rateLimited = true)
-                404 -> throw AuthException("Server kennt keine Passwort-Anmeldung")
-                else -> throw ServerUnreachableException("Anmeldung fehlgeschlagen (HTTP ${r.code})")
+                401 -> throw AuthException(msg(MsgId.AUTH_BAD_CREDENTIALS))
+                429 -> throw AuthException(msg(MsgId.AUTH_RATE_LIMITED), rateLimited = true)
+                404 -> throw AuthException(msg(MsgId.AUTH_NO_PASSWORD_LOGIN))
+                else -> throw ServerUnreachableException(msg(MsgId.LOGIN_FAILED_HTTP, r.code))
             }
         }
     }
@@ -86,10 +106,10 @@ class GatewayHttp(val baseUrl: HttpUrl, val client: OkHttpClient) {
     /** The first provider that accepts a password (the Webapp lists `basic`). */
     suspend fun passwordProvider(): String {
         val body = getJson("api/auth/providers")
-        val list = body.arr("providers") ?: throw ServerUnreachableException("Server liefert keine Anmelde-Anbieter")
+        val list = body.arr("providers") ?: throw ServerUnreachableException(msg(MsgId.SERVER_NO_PROVIDERS))
         return list.mapNotNull { it as? JsonObject }
             .firstOrNull { it.bool("supports_password") == true }?.str("name")
-            ?: throw AuthException("Server bietet keine Passwort-Anmeldung an")
+            ?: throw AuthException(msg(MsgId.AUTH_NO_PASSWORD_PROVIDER))
     }
 
     /** Identity probe: true while the cookies/session are valid. */
@@ -97,7 +117,7 @@ class GatewayHttp(val baseUrl: HttpUrl, val client: OkHttpClient) {
         when {
             r.code == 200 -> true
             r.code == 401 || r.code == 403 -> false
-            else -> throw ServerUnreachableException("Server antwortet mit HTTP ${r.code}")
+            else -> throw ServerUnreachableException(msg(MsgId.SERVER_HTTP, r.code))
         }
     }
 
@@ -107,10 +127,10 @@ class GatewayHttp(val baseUrl: HttpUrl, val client: OkHttpClient) {
             when (r.code) {
                 200 -> {
                     val o = GatewayJson.parseToJsonElement(r.body.string()) as? JsonObject
-                    o?.str("ticket") ?: throw ServerUnreachableException("Ticket fehlt in der Antwort")
+                    o?.str("ticket") ?: throw ServerUnreachableException(msg(MsgId.TICKET_MISSING))
                 }
-                401, 403 -> throw AuthException("Anmeldung abgelaufen")
-                else -> throw ServerUnreachableException("Ticket-Anfrage fehlgeschlagen (HTTP ${r.code})")
+                401, 403 -> throw AuthException(msg(MsgId.AUTH_EXPIRED))
+                else -> throw ServerUnreachableException(msg(MsgId.TICKET_FAILED_HTTP, r.code))
             }
         }
     }
@@ -125,9 +145,9 @@ class GatewayHttp(val baseUrl: HttpUrl, val client: OkHttpClient) {
         exchange(req) { r ->
             when {
                 r.isSuccessful -> Unit
-                r.code == 401 || r.code == 403 -> throw AuthException("Anmeldung abgelaufen")
-                r.code == 404 || r.code == 405 -> throw ServerUnreachableException("Dieser Server bietet den Neustart von der App aus nicht an")
-                else -> throw ServerUnreachableException("Neustart abgelehnt (HTTP ${r.code})")
+                r.code == 401 || r.code == 403 -> throw AuthException(msg(MsgId.AUTH_EXPIRED))
+                r.code == 404 || r.code == 405 -> throw ServerUnreachableException(msg(MsgId.RESTART_NOT_OFFERED))
+                else -> throw ServerUnreachableException(msg(MsgId.RESTART_REFUSED_HTTP, r.code))
             }
         }
     }
@@ -155,12 +175,12 @@ class GatewayHttp(val baseUrl: HttpUrl, val client: OkHttpClient) {
         val r = execute(Request.Builder().url(u).get().build())
         if (r.code == 401 || r.code == 403) {
             r.close()
-            throw AuthException("Anmeldung abgelaufen")
+            throw AuthException(msg(MsgId.AUTH_EXPIRED))
         }
         if (!r.isSuccessful) {
             val code = r.code
             r.close()
-            throw ServerUnreachableException(if (code == 404) "Datei nicht gefunden" else "Download fehlgeschlagen (HTTP $code)")
+            throw ServerUnreachableException(if (code == 404) msg(MsgId.FILE_NOT_FOUND) else msg(MsgId.DOWNLOAD_FAILED_HTTP, code))
         }
         val body = r.body
         FileTransfer(body.contentType()?.toString(), body.contentLength(), body.byteStream(), r)
@@ -177,11 +197,11 @@ class GatewayHttp(val baseUrl: HttpUrl, val client: OkHttpClient) {
         val slow = client.newBuilder().readTimeout(150, java.util.concurrent.TimeUnit.SECONDS).build()
         exchange(Request.Builder().url(url("api/audio/transcribe")).post(body).build(), slow) { r ->
             when {
-                r.code == 401 || r.code == 403 -> throw AuthException("Anmeldung abgelaufen")
-                !r.isSuccessful -> throw ServerUnreachableException("Spracherkennung am Server fehlgeschlagen (HTTP ${r.code})")
+                r.code == 401 || r.code == 403 -> throw AuthException(msg(MsgId.AUTH_EXPIRED))
+                !r.isSuccessful -> throw ServerUnreachableException(msg(MsgId.STT_FAILED_HTTP, r.code))
                 else -> {
                     val o = GatewayJson.parseToJsonElement(r.body.string()) as? JsonObject
-                        ?: throw ServerUnreachableException("Antwort der Spracherkennung ist kein JSON-Objekt")
+                        ?: throw ServerUnreachableException(msg(MsgId.STT_NOT_JSON))
                     o.str("transcript")?.trim().orEmpty()
                 }
             }
@@ -190,10 +210,10 @@ class GatewayHttp(val baseUrl: HttpUrl, val client: OkHttpClient) {
 
     private suspend fun getJson(path: String): JsonObject =
         exchange(Request.Builder().url(url(path)).get().build()) { r ->
-            if (r.code == 401 || r.code == 403) throw AuthException("Anmeldung abgelaufen")
-            if (!r.isSuccessful) throw ServerUnreachableException("HTTP ${r.code}")
+            if (r.code == 401 || r.code == 403) throw AuthException(msg(MsgId.AUTH_EXPIRED))
+            if (!r.isSuccessful) throw ServerUnreachableException(verbatim("HTTP ${r.code}"))
             GatewayJson.parseToJsonElement(r.body.string()) as? JsonObject
-                ?: throw ServerUnreachableException("Antwort ist kein JSON-Objekt")
+                ?: throw ServerUnreachableException(msg(MsgId.NOT_JSON))
         }
 
     /**
@@ -227,11 +247,11 @@ class GatewayHttp(val baseUrl: HttpUrl, val client: OkHttpClient) {
         }
     }
 
-    private fun describe(e: IOException) = when (e) {
-        is VpnRequiredException -> e.message ?: VpnRequiredException.VPN_REQUIRED_TEXT
-        is java.net.SocketTimeoutException -> "Server antwortet nicht (Zeitüberschreitung)"
-        is java.net.UnknownHostException -> "Server nicht gefunden"
-        is java.net.ConnectException -> "Verbindung abgelehnt – läuft Tailscale?"
-        else -> "Verbindungsfehler: ${e.javaClass.simpleName}"
+    private fun describe(e: IOException): UiText = when (e) {
+        is VpnRequiredException -> VpnRequiredException.TEXT
+        is java.net.SocketTimeoutException -> msg(MsgId.NET_TIMEOUT)
+        is java.net.UnknownHostException -> msg(MsgId.NET_UNKNOWN_HOST)
+        is java.net.ConnectException -> msg(MsgId.NET_REFUSED)
+        else -> msg(MsgId.NET_ERROR, e.javaClass.simpleName)
     }
 }

@@ -1,5 +1,7 @@
 package app.kiro.voice
 
+import app.kiro.R
+import app.kiro.i18n.Lang
 import app.kiro.voice.local.LocalTiming
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -28,8 +30,9 @@ data class TurnTiming(
     fun line(): String {
         fun f(label: String, v: Long?) = "$label ${v?.let { "$it ms" } ?: "–"}"
         return listOf(
-            f("Erkennen", recognizeMs), f("Senden", submitMs), f("1. Token", firstTokenMs),
-            f("Satz→TTS", firstSentenceMs), f("1. Ton", firstSoundMs), f("gesamt", totalMs),
+            f(Lang.s(R.string.talk_latency_recognize), recognizeMs), f(Lang.s(R.string.talk_latency_send), submitMs),
+            f(Lang.s(R.string.talk_latency_first_token), firstTokenMs), f(Lang.s(R.string.talk_latency_first_sentence), firstSentenceMs),
+            f(Lang.s(R.string.talk_latency_first_sound), firstSoundMs), f(Lang.s(R.string.talk_latency_total), totalMs),
         ).joinToString(" · ")
     }
 }
@@ -88,7 +91,7 @@ class VoiceLatencyLog(private val keep: Int = 12, private val sink: (String) -> 
 
     /** The local recognizer: how long the audio was, how long the user paused before it ended, how long loading and decoding took. */
     fun local(t: LocalTiming) =
-        add("Lokal: Audio ${t.audioMs} ms · Pause bis Ende ${t.silenceWaitMs} ms · Modell laden ${t.loadWaitMs} ms · Entschlüsseln ${t.decodeMs} ms · ${t.chars} Zeichen")
+        add(Lang.s(R.string.talk_latency_local, t.audioMs, t.silenceWaitMs, t.loadWaitMs, t.decodeMs, t.chars))
 
     fun clear() { _lines.value = emptyList() }
 }

@@ -53,7 +53,7 @@ import java.util.Collections
  * Microphone and speaker are fakes; what they really do on the S25 can only be tested on the phone.
  */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [34], qualifiers = "w411dp-h891dp-xxhdpi")
+@Config(sdk = [34], qualifiers = "de-w411dp-h891dp-xxhdpi")
 class VoiceFlowTest {
     private val server = MockWebServer()
     private val crashes = Collections.synchronizedList(mutableListOf<Throwable>())

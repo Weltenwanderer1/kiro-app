@@ -1,5 +1,8 @@
 package app.kiro.ui
 
+import app.kiro.i18n.text
+import androidx.compose.ui.res.stringResource
+import app.kiro.R
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -89,9 +92,9 @@ fun ModelSheetContent(
     onPickModel: (ModelOption) -> Unit,
     onPickEffort: (String) -> Unit,
     onRetry: () -> Unit,
-    title: String = "Modell – ${contact.name}",
-    hint: String = "Gilt nur für dieses Gespräch.",
-    defaultLabel: String = "Standard für ${contact.name}",
+    title: String = stringResource(R.string.model_title, contact.name),
+    hint: String = stringResource(R.string.model_hint),
+    defaultLabel: String = stringResource(R.string.model_default_for, contact.name),
     efforts: List<String> = ModelNames.efforts,
 ) {
     val catalog = catalogState.catalog
@@ -103,55 +106,55 @@ fun ModelSheetContent(
         }
         Text(hint, color = KiroColors.TextDim, style = MaterialTheme.typography.labelMedium)
         if (pendingNote) {
-            Text("Vorgemerkt – wird nach der Antwort übernommen.", color = KiroColors.Accent, style = MaterialTheme.typography.labelMedium, modifier = Modifier.padding(top = 4.dp))
+            Text(stringResource(R.string.model_pending), color = KiroColors.Accent, style = MaterialTheme.typography.labelMedium, modifier = Modifier.padding(top = 4.dp))
         }
         catalogState.error?.let {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                Text(it, color = KiroColors.Danger, style = MaterialTheme.typography.labelLarge, modifier = Modifier.weight(1f))
-                TextButton(onClick = onRetry) { Text("Erneut versuchen") }
+                Text(it.text(), color = KiroColors.Danger, style = MaterialTheme.typography.labelLarge, modifier = Modifier.weight(1f))
+                TextButton(onClick = onRetry) { Text(stringResource(R.string.ui_retry)) }
             }
         }
         if (catalog == null) {
-            if (!catalogState.loading && catalogState.error == null) Text("Modelle werden geladen …", color = KiroColors.TextDim, modifier = Modifier.padding(vertical = 16.dp))
+            if (!catalogState.loading && catalogState.error == null) Text(stringResource(R.string.model_loading), color = KiroColors.TextDim, modifier = Modifier.padding(vertical = 16.dp))
         }
         LazyColumn(Modifier.padding(top = 8.dp, bottom = 12.dp)) {
             if (catalog != null) {
                 catalog.default?.let { d ->
                     item(key = "default") {
-                        ModelRow(defaultLabel, d.name, catalog.matches(d, selection.model, selection.provider)) { onPickModel(d) }
+                        ModelRow(defaultLabel, d.name.text(), catalog.matches(d, selection.model, selection.provider)) { onPickModel(d) }
                         KiroDivider()
                     }
                 }
                 catalog.groups.forEach { g ->
                     item(key = "h:${g.slug}") {
-                        Text(g.title, color = KiroColors.Accent, style = MaterialTheme.typography.labelLarge, modifier = Modifier.padding(top = 14.dp, bottom = 2.dp))
+                        Text(g.title.text(), color = KiroColors.Accent, style = MaterialTheme.typography.labelLarge, modifier = Modifier.padding(top = 14.dp, bottom = 2.dp))
                     }
                     g.main.forEach { o ->
-                        item(key = "m:${o.provider}:${o.id}") { ModelRow(o.name, null, catalog.matches(o, selection.model, selection.provider)) { onPickModel(o) } }
+                        item(key = "m:${o.provider}:${o.id}") { ModelRow(o.name.text(), null, catalog.matches(o, selection.model, selection.provider)) { onPickModel(o) } }
                     }
                     if (g.more.isNotEmpty()) {
                         val open = g.slug in expanded
                         item(key = "w:${g.slug}") {
                             TextButton(onClick = { expanded = if (open) expanded - g.slug else expanded + g.slug }) {
-                                Text(if (open) "Weitere ausblenden" else "Weitere (${g.more.size})")
+                                Text(if (open) stringResource(R.string.model_more_hide) else stringResource(R.string.model_more, g.more.size))
                             }
                         }
                         if (open) g.more.forEach { o ->
-                            item(key = "x:${o.provider}:${o.id}") { ModelRow(o.name, null, catalog.matches(o, selection.model, selection.provider)) { onPickModel(o) } }
+                            item(key = "x:${o.provider}:${o.id}") { ModelRow(o.name.text(), null, catalog.matches(o, selection.model, selection.provider)) { onPickModel(o) } }
                         }
                     }
                 }
             }
             item(key = "effort") {
                 Column(Modifier.padding(top = 16.dp)) {
-                    Text("Denktiefe", style = MaterialTheme.typography.titleSmall)
+                    Text(stringResource(R.string.model_effort_title), style = MaterialTheme.typography.titleSmall)
                     Row(Modifier.padding(top = 6.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         // A live conversation starts with thinking off: then the chat sheet shows that chip too (and keeps the three depths otherwise).
                         (if (selection.effort == ModelNames.EFFORT_OFF) ModelNames.liveEfforts else efforts).forEach { e ->
                             FilterChip(
                                 selected = selection.effort == e,
                                 onClick = { onPickEffort(e) },
-                                label = { Text(ModelNames.effortChoiceLabel(e)) },
+                                label = { Text(ModelNames.effortChoiceLabel(e).text()) },
                             )
                         }
                     }
@@ -168,6 +171,6 @@ private fun ModelRow(title: String, subtitle: String?, active: Boolean, onClick:
             Text(title, color = if (active) KiroColors.Accent else KiroColors.Text, style = MaterialTheme.typography.bodyLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
             if (subtitle != null) Text(subtitle, color = KiroColors.TextDim, style = MaterialTheme.typography.labelMedium)
         }
-        if (active) Icon(Icons.Default.Check, contentDescription = "Aktiv", tint = KiroColors.Accent)
+        if (active) Icon(Icons.Default.Check, contentDescription = stringResource(R.string.model_active), tint = KiroColors.Accent)
     }
 }

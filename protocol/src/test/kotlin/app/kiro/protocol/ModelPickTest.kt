@@ -34,7 +34,7 @@ class ModelPickTest {
     fun catalogueKeepsOnlyClaudeAboAndMistralInThatOrder() {
         val c = catalog
         assertEquals(listOf(claude, "mistral"), c.groups.map { it.slug })
-        assertEquals(listOf("Claude-Abo", "Mistral-API"), c.groups.map { it.title })
+        assertEquals(listOf("Claude-Abo", "Mistral-API"), c.groups.map { it.title.de() })
         // OpenRouter, Codex, Ollama, OpenCode Go and Nous report authenticated:true but must stay hidden.
         val all = c.groups.flatMap { it.main + it.more }.map { it.provider }.toSet()
         assertEquals(setOf(claude, "mistral"), all)
@@ -44,14 +44,14 @@ class ModelPickTest {
     fun mainListUsesFriendlyNamesAndTheRestGoesUnderMore() {
         val g = catalog.groups
         assertEquals(listOf("claude-opus-5-5[1m]", "claude-sonnet-5-5[1m]", "claude-haiku-5-5[1m]"), g[0].main.map { it.id })
-        assertEquals(listOf("Claude Opus 5.5", "Claude Sonnet 5.5", "Claude Haiku 5.5 (schnell)"), g[0].main.map { it.name })
+        assertEquals(listOf("Claude Opus 5.5", "Claude Sonnet 5.5", "Claude Haiku 5.5 (schnell)"), g[0].main.map { it.name.de() })
         assertTrue("claude-fable-5" in g[0].more.map { it.id })
         assertEquals(10, g[0].more.size)
         assertEquals(listOf("deepseek-v4-1-flash-1017", "mistral-large-4"), g[1].main.map { it.id })
-        assertEquals(listOf("DeepSeek V4.1 Flash", "Mistral Large 4"), g[1].main.map { it.name })
+        assertEquals(listOf("DeepSeek V4.1 Flash", "Mistral Large 4"), g[1].main.map { it.name.de() })
         assertEquals(listOf("mistral-medium-latest", "mistral-small-latest"), g[1].more.map { it.id })
         // Unknown ids show as themselves.
-        assertEquals("mistral-small-latest", g[1].more.first { it.id == "mistral-small-latest" }.name)
+        assertEquals("mistral-small-latest", (g[1].more.first { it.id == "mistral-small-latest" }.name).de())
     }
 
     @Test
@@ -155,25 +155,25 @@ class ModelPickTest {
 
     @Test
     fun chipLabelsAreShortAndGerman() {
-        assertEquals("Sonnet 5.5 · hoch", ModelSelection("claude-sonnet-5-5[1m]", claude, "high").chipLabel())
-        assertEquals("Haiku 5.5 · niedrig", ModelSelection("claude-haiku-5-5[1m]", claude, "low").chipLabel())
-        assertEquals("Mistral Large 4 · mittel", ModelSelection("mistral-large-4", "mistral", "medium").chipLabel())
-        assertEquals("mistral-small-latest", ModelSelection("mistral-small-latest", "mistral", null).chipLabel())
-        assertEquals("", ModelSelection().chipLabel())
+        assertEquals("Sonnet 5.5 · hoch", (ModelSelection("claude-sonnet-5-5[1m]", claude, "high").chipLabel()).de())
+        assertEquals("Haiku 5.5 · niedrig", (ModelSelection("claude-haiku-5-5[1m]", claude, "low").chipLabel()).de())
+        assertEquals("Mistral Large 4 · mittel", (ModelSelection("mistral-large-4", "mistral", "medium").chipLabel()).de())
+        assertEquals("mistral-small-latest", (ModelSelection("mistral-small-latest", "mistral", null).chipLabel()).de())
+        assertEquals("", (ModelSelection().chipLabel()).de())
     }
 
     @Test
     fun headerChipFallsBackToTheProfileDefaultAndMarksUnconfirmedPicks() {
         val c = catalog
         // New chat, nothing known yet: the profile default (depth unknown until the session exists).
-        assertEquals("Sonnet 5.5", ChatScreenState().chipText(c))
-        assertEquals("Modell", ChatScreenState().chipText(null))
+        assertEquals("Sonnet 5.5", (ChatScreenState().chipText(c)).de())
+        assertEquals("Modell", (ChatScreenState().chipText(null)).de())
         // Confirmed by the gateway.
         val live = ChatScreenState(chat = ChatState(selection = ModelSelection("claude-opus-5-5[1m]", claude, "medium")))
-        assertEquals("Opus 5.5 · mittel", live.chipText(c))
+        assertEquals("Opus 5.5 · mittel", (live.chipText(c)).de())
         // A held pick is laid over it and marked.
         val held = live.copy(pending = ModelSelection("mistral-large-4", "mistral", null))
-        assertEquals("Mistral Large 4 · mittel …", held.chipText(c))
+        assertEquals("Mistral Large 4 · mittel …", (held.chipText(c)).de())
     }
 
     // ---- controller: picks, fences, retry, queueing -------------------------------------------------------------------
@@ -260,7 +260,7 @@ class ModelPickTest {
     fun aPickOnAnOpenChatSendsOneFencedMutateAndShowsTheServersAnswer() = runTest {
         val r = Rig(this)
         r.controller.open("local-1")
-        assertEquals("Sonnet 5.5 · hoch", r.controller.state.value.shownSelection.chipLabel())
+        assertEquals("Sonnet 5.5 · hoch", (r.controller.state.value.shownSelection.chipLabel()).de())
 
         r.controller.pickModel(deepseek)
 
@@ -273,7 +273,7 @@ class ModelPickTest {
         assertNull(s.pending)
         assertNull(s.modelNotice)
         assertFalse(s.modelBusy)
-        assertEquals("DeepSeek V4.1 Flash · hoch", s.shownSelection.chipLabel())
+        assertEquals("DeepSeek V4.1 Flash · hoch", (s.shownSelection.chipLabel()).de())
         assertEquals(2L, s.chat.revision) // next pick uses the fresh fences
         assertEquals(2L, s.chat.executionGeneration)
     }
@@ -286,7 +286,7 @@ class ModelPickTest {
         val c = r.backend.calls.single()
         assertEquals("reasoning", c.operation)
         assertEquals(Rpc.effortPayload("low"), c.payload)
-        assertEquals("Sonnet 5.5 · niedrig", r.controller.state.value.shownSelection.chipLabel())
+        assertEquals("Sonnet 5.5 · niedrig", (r.controller.state.value.shownSelection.chipLabel()).de())
     }
 
     @Test
@@ -337,7 +337,7 @@ class ModelPickTest {
         assertTrue("nothing is sent while the answer streams", r.backend.calls.isEmpty())
         val held = r.controller.state.value
         assertEquals(ModelSelection("deepseek-v4-1-flash-1017", "mistral", "medium"), held.pending)
-        assertEquals("DeepSeek V4.1 Flash · mittel", held.shownSelection.chipLabel())
+        assertEquals("DeepSeek V4.1 Flash · mittel", (held.shownSelection.chipLabel()).de())
         assertEquals("claude-sonnet-5-5[1m]", held.chat.selection.model) // confirmed values unchanged
 
         r.events.emit(ev("session.info", """{"running":false,"revision":2}""", 3, gen = 2))
@@ -349,7 +349,7 @@ class ModelPickTest {
         val s = r.controller.state.value
         assertNull(s.pending)
         assertNull(s.modelNotice)
-        assertEquals("DeepSeek V4.1 Flash · mittel", s.chat.selection.chipLabel())
+        assertEquals("DeepSeek V4.1 Flash · mittel", (s.chat.selection.chipLabel()).de())
     }
 
     @Test
@@ -382,7 +382,7 @@ class ModelPickTest {
 
         val s = r.controller.state.value
         assertNull(s.pending)
-        assertTrue(s.modelNotice!!, s.modelNotice!!.startsWith("Keine Verbindung"))
+        assertTrue(s.modelNotice!!.debug(), s.modelNotice!!.de().startsWith("Keine Verbindung"))
         r.controller.dismissModelNotice()
         assertNull(r.controller.state.value.modelNotice)
     }
@@ -394,7 +394,7 @@ class ModelPickTest {
         r.controller.pickModel(deepseek)
         r.controller.pickEffort("low")
         assertTrue("no session yet, nothing to mutate", r.backend.log.isEmpty())
-        assertEquals("DeepSeek V4.1 Flash · niedrig", r.controller.state.value.shownSelection.chipLabel())
+        assertEquals("DeepSeek V4.1 Flash · niedrig", (r.controller.state.value.shownSelection.chipLabel()).de())
 
         r.controller.send("Hallo")
 
@@ -408,7 +408,7 @@ class ModelPickTest {
         val r = Rig(this)
         r.controller.open(null)
         r.controller.send("Hallo")
-        assertEquals("Sonnet 5.5 · hoch", r.controller.state.value.shownSelection.chipLabel())
+        assertEquals("Sonnet 5.5 · hoch", (r.controller.state.value.shownSelection.chipLabel()).de())
     }
 
     @Test
@@ -433,7 +433,7 @@ class ModelPickTest {
         assertEquals(2, r.backend.catalogCalls)
         val st = r.controller.catalog.value
         assertNotNull("old list stays", st.catalog)
-        assertTrue(st.error!!, st.error!!.startsWith("Keine Verbindung"))
+        assertTrue(st.error!!.debug(), st.error!!.de().startsWith("Keine Verbindung"))
         assertFalse(st.loading)
     }
 
@@ -461,7 +461,7 @@ class ModelPickTest {
         val s = r.controller.state.value
         assertNotNull(s.sessionId)
         assertNull(s.pending)
-        assertEquals("Haiku 5.5 · niedrig", s.shownSelection.chipLabel())
+        assertEquals("Haiku 5.5 · niedrig", (s.shownSelection.chipLabel()).de())
     }
 
     @Test

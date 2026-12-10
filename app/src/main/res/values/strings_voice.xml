@@ -1,0 +1,121 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Service actions and status lines (VoiceService) -->
+    <string name="voice_action_end">End</string>
+    <string name="voice_action_pause">Pause</string>
+    <string name="voice_action_resume">Resume</string>
+    <string name="voice_action_off">Off</string>
+    <string name="voice_status_starting">Kiro is starting …</string>
+    <string name="voice_status_listening">Kiro is listening – speak now</string>
+    <string name="voice_status_thinking">Kiro is thinking …</string>
+    <string name="voice_status_speaking">Kiro is speaking …</string>
+    <string name="voice_status_paused">Conversation paused</string>
+    <string name="voice_status_ended">Live conversation ended</string>
+    <string name="voice_notice_wake_listening">Kiro is listening for “Hey Kiro”</string>
+    <string name="voice_notice_wake_paused">“Hey Kiro” is paused</string>
+    <string name="voice_notice_wake_charger">“Hey Kiro” is waiting for the charger</string>
+    <string name="voice_notice_wake_unavailable">“Hey Kiro” is not available right now</string>
+    <string name="voice_notice_unlock">Unlock to talk to Kiro</string>
+    <string name="voice_notice_problem_title">Conversation with Kiro ended</string>
+    <!-- Notification channels (VoiceChannels) -->
+    <string name="voice_channel_service_name">Voice</string>
+    <string name="voice_channel_service_desc">Ongoing notice while Kiro is listening (“Hey Kiro”) or a conversation is running.</string>
+    <string name="voice_channel_live_name">Live conversation</string>
+    <string name="voice_channel_live_desc">Shows at the top of the screen how far “Hey Kiro” has got: starting, listening, thinking, speaking. Fixed sentences only, no sound.</string>
+    <string name="voice_channel_hint_name">“Hey Kiro” hints</string>
+    <string name="voice_channel_hint_desc">“Unlock to talk to Kiro” and when a conversation had to end in the background.</string>
+    <!-- Conversation host and conversation -->
+    <string name="voice_end_no_connection">No connection to Kiro</string>
+    <string name="voice_end_default">The conversation with Kiro was ended</string>
+    <string name="voice_error_machine">Something went wrong in talk mode</string>
+    <string name="voice_error_mic_start">The microphone could not be started</string>
+    <string name="voice_error_record_finish">The recording could not be finished</string>
+    <string name="voice_error_read_aloud_reply">The reply could not be read aloud</string>
+    <string name="voice_error_send_failed">Sending failed</string>
+    <string name="voice_error_send_failed_in_chat">Sending failed – the message is in the chat</string>
+    <string name="voice_error_no_answer">No answer received</string>
+    <string name="voice_error_agent">Kiro reported an error</string>
+    <string name="voice_error_read_aloud_slow">Reading aloud took too long</string>
+    <!-- Microphone and recognizer errors -->
+    <string name="voice_mic_permission_missing">Microphone permission is missing – you can allow it in the Android settings.</string>
+    <string name="voice_mic_open_failed">The microphone cannot be opened right now.</string>
+    <string name="speech_busy">Speech recognition is busy right now – tap again in a moment.</string>
+    <string name="speech_failed_now">Speech recognition is not working right now – tap to keep talking.</string>
+    <string name="speech_cannot_start">Speech recognition cannot be started right now.</string>
+    <string name="speech_pack_missing">The English language pack for speech recognition is missing on this phone.</string>
+    <string name="speech_pack_missing_loadable">The English language pack for speech recognition is missing on this phone. You can download it.</string>
+    <string name="speech_pack_missing_unavailable">The English language pack for speech recognition is missing on this phone. It cannot be downloaded either.</string>
+    <string name="speech_pack_loading">The language pack is being downloaded – tap in a few moments to keep talking.</string>
+    <string name="speech_pack_load_failed">The language pack cannot be downloaded right now.</string>
+    <string name="speech_auth_expired">Sign-in expired – speech recognition is not possible.</string>
+    <string name="speech_server_unreachable">Server not reachable – speech recognition is not possible.</string>
+    <string name="speech_local_unavailable">Local speech recognition cannot be started.</string>
+    <string name="speech_local_fallback">Local speech recognition is not working right now – Android’s recognition is used instead.</string>
+    <!-- Reading aloud (StreamingSpeaker) -->
+    <string name="talk_tts_unavailable">Reading aloud is not possible right now – the text is in the chat.</string>
+    <string name="talk_tts_interrupted">Playback was interrupted.</string>
+    <string name="talk_tts_auth_expired">Sign-in expired – reading aloud is not possible.</string>
+    <string name="talk_tts_vpn_off">Tailscale is off – reading aloud is not possible.</string>
+    <!-- Response times (debug view) -->
+    <string name="talk_latency_recognize">Recognize</string>
+    <string name="talk_latency_send">Send</string>
+    <string name="talk_latency_first_token">1st token</string>
+    <string name="talk_latency_first_sentence">Sentence→TTS</string>
+    <string name="talk_latency_first_sound">1st sound</string>
+    <string name="talk_latency_total">total</string>
+    <string name="talk_latency_local">Local: audio %1$d ms · pause until end %2$d ms · model load %3$d ms · decoding %4$d ms · %5$d chars</string>
+    <!-- Speech models and download -->
+    <string name="speech_mode_local">Local (Whisper/Parakeet)</string>
+    <string name="speech_model_parakeet_label">Parakeet v3 (default)</string>
+    <string name="speech_model_parakeet_note">NVIDIA, 25 languages including German. Very accurate and fastest, but the biggest download.</string>
+    <string name="speech_model_small_note">OpenAI Whisper, small download. Similarly accurate, but about four times slower.</string>
+    <string name="speech_model_base_note">OpenAI Whisper, the smallest download. Noticeably less accurate with names and long sentences.</string>
+    <string name="speech_download_low_space">Not enough free storage: %1$s needed, %2$s free.</string>
+    <string name="speech_download_aborted">The download was interrupted (%1$s). You can resume it later.</string>
+    <string name="speech_download_network">network</string>
+    <string name="speech_download_failed">The download failed.</string>
+    <string name="speech_download_not_https">The source is not encrypted (no HTTPS) – rejected.</string>
+    <string name="speech_download_incomplete">The download stopped incomplete (%1$d of %2$d bytes). You can resume it.</string>
+    <string name="speech_download_checksum">The checksum of %1$s does not match – the file was discarded.</string>
+    <string name="speech_download_cannot_save">The file %1$s cannot be saved.</string>
+    <string name="speech_download_redirect_insecure">A redirect leads to an unencrypted address – rejected.</string>
+    <string name="speech_download_server_error">The server answers with error %1$d.</string>
+    <string name="speech_download_no_data">The server sends no data.</string>
+    <string name="speech_download_too_big">The file %1$s is larger than expected – rejected.</string>
+    <!-- Wake word (Hey Kiro) -->
+    <string name="wake_mode_charging">Only while charging</string>
+    <string name="wake_mode_always">Always</string>
+    <string name="wake_threshold_low">low</string>
+    <string name="wake_threshold_medium">medium</string>
+    <string name="wake_threshold_high">high</string>
+    <string name="wake_status_off">Off</string>
+    <string name="wake_status_listening">Listening</string>
+    <string name="wake_status_waiting_charger">Waiting for the charger</string>
+    <string name="wake_status_paused">Paused (notification: Resume)</string>
+    <string name="wake_status_conversation">A conversation is running</string>
+    <string name="wake_status_unavailable">Not available – the microphone or recognition is not working right now</string>
+    <string name="wake_status_signed_out">Not signed in</string>
+    <string name="wake_diag_conversation">A conversation is running – Kiro listens again afterwards</string>
+    <string name="wake_diag_no_mic">Not listening: Kiro has no permission for the microphone</string>
+    <string name="wake_diag_engine_failed">Not listening: %1$s</string>
+    <string name="wake_diag_engine_failed_default">recognition or the microphone is not working right now</string>
+    <string name="wake_diag_charger">Not listening: waiting for the charger (“Only while charging”)</string>
+    <string name="wake_diag_needs_app_open">Not listening: the app has not been opened since the phone restarted – opening it once is enough</string>
+    <string name="wake_diag_notifications_off">Not listening: notifications are off for Kiro, so the listening service cannot start</string>
+    <string name="wake_diag_service_starting">The listening service is starting …</string>
+    <string name="wake_diag_testing">The test is running – listening is paused meanwhile</string>
+    <string name="wake_diag_keyboard">The keyboard is open – listening is paused so that its microphone is free</string>
+    <string name="wake_diag_listening_no_notifications">Listening (notifications are off: the “Kiro is listening” indicator is missing)</string>
+    <string name="wake_fix_mic_permission">Allow microphone permission in the Android settings</string>
+    <string name="wake_fix_retry">Try again</string>
+    <string name="wake_fix_resume">Resume</string>
+    <string name="wake_fix_always_mode">Set to “Always”</string>
+    <string name="wake_fix_notifications">Allow notifications for Kiro</string>
+    <string name="wake_failed_start">Listening for “Hey Kiro” cannot be started.</string>
+    <string name="wake_failed_engine">“Hey Kiro” recognition is not available on this phone.</string>
+    <string name="wake_failed_mic_lost">The microphone is not available right now.</string>
+    <string name="wake_failed_broken">“Hey Kiro” is having trouble right now.</string>
+    <string name="wake_probe_cannot_start">The test cannot be started.</string>
+    <string name="wake_probe_broken">The test is having trouble right now.</string>
+    <string name="wake_probe_missed">Spoken, but not recognized as “Hey Kiro” at any level</string>
+</resources>

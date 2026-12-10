@@ -1,5 +1,9 @@
 package app.kiro.attach
 
+import app.kiro.i18n.text
+import org.robolectric.annotation.Config
+import org.robolectric.RobolectricTestRunner
+import org.junit.runner.RunWith
 import app.kiro.protocol.OutgoingAttachment
 import app.kiro.protocol.TOO_MANY_IMAGES
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -10,6 +14,8 @@ import org.junit.Test
 
 /** 0.9.8: one JPEG budget per message (40 photos at 2048 px / q85 ran the 256 MB heap out), and no crash when it still does. */
 @OptIn(ExperimentalCoroutinesApi::class)
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [34])
 class ImageBudgetTest {
 
     private val total = ImageBudget.TOTAL_BYTES.toLong()
@@ -133,7 +139,7 @@ class ImageBudgetTest {
         var calls = 0
         val prep = OutgoingPreparer { _, _ -> calls++; throw OutOfMemoryError("Failed to allocate") }
         val r = prep.prepare(drafts)
-        assertEquals(Prepared.Failed(TOO_MANY_IMAGES), r)
+        assertEquals(Prepared.Failed(TOO_MANY_IMAGES.text()), r)
         assertEquals("Zu viele/zu große Bilder – bitte in zwei Nachrichten aufteilen", (r as Prepared.Failed).text)
         assertEquals("one try plus one retry, no more", 2, calls)
         assertEquals("the draft (and the files behind it) is not touched", before, drafts)

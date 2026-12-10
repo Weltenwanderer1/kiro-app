@@ -16,6 +16,9 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
 
 class FakeWakeConfig : WakeConfig {
     override var wakeEnabled = false
@@ -67,6 +70,8 @@ class WakePolicyTest {
 }
 
 @OptIn(ExperimentalCoroutinesApi::class)
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [34])
 class WakeControllerTest {
     private class FakeListening : WakeListening {
         var starts = 0; var stops = 0
@@ -307,6 +312,8 @@ class WakeControllerTest {
     }
 }
 
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [34])
 class AudioWakeListenerTest {
     /** A microphone made of a script: frames, then silence or an end. Never touches any file. */
     private class ScriptSource(private val frames: List<ShortArray>, private val failOpen: Boolean = false) : PcmSource {

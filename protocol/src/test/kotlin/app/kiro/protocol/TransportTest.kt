@@ -79,7 +79,7 @@ class TransportTest {
         server.enqueue(json("""{"detail":"Invalid credentials"}""", 401))
         val e = runCatching { http.login("a", "b") }.exceptionOrNull()
         assertTrue(e is AuthException)
-        assertEquals("Benutzername oder Passwort falsch", e!!.message)
+        assertEquals("Benutzername oder Passwort falsch", (e as AuthException).text.de())
     }
 
     @Test

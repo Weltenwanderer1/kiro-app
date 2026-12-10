@@ -41,7 +41,7 @@ import java.util.Collections
  * on 10.12. (spike/fixtures/rest). The POST that starts the update exists only here, against the mock, never against the real server.
  */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [34], qualifiers = "w411dp-h891dp-xxhdpi")
+@Config(sdk = [34], qualifiers = "de-w411dp-h891dp-xxhdpi")
 class HermesUpdateFlowTest {
     private val server = MockWebServer()
     private val crashes = Collections.synchronizedList(mutableListOf<Throwable>())

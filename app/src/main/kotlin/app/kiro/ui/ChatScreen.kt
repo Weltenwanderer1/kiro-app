@@ -1,5 +1,6 @@
 package app.kiro.ui
 
+import app.kiro.i18n.text
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
@@ -81,6 +82,7 @@ import kotlinx.coroutines.launch
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import app.kiro.R
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.input.KeyboardCapitalization
@@ -328,7 +330,7 @@ fun ChatScreen(
                     if (screen.historyCursor != null) {
                         item(key = "older") {
                             TextButton(onClick = actions.onLoadOlder, modifier = Modifier.fillMaxWidth()) {
-                                Text(if (screen.olderLoading) "Lädt …" else "Ältere Nachrichten laden")
+                                Text(stringResource(if (screen.olderLoading) R.string.ui_loading else R.string.chat_load_older))
                             }
                         }
                     }
@@ -339,7 +341,7 @@ fun ChatScreen(
                                 is ChatItem.User -> UserBubble(it) { actions.onRetry(it.id) }
                                 is ChatItem.Assistant -> AssistantBubble(it, media)
                                 is ChatItem.Prompt -> PromptCard(it) { a -> actions.onAnswer(it, a) }
-                                is ChatItem.Notice -> NoticeRow(it.text)
+                                is ChatItem.Notice -> NoticeRow(it.text.text())
                                 is ChatItem.System -> SystemBubble(it)
                                 is ChatItem.Tool -> ToolChips(listOf(it))
                             }
@@ -363,7 +365,7 @@ fun ChatScreen(
             }
         }
         if (screen.syncing) Text(
-            "Gleiche ab …", color = KiroColors.TextSoft, style = MaterialTheme.typography.labelSmall,
+            stringResource(R.string.chat_syncing), color = KiroColors.TextSoft, style = MaterialTheme.typography.labelSmall,
             modifier = Modifier.align(Alignment.TopCenter).padding(top = topDp + 4.dp).background(KiroColors.SurfaceHigh, RoundedCornerShape(50)).padding(horizontal = 10.dp, vertical = 3.dp),
         )
 
@@ -391,8 +393,8 @@ fun ChatScreen(
             }
             // imePadding is on the whole stack above, so the blur only covers the bar itself, never the area under the keyboard.
             Column(Modifier.fillMaxWidth().onSizeChanged { barPx = it.height }.glassBar(haze).hairlineTop().navigationBarsPadding()) {
-                screen.error?.let { ErrorBar(it, actions.onReload, actions.onDismissError) }
-                if (readOnly != null) ReadOnlyBar(readOnly.origin, actions.onContinueHere)
+                screen.error?.let { ErrorBar(it.text(), actions.onReload, actions.onDismissError) }
+                if (readOnly != null) ReadOnlyBar(readOnly.origin.text(), actions.onContinueHere)
                 else Composer(contact, draft, running = chat.running, actions = actions, focusRequest = focusRequest)
             }
         }
@@ -412,6 +414,8 @@ internal suspend fun LazyListState.animateToEnd(auto: AutoScroll, endIndex: Int)
  */
 @Composable
 internal fun ScrollToNewestButton(visible: Boolean, dot: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier) {
+    val label = stringResource(R.string.chat_to_newest)
+    val newMessages = stringResource(R.string.chat_new_messages)
     AnimatedVisibility(
         visible = visible, modifier = modifier,
         enter = fadeIn(tween(140)) + scaleIn(tween(140), initialScale = 0.8f),
@@ -421,7 +425,7 @@ internal fun ScrollToNewestButton(visible: Boolean, dot: Boolean, onClick: () ->
             Box(
                 Modifier.size(48.dp).clip(CircleShape).background(KiroColors.Surface).border(1.dp, KiroColors.OutlineStrong, CircleShape)
                     .clickable(role = Role.Button, onClick = onClick)
-                    .semantics { contentDescription = "Zur neuesten Nachricht"; if (dot) stateDescription = "Neue Nachrichten" },
+                    .semantics { contentDescription = label; if (dot) stateDescription = newMessages },
                 contentAlignment = Alignment.Center,
             ) {
                 Icon(Icons.Default.KeyboardArrowDown, contentDescription = null, tint = KiroColors.Text, modifier = Modifier.size(28.dp))
@@ -436,38 +440,38 @@ internal fun ScrollToNewestButton(visible: Boolean, dot: Boolean, onClick: () ->
 private fun ReadOnlyBar(origin: String, onContinue: () -> Unit) {
     Column(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 8.dp)) {
         Text(
-            "Dieses $origin-Gespräch ist hier nur zum Lesen – so bleibt es in $origin ungestört.",
+            stringResource(R.string.chat_read_only, origin),
             color = KiroColors.TextSoft, style = MaterialTheme.typography.labelMedium, modifier = Modifier.padding(bottom = 6.dp),
         )
-        PrimaryButton(onClick = onContinue, modifier = Modifier.fillMaxWidth()) { Text("Hier weitermachen") }
+        PrimaryButton(onClick = onContinue, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.chat_continue_here)) }
     }
 }
 
 /** The "/" suggestions: name and short description, narrowing while typing; a tap puts `/name ` into the field. */
 @Composable
 private fun SlashSuggestions(commands: SlashCatalogState, typed: String, onPick: (String) -> Unit, onReload: () -> Unit) {
-    val list = remember(typed, commands.catalog) { (commands.catalog ?: SlashCatalog.EMPTY).suggest(typed) }
+    val list = remember(typed, commands.catalog) { (commands.catalog ?: SlashCatalog.EMPTY).suggest(typed) { app.kiro.i18n.UiTexts.resolve(it) } }
     if (list.isEmpty() && !typed.trimStart().startsWith("/")) return
     if (typed.any { it.isWhitespace() }) return
     Column(Modifier.fillMaxWidth().padding(bottom = 6.dp).background(KiroColors.SurfaceHigh, RoundedCornerShape(16.dp))) {
         LazyColumn(Modifier.heightIn(max = 232.dp)) {
             if (list.isEmpty()) item(key = "none") {
-                Text("Kein passender Befehl", color = KiroColors.TextSoft, modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp), style = MaterialTheme.typography.bodyMedium)
+                Text(stringResource(R.string.chat_slash_none), color = KiroColors.TextSoft, modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp), style = MaterialTheme.typography.bodyMedium)
             }
             items(list, key = { it.name }) { c ->
                 Column(Modifier.fillMaxWidth().clickable { onPick(c.name) }.padding(horizontal = 14.dp, vertical = 7.dp)) {
                     Text(c.name, color = KiroColors.Accent, style = MaterialTheme.typography.bodyLarge, maxLines = 1)
-                    val d = listOfNotNull(c.description.takeIf { it.isNotBlank() }, c.usage?.let { "Aufruf: $it" }).joinToString(" · ")
+                    val d = listOfNotNull(c.description.text().takeIf { it.isNotBlank() }, c.usage?.let { stringResource(R.string.chat_slash_usage, it.text()) }).joinToString(" · ")
                     if (d.isNotBlank()) Text(d, color = KiroColors.TextSoft, style = MaterialTheme.typography.labelMedium, maxLines = 2, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
                 }
             }
         }
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Text(
-                commands.error ?: if (commands.loading) "Befehle werden geladen …" else if (commands.catalog == null) "Befehlsliste noch nicht geladen" else "",
+                commands.error?.text() ?: if (commands.loading) stringResource(R.string.chat_slash_loading) else if (commands.catalog == null) stringResource(R.string.chat_slash_not_loaded) else "",
                 color = KiroColors.TextSoft, style = MaterialTheme.typography.labelSmall, modifier = Modifier.weight(1f).padding(start = 14.dp), maxLines = 1,
             )
-            TextButton(onClick = onReload) { Text("Befehle neu laden") }
+            TextButton(onClick = onReload) { Text(stringResource(R.string.chat_slash_reload)) }
         }
     }
 }
@@ -479,7 +483,7 @@ private fun EmptyState(contact: Contact, modifier: Modifier = Modifier) {
             Text(contact.initial, style = MaterialTheme.typography.headlineMedium, color = contact.color)
         }
         Text(contact.name, style = MaterialTheme.typography.titleLarge, modifier = Modifier.padding(top = 12.dp))
-        Text("Schreib etwas, um ein neues Gespräch zu beginnen.", color = KiroColors.TextDim, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(top = 4.dp))
+        Text(stringResource(R.string.chat_empty), color = KiroColors.TextDim, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(top = 4.dp))
     }
 }
 
@@ -497,8 +501,8 @@ private fun ErrorBar(text: String, onReload: () -> Unit, onDismiss: () -> Unit) 
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(text, color = KiroColors.Danger, style = MaterialTheme.typography.labelLarge, modifier = Modifier.weight(1f))
-        TextButton(onClick = onReload) { Text("Neu laden") }
-        TextButton(onClick = onDismiss) { Text("OK") }
+        TextButton(onClick = onReload) { Text(stringResource(R.string.home_menu_reload)) }
+        TextButton(onClick = onDismiss) { Text(stringResource(R.string.ui_ok)) }
     }
 }
 
@@ -524,17 +528,17 @@ private fun Composer(contact: Contact, draft: Draft, running: Boolean, actions: 
         }
         Row(verticalAlignment = Alignment.Bottom) {
             Box {
-                IconButton(onClick = { menu = true }) { Icon(Icons.Default.Add, contentDescription = "Anhang hinzufügen", tint = KiroColors.TextSoft) }
+                IconButton(onClick = { menu = true }) { Icon(Icons.Default.Add, contentDescription = stringResource(R.string.chat_attach_add), tint = KiroColors.TextSoft) }
                 DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
-                    DropdownMenuItem(text = { Text("Foto aus Galerie") }, onClick = { menu = false; actions.onPickImage() })
-                    DropdownMenuItem(text = { Text("Foto aufnehmen") }, onClick = { menu = false; actions.onCamera() })
-                    DropdownMenuItem(text = { Text("Datei auswählen") }, onClick = { menu = false; actions.onPickFile() })
+                    DropdownMenuItem(text = { Text(stringResource(R.string.chat_attach_gallery)) }, onClick = { menu = false; actions.onPickImage() })
+                    DropdownMenuItem(text = { Text(stringResource(R.string.chat_attach_camera)) }, onClick = { menu = false; actions.onCamera() })
+                    DropdownMenuItem(text = { Text(stringResource(R.string.chat_attach_file)) }, onClick = { menu = false; actions.onPickFile() })
                 }
             }
             Box(
                 Modifier.weight(1f).background(KiroColors.SurfaceHigh, RoundedCornerShape(20.dp)).padding(horizontal = 14.dp, vertical = 10.dp),
             ) {
-                if (draft.text.isEmpty()) Text("Nachricht an ${contact.name}", color = KiroColors.TextSoft, style = MaterialTheme.typography.bodyLarge)
+                if (draft.text.isEmpty()) Text(stringResource(R.string.chat_composer_hint, contact.name), color = KiroColors.TextSoft, style = MaterialTheme.typography.bodyLarge)
                 BasicTextField(
                     value = draft.text, onValueChange = actions.onDraftText,
                     textStyle = TextStyle(fontFamily = Inter, color = KiroColors.Text, fontSize = MaterialTheme.typography.bodyLarge.fontSize, lineHeight = MaterialTheme.typography.bodyLarge.lineHeight),
@@ -553,10 +557,10 @@ private fun Composer(contact: Contact, draft: Draft, running: Boolean, actions: 
                 IconButton(
                     onClick = actions.onMic,
                     colors = IconButtonDefaults.iconButtonColors(containerColor = KiroColors.AccentFill, contentColor = KiroColors.OnUser),
-                ) { Icon(painterResource(R.drawable.ic_mic), contentDescription = "Mit ${contact.name} sprechen") }
+                ) { Icon(painterResource(R.drawable.ic_mic), contentDescription = stringResource(R.string.chat_talk_to, contact.name)) }
             } else {
                 if (running && draft.text.isNotBlank()) {
-                    TextButton(onClick = actions.onSteer) { Text("Umlenken") }
+                    TextButton(onClick = actions.onSteer) { Text(stringResource(R.string.chat_steer)) }
                 }
                 SendButton(enabled = hasContent, running = running, onSend = actions.onSend, onSchedule = actions.onSchedule)
             }
@@ -573,17 +577,19 @@ private fun Composer(contact: Contact, draft: Draft, running: Boolean, actions: 
 @Composable
 internal fun SendButton(enabled: Boolean, running: Boolean, onSend: () -> Unit, onSchedule: () -> Unit, modifier: Modifier = Modifier) {
     val haptic = androidx.compose.ui.platform.LocalHapticFeedback.current
+    val scheduleLabel = stringResource(R.string.chat_schedule_send)
+    val description = stringResource(if (running) R.string.chat_queued else R.string.chat_send)
     Box(
         modifier.size(48.dp).clip(CircleShape).background(if (enabled) KiroColors.AccentFill else KiroColors.SurfaceHigh)
             .combinedClickable(
                 enabled = enabled, role = Role.Button, onClick = onSend,
-                onLongClickLabel = "Senden planen",
+                onLongClickLabel = scheduleLabel,
                 onLongClick = {
                     haptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.LongPress)
                     onSchedule()
                 },
             )
-            .semantics { contentDescription = if (running) "In Warteschlange" else "Senden" },
+            .semantics { contentDescription = description },
         contentAlignment = Alignment.Center,
     ) {
         Icon(Icons.Default.Send, contentDescription = null, tint = if (enabled) KiroColors.OnUser else KiroColors.TextSoft)

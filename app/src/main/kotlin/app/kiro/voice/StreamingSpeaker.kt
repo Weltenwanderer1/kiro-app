@@ -1,5 +1,7 @@
 package app.kiro.voice
 
+import app.kiro.i18n.Lang
+import app.kiro.R
 import app.kiro.protocol.AuthException
 import app.kiro.protocol.SpeakConnection
 import app.kiro.protocol.SpeakConnector
@@ -135,7 +137,7 @@ class StreamingSpeaker(
                         dead = true
                         break
                     }
-                    SpeakEvent.Fallback -> { fail("Vorlesen ist gerade nicht möglich – der Text steht im Chat."); break }
+                    SpeakEvent.Fallback -> { fail(Lang.s(R.string.talk_tts_unavailable)); break }
                     is SpeakEvent.Failed -> { fail(describe(e.error)); break }
                 }
             }
@@ -144,16 +146,16 @@ class StreamingSpeaker(
 
         private fun newOut(rate: Int, channels: Int): AudioOut {
             val o = audio()
-            o.onLost = { scope.launch { fail("Die Wiedergabe wurde unterbrochen."); cancel() } }
+            o.onLost = { scope.launch { fail(Lang.s(R.string.talk_tts_interrupted)); cancel() } }
             out = o // before start(): if start() throws, teardown() still releases track and audio focus
             o.start(rate, channels)
             return o
         }
 
         private fun describe(t: Throwable): String = when (t) {
-            is AuthException -> "Anmeldung abgelaufen – Vorlesen nicht möglich."
-            is VpnRequiredException -> "Tailscale ist aus – Vorlesen nicht möglich."
-            else -> "Vorlesen ist gerade nicht möglich – der Text steht im Chat."
+            is AuthException -> Lang.s(R.string.talk_tts_auth_expired)
+            is VpnRequiredException -> Lang.s(R.string.talk_tts_vpn_off)
+            else -> Lang.s(R.string.talk_tts_unavailable)
         }
 
         override fun feed(text: String) { if (!dead) commands.trySend(text) }

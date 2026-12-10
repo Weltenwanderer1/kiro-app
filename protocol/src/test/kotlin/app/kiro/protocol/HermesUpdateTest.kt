@@ -115,7 +115,7 @@ class HermesUpdateTest {
     private val seen = CopyOnWriteArrayList<String>()
     private val handlers = HashMap<String, () -> MockResponse>()
     private val lines = CopyOnWriteArrayList<Triple<String?, String, Boolean>>()
-    private val sink = HermesUpdateSink { t, x, e -> lines += Triple(t, x, e) }
+    private val sink = HermesUpdateSink { t, x, e -> lines += Triple(t, x.de(), e) }
 
     @Before
     fun setUp() {

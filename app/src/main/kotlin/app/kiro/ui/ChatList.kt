@@ -1,5 +1,6 @@
 package app.kiro.ui
 
+import app.kiro.i18n.text
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -43,6 +44,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.launch
@@ -96,13 +98,13 @@ fun ChatListPanel(
 
     Column(modifier.fillMaxSize().statusBarsPadding().padding(top = 12.dp)) {
         Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text("Gespräche – ${contact.name}", style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
-            IconButton(onClick = actions.onSearch) { Icon(androidx.compose.material.icons.Icons.Default.Search, contentDescription = "Suchen", tint = KiroColors.TextDim) }
+            Text(stringResource(R.string.list_title, contact.name), style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
+            IconButton(onClick = actions.onSearch) { Icon(androidx.compose.material.icons.Icons.Default.Search, contentDescription = stringResource(R.string.list_search), tint = KiroColors.TextDim) }
         }
-        PrimaryButton(onClick = actions.onNew, modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp)) { Text("Neues Gespräch") }
+        PrimaryButton(onClick = actions.onNew, modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp)) { Text(stringResource(R.string.home_menu_new_chat)) }
         // A text button, not a switch: the label says what a tap does, and the drawer stays out of the way of the settings' switches.
         TextButton(onClick = { actions.onShowAutomatic(!state.showAutomatic) }, modifier = Modifier.padding(horizontal = 8.dp)) {
-            Text(if (state.showAutomatic) "Automatische Läufe ausblenden" else "Automatische Läufe zeigen")
+            Text(stringResource(if (state.showAutomatic) R.string.list_automatic_hide else R.string.list_automatic_show))
         }
         KiroDivider()
         state.error?.let {
@@ -110,23 +112,23 @@ fun ChatListPanel(
                 Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp).border(1.dp, KiroColors.Danger.copy(alpha = 0.5f), RoundedCornerShape(16.dp)).padding(start = 14.dp, end = 2.dp, top = 2.dp, bottom = 2.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Text(it, color = KiroColors.Danger, style = MaterialTheme.typography.labelMedium, modifier = Modifier.weight(1f))
-                TextButton(onClick = actions.onDismissError) { Text("OK") }
+                Text(it.text(), color = KiroColors.Danger, style = MaterialTheme.typography.labelMedium, modifier = Modifier.weight(1f))
+                TextButton(onClick = actions.onDismissError) { Text(stringResource(R.string.ui_ok)) }
             }
         }
         Box(Modifier.weight(1f).fillMaxWidth()) {
             when {
                 !state.loaded && state.loading -> CircularProgressIndicator(Modifier.align(Alignment.Center), color = KiroColors.Accent)
                 rows.isEmpty() -> Text(
-                    if (state.loaded) "Noch keine Gespräche." else "Gespräche werden geladen …",
+                    stringResource(if (state.loaded) R.string.list_empty else R.string.list_loading),
                     color = KiroColors.TextDim, modifier = Modifier.align(Alignment.Center).padding(24.dp),
                 )
                 else -> LazyColumn(state = listState, modifier = Modifier.fillMaxSize()) {
                     // Pinned rows come first (the browser sorts them so); with some, the two blocks get a small heading each.
                     val hasPinned = rows.first().pinned
-                    if (hasPinned) item(key = "head-pinned") { ListHeading("Angepinnt", pin = true) }
+                    if (hasPinned) item(key = "head-pinned") { ListHeading(stringResource(R.string.list_pinned), pin = true) }
                     itemsIndexed(rows, key = { _, r -> r.id }) { i, r ->
-                        if (hasPinned && !r.pinned && rows[i - 1].pinned) ListHeading("Weitere Gespräche", pin = false)
+                        if (hasPinned && !r.pinned && rows[i - 1].pinned) ListHeading(stringResource(R.string.list_more), pin = false)
                         val current = r.id == currentId
                         Box {
                             ChatListRow(
@@ -138,10 +140,10 @@ fun ChatListPanel(
                                 ),
                             )
                             DropdownMenu(expanded = menuFor == r.id, onDismissRequest = { menuFor = null }) {
-                                DropdownMenuItem(text = { Text(if (r.pinned) "Lösen" else "Anpinnen") }, onClick = { menuFor = null; actions.onPin(r, !r.pinned) })
+                                DropdownMenuItem(text = { Text(stringResource(if (r.pinned) R.string.list_unpin else R.string.list_pin)) }, onClick = { menuFor = null; actions.onPin(r, !r.pinned) })
                                 if (r.isOwn) {
-                                    DropdownMenuItem(text = { Text("Umbenennen") }, onClick = { menuFor = null; renaming = r })
-                                    DropdownMenuItem(text = { Text("Löschen") }, onClick = { menuFor = null; deleting = r })
+                                    DropdownMenuItem(text = { Text(stringResource(R.string.list_rename)) }, onClick = { menuFor = null; renaming = r })
+                                    DropdownMenuItem(text = { Text(stringResource(R.string.ui_delete)) }, onClick = { menuFor = null; deleting = r })
                                 }
                             }
                         }
@@ -165,16 +167,16 @@ fun ChatListPanel(
         val scope = rememberCoroutineScope()
         AlertDialog(
             onDismissRequest = { renaming = null },
-            title = { Text("Gespräch umbenennen") },
+            title = { Text(stringResource(R.string.list_rename_title)) },
             text = {
                 Column {
                     OutlinedTextField(
                         value = text, onValueChange = { text = it.take(100); suggestion = null }, singleLine = true,
-                        label = { Text("Titel") }, modifier = Modifier.fillMaxWidth(), isError = suggestion != null,
+                        label = { Text(stringResource(R.string.list_title_label)) }, modifier = Modifier.fillMaxWidth(), isError = suggestion != null,
                     )
                     suggestion?.let { s ->
-                        Text("Dieser Name ist schon vergeben", color = KiroColors.Danger, style = MaterialTheme.typography.labelLarge, modifier = Modifier.padding(top = 8.dp))
-                        TextButton(onClick = { text = s; suggestion = null }) { Text("„$s“ übernehmen", maxLines = 2, overflow = TextOverflow.Ellipsis) }
+                        Text(stringResource(R.string.list_name_taken), color = KiroColors.Danger, style = MaterialTheme.typography.labelLarge, modifier = Modifier.padding(top = 8.dp))
+                        TextButton(onClick = { text = s; suggestion = null }) { Text(stringResource(R.string.list_use_name, s), maxLines = 2, overflow = TextOverflow.Ellipsis) }
                     }
                 }
             },
@@ -186,18 +188,18 @@ fun ChatListPanel(
                         busy = false
                         if (result is RenameResult.Taken) suggestion = result.suggestion else renaming = null
                     }
-                }) { Text("Speichern") }
+                }) { Text(stringResource(R.string.ui_save)) }
             },
-            dismissButton = { TextButton(onClick = { renaming = null }) { Text("Abbrechen") } },
+            dismissButton = { TextButton(onClick = { renaming = null }) { Text(stringResource(R.string.ui_cancel)) } },
         )
     }
     deleting?.let { r ->
         AlertDialog(
             onDismissRequest = { deleting = null },
-            title = { Text("Gespräch löschen?") },
-            text = { Text("„${r.displayTitle}“ wird dauerhaft gelöscht.") },
-            confirmButton = { TextButton(onClick = { deleting = null; actions.onDelete(r) }) { Text("Löschen", color = KiroColors.Danger) } },
-            dismissButton = { TextButton(onClick = { deleting = null }) { Text("Abbrechen") } },
+            title = { Text(stringResource(R.string.list_delete_title)) },
+            text = { Text(stringResource(R.string.list_delete_text, r.displayTitle.text())) },
+            confirmButton = { TextButton(onClick = { deleting = null; actions.onDelete(r) }) { Text(stringResource(R.string.ui_delete), color = KiroColors.Danger) } },
+            dismissButton = { TextButton(onClick = { deleting = null }) { Text(stringResource(R.string.ui_cancel)) } },
         )
     }
 }
@@ -219,12 +221,12 @@ private fun ChatListRow(r: SessionRow, current: Boolean, contact: Contact, modif
         Column(Modifier.weight(1f)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
-                    r.displayTitle, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f),
+                    r.displayTitle.text(), maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f),
                     color = if (current) contact.color else KiroColors.Text, style = MaterialTheme.typography.titleSmall,
                 )
                 Spacer(Modifier.width(8.dp))
                 if (r.pinned) {
-                    Icon(painterResource(R.drawable.ic_pin), contentDescription = "Angepinnt", tint = KiroColors.TextDim, modifier = Modifier.size(12.dp))
+                    Icon(painterResource(R.drawable.ic_pin), contentDescription = stringResource(R.string.list_pinned), tint = KiroColors.TextDim, modifier = Modifier.size(12.dp))
                     Spacer(Modifier.width(6.dp))
                 }
                 Text(Format.whenShort(r.sortKey), color = KiroColors.TextDim, style = MaterialTheme.typography.labelMedium)
@@ -232,7 +234,7 @@ private fun ChatListRow(r: SessionRow, current: Boolean, contact: Contact, modif
             (r.lastReply ?: r.preview)?.takeIf { it.isNotBlank() && it != "<private>" }?.let {
                 Text(it, maxLines = 1, overflow = TextOverflow.Ellipsis, color = KiroColors.TextDim, style = MaterialTheme.typography.bodyMedium)
             }
-            OriginTag(r.originLabel, r.isOwn)
+            OriginTag(r.originLabel.text(), r.isOwn)
         }
     }
 }

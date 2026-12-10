@@ -1,5 +1,6 @@
 package app.kiro.done
 
+import app.kiro.i18n.text
 import app.kiro.protocol.SessionRow
 import app.kiro.push.TurnTracker
 import java.time.Instant
@@ -86,7 +87,7 @@ object DoneToday {
                 // The list row is the truth; a note only fills in until the row is there (and is newer than the row).
                 val note = byKey["$profile:${row.id}"]
                 if (note != null && note.doneAtMs > at) continue
-                byKey["$profile:${row.id}"] = DoneEntry(profile, row.id, row.displayTitle, first, at, isNew(profile, row.id, at))
+                byKey["$profile:${row.id}"] = DoneEntry(profile, row.id, row.displayTitle.text(), first, at, isNew(profile, row.id, at))
             }
         }
         val sorted = byKey.values.sortedWith(compareByDescending<DoneEntry> { it.isNew }.thenByDescending { it.doneAtMs })

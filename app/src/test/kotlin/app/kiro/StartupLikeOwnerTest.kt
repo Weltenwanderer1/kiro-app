@@ -147,7 +147,7 @@ class AppMissingPlain : OwnerStateApp(modelReady = false, conversation = false, 
 class AppReadyPlain : OwnerStateApp(modelReady = true, conversation = false, lock = false)
 
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [34], qualifiers = "w411dp-h891dp-xxhdpi")
+@Config(sdk = [34], qualifiers = "de-w411dp-h891dp-xxhdpi")
 open class StartupLikeOwnerTest {
     private val crashes = Collections.synchronizedList(mutableListOf<Throwable>())
 
@@ -220,5 +220,5 @@ open class StartupLikeOwnerTest {
 
 /** The same states on the target SDK of the app (Android 16 = API 36, the newest the JVM has) and on a narrow screen. */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [36], qualifiers = "w360dp-h780dp-xxhdpi")
+@Config(sdk = [36], qualifiers = "de-w360dp-h780dp-xxhdpi")
 class StartupLikeOwnerApi36Test : StartupLikeOwnerTest()

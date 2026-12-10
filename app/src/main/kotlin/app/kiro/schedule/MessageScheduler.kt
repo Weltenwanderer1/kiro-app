@@ -1,5 +1,7 @@
 package app.kiro.schedule
 
+import app.kiro.i18n.Lang
+import app.kiro.R
 import app.kiro.protocol.Outbox
 import app.kiro.protocol.OutboxFiles
 import app.kiro.protocol.OutgoingAttachment
@@ -57,7 +59,7 @@ class MessageScheduler(
 
     suspend fun schedule(profile: String, sessionId: String?, text: String, attachments: List<OutgoingAttachment>, dueAtMs: Long): Result {
         val clean = text.trim()
-        if (clean.isEmpty() && attachments.isEmpty()) return Result.Failed("Es gibt nichts zu senden.")
+        if (clean.isEmpty() && attachments.isEmpty()) return Result.Failed(Lang.s(R.string.sys_sched_nothing_to_send))
         if (!SchedulePolicy.isAllowed(dueAtMs, clock())) return Result.Past
         val id = newId()
         val stored = try {
@@ -66,7 +68,7 @@ class MessageScheduler(
             throw e
         } catch (e: Exception) {
             runCatching { files.delete(id) }
-            return Result.Failed("Die Anhänge konnten nicht gesichert werden.")
+            return Result.Failed(Lang.s(R.string.sys_sched_attachments_failed))
         }
         val m = ScheduledMessage(id, profile, sessionId, clean, stored, dueAtMs, clock())
         store.add(m)
@@ -77,10 +79,10 @@ class MessageScheduler(
     /** "Zeit ändern". */
     fun reschedule(id: String, dueAtMs: Long): Result {
         if (!SchedulePolicy.isAllowed(dueAtMs, clock())) return Result.Past
-        if (store.find(id) == null) return Result.Failed("Die Nachricht ist nicht mehr geplant.")
+        if (store.find(id) == null) return Result.Failed(Lang.s(R.string.sys_sched_no_longer))
         store.update(id) { it.copy(dueAtMs = dueAtMs) }
         rearm()
-        return Result.Done(store.find(id) ?: return Result.Failed("Die Nachricht ist nicht mehr geplant."), backend().canScheduleExact())
+        return Result.Done(store.find(id) ?: return Result.Failed(Lang.s(R.string.sys_sched_no_longer)), backend().canScheduleExact())
     }
 
     /** "Löschen": gone, with its files. False when it was not there any more (it may just have gone out). */

@@ -44,8 +44,8 @@ data class SessionListState(
     val loadingMore: Boolean = false,
     val loaded: Boolean = false,
     val showAutomatic: Boolean = false,
-    /** Short German text for a failed load or change (snackbar-like); null when fine. */
-    val error: String? = null,
+    /** Short text for a failed load or change (snackbar-like); null when fine. */
+    val error: UiText? = null,
 ) {
     /** Pinned rows stay visible whatever the filter says (0.9.5). */
     val visible: List<SessionRow> get() = if (showAutomatic) rows else rows.filter { !it.isAutomatic || it.pinned }
@@ -108,7 +108,7 @@ class SessionBrowser(
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
-            _state.update { it.copy(loading = false, error = if (quiet) it.error else describe(e, "Gespräche konnten nicht geladen werden")) }
+            _state.update { it.copy(loading = false, error = if (quiet) it.error else describe(e, msg(MsgId.LOAD_SESSIONS_FAILED))) }
         }
     }
 
@@ -122,7 +122,7 @@ class SessionBrowser(
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
-            _state.update { it.copy(error = describe(e, "Weitere Gespräche konnten nicht geladen werden")) }
+            _state.update { it.copy(error = describe(e, msg(MsgId.LOAD_MORE_SESSIONS_FAILED))) }
         } finally {
             _state.update { it.copy(loadingMore = false) }
         }
@@ -229,7 +229,7 @@ class SessionBrowser(
         if (!row.isOwn) return false
         val failure = fenced(row.id, "delete", JsonObject(emptyMap()))
         if (failure != null && !(failure is RpcException && failure.isNotFound)) {
-            _state.update { it.copy(error = describe(failure, "Löschen fehlgeschlagen")) }
+            _state.update { it.copy(error = describe(failure, msg(MsgId.DELETE_FAILED))) }
             return false
         }
         forget(row.id)
@@ -243,7 +243,7 @@ class SessionBrowser(
     suspend fun setPinned(row: SessionRow, pinned: Boolean): Boolean {
         val failure = fenced(row.id, "sidebar", buildJsonObject { put("pinned", pinned) })
         if (failure != null) {
-            _state.update { it.copy(error = describe(failure, if (pinned) "Anpinnen fehlgeschlagen" else "Lösen fehlgeschlagen")) }
+            _state.update { it.copy(error = describe(failure, if (pinned) msg(MsgId.PIN_FAILED) else msg(MsgId.UNPIN_FAILED))) }
             return false
         }
         change(row.id) { it.copy(pinned = pinned) }
@@ -413,18 +413,18 @@ class SessionBrowser(
         seen?.let { s -> withContext(Dispatchers.IO) { runCatching { s.save(profile, snapshot) } } }
     }
 
-    private fun describe(e: Exception, fallback: String) = when (e) {
-        is NotConnectedException, is ConnectionLostException -> "Keine Verbindung – $fallback"
+    private fun describe(e: Exception, fallback: UiText): UiText = when (e) {
+        is NotConnectedException, is ConnectionLostException -> msg(MsgId.NO_CONNECTION_THEN, fallback)
         // The gateway's catch-all text says nothing to a person.
-        is RpcException -> e.message?.takeIf { it.isNotBlank() && !isInternalError(e) }?.let { "$fallback: $it" }
-            ?: if (isInternalError(e)) "$fallback: Der Server meldet einen Fehler" else fallback
+        is RpcException -> e.message?.takeIf { it.isNotBlank() && !isInternalError(e) }?.let { msg(MsgId.REASON_COLON, fallback, it) }
+            ?: if (isInternalError(e)) msg(MsgId.SERVER_REPORTS_ERROR, fallback) else fallback
         else -> fallback
     }
 
     /** A failed rename that is no "taken" case: the catch-all answer most likely means the server refused the name. */
-    private fun describeRename(e: Exception): String =
-        if (e is RpcException && isInternalError(e)) "Umbenennen fehlgeschlagen: Der Server hat den Namen abgelehnt, vielleicht ist er schon vergeben"
-        else describe(e, "Umbenennen fehlgeschlagen")
+    private fun describeRename(e: Exception): UiText =
+        if (e is RpcException && isInternalError(e)) msg(MsgId.RENAME_REFUSED)
+        else describe(e, msg(MsgId.RENAME_FAILED))
 
     private fun isInternalError(e: RpcException) = e.code == -32603 || e.message.equals("internal error", ignoreCase = true)
 

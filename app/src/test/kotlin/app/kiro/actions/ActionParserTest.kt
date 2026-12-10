@@ -3,8 +3,13 @@ package app.kiro.actions
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
 
 /** The strict reader: the server's real messages in, every deviation out. The limits are those of kiro-phone.py. */
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [34])
 class ActionParserTest {
     private fun valid(text: String): ActionEnvelope = (ActionParser.parse(text) as? ParsedAction.Valid)?.envelope ?: error("not valid: $text")
     private fun action(text: String): PhoneAction = valid(text).action

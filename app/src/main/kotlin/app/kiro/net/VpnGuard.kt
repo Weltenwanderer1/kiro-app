@@ -1,5 +1,7 @@
 package app.kiro.net
 
+import app.kiro.i18n.Lang
+import app.kiro.R
 import android.content.Context
 import android.content.Intent
 import android.net.ConnectivityManager
@@ -50,7 +52,7 @@ object Tailscale {
     fun open(context: Context) {
         val intent = context.packageManager.getLaunchIntentForPackage(PACKAGE)
         if (intent == null) {
-            Toast.makeText(context, "Tailscale ist nicht installiert", Toast.LENGTH_LONG).show()
+            Toast.makeText(context, Lang.s(R.string.net_tailscale_missing), Toast.LENGTH_LONG).show()
             return
         }
         context.startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))

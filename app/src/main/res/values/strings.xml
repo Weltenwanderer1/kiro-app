@@ -1,18 +1,25 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">Kiro</string>
-    <string name="share_label">An Kiro senden</string>
-    <string name="shortcut_talk_short">Sprechen</string>
-    <string name="shortcut_talk_long">Mit Kiro sprechen</string>
-    <string name="shortcut_crash_short">Absturzbericht</string>
-    <string name="shortcut_crash_long">Absturzbericht anzeigen</string>
-    <string name="tile_label">Kiro</string>
-    <string name="widget_label">Kiro</string>
-    <string name="widget_description">Mit Kiro reden oder schreiben – zeigt nur, wie viele neue Mitteilungen warten.</string>
-    <string name="widget_talk">Reden</string>
-    <string name="widget_write">Schreiben</string>
-    <string name="widget_talk_description">Mit Kiro reden</string>
-    <string name="widget_write_description">An Kiro schreiben</string>
-    <string name="widget_count_none">Keine neuen Mitteilungen</string>
-    <string name="queue_sent_title">Nachrichten gesendet</string>
+    <string name="app_name" translatable="false">Kiro</string>
+    <string name="share_label">Send to Kiro</string>
+    <string name="shortcut_talk_short">Talk</string>
+    <string name="shortcut_talk_long">Talk to Kiro</string>
+    <string name="shortcut_crash_short">Crash report</string>
+    <string name="shortcut_crash_long">Show crash report</string>
+    <string name="tile_label" translatable="false">Kiro</string>
+    <string name="widget_label" translatable="false">Kiro</string>
+    <string name="widget_description">Talk or write to Kiro – only shows how many new notifications are waiting.</string>
+    <string name="widget_talk">Talk</string>
+    <string name="widget_write">Write</string>
+    <string name="widget_talk_description">Talk to Kiro</string>
+    <string name="widget_write_description">Write to Kiro</string>
+    <string name="widget_count_none">No new notifications</string>
+    <string name="queue_sent_title">Messages sent</string>
+
+    <!-- App language (0.9.12). The language names are shown in their own language in every locale. -->
+    <string name="language_title">App language</string>
+    <string name="language_system">System default</string>
+    <string name="language_name_en" translatable="false">English</string>
+    <string name="language_name_de" translatable="false">Deutsch</string>
+    <string name="language_name_es" translatable="false">Español</string>
 </resources>

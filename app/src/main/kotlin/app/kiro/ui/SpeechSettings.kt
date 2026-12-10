@@ -1,5 +1,7 @@
 package app.kiro.ui
 
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -19,7 +21,10 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import app.kiro.R
+import app.kiro.i18n.Lang
 import app.kiro.voice.local.ModelState
 import app.kiro.voice.local.SpeechMode
 import app.kiro.voice.local.SpeechModel
@@ -46,6 +51,7 @@ data class SpeechSettingsUi(
     val onClearLatency: () -> Unit,
 )
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun SpeechSettings(s: SpeechSettingsUi) {
     var askDelete by remember { mutableStateOf<SpeechModel?>(null) }
@@ -55,8 +61,8 @@ fun SpeechSettings(s: SpeechSettingsUi) {
     // Local recognition is the default: when its model is missing the download starts by itself (no question), the Android recognizer carries on meanwhile.
     LaunchedEffect(s.mode, chosen.id, chosenState) { if (s.mode == SpeechMode.LOCAL && chosenState == ModelState.Missing) s.onModelMissing(chosen) }
 
-    Text("Spracherkennung im Live-Chat")
-    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+    Text(stringResource(R.string.ui_speech_title))
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         SpeechMode.entries.forEach { m ->
             FilterChip(selected = s.mode == m, onClick = { s.onMode(m) }, label = { Text(m.label) })
         }
@@ -65,48 +71,48 @@ fun SpeechSettings(s: SpeechSettingsUi) {
         when (s.mode) {
             SpeechMode.LOCAL ->
                 when {
-                    chosenReady -> "Das Modell „${chosen.label}“ erkennt dein Deutsch auf dem Handy. Nichts davon geht ins Netz."
-                    chosenState is ModelState.Downloading -> "Das Modell lädt im Hintergrund (${chosenState.percent} %). Bis dahin benutzt der Live-Chat die Android-Erkennung wie bisher."
-                    else -> "Noch kein Modell geladen – bis dahin benutzt der Live-Chat die Android-Erkennung wie bisher."
+                    chosenReady -> stringResource(R.string.ui_speech_local_ready, chosen.label)
+                    chosenState is ModelState.Downloading -> stringResource(R.string.ui_speech_local_downloading, chosenState.percent)
+                    else -> stringResource(R.string.ui_speech_local_missing)
                 }
-            SpeechMode.ANDROID -> "Die Erkennung von Android (Samsung/Google), wie vor 0.9."
-            SpeechMode.SERVER -> "Die Aufnahme einer Äußerung geht an deinen Server und wird dort erkannt."
+            SpeechMode.ANDROID -> stringResource(R.string.ui_speech_android)
+            SpeechMode.SERVER -> stringResource(R.string.ui_speech_server)
         },
         color = KiroColors.TextDim, style = MaterialTheme.typography.labelMedium,
     )
 
-    Text("Modelle auf dem Handy", style = MaterialTheme.typography.bodyMedium)
+    Text(stringResource(R.string.ui_speech_models), style = MaterialTheme.typography.bodyMedium)
     SpeechModels.all.forEach { m ->
         ModelRow(m, s.states[m.id] ?: ModelState.Missing, selected = m.id == chosen.id, s = s, onAskDelete = { askDelete = m })
     }
 
-    Text("Pause bis zum Senden", style = MaterialTheme.typography.bodyMedium)
+    Text(stringResource(R.string.ui_speech_pause_title), style = MaterialTheme.typography.bodyMedium)
     Text(
-        "So lange darfst du schweigen, bevor Kiro deinen Satz abschickt. Kürzer heißt schnellere Antwort, aber bei Denkpausen wirst du leichter unterbrochen.",
+        stringResource(R.string.ui_speech_pause_note),
         color = KiroColors.TextDim, style = MaterialTheme.typography.labelMedium,
     )
-    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         UtteranceEndpointer.SILENCE_CHOICES.forEach { ms ->
-            FilterChip(selected = s.silenceMs == ms, onClick = { s.onSilence(ms) }, label = { Text("%.1f s".format(java.util.Locale.GERMANY, ms / 1000.0)) })
+            FilterChip(selected = s.silenceMs == ms, onClick = { s.onSilence(ms) }, label = { Text("%.1f s".format(Lang.locale(), ms / 1000.0)) })
         }
     }
 
-    Text("Antwortzeiten (letzte Runden)", style = MaterialTheme.typography.bodyMedium)
+    Text(stringResource(R.string.ui_speech_latency_title), style = MaterialTheme.typography.bodyMedium)
     if (s.latencyLines.isEmpty()) {
-        Text("Noch nichts gemessen. Sprich im Live-Chat, dann steht hier, wo die Zeit hingeht.", color = KiroColors.TextDim, style = MaterialTheme.typography.labelMedium)
+        Text(stringResource(R.string.ui_speech_latency_empty), color = KiroColors.TextDim, style = MaterialTheme.typography.labelMedium)
     } else {
         s.latencyLines.takeLast(6).forEach { Text(it, color = KiroColors.TextDim, style = MaterialTheme.typography.labelSmall) }
-        TextButton(onClick = s.onClearLatency) { Text("Liste leeren") }
+        TextButton(onClick = s.onClearLatency) { Text(stringResource(R.string.ui_speech_latency_clear)) }
     }
     KiroDivider()
 
     askDelete?.let { m ->
         AlertDialog(
             onDismissRequest = { askDelete = null },
-            title = { Text("${m.label} löschen?") },
-            text = { Text("Das Modell wird vom Handy gelöscht. Du kannst es später wieder laden. Bis dahin nutzt der Live-Chat die Android-Erkennung.") },
-            confirmButton = { TextButton(onClick = { askDelete = null; s.onDelete(m) }) { Text("Löschen") } },
-            dismissButton = { TextButton(onClick = { askDelete = null }) { Text("Abbrechen") } },
+            title = { Text(stringResource(R.string.ui_speech_delete_title, m.label)) },
+            text = { Text(stringResource(R.string.ui_speech_delete_text)) },
+            confirmButton = { TextButton(onClick = { askDelete = null; s.onDelete(m) }) { Text(stringResource(R.string.ui_delete)) } },
+            dismissButton = { TextButton(onClick = { askDelete = null }) { Text(stringResource(R.string.ui_cancel)) } },
         )
     }
 }
@@ -117,27 +123,27 @@ private fun ModelRow(m: SpeechModel, state: ModelState, selected: Boolean, s: Sp
         Text("${m.label} · ${SpeechModels.sizeText(m.totalBytes)}")
         Text(m.note, color = KiroColors.TextDim, style = MaterialTheme.typography.labelMedium)
         when (state) {
-            ModelState.Missing -> SecondaryButton(onClick = { s.onDownload(m) }, modifier = Modifier.fillMaxWidth()) { Text("Laden") }
+            ModelState.Missing -> SecondaryButton(onClick = { s.onDownload(m) }, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.ui_speech_download)) }
             is ModelState.Downloading -> {
                 LinearProgressIndicator(progress = { state.percent / 100f }, modifier = Modifier.fillMaxWidth())
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(
-                        "${state.percent} % · ${SpeechModels.sizeText(state.done)} von ${SpeechModels.sizeText(state.total)}",
+                        stringResource(R.string.ui_speech_progress, state.percent, SpeechModels.sizeText(state.done), SpeechModels.sizeText(state.total)),
                         color = KiroColors.TextDim, style = MaterialTheme.typography.labelMedium, modifier = Modifier.weight(1f),
                     )
-                    TextButton(onClick = s.onCancel) { Text("Abbrechen") }
+                    TextButton(onClick = s.onCancel) { Text(stringResource(R.string.ui_cancel)) }
                 }
             }
             ModelState.Ready -> Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                FilterChip(selected = selected, onClick = { s.onModel(m) }, label = { Text(if (selected) "In Benutzung" else "Benutzen") })
-                Text("Geladen", color = KiroColors.TextDim, style = MaterialTheme.typography.labelMedium, modifier = Modifier.weight(1f))
-                TextButton(onClick = onAskDelete) { Text("Löschen") }
+                FilterChip(selected = selected, onClick = { s.onModel(m) }, label = { Text(stringResource(if (selected) R.string.ui_speech_in_use else R.string.ui_speech_use)) })
+                Text(stringResource(R.string.ui_speech_loaded), color = KiroColors.TextDim, style = MaterialTheme.typography.labelMedium, modifier = Modifier.weight(1f))
+                TextButton(onClick = onAskDelete) { Text(stringResource(R.string.ui_delete)) }
             }
             is ModelState.Failed -> {
                 Text(state.message, color = KiroColors.Warn, style = MaterialTheme.typography.labelMedium)
                 Row {
-                    TextButton(onClick = { s.onDownload(m) }) { Text("Erneut versuchen") }
-                    TextButton(onClick = onAskDelete) { Text("Reste löschen") }
+                    TextButton(onClick = { s.onDownload(m) }) { Text(stringResource(R.string.ui_retry)) }
+                    TextButton(onClick = onAskDelete) { Text(stringResource(R.string.ui_speech_delete_rest)) }
                 }
             }
         }

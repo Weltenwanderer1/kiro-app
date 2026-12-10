@@ -2,12 +2,17 @@ package app.kiro.wake
 
 import android.os.Handler
 import android.os.Looper
+import androidx.annotation.StringRes
+import app.kiro.R
+import app.kiro.i18n.Lang
 import app.kiro.voice.PcmSource
 
 /** When the activation word listens: only on the charger (default when switched on) or all the time. */
-enum class WakeMode(val code: String, val label: String) {
-    CHARGING("charging", "Nur beim Laden"),
-    ALWAYS("always", "Immer");
+enum class WakeMode(val code: String, @StringRes private val labelRes: Int) {
+    CHARGING("charging", R.string.wake_mode_charging),
+    ALWAYS("always", R.string.wake_mode_always);
+
+    val label: String get() = Lang.s(labelRes)
 
     companion object {
         fun of(code: String?) = entries.firstOrNull { it.code == code } ?: CHARGING
@@ -19,10 +24,12 @@ enum class WakeMode(val code: String, val label: String) {
  * more readily (and mistakes more) and a HIGH one wants it clearly. Calibrated on synthetic speech only: the real
  * balance needs a real voice on the phone (see docs/KWS-0.6.md).
  */
-enum class WakeThreshold(val code: String, val label: String, val value: Float) {
-    LOW("low", "niedrig", 0.10f),
-    MEDIUM("medium", "mittel", 0.18f),
-    HIGH("high", "hoch", 0.30f);
+enum class WakeThreshold(val code: String, @StringRes private val labelRes: Int, val value: Float) {
+    LOW("low", R.string.wake_threshold_low, 0.10f),
+    MEDIUM("medium", R.string.wake_threshold_medium, 0.18f),
+    HIGH("high", R.string.wake_threshold_high, 0.30f);
+
+    val label: String get() = Lang.s(labelRes)
 
     companion object {
         fun of(code: String?) = entries.firstOrNull { it.code == code } ?: MEDIUM
@@ -109,7 +116,7 @@ class AudioWakeListener(
                 t.start()
             } catch (e: Throwable) {
                 run = null
-                main { onFailed("Das Zuhören auf „Hey Kiro“ lässt sich nicht starten.") }
+                main { onFailed(Lang.s(R.string.wake_failed_start)) }
             }
         }
     }
@@ -120,7 +127,7 @@ class AudioWakeListener(
         try {
             eng = try { engine(threshold) } catch (t: Throwable) { null }
             if (eng == null) {
-                if (r.active) main { if (r.active) onFailed("Die Erkennung von „Hey Kiro“ ist auf diesem Handy nicht verfügbar.") }
+                if (r.active) main { if (r.active) onFailed(Lang.s(R.string.wake_failed_engine)) }
                 return
             }
             src = source()
@@ -128,7 +135,7 @@ class AudioWakeListener(
             try {
                 src.open()
             } catch (t: Throwable) {
-                if (r.active) main { if (r.active) onFailed("Das Mikrofon lässt sich gerade nicht öffnen.") }
+                if (r.active) main { if (r.active) onFailed(Lang.s(R.string.voice_mic_open_failed)) }
                 return
             }
             if (!r.active) return // stopped while the microphone was opening
@@ -136,7 +143,7 @@ class AudioWakeListener(
             while (r.active) {
                 val n = src.read(frame)
                 if (n < 0) {
-                    if (r.active) main { if (r.active) onFailed("Das Mikrofon ist gerade nicht verfügbar.") }
+                    if (r.active) main { if (r.active) onFailed(Lang.s(R.string.wake_failed_mic_lost)) }
                     return
                 }
                 if (n == 0 || !r.active) continue
@@ -150,7 +157,7 @@ class AudioWakeListener(
             }
         } catch (t: Throwable) {
             // Never let anything leave this thread.
-            if (r.active) main { if (r.active) onFailed("„Hey Kiro“ ist gerade gestört.") }
+            if (r.active) main { if (r.active) onFailed(Lang.s(R.string.wake_failed_broken)) }
         } finally {
             r.active = false
             runCatching { src?.close() }

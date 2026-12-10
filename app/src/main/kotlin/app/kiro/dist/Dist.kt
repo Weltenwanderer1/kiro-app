@@ -1,5 +1,7 @@
 package app.kiro.dist
 
+import app.kiro.i18n.Lang
+import app.kiro.R
 import app.kiro.protocol.isVpnRequired
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
@@ -41,7 +43,7 @@ object DistEndpoint {
     fun apk(base: HttpUrl, name: String): HttpUrl? = base.resolve(name)
 }
 
-/** A request to the static server failed; [message] is a short German sentence for the settings. */
+/** A request to the static server failed; [message] is a short sentence for the settings, in the chosen language. */
 class DistException(message: String, val vpnRequired: Boolean = false, cause: Throwable? = null) : Exception(message, cause)
 
 /**
@@ -63,10 +65,10 @@ class DistHttp(private val client: OkHttpClient, private val io: CoroutineDispat
     suspend fun text(url: HttpUrl, maxBytes: Long = 256 * 1024): String = open(url) { r ->
         val body = r.body
         val declared = body.contentLength()
-        if (declared > maxBytes) throw DistException("Antwort des Servers ist zu groß")
+        if (declared > maxBytes) throw DistException(Lang.s(R.string.dist_response_too_large))
         val bytes = body.source().use { src ->
             src.request(maxBytes + 1)
-            if (src.buffer.size > maxBytes) throw DistException("Antwort des Servers ist zu groß")
+            if (src.buffer.size > maxBytes) throw DistException(Lang.s(R.string.dist_response_too_large))
             src.buffer.readByteArray()
         }
         String(bytes, Charsets.UTF_8)
@@ -84,7 +86,7 @@ class DistHttp(private val client: OkHttpClient, private val io: CoroutineDispat
             val response = execute(call)
             try {
                 response.use {
-                    if (!it.isSuccessful) throw DistException(if (it.code == 404) "Auf dem Server liegt dazu nichts" else "Server antwortet mit HTTP ${it.code}")
+                    if (!it.isSuccessful) throw DistException(if (it.code == 404) Lang.s(R.string.dist_not_found) else Lang.s(R.string.dist_http_error, it.code))
                     block(it)
                 }
             } catch (e: DistException) {
@@ -112,11 +114,11 @@ class DistHttp(private val client: OkHttpClient, private val io: CoroutineDispat
 
     companion object {
         fun describe(e: Throwable): DistException = when {
-            e.isVpnRequired() -> DistException("Tailscale ist aus – bitte einschalten", vpnRequired = true, cause = e)
-            e is java.net.SocketTimeoutException -> DistException("Server antwortet nicht (Zeitüberschreitung)", cause = e)
-            e is java.net.UnknownHostException -> DistException("Server nicht gefunden", cause = e)
-            e is java.net.ConnectException -> DistException("Verbindung abgelehnt – läuft Tailscale?", cause = e)
-            else -> DistException("Verbindungsfehler", cause = e)
+            e.isVpnRequired() -> DistException(Lang.s(R.string.dist_vpn_off), vpnRequired = true, cause = e)
+            e is java.net.SocketTimeoutException -> DistException(Lang.s(R.string.dist_timeout), cause = e)
+            e is java.net.UnknownHostException -> DistException(Lang.s(R.string.dist_unknown_host), cause = e)
+            e is java.net.ConnectException -> DistException(Lang.s(R.string.dist_refused), cause = e)
+            else -> DistException(Lang.s(R.string.dist_connection_error), cause = e)
         }
     }
 }

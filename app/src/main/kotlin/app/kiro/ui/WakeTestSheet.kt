@@ -14,9 +14,11 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import app.kiro.R
 import app.kiro.wake.ProbeEvent
 import app.kiro.wake.WakeTestState
 import app.kiro.wake.WakeThreshold
@@ -32,46 +34,47 @@ fun WakeTestSheet(state: WakeTestState, current: WakeThreshold, onStart: () -> U
     DisposableEffect(Unit) { onDispose { onStop() } }
     ModalBottomSheet(onDismissRequest = onDismiss, containerColor = KiroColors.Ground) {
         Column(Modifier.verticalScroll(rememberScrollState()).padding(horizontal = 20.dp).padding(bottom = 28.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Text("„Hey Kiro“ testen", style = MaterialTheme.typography.titleMedium)
+            Text(stringResource(R.string.ui_wake_test_title), style = MaterialTheme.typography.titleMedium)
             Text(
-                "Das Mikrofon hört nur, solange dieses Fenster offen ist. Nichts wird gespeichert oder gesendet, und Kiro startet kein Gespräch. Sag „Hey Kiro“ in deiner normalen Stimme, aus der Entfernung, aus der du es sonst sagst.",
+                stringResource(R.string.ui_wake_test_intro),
                 color = KiroColors.TextDim, style = MaterialTheme.typography.labelMedium,
             )
             state.error?.let { Text(it, color = KiroColors.Danger, style = MaterialTheme.typography.bodyMedium) }
             if (state.running) {
+                val levelLabel = stringResource(R.string.ui_wake_test_level)
                 LinearProgressIndicator(
-                    progress = { state.level }, modifier = Modifier.fillMaxWidth().semantics { contentDescription = "Lautstärke" },
+                    progress = { state.level }, modifier = Modifier.fillMaxWidth().semantics { contentDescription = levelLabel },
                     color = if (state.speech) KiroColors.Ok else KiroColors.Accent,
                 )
-                Text(if (state.speech) "Ich höre dich …" else "Ich höre zu – sag „Hey Kiro“", color = KiroColors.TextDim, style = MaterialTheme.typography.bodyMedium)
+                Text(stringResource(if (state.speech) R.string.ui_wake_test_hearing_you else R.string.ui_wake_test_listening), color = KiroColors.TextDim, style = MaterialTheme.typography.bodyMedium)
             }
             if (state.attempts.isEmpty()) {
-                if (state.running) Text("Noch kein Versuch.", color = KiroColors.TextDim, style = MaterialTheme.typography.bodyMedium)
+                if (state.running) Text(stringResource(R.string.ui_wake_test_no_attempt), color = KiroColors.TextDim, style = MaterialTheme.typography.bodyMedium)
             } else {
                 state.attempts.asReversed().forEach { a ->
                     val ok = a.event is ProbeEvent.Detected
                     Column {
-                        Text("Versuch ${a.number}: " + if (ok) "erkannt" else "nicht erkannt", color = if (ok) KiroColors.Ok else KiroColors.Danger, style = MaterialTheme.typography.bodyMedium)
+                        Text(stringResource(if (ok) R.string.ui_wake_test_attempt_ok else R.string.ui_wake_test_attempt_miss, a.number), color = if (ok) KiroColors.Ok else KiroColors.Danger, style = MaterialTheme.typography.bodyMedium)
                         Text(a.summary(), color = KiroColors.TextDim, style = MaterialTheme.typography.labelMedium)
                     }
                 }
                 val best = state.bestThreshold
                 if (best != null) {
                     val verdict =
-                        if (best == current) "Deine Stufe „${best.label}“: ${state.recognizedAt(best)} von ${state.total} erkannt."
-                        else "Am meisten erkennt die Stufe „${best.label}“: ${state.recognizedAt(best)} von ${state.total} erkannt (jetzt gewählt: „${current.label}“: ${state.recognizedAt(current)} von ${state.total})."
+                        if (best == current) stringResource(R.string.ui_wake_test_verdict_current, best.label, state.recognizedAt(best), state.total)
+                        else stringResource(R.string.ui_wake_test_verdict_best, best.label, state.recognizedAt(best), state.total, current.label, state.recognizedAt(current), state.total)
                     Text(verdict, style = MaterialTheme.typography.bodyMedium)
-                    if (best != current) SecondaryButton(onClick = { onUse(best) }, modifier = Modifier.fillMaxWidth()) { Text("Stufe „${best.label}“ übernehmen") }
+                    if (best != current) SecondaryButton(onClick = { onUse(best) }, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.ui_wake_test_use, best.label)) }
                 } else {
                     // No try was recognised at any threshold: say so instead of "alle".
                     Text(
-                        "Bei keiner Stufe erkannt (0 von ${state.total}): näher ans Mikrofon, langsamer und deutlich „Hey Kiro“ sagen. Hilft das nicht, passt das Erkennungsmodell (Englisch) nicht zu deiner Aussprache.",
+                        stringResource(R.string.ui_wake_test_none, state.total),
                         color = KiroColors.TextDim, style = MaterialTheme.typography.labelMedium,
                     )
                 }
             }
-            if (state.running) SecondaryButton(onClick = onStop, modifier = Modifier.fillMaxWidth()) { Text("Test beenden") }
-            else PrimaryButton(onClick = onStart, modifier = Modifier.fillMaxWidth()) { Text(if (state.attempts.isEmpty()) "Test starten" else "Nochmal testen") }
+            if (state.running) SecondaryButton(onClick = onStop, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.ui_wake_test_stop)) }
+            else PrimaryButton(onClick = onStart, modifier = Modifier.fillMaxWidth()) { Text(stringResource(if (state.attempts.isEmpty()) R.string.ui_wake_test_start else R.string.ui_wake_test_again)) }
         }
     }
 }

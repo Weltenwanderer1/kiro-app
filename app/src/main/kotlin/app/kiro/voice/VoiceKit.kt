@@ -8,6 +8,7 @@ import androidx.core.graphics.drawable.IconCompat
 import app.kiro.AppSession
 import app.kiro.MainActivity
 import app.kiro.R
+import app.kiro.i18n.Lang
 import app.kiro.protocol.ChatController
 import app.kiro.protocol.ChatScreenState
 import app.kiro.protocol.VoiceTurn
@@ -103,7 +104,7 @@ class LockGuardedChat(private val inner: VoiceChat, private val locked: () -> Bo
     }
 }
 
-/** Recognises "restart"-like speech after normalizing: lower case, no accents or punctuation, single spaces. */
+/** Recognises "restart"-like speech (English, German, Spanish) after normalizing: lower case, no accents or punctuation, single spaces. */
 object SpokenRestart {
     fun normalize(text: String): String =
         java.text.Normalizer.normalize(text.lowercase(java.util.Locale.ROOT), java.text.Normalizer.Form.NFD)
@@ -123,6 +124,8 @@ object SpokenRestart {
         if (n.isEmpty()) return false
         if (n.startsWith("/")) return true
         if ("restart" in n || "neustart" in n || "neu start" in n || "neu gestart" in n) return true
+        // Spanish (0.9.12): "reinicia el servidor", "reiniciar", "reinicio" (accents are gone after normalizing).
+        if ("reinici" in n) return true
         // "starte das gateway neu", "starte den server neu", "gateway neu starten": the verb may stand before its object.
         val restartVerb = Regex("\\bstart(e|et|en)?\\b").containsMatchIn(n) && Regex("\\bneu\\b").containsMatchIn(n)
         if (restartVerb && Regex("\\b(gateway|server|system|dich|kiro|hermes)\\b").containsMatchIn(n)) return true
@@ -139,12 +142,15 @@ object TalkIntent {
 
     fun isTalk(intent: Intent?): Boolean = intent?.action == ACTION
 
-    /** Long press on the launcher icon → "Mit Kiro sprechen". Dynamic, so the package is right for debug builds too. */
+    /**
+     * Long press on the launcher icon → "Talk to Kiro". Dynamic, so the package is right for debug builds too. The labels are
+     * resolved here with the app language, so this can be called again after a language switch (`Lang.addListener`).
+     */
     fun publishShortcut(context: Context) {
         try {
             val info = ShortcutInfoCompat.Builder(context, "talk")
-                .setShortLabel(context.getString(R.string.shortcut_talk_short))
-                .setLongLabel(context.getString(R.string.shortcut_talk_long))
+                .setShortLabel(Lang.s(R.string.shortcut_talk_short))
+                .setLongLabel(Lang.s(R.string.shortcut_talk_long))
                 .setIcon(IconCompat.createWithResource(context, R.drawable.ic_shortcut_talk))
                 .setIntent(create(context))
                 .build()

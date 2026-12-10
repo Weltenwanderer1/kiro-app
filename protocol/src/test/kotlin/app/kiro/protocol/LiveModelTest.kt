@@ -18,8 +18,8 @@ class LiveModelTest {
         assertEquals("low", r.effort)
         assertEquals("low", LiveModel.DEFAULT_EFFORT)
         assertNull(r.notice)
-        assertEquals("Claude Haiku 5.5 (schnell) · Denktiefe niedrig", LiveModel.summary(catalog, LiveModelChoice()))
-        assertEquals("thinking off is still pickable and named", "Claude Haiku 5.5 (schnell) · Denken aus", LiveModel.summary(catalog, LiveModelChoice(effort = "none")))
+        assertEquals("Claude Haiku 5.5 (schnell) · Denktiefe niedrig", (LiveModel.summary(catalog, LiveModelChoice())).de())
+        assertEquals("thinking off is still pickable and named", "Claude Haiku 5.5 (schnell) · Denken aus", (LiveModel.summary(catalog, LiveModelChoice(effort = "none"))).de())
         assertEquals("a chosen \"none\" is kept", "none", LiveModel.resolve(catalog, LiveModelChoice(effort = "none")).effort)
     }
 
@@ -38,8 +38,8 @@ class LiveModelTest {
         val r = LiveModel.resolve(catalog, LiveModelChoice(claude, "claude-haiku-4-0", "medium"))
         assertNull("nothing is sent for it: the new chat starts on the server's own default", r.option)
         assertEquals("the depth still applies", "medium", r.effort)
-        assertEquals("„claude-haiku-4-0“ gibt es am Server nicht mehr – das Live-Gespräch nutzt das Standardmodell.", r.notice)
-        assertEquals("Standard (Claude Sonnet 5.5) · Denktiefe mittel", LiveModel.summary(catalog, LiveModelChoice(claude, "claude-haiku-4-0", "medium")))
+        assertEquals("„claude-haiku-4-0“ gibt es am Server nicht mehr – das Live-Gespräch nutzt das Standardmodell.", r.notice!!.de())
+        assertEquals("Standard (Claude Sonnet 5.5) · Denktiefe mittel", (LiveModel.summary(catalog, LiveModelChoice(claude, "claude-haiku-4-0", "medium"))).de())
     }
 
     @Test
@@ -47,7 +47,7 @@ class LiveModelTest {
         val noHaiku = catalog.copy(groups = catalog.groups.map { g -> g.copy(main = g.main.filterNot { "haiku" in it.id }, more = g.more.filterNot { "haiku" in it.id }) })
         val r = LiveModel.resolve(noHaiku, LiveModelChoice())
         assertNull(r.option)
-        assertEquals("Haiku gibt es am Server nicht mehr – das Live-Gespräch nutzt das Standardmodell.", r.notice)
+        assertEquals("Haiku gibt es am Server nicht mehr – das Live-Gespräch nutzt das Standardmodell.", r.notice!!.de())
     }
 
     @Test

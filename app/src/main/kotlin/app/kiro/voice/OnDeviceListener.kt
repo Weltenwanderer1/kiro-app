@@ -11,6 +11,9 @@ import android.speech.RecognitionSupportCallback
 import android.speech.RecognizerIntent
 import android.speech.SpeechRecognizer
 import androidx.core.content.ContextCompat
+import app.kiro.R
+import app.kiro.i18n.AppLanguage
+import app.kiro.i18n.Lang
 
 /**
  * Speech recognition on the phone itself (no Google cloud): [SpeechRecognizer.createOnDeviceSpeechRecognizer] only.
@@ -21,7 +24,12 @@ class OnDeviceListener(
     private val create: (Context) -> SpeechRecognizer = { SpeechRecognizer.createOnDeviceSpeechRecognizer(it) },
     /** The pause (ms) after which the recognizer should call the utterance finished; engines treat it as a hint. */
     private val silenceMs: () -> Int = { 1_500 },
+    /** The language the recognizer is asked for: the one the app is shown in (0.9.12). */
+    language: () -> AppLanguage = { Lang.effective() },
 ) : VoiceListener {
+    /** German (Austria) first, then German (Germany) if the pack only knows that - or the same two steps for English / Spanish. */
+    private val tags: List<String> = SpeechLanguage.recognizerTags(language())
+    private val packPrefix: String = SpeechLanguage.code(language())
     private var rec: SpeechRecognizer? = null
     private var sink: (VoiceEvent) -> Unit = {}
     private var listening = false
@@ -34,7 +42,7 @@ class OnDeviceListener(
 
     private fun intent(): Intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
         putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
-        putExtra(RecognizerIntent.EXTRA_LANGUAGE, LANGS[lang])
+        putExtra(RecognizerIntent.EXTRA_LANGUAGE, tags[lang])
         putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, true)
         putExtra(RecognizerIntent.EXTRA_PREFER_OFFLINE, true)
         putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 1)
@@ -80,41 +88,41 @@ class OnDeviceListener(
         when (code) {
             SpeechRecognizer.ERROR_NO_MATCH, SpeechRecognizer.ERROR_SPEECH_TIMEOUT -> emit(VoiceEvent.NoSpeech)
             SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS ->
-                emit(VoiceEvent.ListenFailed("Mikrofon-Erlaubnis fehlt – du kannst sie in den Android-Einstellungen erlauben.", fatal = true))
+                emit(VoiceEvent.ListenFailed(Lang.s(R.string.voice_mic_permission_missing), fatal = true))
             SpeechRecognizer.ERROR_LANGUAGE_NOT_SUPPORTED, SpeechRecognizer.ERROR_LANGUAGE_UNAVAILABLE -> languageTrouble()
             SpeechRecognizer.ERROR_RECOGNIZER_BUSY -> {
                 dropRecognizer()
-                emit(VoiceEvent.ListenFailed("Die Spracherkennung ist gerade belegt – tippe gleich noch einmal.", fatal = false))
+                emit(VoiceEvent.ListenFailed(Lang.s(R.string.speech_busy), fatal = false))
             }
-            SpeechRecognizer.ERROR_AUDIO -> emit(VoiceEvent.ListenFailed("Das Mikrofon lässt sich gerade nicht öffnen.", fatal = false))
+            SpeechRecognizer.ERROR_AUDIO -> emit(VoiceEvent.ListenFailed(Lang.s(R.string.voice_mic_open_failed), fatal = false))
             else -> {
                 dropRecognizer()
-                emit(VoiceEvent.ListenFailed("Die Spracherkennung klappt gerade nicht – tippe zum Weitersprechen.", fatal = false))
+                emit(VoiceEvent.ListenFailed(Lang.s(R.string.speech_failed_now), fatal = false))
             }
         }
     }
 
-    /** German (Austria) unknown? Try German (Germany); if the pack is merely missing, offer to download it. */
+    /** First tag unknown (German Austria)? Try the second (German Germany); if the pack is merely missing, offer to download it. */
     private fun languageTrouble() {
-        if (lang + 1 < LANGS.size) {
+        if (lang + 1 < tags.size) {
             lang++
             val sink = sink
             start(sink)
             return
         }
         lang = 0
-        val msg = "Für die Spracherkennung fehlt das deutsche Sprachpaket auf dem Handy."
+        val msg = Lang.s(R.string.speech_pack_missing)
         if (Build.VERSION.SDK_INT >= 33 && !offeredPack) {
             val r = rec
             if (r != null) {
                 try {
                     r.checkRecognitionSupport(intent(), ContextCompat.getMainExecutor(context), object : RecognitionSupportCallback {
                         override fun onSupportResult(support: RecognitionSupport) {
-                            val downloadable = support.supportedOnDeviceLanguages.any { it.startsWith("de") } &&
-                                support.installedOnDeviceLanguages.none { it.startsWith("de") }
+                            val downloadable = support.supportedOnDeviceLanguages.any { it.startsWith(packPrefix) } &&
+                                support.installedOnDeviceLanguages.none { it.startsWith(packPrefix) }
                             offeredPack = downloadable
                             if (downloadable) emit(VoiceEvent.ModelOffer(true))
-                            emit(VoiceEvent.ListenFailed(if (downloadable) "$msg Du kannst es laden." else "$msg Es ist auch nicht ladbar.", fatal = false))
+                            emit(VoiceEvent.ListenFailed(Lang.s(if (downloadable) R.string.speech_pack_missing_loadable else R.string.speech_pack_missing_unavailable), fatal = false))
                         }
 
                         override fun onError(error: Int) {
@@ -141,8 +149,8 @@ class OnDeviceListener(
             listening = false
             dropRecognizer()
             emit(
-                if (t is SecurityException) VoiceEvent.ListenFailed("Mikrofon-Erlaubnis fehlt – du kannst sie in den Android-Einstellungen erlauben.", fatal = true)
-                else VoiceEvent.ListenFailed("Die Spracherkennung lässt sich gerade nicht starten.", fatal = false),
+                if (t is SecurityException) VoiceEvent.ListenFailed(Lang.s(R.string.voice_mic_permission_missing), fatal = true)
+                else VoiceEvent.ListenFailed(Lang.s(R.string.speech_cannot_start), fatal = false),
             )
         }
     }
@@ -175,16 +183,13 @@ class OnDeviceListener(
             val r = rec ?: create(context).also { it.setRecognitionListener(callbacks); rec = it }
             r.triggerModelDownload(intent())
             offeredPack = false
-            emit(VoiceEvent.Notice("Das Sprachpaket wird geladen – tippe in ein paar Augenblicken zum Weitersprechen."))
+            emit(VoiceEvent.Notice(Lang.s(R.string.speech_pack_loading)))
         } catch (t: Throwable) {
-            emit(VoiceEvent.Notice("Das Sprachpaket lässt sich gerade nicht laden."))
+            emit(VoiceEvent.Notice(Lang.s(R.string.speech_pack_load_failed)))
         }
     }
 
     companion object {
-        /** German (Austria) first, then German (Germany) if the pack only knows that. */
-        private val LANGS = listOf("de-AT", "de-DE")
-
         fun available(context: Context): Boolean = try {
             SpeechRecognizer.isOnDeviceRecognitionAvailable(context)
         } catch (t: Throwable) {

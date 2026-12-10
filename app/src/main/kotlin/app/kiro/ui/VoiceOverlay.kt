@@ -1,5 +1,7 @@
 package app.kiro.ui
 
+import androidx.compose.ui.res.stringResource
+import app.kiro.i18n.Lang
 import android.app.Activity
 import android.content.Context
 import android.content.ContextWrapper
@@ -49,18 +51,18 @@ import app.kiro.voice.VoiceUi
 /** The status line under the big button. */
 fun voiceStatus(ui: VoiceUi): String = when (ui.phase) {
     Phase.IDLE -> ""
-    Phase.LISTENING -> if (ui.recognizing) "Einen Moment …" else "Ich höre …"
-    Phase.THINKING -> "Denkt nach …"
-    Phase.SPEAKING -> "Spricht …"
-    Phase.PAUSED -> "Tippen zum Weitersprechen"
+    Phase.LISTENING -> Lang.s(if (ui.recognizing) R.string.ui_voice_moment else R.string.ui_voice_listening)
+    Phase.THINKING -> Lang.s(R.string.ui_voice_thinking)
+    Phase.SPEAKING -> Lang.s(R.string.ui_voice_speaking)
+    Phase.PAUSED -> Lang.s(R.string.ui_voice_paused)
     Phase.ENDED -> ""
 }
 
 /** What the big button does right now; doubles as its accessibility label. */
 fun voiceButtonLabel(ui: VoiceUi): String = when (ui.phase) {
-    Phase.LISTENING -> if (ui.partial.isNotBlank() && !ui.recognizing) "Senden" else "Zuhören pausieren"
-    Phase.THINKING, Phase.SPEAKING -> "Unterbrechen"
-    else -> "Weitersprechen"
+    Phase.LISTENING -> Lang.s(if (ui.partial.isNotBlank() && !ui.recognizing) R.string.chat_send else R.string.ui_voice_pause_listening)
+    Phase.THINKING, Phase.SPEAKING -> Lang.s(R.string.ui_voice_interrupt)
+    else -> Lang.s(R.string.ui_voice_resume)
 }
 
 /**
@@ -85,7 +87,7 @@ fun VoiceOverlay(
     ) {
         Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
             Text(contact.name, style = MaterialTheme.typography.titleMedium, color = contact.color, modifier = Modifier.weight(1f).padding(start = 8.dp))
-            TextButton(onClick = onEnd) { Text("Beenden") }
+            TextButton(onClick = onEnd) { Text(stringResource(R.string.ui_voice_end)) }
         }
 
         Column(Modifier.weight(1f).fillMaxWidth().padding(horizontal = 28.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
@@ -101,20 +103,20 @@ fun VoiceOverlay(
             ui.notice?.let {
                 Text(it, color = KiroColors.Danger, style = MaterialTheme.typography.bodyMedium, textAlign = TextAlign.Center, modifier = Modifier.padding(horizontal = 8.dp))
             }
-            if (ui.modelOffer) TextButton(onClick = onAcceptOffer) { Text("Sprachpaket laden") }
+            if (ui.modelOffer) TextButton(onClick = onAcceptOffer) { Text(stringResource(R.string.ui_voice_model_offer)) }
         }
 
         Row(Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 18.dp), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
-                Text("Freihändig")
-                Text("Nach dem Vorlesen höre ich von selbst wieder zu", color = KiroColors.TextDim, style = MaterialTheme.typography.labelMedium)
+                Text(stringResource(R.string.ui_voice_hands_free))
+                Text(stringResource(R.string.ui_voice_hands_free_note), color = KiroColors.TextDim, style = MaterialTheme.typography.labelMedium)
             }
             Switch(checked = ui.handsFree, onCheckedChange = onHandsFree)
         }
         Row(Modifier.fillMaxWidth().padding(start = 24.dp, end = 24.dp, bottom = 18.dp), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
-                Text("Reinreden unterbricht")
-                Text("Wenn du beim Vorlesen losredest, höre ich dir zu", color = KiroColors.TextDim, style = MaterialTheme.typography.labelMedium)
+                Text(stringResource(R.string.ui_voice_barge_in))
+                Text(stringResource(R.string.ui_voice_barge_in_note), color = KiroColors.TextDim, style = MaterialTheme.typography.labelMedium)
             }
             Switch(checked = ui.bargeIn, onCheckedChange = onBargeIn)
         }

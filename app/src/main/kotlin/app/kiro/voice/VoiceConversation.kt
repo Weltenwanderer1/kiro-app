@@ -1,5 +1,9 @@
 package app.kiro.voice
 
+import app.kiro.i18n.text
+import androidx.annotation.StringRes
+import app.kiro.i18n.Lang
+import app.kiro.R
 import app.kiro.protocol.ChatItem
 import app.kiro.protocol.ChatScreenState
 import app.kiro.protocol.SendState
@@ -152,7 +156,7 @@ class VoiceConversation(
             VoiceMachine.reduce(_ui.value, e)
         } catch (t: Throwable) {
             // The machine is pure and total; if it ever throws, end cleanly rather than leave the microphone open.
-            Step(_ui.value.copy(phase = Phase.ENDED, notice = "Im Gesprächsmodus ist etwas schiefgelaufen"), listOf(VoiceEffect.Release))
+            Step(_ui.value.copy(phase = Phase.ENDED, notice = Lang.s(R.string.voice_error_machine)), listOf(VoiceEffect.Release))
         }
         _ui.value = step.ui
         for (fx in step.effects) {
@@ -166,8 +170,8 @@ class VoiceConversation(
 
     private fun run(fx: VoiceEffect) {
         when (fx) {
-            VoiceEffect.StartListening -> guard("Mikrofon konnte nicht gestartet werden") { trace = VoiceTurnTrace(clock); listener.start(::post) }
-            VoiceEffect.FinishListening -> guard("Aufnahme konnte nicht beendet werden") { listener.finish() }
+            VoiceEffect.StartListening -> guard(R.string.voice_error_mic_start) { trace = VoiceTurnTrace(clock); listener.start(::post) }
+            VoiceEffect.FinishListening -> guard(R.string.voice_error_record_finish) { listener.finish() }
             VoiceEffect.CancelListening -> runCatching { listener.cancel() }
             VoiceEffect.DownloadModel -> runCatching { listener.downloadModel() }
             is VoiceEffect.Submit -> startTurn(fx.text, fx.interrupted)
@@ -178,11 +182,11 @@ class VoiceConversation(
         }
     }
 
-    private inline fun guard(message: String, block: () -> Unit) {
+    private inline fun guard(@StringRes message: Int, block: () -> Unit) {
         try {
             block()
         } catch (t: Throwable) {
-            post(VoiceEvent.ListenFailed(message, fatal = false))
+            post(VoiceEvent.ListenFailed(Lang.s(message), fatal = false))
         }
     }
 
@@ -197,7 +201,7 @@ class VoiceConversation(
             } catch (c: CancellationException) {
                 throw c
             } catch (t: Throwable) {
-                if (gen == turn) post(VoiceEvent.ReplyFinished("Die Antwort konnte nicht vorgelesen werden"))
+                if (gen == turn) post(VoiceEvent.ReplyFinished(Lang.s(R.string.voice_error_read_aloud_reply)))
             }
         }
     }
@@ -249,7 +253,7 @@ class VoiceConversation(
             if (intact) {
                 val mine = items.drop(baseCount)
                 mine.firstOrNull { it is ChatItem.User }?.let {
-                    if ((it as ChatItem.User).sendState == SendState.FAILED) outcome.complete(it.error ?: "Senden fehlgeschlagen")
+                    if ((it as ChatItem.User).sendState == SendState.FAILED) outcome.complete(it.error?.text() ?: Lang.s(R.string.voice_error_send_failed))
                 }
                 for (item in mine) {
                     if (item !is ChatItem.Assistant) continue
@@ -283,13 +287,13 @@ class VoiceConversation(
             }
             if (!ok) {
                 // The chat bubble already carries the reason ("Keine Verbindung – …"); say the same here.
-                val reason = chat.state.value.chat.items.drop(baseCount).filterIsInstance<ChatItem.User>().firstOrNull()?.error
-                outcome.complete(reason ?: "Senden fehlgeschlagen – die Nachricht steht im Chat")
+                val reason = chat.state.value.chat.items.drop(baseCount).filterIsInstance<ChatItem.User>().firstOrNull()?.error?.text()
+                outcome.complete(reason ?: Lang.s(R.string.voice_error_send_failed_in_chat))
             } else {
                 tr.submitted()
                 // Accepted, but nothing starts: do not sit in "Denkt nach …" forever.
                 delay(noAnswerMs)
-                if (!seenRunning && !sawAnswer) outcome.complete("Keine Antwort erhalten")
+                if (!seenRunning && !sawAnswer) outcome.complete(Lang.s(R.string.voice_error_no_answer))
             }
         }
         val collector = scope.launch { chat.state.collect { onState(it) } }
@@ -305,12 +309,12 @@ class VoiceConversation(
             idleJob?.cancel()
             speak(filter.finish())
             val s = session
-            var notice: String? = if (lastStatus == "error") "Kiro hat einen Fehler gemeldet" else null
+            var notice: String? = if (lastStatus == "error") Lang.s(R.string.voice_error_agent) else null
             if (s != null && !speechDead) {
                 s.end()
                 if (withTimeoutOrNull(speechDrainMs) { speechDone.await() } == null) {
                     s.cancel()
-                    notice = notice ?: "Das Vorlesen hat zu lange gedauert"
+                    notice = notice ?: Lang.s(R.string.voice_error_read_aloud_slow)
                 }
             }
             speakerSession = null

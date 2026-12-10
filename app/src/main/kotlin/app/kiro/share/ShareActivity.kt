@@ -1,5 +1,8 @@
 package app.kiro.share
 
+import androidx.compose.ui.res.stringResource
+import app.kiro.R
+import app.kiro.i18n.Lang
 import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
@@ -38,6 +41,9 @@ import kotlinx.coroutines.launch
 
 /** Receives text and files from Android's share sheet and asks which contact gets them. */
 class ShareActivity : ComponentActivity() {
+    /** The chosen app language (0.9.12) for this activity's resources; the system's own choice on its own for 13+. */
+    override fun attachBaseContext(newBase: android.content.Context) = super.attachBaseContext(app.kiro.i18n.Lang.wrap(newBase))
+
     private var request: ShareRequest? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -46,12 +52,12 @@ class ShareActivity : ComponentActivity() {
         request = parse(intent)
         val req = request
         if (req == null || req.isEmpty) {
-            Toast.makeText(this, "Nichts zum Teilen gefunden", Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, Lang.s(R.string.share_nothing), Toast.LENGTH_SHORT).show()
             finish()
             return
         }
         if (container.session.value == null) {
-            Toast.makeText(this, "Bitte zuerst in Kiro anmelden", Toast.LENGTH_LONG).show()
+            Toast.makeText(this, Lang.s(R.string.share_login_first), Toast.LENGTH_LONG).show()
             startActivity(Intent(this, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
             finish()
             return
@@ -73,9 +79,9 @@ class ShareActivity : ComponentActivity() {
                 try {
                     files += container.attachments.stage(Uri.parse(u))
                 } catch (e: AttachmentTooLarge) {
-                    Toast.makeText(this@ShareActivity, "${e.message} – übersprungen", Toast.LENGTH_LONG).show()
+                    Toast.makeText(this@ShareActivity, Lang.s(R.string.share_skipped, e.message), Toast.LENGTH_LONG).show()
                 } catch (e: Exception) {
-                    Toast.makeText(this@ShareActivity, "Eine Datei konnte nicht gelesen werden", Toast.LENGTH_LONG).show()
+                    Toast.makeText(this@ShareActivity, Lang.s(R.string.share_read_failed), Toast.LENGTH_LONG).show()
                 }
             }
             container.session.value?.hub?.receiveShare(contact.profile, req.text, files)
@@ -104,11 +110,11 @@ private fun Picker(req: ShareRequest, onPick: (Contact) -> Unit) {
         Modifier.fillMaxWidth().background(KiroColors.Surface, RoundedCornerShape(topStart = 16.dp, topEnd = 16.dp)).clickable(enabled = false) {}.padding(20.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-        Text("Senden an …", style = MaterialTheme.typography.titleMedium)
+        Text(stringResource(R.string.share_title), style = MaterialTheme.typography.titleMedium)
         Text(
             buildString {
                 if (req.text.isNotBlank()) append(req.text.take(80).replace('\n', ' '))
-                if (req.uris.isNotEmpty()) append(if (isEmpty()) "" else " · ").append("${req.uris.size} Datei(en)")
+                if (req.uris.isNotEmpty()) append(if (isEmpty()) "" else " · ").append(stringResource(R.string.share_files, req.uris.size))
             },
             color = KiroColors.TextSoft, style = MaterialTheme.typography.bodyMedium, maxLines = 2,
         )

@@ -1,6 +1,7 @@
 package app.kiro.voice.local
 
 import android.content.res.AssetManager
+import app.kiro.voice.SpeechLanguage
 import com.k2fsa.sherpa.onnx.FeatureConfig
 import com.k2fsa.sherpa.onnx.OfflineModelConfig
 import com.k2fsa.sherpa.onnx.OfflineRecognizer
@@ -12,8 +13,9 @@ import com.k2fsa.sherpa.onnx.Vad
 import com.k2fsa.sherpa.onnx.VadModelConfig
 
 /**
- * Whisper / Parakeet through sherpa-onnx (Apache-2.0) from the files in [ModelStore]. German is fixed for Whisper (the app speaks
- * German; a language guess on a 3 s sentence is how "Kiro" turns into English); Parakeet detects the language itself.
+ * Whisper / Parakeet through sherpa-onnx (Apache-2.0) from the files in [ModelStore]. Whisper gets the language the app is shown in
+ * as a fixed hint (German stays "de"; a language guess on a 3 s sentence is how "Kiro" turns into English); Parakeet detects the
+ * language itself.
  */
 class SherpaDecoder private constructor(private val recognizer: OfflineRecognizer) : SpeechDecoder {
     private var closed = false
@@ -43,7 +45,7 @@ class SherpaDecoder private constructor(private val recognizer: OfflineRecognize
         /** 4 threads: the big cores of a current phone; more only fights with the audio thread. */
         const val THREADS = 4
 
-        fun config(model: SpeechModel, store: ModelStore, threads: Int = THREADS): OfflineRecognizerConfig {
+        fun config(model: SpeechModel, store: ModelStore, threads: Int = THREADS, language: String = SpeechLanguage.code()): OfflineRecognizerConfig {
             fun p(name: String) = store.file(model, name).absolutePath
             val m = when (model.engine) {
                 Engine.PARAKEET -> OfflineModelConfig(
@@ -54,7 +56,7 @@ class SherpaDecoder private constructor(private val recognizer: OfflineRecognize
                     provider = "cpu",
                 )
                 Engine.WHISPER -> OfflineModelConfig(
-                    whisper = OfflineWhisperModelConfig(encoder = p(SpeechModels.ENCODER), decoder = p(SpeechModels.DECODER), language = "de", task = "transcribe"),
+                    whisper = OfflineWhisperModelConfig(encoder = p(SpeechModels.ENCODER), decoder = p(SpeechModels.DECODER), language = language, task = "transcribe"),
                     tokens = p(SpeechModels.TOKENS),
                     modelType = "whisper",
                     numThreads = threads,

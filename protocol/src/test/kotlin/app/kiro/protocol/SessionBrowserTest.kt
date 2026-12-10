@@ -93,10 +93,10 @@ class SessionBrowserTest {
         val sources = rows.map { it.source }.toSet()
         assertTrue("telegram" in sources && "cron" in sources && "local" in sources)
         val tg = rows.first { it.isTelegram }
-        assertEquals("Telegram", tg.originLabel)
+        assertEquals("Telegram", tg.originLabel.de())
         assertFalse(tg.isOwn)
-        assertEquals("Automatisch", rows.first { it.isAutomatic }.originLabel)
-        assertEquals("App", rows.first { it.source == "local" }.originLabel)
+        assertEquals("Automatisch", (rows.first { it.isAutomatic }.originLabel).de())
+        assertEquals("App", (rows.first { it.source == "local" }.originLabel).de())
         assertTrue(rows.first { it.source == "local" }.isOwn)
     }
 
@@ -233,7 +233,7 @@ class SessionBrowserTest {
         be.failList = ConnectionLostException("weg")
         b.refresh()
         assertEquals(1, b.state.value.rows.size)
-        assertTrue(b.state.value.error!!.startsWith("Keine Verbindung"))
+        assertTrue(b.state.value.error!!.de().startsWith("Keine Verbindung"))
         assertFalse(b.state.value.loading)
         b.dismissError()
         assertNull(b.state.value.error)
@@ -267,7 +267,7 @@ class SessionBrowserTest {
         be.conflictOnce = RpcException(4001, "busy", null)
         assertFalse(b.delete(b.state.value.rows.single()))
         assertEquals(1, b.state.value.rows.size)
-        assertTrue(b.state.value.error!!.startsWith("Löschen fehlgeschlagen"))
+        assertTrue(b.state.value.error!!.de().startsWith("Löschen fehlgeschlagen"))
     }
 
     @Test
@@ -414,7 +414,7 @@ class SessionBrowserTest {
         val b2 = SessionBrowser("default", be)
         b2.refresh()
         assertEquals(RenameResult.Failed, b2.rename(b2.state.value.rows.single(), "Kiro App"))
-        val msg = b2.state.value.error!!
+        val msg = b2.state.value.error!!.de()
         assertTrue(msg, msg.startsWith("Umbenennen fehlgeschlagen"))
         assertFalse(msg, msg.contains("internal error", ignoreCase = true))
         assertEquals("alt", b2.state.value.rows.single().title)
@@ -427,19 +427,19 @@ class SessionBrowserTest {
         b.refresh()
         be.mutateError = RpcException(4001, "busy", null)
         assertEquals(RenameResult.Failed, b.rename(b.state.value.rows.single(), "Neu"))
-        assertEquals("Umbenennen fehlgeschlagen: busy", b.state.value.error)
+        assertEquals("Umbenennen fehlgeschlagen: busy", b.state.value.error!!.de())
         b.dismissError()
         be.mutateError = ConnectionLostException("weg")
         assertEquals(RenameResult.Failed, b.rename(b.state.value.rows.single(), "Neu"))
-        assertTrue(b.state.value.error!!.startsWith("Keine Verbindung"))
+        assertTrue(b.state.value.error!!.de().startsWith("Keine Verbindung"))
         b.dismissError()
         be.mutateError = RpcException(-32603, "internal error", null)
         assertEquals(RenameResult.Failed, b.rename(b.state.value.rows.single(), "Neu"))
-        assertFalse(b.state.value.error!!.contains("internal error", ignoreCase = true))
+        assertFalse(b.state.value.error!!.de().contains("internal error", ignoreCase = true))
         b.dismissError()
         be.mutateError = RpcException(4001, "invalid_params", null)
         b.rename(b.state.value.rows.single(), "Neu") // a non-internal error is passed on as before
-        assertEquals("Umbenennen fehlgeschlagen: invalid_params", b.state.value.error)
+        assertEquals("Umbenennen fehlgeschlagen: invalid_params", b.state.value.error.de())
     }
 
     @Test
@@ -449,7 +449,7 @@ class SessionBrowserTest {
         b.refresh()
         be.mutateError = RpcException(-32603, "internal error", null)
         assertFalse(b.delete(b.state.value.rows.single()))
-        assertEquals("Löschen fehlgeschlagen: Der Server meldet einen Fehler", b.state.value.error)
+        assertEquals("Löschen fehlgeschlagen: Der Server meldet einen Fehler", b.state.value.error!!.de())
         assertEquals(1, b.state.value.rows.size)
     }
 
@@ -536,13 +536,13 @@ class SessionBrowserTest {
         r.controller.openReadOnly(tg)
         assertEquals(listOf("transcript:tg-1"), r.backend.log) // no session.resume: that would mount it on the Telegram lane
         val s = r.controller.state.value
-        assertEquals(ReadOnlyChat("tg-1", "Einkaufsliste", "Telegram"), s.readOnly)
+        assertEquals(ReadOnlyChat("tg-1", verbatim("Einkaufsliste"), verbatim("Telegram")), s.readOnly)
         assertNull(s.sessionId)
         assertEquals(2, s.chat.items.size)
         // nothing can be sent into it
         assertFalse(r.controller.send("Ich schreibe trotzdem"))
         assertTrue(r.backend.submitted.isEmpty())
-        assertEquals(CommandResult.Failed("Dieses Gespräch ist nur zum Lesen – erst „Hier weitermachen“."), r.controller.command("/status"))
+        assertEquals(CommandResult.Failed(msg(MsgId.CHAT_READ_ONLY)), r.controller.command("/status"))
     }
 
     @Test
@@ -550,7 +550,7 @@ class SessionBrowserTest {
         val r = OpenRig(this)
         r.controller.openReadOnly(row("tg-1", "telegram", 9.0, "Einkaufsliste"))
         val ref = r.controller.continueFromReadOnly()
-        assertEquals("Weiter von Telegram-Chat „Einkaufsliste“: ", ref)
+        assertEquals("Weiter von Telegram-Chat „Einkaufsliste“: ", ref!!.de())
         val s = r.controller.state.value
         assertNull(s.readOnly)
         assertNull(s.sessionId) // a draft: the session is created with the first message
@@ -627,9 +627,9 @@ class SessionBrowserTest {
         be.mutateError = RpcException(-32603, "internal error", null)
         assertFalse(b.setPinned(b.state.value.rows.single(), true))
         assertFalse(b.state.value.rows.single().pinned)
-        assertTrue(b.state.value.error!!.startsWith("Anpinnen fehlgeschlagen"))
+        assertTrue(b.state.value.error!!.de().startsWith("Anpinnen fehlgeschlagen"))
         assertFalse(b.setPinned(b.state.value.rows.single().copy(pinned = true), false))
-        assertTrue(b.state.value.error!!.startsWith("Lösen fehlgeschlagen"))
+        assertTrue(b.state.value.error!!.de().startsWith("Lösen fehlgeschlagen"))
     }
 
     @Test
@@ -787,7 +787,7 @@ class SessionBrowserTest {
         assertEquals(1, calls)
         assertEquals(RestartState.Restarting, t.state.value)
         // the expected drop: still "Server startet neu", no failure
-        conn.value = ConnectionState.Waiting(1, 1000, "weg")
+        conn.value = ConnectionState.Waiting(1, 1000, verbatim("weg"))
         runCurrent()
         assertEquals(RestartState.Restarting, t.state.value)
         conn.value = ConnectionState.Connecting(2)
@@ -801,10 +801,10 @@ class SessionBrowserTest {
     @Test
     fun restartRefusedByTheServerShowsOneShortNote() = runTest {
         val conn = MutableStateFlow<ConnectionState>(ConnectionState.Connected(1))
-        val t = RestartTracker(backgroundScope, conn, { throw ServerUnreachableException("Dieser Server bietet den Neustart von der App aus nicht an") })
+        val t = RestartTracker(backgroundScope, conn, { throw ServerUnreachableException(msg(MsgId.RESTART_NOT_OFFERED)) })
         t.start()
         runCurrent()
-        assertEquals(RestartState.Failed("Dieser Server bietet den Neustart von der App aus nicht an"), t.state.value)
+        assertEquals(RestartState.Failed(msg(MsgId.RESTART_NOT_OFFERED)), t.state.value)
         t.dismiss()
         assertEquals(RestartState.Idle, t.state.value)
     }
@@ -815,7 +815,7 @@ class SessionBrowserTest {
         val t = RestartTracker(backgroundScope, conn, { }, timeoutMs = 30_000)
         t.start()
         runCurrent()
-        conn.value = ConnectionState.Waiting(1, 1000, "weg")
+        conn.value = ConnectionState.Waiting(1, 1000, verbatim("weg"))
         advanceTimeBy(31_000)
         runCurrent()
         assertTrue(t.state.value is RestartState.Failed)

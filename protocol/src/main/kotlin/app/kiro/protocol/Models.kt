@@ -105,10 +105,10 @@ data class SessionRow(
     val pinned: Boolean = false,
 ) {
     /** What the list shows when the session has no title yet. */
-    val displayTitle: String
-        get() = title.takeIf { it.isNotBlank() && it != "<private>" }
-            ?: preview?.takeIf { it.isNotBlank() }
-            ?: "Neues Gespräch"
+    val displayTitle: UiText
+        get() = (title.takeIf { it.isNotBlank() && it != "<private>" } ?: preview?.takeIf { it.isNotBlank() })
+            ?.let { verbatim(it) }
+            ?: msg(MsgId.SESSION_NEW_TITLE)
 
     val sortKey: Double get() = lastActiveAt ?: startedAt ?: 0.0
 
@@ -122,13 +122,13 @@ data class SessionRow(
     val isOwn: Boolean get() = source == null || source == "local" || source == "gui"
 
     /** Short label of where the chat lives, for the list. */
-    val originLabel: String
+    val originLabel: UiText
         get() = when (source) {
-            null, "", "local", "gui" -> "App"
-            "telegram" -> "Telegram"
-            "cron" -> "Automatisch"
-            "tui", "cli" -> "Terminal"
-            else -> source.replaceFirstChar { it.uppercase() }
+            null, "", "local", "gui" -> verbatim("App")
+            "telegram" -> verbatim("Telegram")
+            "cron" -> msg(MsgId.ORIGIN_AUTOMATIC)
+            "tui", "cli" -> verbatim("Terminal")
+            else -> verbatim(source.replaceFirstChar { it.uppercase() })
         }
 
     companion object {

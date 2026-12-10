@@ -98,7 +98,7 @@ class WsSpeakConnection private constructor() : SpeakConnection {
                     "start" -> channel.trySend(SpeakEvent.Start(o.long("sample_rate")?.toInt() ?: 24_000, o.long("channels")?.toInt() ?: 1))
                     "end" -> { channel.trySend(SpeakEvent.End); finish(null) }
                     "fallback" -> { channel.trySend(SpeakEvent.Fallback); finish(null) }
-                    "error" -> finish(SpeakEvent.Failed(ConnectionLostException(o.str("message") ?: "Vorlesen fehlgeschlagen")))
+                    "error" -> finish(SpeakEvent.Failed(ConnectionLostException(o.str("message")?.let { verbatim(it) } ?: msg(MsgId.SPEAK_FAILED))))
                 }
             } catch (e: Throwable) {
                 // A frame we cannot read is not worth killing the app for; the next ones may be fine.
@@ -115,17 +115,17 @@ class WsSpeakConnection private constructor() : SpeakConnection {
 
         override fun onClosing(webSocket: WebSocket, code: Int, reason: String) {
             runCatching { webSocket.close(code, reason) }
-            finish(SpeakEvent.Failed(ConnectionLostException("Sprachverbindung vom Server beendet ($code)")))
+            finish(SpeakEvent.Failed(ConnectionLostException(msg(MsgId.SPEAK_SERVER_ENDED, code))))
         }
 
         override fun onClosed(webSocket: WebSocket, code: Int, reason: String) {
-            finish(SpeakEvent.Failed(ConnectionLostException("Sprachverbindung geschlossen ($code)")))
+            finish(SpeakEvent.Failed(ConnectionLostException(msg(MsgId.SPEAK_CLOSED, code))))
         }
 
         override fun onFailure(webSocket: WebSocket, t: Throwable, response: Response?) {
             val error: Throwable = when (response?.code) {
-                401, 403 -> AuthException("Anmeldung abgelaufen")
-                else -> ConnectionLostException(t.message ?: t.javaClass.simpleName, t)
+                401, 403 -> AuthException(msg(MsgId.AUTH_EXPIRED))
+                else -> ConnectionLostException(verbatim(t.message ?: t.javaClass.simpleName), t)
             }
             finish(SpeakEvent.Failed(error))
         }

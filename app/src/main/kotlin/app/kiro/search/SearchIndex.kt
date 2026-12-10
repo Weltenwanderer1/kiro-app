@@ -1,5 +1,8 @@
 package app.kiro.search
 
+import app.kiro.i18n.text
+import app.kiro.R
+import app.kiro.i18n.Lang
 import app.kiro.protocol.ChatBackend
 import app.kiro.protocol.SessionRow
 import app.kiro.protocol.TranscriptRow
@@ -176,13 +179,13 @@ class SearchIndex(
             // The line shows the body around the match; a match only in the title shows the title.
             val shown = if (m.message.isNotBlank() && SearchText.matches(m.message, tokens)) m.message else m.title.ifBlank { m.message }
             hits += SearchHit(
-                HitKind.INBOX, null, null, m.id, m.title.ifBlank { "Mitteilung" }, m.time.toDouble(),
+                HitKind.INBOX, null, null, m.id, m.title.ifBlank { Lang.s(R.string.search_hit_inbox) }, m.time.toDouble(),
                 SearchText.snippet(shown, tokens),
             )
         }
         val snapshot = synchronized(lock) { entries }
         for ((profile, list) in snapshot) for (e in list) {
-            val title = e.row.displayTitle
+            val title = e.row.displayTitle.text()
             if (SearchText.matches(title, tokens)) {
                 hits += SearchHit(HitKind.SESSION_TITLE, profile, e.row, null, title, e.row.sortKey, SearchText.snippet(title, tokens))
             }

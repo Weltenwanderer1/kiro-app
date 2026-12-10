@@ -1,5 +1,7 @@
 package app.kiro
 
+import app.kiro.i18n.text
+import app.kiro.i18n.Lang
 import android.app.Application
 import app.kiro.actions.ActionEngine
 import app.kiro.actions.AndroidActionNotifier
@@ -19,6 +21,8 @@ import app.kiro.net.VpnGuardInterceptor
 import app.kiro.net.VpnState
 import app.kiro.outbox.EncryptedOutboxFiles
 import app.kiro.outbox.EncryptedOutboxStorage
+import app.kiro.protocol.uiText
+import app.kiro.protocol.verbatim
 import app.kiro.protocol.Outbox
 import app.kiro.protocol.QueuedMessage
 import app.kiro.protocol.ScheduleText
@@ -34,6 +38,7 @@ import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.withContext
+import app.kiro.voice.TalkIntent
 import app.kiro.widget.KiroWidget
 import app.kiro.push.AndroidNotifier
 import app.kiro.push.FileInboxStorage
@@ -374,6 +379,14 @@ class AppContainer(
         // Channels exist from the first start on, so a "fertig" notice works even if Android refused the service.
         runCatching { PushChannels.create(app) }
         runCatching { VoiceChannels.create(app) }
+        // A language switch renames what Android keeps and shows outside of our screens: the notification channels (renamed in
+        // place, the user's settings stay), the launcher shortcut and the widget.
+        Lang.addListener {
+            runCatching { PushChannels.create(app) }
+            runCatching { VoiceChannels.create(app) }
+            runCatching { TalkIntent.publishShortcut(app) }
+            runCatching { KiroWidget.refresh(app) }
+        }
         // The inbox file is read off the main thread; messages that arrive before that stay (see Inbox.load).
         scope.launch(Dispatchers.IO) {
             inbox.load(inboxStorage.load())
@@ -437,7 +450,7 @@ class AppContainer(
         watchJob?.cancel()
         watchJob = scope.launch {
             client.state.collect { st ->
-                if (st is ConnectionState.AuthRequired && _auth.value == AuthState.SignedIn) signOutLocal(st.reason)
+                if (st is ConnectionState.AuthRequired && _auth.value == AuthState.SignedIn) signOutLocal(st.reason.text())
             }
         }
         if (foreground) {
@@ -461,22 +474,22 @@ class AppContainer(
     private suspend fun verifySession() {
         val s = _session.value ?: return
         try {
-            if (!s.http.isSignedIn()) signOutLocal("Anmeldung abgelaufen – bitte neu anmelden")
+            if (!s.http.isSignedIn()) signOutLocal(Lang.s(R.string.container_session_expired))
         } catch (e: ServerUnreachableException) {
             // keep the session; the connection banner explains
         } catch (e: AuthException) {
-            signOutLocal("Anmeldung abgelaufen – bitte neu anmelden")
+            signOutLocal(Lang.s(R.string.container_session_expired))
         }
     }
 
     /** Returns what the login screen should show, or null on success. */
     suspend fun login(urlInput: String, user: String, password: String): LoginFailure? {
-        val url = Settings.normalizeServerUrl(urlInput) ?: return LoginFailure("Die Server-Adresse ist ungültig")
+        val url = Settings.normalizeServerUrl(urlInput) ?: return LoginFailure(Lang.s(R.string.container_bad_server_address))
         // Another account or server than the one that wrote the queued messages: they must never go out under the new one.
         if (settings.username.isNotBlank() && (settings.username != user.trim() || settings.serverUrl != url)) clearOutbox()
-        if (user.isBlank() || password.isEmpty()) return LoginFailure("Benutzername und Passwort eingeben")
+        if (user.isBlank() || password.isEmpty()) return LoginFailure(Lang.s(R.string.container_enter_credentials))
         // Clear text only over a VPN: ask before the password is even handed to the HTTP layer.
-        if (url.startsWith("http://") && !vpn.isActive()) return LoginFailure(VpnRequiredException.VPN_REQUIRED_TEXT, vpnRequired = true)
+        if (url.startsWith("http://") && !vpn.isActive()) return LoginFailure(VpnRequiredException.TEXT.text(), vpnRequired = true)
         cookieJar.clear()
         val http = GatewayHttp(url, okHttp)
         return try {
@@ -489,9 +502,9 @@ class AppContainer(
             wake.refresh()
             null
         } catch (e: AuthException) {
-            LoginFailure(e.message ?: "Anmeldung fehlgeschlagen")
+            LoginFailure(e.uiText(verbatim(Lang.s(R.string.container_login_failed))).text())
         } catch (e: ServerUnreachableException) {
-            LoginFailure(e.message ?: "Server nicht erreichbar", vpnRequired = e.isVpnRequired())
+            LoginFailure(e.uiText(verbatim(Lang.s(R.string.container_server_unreachable))).text(), vpnRequired = e.isVpnRequired())
         }
     }
 
@@ -529,7 +542,7 @@ class AppContainer(
         val late = SchedulePolicy.isLate(due, now)
         scheduledSentInPass.incrementAndGet()
         scheduled.recordSent(ScheduledOutcome(m.id, m.profile, m.sessionId, m.text.take(80), due, now, late))
-        if (foreground) _scheduledNotices.tryEmit(ScheduleText.sentNote(due, now, late))
+        if (foreground) _scheduledNotices.tryEmit(ScheduleText.sentNote(due, now, late).text())
         else runCatching { notifier.scheduledSent(m.profile, due, now, late) }
     }
 
@@ -583,8 +596,8 @@ class AppContainer(
     /** Messages of the schedule that the server refused (they keep their error text in the queue): said once as a notification. Always true: nothing more to do. */
     private fun reportStuck(signedIn: Boolean = true): Boolean {
         outbox.items.value.filter { it.scheduledForMs != null && (it.error != null || !signedIn) }.forEach { m ->
-            val why = if (!signedIn) "Die Kiro-App ist nicht angemeldet. Melde dich an, dann geht sie raus." else (m.error ?: "Senden fehlgeschlagen")
-            runCatching { notifier.scheduledStuck(m.profile, m.id, "$why Die Nachricht wartet in der Kiro-App.") }
+            val why = if (!signedIn) Lang.s(R.string.container_sched_not_signed_in) else (m.error ?: Lang.s(R.string.container_send_failed))
+            runCatching { notifier.scheduledStuck(m.profile, m.id, Lang.s(R.string.container_sched_waits, why)) }
         }
         return true
     }
@@ -678,12 +691,12 @@ class AppContainer(
         if (clean.isEmpty()) return false
         val s = _session.value
         if (s == null || _auth.value != AuthState.SignedIn) {
-            car.failed(profile, sessionId, "Die Kiro-App ist nicht angemeldet.")
+            car.failed(profile, sessionId, Lang.s(R.string.container_car_not_signed_in))
             return false
         }
         // Same rule as the spoken conversation: a locked phone or app lock sends nothing that sounds like a restart of the server.
         if ((DeviceState.locked(app) || lock.needsUnlock()) && SpokenRestart.matches(clean)) {
-            car.failed(profile, sessionId, "Das geht nur bei entsperrtem Handy.")
+            car.failed(profile, sessionId, Lang.s(R.string.container_car_locked))
             return false
         }
         // Shows what was said at once and ends the spinner of the reply field. With the app in front the chat shows it all live,
@@ -694,7 +707,7 @@ class AppContainer(
         try {
             val connected = withTimeoutOrNull(replyConnectMs) { s.client.state.first { it is ConnectionState.Connected } } != null
             if (!connected) {
-                car.failed(profile, sessionId, "Keine Verbindung zu Kiro. Versuch es gleich noch einmal.")
+                car.failed(profile, sessionId, Lang.s(R.string.container_car_no_connection))
                 return false
             }
             val chat = s.hub.controller(profile)
@@ -703,10 +716,10 @@ class AppContainer(
             val sent = chat.send(clean, emptyList(), VoiceTurn())
             if (!sent) {
                 turns.unwatch(profile)
-                car.failed(profile, sessionId, "Die Nachricht ist nicht angekommen.")
+                car.failed(profile, sessionId, Lang.s(R.string.container_car_not_delivered))
             } else if (!foreground && !settings.pushEnabled) {
                 // Without the push service nothing keeps the app alive or watches the turn: Kiro answers, but the car will not hear it.
-                car.notice(profile, sessionId, "Die Nachricht ist bei Kiro. Die Antwort kommt hier nicht, weil Push-Nachrichten in der Kiro-App aus sind.")
+                car.notice(profile, sessionId, Lang.s(R.string.container_car_push_off))
             }
             return sent
         } finally {

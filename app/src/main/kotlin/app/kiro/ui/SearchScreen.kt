@@ -1,5 +1,7 @@
 package app.kiro.ui
 
+import androidx.compose.ui.res.stringResource
+import app.kiro.R
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -79,11 +81,11 @@ fun SearchScreen(
 
     Column(Modifier.fillMaxSize().background(KiroColors.Ground)) {
         Row(Modifier.fillMaxWidth().background(KiroColors.Ground).statusBarsPadding().hairlineBottom().padding(start = 4.dp, end = 8.dp, top = 4.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-            IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Zurück", tint = KiroColors.TextDim) }
+            IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.ui_back), tint = KiroColors.TextDim) }
             OutlinedTextField(
                 value = query, onValueChange = { query = it.take(100) }, singleLine = true,
-                placeholder = { Text("Gespräche und Berichte durchsuchen") },
-                trailingIcon = { if (query.isNotEmpty()) IconButton(onClick = { query = "" }) { Icon(Icons.Default.Clear, contentDescription = "Leeren", tint = KiroColors.TextDim) } },
+                placeholder = { Text(stringResource(R.string.search_placeholder)) },
+                trailingIcon = { if (query.isNotEmpty()) IconButton(onClick = { query = "" }) { Icon(Icons.Default.Clear, contentDescription = stringResource(R.string.search_clear), tint = KiroColors.TextDim) } },
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search), keyboardActions = KeyboardActions(onSearch = { settled = query }),
                 // X's search field: a grey pill that gets the blue border while typing.
                 shape = androidx.compose.foundation.shape.CircleShape,
@@ -98,8 +100,8 @@ fun SearchScreen(
         Box(Modifier.fillMaxSize().navigationBarsPadding()) {
             when {
                 SearchText.tokens(settled).sumOf { it.length } < 2 ->
-                    Hint("Mindestens zwei Buchstaben. Groß-/Kleinschreibung und Umlaute sind egal („fuer“ findet „für“).")
-                hits.isEmpty() -> Hint(if (progress.finished) "Nichts gefunden." else "Nichts gefunden – noch nicht alle Gespräche sind durchsucht.")
+                    Hint(stringResource(R.string.search_min_letters))
+                hits.isEmpty() -> Hint(stringResource(if (progress.finished) R.string.search_none else R.string.search_none_partial))
                 else -> LazyColumn(Modifier.fillMaxSize()) {
                     // Index as key: the same message text twice in one chat must not collide.
                     items(hits.size, key = { it }) { i -> HitRow(hits[i], tokens) { onOpen(hits[i]) }; KiroDivider() }
@@ -114,14 +116,14 @@ private fun Status(p: IndexProgress) {
     when {
         !p.titlesLoaded -> {
             LinearProgressIndicator(Modifier.fillMaxWidth())
-            Text("Lade die Gesprächsliste …", color = KiroColors.TextDim, style = MaterialTheme.typography.labelSmall, modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp))
+            Text(stringResource(R.string.search_loading_list), color = KiroColors.TextDim, style = MaterialTheme.typography.labelSmall, modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp))
         }
         p.loaded < p.total -> {
             LinearProgressIndicator(progress = { if (p.total > 0) p.loaded.toFloat() / p.total else 0f }, modifier = Modifier.fillMaxWidth())
-            Text("Durchsuche die neuesten Gespräche … ${p.loaded} von ${p.total}", color = KiroColors.TextDim, style = MaterialTheme.typography.labelSmall, modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp))
+            Text(stringResource(R.string.search_progress, p.loaded, p.total), color = KiroColors.TextDim, style = MaterialTheme.typography.labelSmall, modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp))
         }
-        p.incomplete -> Text("Nicht alles war erreichbar (Verbindung?) – das Ergebnis kann unvollständig sein.", color = KiroColors.Warn, style = MaterialTheme.typography.labelSmall, modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp))
-        else -> Text("Durchsucht: alle Titel, je Kontakt die neuesten ${app.kiro.search.SearchIndex.PER_CONTACT} Gespräche und alle Mitteilungen auf dem Handy.", color = KiroColors.TextDim, style = MaterialTheme.typography.labelSmall, modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp))
+        p.incomplete -> Text(stringResource(R.string.search_incomplete), color = KiroColors.Warn, style = MaterialTheme.typography.labelSmall, modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp))
+        else -> Text(stringResource(R.string.search_scope, app.kiro.search.SearchIndex.PER_CONTACT), color = KiroColors.TextDim, style = MaterialTheme.typography.labelSmall, modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp))
     }
 }
 
@@ -133,7 +135,7 @@ private fun Hint(text: String) {
 @Composable
 private fun HitRow(h: SearchHit, tokens: List<String>, onClick: () -> Unit) {
     val who = when (h.kind) {
-        HitKind.INBOX -> "Mitteilung"
+        HitKind.INBOX -> stringResource(R.string.search_hit_inbox)
         else -> h.profile?.let { Contacts.byProfile(it).name } ?: ""
     }
     val whoColor = h.profile?.let { Contacts.byProfile(it).color } ?: KiroColors.Accent
@@ -151,7 +153,7 @@ private fun HitRow(h: SearchHit, tokens: List<String>, onClick: () -> Unit) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(who, color = whoColor, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold)
                 Text(" · " + Format.whenShort(h.timeSec), color = KiroColors.TextDim, style = MaterialTheme.typography.labelMedium)
-                if (h.kind == HitKind.SESSION_TEXT) Text(" · " + if (h.role == "user") "du" else who, color = KiroColors.TextDim, style = MaterialTheme.typography.labelMedium)
+                if (h.kind == HitKind.SESSION_TEXT) Text(" · " + if (h.role == "user") stringResource(R.string.search_you) else who, color = KiroColors.TextDim, style = MaterialTheme.typography.labelMedium)
             }
             Text(h.title, style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
             if (h.kind != HitKind.SESSION_TITLE || h.snippet.text != h.title) {

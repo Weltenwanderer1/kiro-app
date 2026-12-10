@@ -37,7 +37,7 @@ import java.util.Collections
  * session's `info`, the sheet offers only Claude-Abo and Mistral-API, a pick sends a fenced `session.mutate`.
  */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [34], qualifiers = "w411dp-h891dp-xxhdpi") // phone-sized: a lazy list only composes the rows that fit
+@Config(sdk = [34], qualifiers = "de-w411dp-h891dp-xxhdpi") // phone-sized: a lazy list only composes the rows that fit
 class ModelPickFlowTest {
     private val server = MockWebServer()
     private val crashes = Collections.synchronizedList(mutableListOf<Throwable>())

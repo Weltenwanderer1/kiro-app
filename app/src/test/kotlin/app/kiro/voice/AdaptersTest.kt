@@ -19,6 +19,9 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
 
 class EndpointerTest {
     private fun feedAll(ep: Endpointer, vararg levels: Pair<Double, Int>): List<Endpointer.Decision> =
@@ -93,6 +96,8 @@ class EndpointerTest {
 }
 
 @OptIn(ExperimentalCoroutinesApi::class)
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [34])
 class RecordingListenerTest {
     /** Plays back a scripted loudness curve: one 100 ms chunk per entry, then endless silence. */
     private class ScriptedMic(private val levels: List<Short>, val failOpen: Throwable? = null, val onRead: (Int) -> Unit = {}) : PcmSource {
@@ -206,6 +211,8 @@ class RecordingListenerTest {
 }
 
 @OptIn(ExperimentalCoroutinesApi::class)
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [34])
 class StreamingSpeakerTest {
     private class FakeConn : SpeakConnection {
         val ch = Channel<SpeakEvent>(Channel.UNLIMITED)

@@ -13,6 +13,9 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
 
 class UtteranceEndpointerTest {
     /** Feeds [pattern] (true = speech) in 64 ms chunks and returns the decisions. */
@@ -111,6 +114,8 @@ class UtteranceEndpointerTest {
 }
 
 @OptIn(ExperimentalCoroutinesApi::class)
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [34])
 class LocalListenerTest {
     /** A scripted microphone: [script] chunks of 1024 samples, loud (true) or quiet (false); quiet forever after the script. */
     private class FakeMic(val script: List<Boolean>, val failOpen: Throwable? = null) : PcmSource {
@@ -317,6 +322,8 @@ class LocalListenerTest {
 }
 
 @OptIn(ExperimentalCoroutinesApi::class)
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [34])
 class FailoverAndChoiceTest {
     private class Recorder(val name: String, val onStart: ((VoiceEvent) -> Unit) -> Unit = {}) : VoiceListener {
         val log = mutableListOf<String>()

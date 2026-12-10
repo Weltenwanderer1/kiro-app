@@ -1,5 +1,6 @@
 package app.kiro.ui
 
+import app.kiro.i18n.text
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -23,9 +24,11 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import app.kiro.Contacts
+import app.kiro.R
 import app.kiro.protocol.CatalogState
 import app.kiro.protocol.LiveModel
 import app.kiro.protocol.LiveModelChoice
@@ -47,22 +50,22 @@ data class LiveModelSettingsUi(
 fun LiveModelSettings(l: LiveModelSettingsUi) {
     var sheet by remember { mutableStateOf(false) }
     val resolved = LiveModel.resolve(l.catalogState.catalog, l.choice)
-    Text("Live-Gespräche")
+    Text(stringResource(R.string.ui_live_title))
     Row(
-        Modifier.fillMaxWidth().heightIn(min = 56.dp).clickable(role = Role.Button, onClickLabel = "Modell für Live-Gespräche ändern") { sheet = true },
+        Modifier.fillMaxWidth().heightIn(min = 56.dp).clickable(role = Role.Button, onClickLabel = stringResource(R.string.ui_live_model_change)) { sheet = true },
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(Modifier.weight(1f)) {
-            Text("Modell für Live-Gespräche", style = MaterialTheme.typography.bodyMedium)
-            Text(LiveModel.summary(l.catalogState.catalog, l.choice), color = KiroColors.TextSoft, style = MaterialTheme.typography.labelMedium)
+            Text(stringResource(R.string.ui_live_model_title), style = MaterialTheme.typography.bodyMedium)
+            Text(LiveModel.summary(l.catalogState.catalog, l.choice).text(), color = KiroColors.TextSoft, style = MaterialTheme.typography.labelMedium)
         }
         Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null, tint = KiroColors.TextSoft)
     }
     Text(
-        "Der Knopf oben in der Leiste startet ein neues Gespräch mit diesem Modell und hört gleich zu. Das gilt nur für dieses neue Gespräch – deine anderen Gespräche behalten ihr Modell.",
+        stringResource(R.string.ui_live_model_note),
         color = KiroColors.TextDim, style = MaterialTheme.typography.labelMedium,
     )
-    resolved.notice?.let { Text(it, color = KiroColors.Warn, style = MaterialTheme.typography.labelMedium) }
+    resolved.notice?.let { Text(it.text(), color = KiroColors.Warn, style = MaterialTheme.typography.labelMedium) }
     KiroDivider()
 
     if (sheet) {
@@ -76,9 +79,9 @@ fun LiveModelSettings(l: LiveModelSettingsUi) {
                 contact = Contacts.all.first(), catalogState = l.catalogState,
                 selection = ModelSelection(model = resolved.option?.id, provider = resolved.option?.provider, effort = resolved.effort),
                 pendingNote = false, onPickModel = l.onPickModel, onPickEffort = l.onPickEffort, onRetry = l.onRefresh,
-                title = "Modell für Live-Gespräche",
-                hint = "Gilt für jedes neue Live-Gespräch, nicht für deine anderen Gespräche.",
-                defaultLabel = "Standard des Servers",
+                title = stringResource(R.string.ui_live_model_title),
+                hint = stringResource(R.string.ui_live_model_hint),
+                defaultLabel = stringResource(R.string.ui_live_model_default),
                 efforts = ModelNames.liveEfforts,
             )
         }

@@ -1,5 +1,7 @@
 package app.kiro.voice.local
 
+import app.kiro.i18n.Lang
+import app.kiro.R
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import java.io.File
@@ -109,7 +111,7 @@ class ModelDownloader(
             val free = freeBytes()
             val need = model.totalBytes - store.bytesOnDisk(model)
             if (free != null && free < need + SPARE) {
-                return DownloadResult.Failed("Zu wenig freier Speicher: ${SpeechModels.sizeText(need + SPARE)} nötig, ${SpeechModels.sizeText(free)} frei.")
+                return DownloadResult.Failed(Lang.s(R.string.speech_download_low_space, SpeechModels.sizeText(need + SPARE), SpeechModels.sizeText(free)))
             }
             var done = 0L
             for (f in model.files) {
@@ -124,9 +126,9 @@ class ModelDownloader(
         } catch (c: CancelledException) {
             return DownloadResult.Cancelled
         } catch (e: IOException) {
-            return DownloadResult.Failed("Der Download ist abgebrochen (${e.message ?: "Netzwerk"}). Du kannst ihn später fortsetzen.")
+            return DownloadResult.Failed(Lang.s(R.string.speech_download_aborted, e.message ?: Lang.s(R.string.speech_download_network)))
         } catch (e: Exception) {
-            return DownloadResult.Failed("Der Download ist fehlgeschlagen.")
+            return DownloadResult.Failed(Lang.s(R.string.speech_download_failed))
         }
     }
 
@@ -134,7 +136,7 @@ class ModelDownloader(
 
     /** null = the file is complete and verified in its final place; otherwise the result to return. */
     private fun fetchFile(model: SpeechModel, f: ModelFile, before: Long, isCancelled: () -> Boolean, onProgress: (Long, Long) -> Unit): DownloadResult? {
-        if (!f.url.startsWith("https://")) return DownloadResult.Failed("Die Quelle ist nicht verschlüsselt (kein HTTPS) – abgelehnt.")
+        if (!f.url.startsWith("https://")) return DownloadResult.Failed(Lang.s(R.string.speech_download_not_https))
         val target = store.file(model, f.name)
         if (target.isFile && target.length() == f.bytes && sha256(target) == f.sha256) return null // an earlier run finished this one
         target.delete()
@@ -148,13 +150,13 @@ class ModelDownloader(
         }
         if (part.length() != f.bytes) {
             // Cut short: keep the part so the next try resumes, but do not call this a success.
-            return DownloadResult.Failed("Der Download ist unvollständig abgebrochen (${part.length()} von ${f.bytes} Bytes). Du kannst ihn fortsetzen.")
+            return DownloadResult.Failed(Lang.s(R.string.speech_download_incomplete, part.length(), f.bytes))
         }
         if (sha256(part) != f.sha256) {
             part.delete()
-            return DownloadResult.Failed("Die Prüfsumme von ${f.name} stimmt nicht – die Datei wurde verworfen.")
+            return DownloadResult.Failed(Lang.s(R.string.speech_download_checksum, f.name))
         }
-        if (!part.renameTo(target)) { part.delete(); return DownloadResult.Failed("Die Datei ${f.name} lässt sich nicht speichern.") }
+        if (!part.renameTo(target)) { part.delete(); return DownloadResult.Failed(Lang.s(R.string.speech_download_cannot_save, f.name)) }
         return null
     }
 
@@ -162,14 +164,14 @@ class ModelDownloader(
         var have = haveAlready
         val resp = fetcher.open(f.url, have)
         try {
-            if (!resp.finalUrl.startsWith("https://")) { part.delete(); return DownloadResult.Failed("Eine Weiterleitung führt auf eine unverschlüsselte Adresse – abgelehnt.") }
+            if (!resp.finalUrl.startsWith("https://")) { part.delete(); return DownloadResult.Failed(Lang.s(R.string.speech_download_redirect_insecure)) }
             val append = when (resp.code) {
                 206 -> have > 0
                 200 -> false // the server ignored the range: start again
-                else -> return DownloadResult.Failed("Der Server antwortet mit Fehler ${resp.code}.")
+                else -> return DownloadResult.Failed(Lang.s(R.string.speech_download_server_error, resp.code))
             }
             if (!append) have = 0
-            val body = resp.body ?: return DownloadResult.Failed("Der Server liefert keine Daten.")
+            val body = resp.body ?: return DownloadResult.Failed(Lang.s(R.string.speech_download_no_data))
             part.parentFile?.mkdirs()
             java.io.FileOutputStream(part, append).use { out ->
                 val buf = ByteArray(1 shl 16)
@@ -181,7 +183,7 @@ class ModelDownloader(
                     if (n < 0) break
                     out.write(buf, 0, n)
                     written += n
-                    if (written > f.bytes) { out.close(); part.delete(); return DownloadResult.Failed("Die Datei ${f.name} ist größer als erwartet – abgelehnt.") }
+                    if (written > f.bytes) { out.close(); part.delete(); return DownloadResult.Failed(Lang.s(R.string.speech_download_too_big, f.name)) }
                     if (written - lastReport >= REPORT_EVERY) { lastReport = written; onProgress(before + written, model.totalBytes) }
                 }
             }

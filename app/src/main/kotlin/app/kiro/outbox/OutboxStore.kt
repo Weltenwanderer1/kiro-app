@@ -73,7 +73,7 @@ class EncryptedOutboxStorage(private val file: File, private val box: SecureBox)
                             put("text", m.text)
                             put("at", m.createdAtMs)
                             put("status", m.status.name)
-                            m.error?.let { put("error", it) }
+                            m.error?.let { put("error", app.kiro.protocol.UiText.encode(it)) }
                             m.scheduledForMs?.let { put("due", it) }
                             put(
                                 "files",
@@ -111,7 +111,7 @@ class EncryptedOutboxStorage(private val file: File, private val box: SecureBox)
                     },
                     createdAtMs = o.long("at") ?: 0L,
                     status = runCatching { QueueStatus.valueOf(o.str("status").orEmpty()) }.getOrDefault(QueueStatus.WAITING),
-                    error = o.str("error")?.takeIf { it.isNotBlank() },
+                    error = app.kiro.protocol.UiText.decode(o.str("error")?.takeIf { it.isNotBlank() }),
                     scheduledForMs = o.long("due"),
                 )
             }

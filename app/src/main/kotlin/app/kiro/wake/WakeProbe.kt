@@ -1,5 +1,7 @@
 package app.kiro.wake
 
+import app.kiro.i18n.Lang
+import app.kiro.R
 import android.os.Handler
 import android.os.Looper
 import app.kiro.voice.PcmSource
@@ -146,7 +148,7 @@ class AudioWakeProbe(
                 t.start()
             } catch (e: Throwable) {
                 run = null
-                main { onFailed("Der Test lässt sich nicht starten.") }
+                main { onFailed(Lang.s(R.string.wake_probe_cannot_start)) }
             }
         }
     }
@@ -164,23 +166,23 @@ class AudioWakeProbe(
                 engines += t to e
             }
             session = ProbeSession(engines)
-            if (broken) { fail("Die Erkennung von „Hey Kiro“ ist auf diesem Handy nicht verfügbar."); return }
+            if (broken) { fail(Lang.s(R.string.wake_failed_engine)); return }
             src = source()
             r.src = src
-            try { src.open() } catch (x: Throwable) { fail("Das Mikrofon lässt sich gerade nicht öffnen."); return }
+            try { src.open() } catch (x: Throwable) { fail(Lang.s(R.string.voice_mic_open_failed)); return }
             if (!r.active) return
             val tracker = ProbeTracker()
             val frame = ShortArray(frameSamples)
             while (r.active) {
                 val n = src.read(frame)
-                if (n < 0) { fail("Das Mikrofon ist gerade nicht verfügbar."); return }
+                if (n < 0) { fail(Lang.s(R.string.wake_failed_mic_lost)); return }
                 if (n == 0 || !r.active) continue
                 val pf = session.feed(frame, n)
                 val ev = tracker.onFrame(pf)
                 main { if (r.active) { runCatching { onFrame(pf) }; if (ev != null) runCatching { onEvent(ev) } } }
             }
         } catch (t: Throwable) {
-            fail("Der Test ist gerade gestört.")
+            fail(Lang.s(R.string.wake_probe_broken))
         } finally {
             r.active = false
             runCatching { src?.close() }
@@ -211,7 +213,7 @@ data class ProbeAttempt(val number: Int, val event: ProbeEvent) {
     /** "niedrig ✓  mittel ✗  hoch ✗" for a detected try. */
     fun summary(): String = when (event) {
         is ProbeEvent.Detected -> WakeThreshold.entries.joinToString("   ") { "${it.label} ${if (it in event.at) "✓" else "✗"}" }
-        is ProbeEvent.Missed -> "Gesprochen, aber bei keiner Stufe als „Hey Kiro“ erkannt"
+        is ProbeEvent.Missed -> Lang.s(R.string.wake_probe_missed)
     }
 }
 

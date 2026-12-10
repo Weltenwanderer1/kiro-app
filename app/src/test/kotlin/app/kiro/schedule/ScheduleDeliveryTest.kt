@@ -225,13 +225,15 @@ class ScheduleDeliveryTest {
         val c = boot()
         submitError = "Sitzung gesperrt"
         val id = planned(c, "Wird abgelehnt 9999")
+        // The sign-in check runs in the background: while it is open the delivery answers "try again" at once, which is not what is tested.
+        waitFor("sign-in decided") { c.auth.value !is app.kiro.AuthState.Checking }
         var done: Boolean? = null
         c.scope.launch { done = c.deliverScheduled(waitMs = 20_000) }
         c.scope.launch { c.scheduleTick(waitMs = 0, deliver = false) } // the moving part has to happen first
         waitFor("delivery finished", 40_000) { done != null }
         val m = c.outbox.items.value.single()
         assertEquals(id, m.id)
-        assertTrue("keeps the server's reason: ${m.error}", m.error != null)
+        assertTrue("keeps the server's reason: $m done=$done rpc=${synchronized(rpc) { rpc.map { it.take(200) } }}", m.error != null)
         assertEquals("one try, no storm", 1, submits().size)
         val notes = posted().map { texts(it) }
         assertTrue("stuck notification: $notes", notes.any { "nicht gesendet" in it })

@@ -15,6 +15,9 @@ import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
 import java.time.ZoneId
 
 private fun fixture(name: String): String =
@@ -81,6 +84,8 @@ class HeuteParserTest {
     }
 }
 
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [34])
 class HeutePlanTest {
     @Test fun `tomorrow only from 18 o clock`() {
         assertFalse(HeutePlan.showTomorrow(0))
@@ -125,6 +130,9 @@ class HeutePlanTest {
     }
 }
 
+// Robolectric: the failure texts of the transport (DistException) come from string resources, so the language layer must be set up.
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [34])
 class HeuteRepositoryTest {
     private class Store : HeuteStorage {
         var saved: Pair<Long, String>? = null
@@ -143,7 +151,7 @@ class HeuteRepositoryTest {
     private fun repo(scope: CoroutineScope, server: MockWebServer, store: Store, now: () -> Long = { 5_000_000L }) =
         HeuteRepository(scope, { DistHttp(OkHttpClient(), Dispatchers.IO) }, { server.url("/") }, store, clock = now, io = Dispatchers.IO)
 
-    private fun HeuteRepository.await(timeoutMs: Long = 5_000, cond: (HeuteState) -> Boolean): HeuteState {
+    private fun HeuteRepository.await(timeoutMs: Long = 20_000, cond: (HeuteState) -> Boolean): HeuteState {
         val end = System.currentTimeMillis() + timeoutMs
         while (System.currentTimeMillis() < end) { if (cond(state.value)) return state.value; Thread.sleep(20) }
         error("never reached: ${state.value}")

@@ -33,6 +33,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -63,16 +65,15 @@ fun DoneScreen(
             Modifier.fillMaxWidth().background(KiroColors.Ground).statusBarsPadding().hairlineBottom().padding(start = 4.dp, end = 8.dp, top = 4.dp, bottom = 4.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Zurück", tint = KiroColors.TextDim) }
+            IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.ui_back), tint = KiroColors.TextDim) }
             Column(Modifier.weight(1f)) {
-                Text("Heute erledigt", style = MaterialTheme.typography.titleMedium)
+                Text(stringResource(R.string.home_done), style = MaterialTheme.typography.titleMedium)
                 val n = list.unseen
                 Text(
                     when {
-                        list.entries.isEmpty() -> "Heute noch nichts fertig"
-                        n == 0 -> "Alles gesehen"
-                        n == 1 -> "1 neu"
-                        else -> "$n neu"
+                        list.entries.isEmpty() -> stringResource(R.string.done_none_short)
+                        n == 0 -> stringResource(R.string.done_all_seen)
+                        else -> pluralStringResource(R.plurals.done_new_count, n, n)
                     },
                     color = KiroColors.TextDim, style = MaterialTheme.typography.labelMedium,
                 )
@@ -80,7 +81,7 @@ fun DoneScreen(
         }
         if (list.entries.isEmpty()) {
             Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
-                Text("Heute ist noch nichts fertig geworden.", color = KiroColors.TextDim)
+                Text(stringResource(R.string.done_empty), color = KiroColors.TextDim)
             }
         } else {
             LazyColumn(Modifier.weight(1f).fillMaxWidth()) {
@@ -97,7 +98,7 @@ fun DoneScreen(
         ) {
             Icon(painterResource(R.drawable.ic_report), contentDescription = null, tint = KiroColors.TextSoft, modifier = Modifier.size(18.dp))
             Spacer(Modifier.width(10.dp))
-            Text("Berichte ($reports)", color = KiroColors.TextSoft, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
+            Text(stringResource(R.string.done_reports, reports), color = KiroColors.TextSoft, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
             if (reportsUnread > 0) Box(Modifier.size(8.dp).background(KiroColors.Accent, CircleShape))
         }
     }
@@ -115,7 +116,7 @@ private fun DoneCard(e: DoneEntry, onClick: () -> Unit) {
                 .then(if (e.isNew) Modifier.border(2.dp, KiroColors.Accent, CircleShape) else Modifier),
             contentAlignment = Alignment.Center,
         ) {
-            Icon(Icons.Default.Check, contentDescription = if (e.isNew) "Neu erledigt" else "Erledigt", tint = if (e.isNew) KiroColors.Accent else KiroColors.TextSoft, modifier = Modifier.size(22.dp))
+            Icon(Icons.Default.Check, contentDescription = stringResource(if (e.isNew) R.string.done_item_new else R.string.done_item), tint = if (e.isNew) KiroColors.Accent else KiroColors.TextSoft, modifier = Modifier.size(22.dp))
         }
         Spacer(Modifier.width(12.dp))
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -151,7 +152,7 @@ fun DoneHint(notice: DoneNotice?, onTap: (DoneNotice) -> Unit, onGone: () -> Uni
         ) {
             Icon(Icons.Default.Check, contentDescription = null, tint = KiroColors.Accent, modifier = Modifier.size(18.dp))
             Spacer(Modifier.width(8.dp))
-            Text("Fertig: ${notice.title}", maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.labelLarge)
+            Text(stringResource(R.string.done_hint, notice.title), maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.labelLarge)
         }
     }
 }

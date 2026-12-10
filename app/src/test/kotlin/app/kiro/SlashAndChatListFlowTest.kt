@@ -41,7 +41,7 @@ import java.util.Collections
  * spike/fixtures/canonical 14–21; the protocol tests replay the recordings themselves).
  */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [34], qualifiers = "w411dp-h891dp-xxhdpi")
+@Config(sdk = [34], qualifiers = "de-w411dp-h891dp-xxhdpi")
 class SlashAndChatListFlowTest {
     private val server = MockWebServer()
     private val crashes = Collections.synchronizedList(mutableListOf<Throwable>())

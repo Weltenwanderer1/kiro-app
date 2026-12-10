@@ -67,7 +67,7 @@ class LiveTalkProbe {
             // 1. What the app does on the tap: catalogue -> resolve (default Haiku/low) -> fresh chat -> session in the background
             c.loadCatalog()
             val cat = c.catalog.value.catalog
-            assertNotNull(c.catalog.value.error, cat)
+            assertNotNull(c.catalog.value.error?.debug(), cat)
             note("catalogue: default=${cat!!.defaultModel}@${cat.defaultProvider}; claude models=${cat.groups.first().let { it.main + it.more }.map { it.id }}")
             val live = LiveModel.resolve(cat, LiveModelChoice())
             note("resolved: option=${live.option} effort=${live.effort} notice=${live.notice}")

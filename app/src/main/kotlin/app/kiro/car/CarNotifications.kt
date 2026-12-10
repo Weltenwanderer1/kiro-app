@@ -10,6 +10,7 @@ import androidx.core.app.RemoteInput
 import app.kiro.Contacts
 import app.kiro.MainActivity
 import app.kiro.R
+import app.kiro.i18n.Lang
 import app.kiro.push.NotificationFactory
 import app.kiro.push.PushChannels
 
@@ -29,7 +30,7 @@ object CarNotifications {
 
     private const val REQUEST_BASE = 7000
 
-    private fun user() = Person.Builder().setName("Ich").setKey("kiro:user").build()
+    private fun user() = Person.Builder().setName(Lang.s(R.string.car_user_name)).setKey("kiro:user").build()
     fun agent(profile: String): Person = Contacts.byProfile(profile).let { Person.Builder().setName(it.name).setKey("kiro:${it.profile}").setImportant(true).build() }
     private fun app() = Person.Builder().setName("Kiro App").setKey("kiro:app").build()
 
@@ -67,7 +68,7 @@ object CarNotifications {
             .setDeleteIntent(markRead)
             .addAction(replyAction(context, profile, sessionId))
             .addInvisibleAction(markReadAction(context, profile, markRead))
-            .also { NotificationFactory.hideOnLockScreen(it, context, PushChannels.REPLIES, "Neue Nachricht von ${contact.name}") }
+            .also { NotificationFactory.hideOnLockScreen(it, context, PushChannels.REPLIES, Lang.s(R.string.car_public_new_message, contact.name)) }
             .build()
     }
 
@@ -80,8 +81,8 @@ object CarNotifications {
             .also { if (sessionId != null) it.putExtra(EXTRA_SESSION, sessionId) }
         // Mutable on purpose: the system puts the spoken text into this very intent (RemoteInput). Explicit target, so it cannot be hijacked.
         val pending = PendingIntent.getBroadcast(context, requestCode(profile, 0), intent, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_MUTABLE)
-        val input = RemoteInput.Builder(REPLY_KEY).setLabel("Antwort an ${Contacts.byProfile(profile).name}").build()
-        return NotificationCompat.Action.Builder(R.drawable.ic_mic, "Antworten", pending)
+        val input = RemoteInput.Builder(REPLY_KEY).setLabel(Lang.s(R.string.car_reply_label, Contacts.byProfile(profile).name)).build()
+        return NotificationCompat.Action.Builder(R.drawable.ic_mic, Lang.s(R.string.car_action_reply), pending)
             .setSemanticAction(NotificationCompat.Action.SEMANTIC_ACTION_REPLY)
             // Android Auto needs this: the action runs in the background, no screen opens.
             .setShowsUserInterface(false)
@@ -98,7 +99,7 @@ object CarNotifications {
         )
 
     private fun markReadAction(context: Context, profile: String, pending: PendingIntent): NotificationCompat.Action =
-        NotificationCompat.Action.Builder(R.drawable.ic_stat_kiro, "Gelesen", pending)
+        NotificationCompat.Action.Builder(R.drawable.ic_stat_kiro, Lang.s(R.string.car_action_read), pending)
             .setSemanticAction(NotificationCompat.Action.SEMANTIC_ACTION_MARK_AS_READ)
             .setShowsUserInterface(false)
             .build()

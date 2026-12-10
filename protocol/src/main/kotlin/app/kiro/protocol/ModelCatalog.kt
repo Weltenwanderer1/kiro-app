@@ -8,11 +8,11 @@ data class ModelSelection(
     val provider: String? = null,
     val effort: String? = null,
 ) {
-    /** Chip text, e.g. `Sonnet 5.5 · hoch`; empty while nothing is known. */
-    fun chipLabel(): String {
-        val m = model?.let { ModelNames.shortName(it) }
+    /** Chip text, e.g. `Sonnet 5.5 · high`; blank while nothing is known. */
+    fun chipLabel(): UiText {
+        val m = model?.let { verbatim(ModelNames.shortName(it)) }
         val e = effort?.let { ModelNames.effortLabel(it) }
-        return listOfNotNull(m, e).joinToString(" · ")
+        return UiText.Joined(listOfNotNull(m, e), " · ")
     }
 }
 
@@ -20,21 +20,22 @@ data class ModelSelection(
  * Text of the chip in the chat header: confirmed values with unconfirmed picks laid over them ("…" marks those);
  * a new chat that knows nothing yet shows the profile default from [catalog].
  */
-fun ChatScreenState.chipText(catalog: ModelCatalog?): String {
+fun ChatScreenState.chipText(catalog: ModelCatalog?): UiText {
     val sel = shownSelection
     val default = catalog?.default
     val filled = if (sel.model == null && default != null) sel.copy(model = default.id, provider = default.provider) else sel
-    val base = filled.chipLabel().ifBlank { "Modell" }
-    return if (pending != null) "$base …" else base
+    val label = filled.chipLabel()
+    val base = if ((label as UiText.Joined).parts.isEmpty()) msg(MsgId.MODEL_CHIP_EMPTY) else label
+    return if (pending != null) UiText.Joined(listOf(base, verbatim("…")), " ") else base
 }
 
-/** Friendly German names for the handful of models the owner actually uses; unknown ids show as themselves. */
+/** Friendly names for the handful of models the owner actually uses; unknown ids show as themselves. */
 object ModelNames {
     /** Order matters: it is the order of the main list. */
     private val known = linkedMapOf(
         "claude-opus-5-5[1m]" to ("Claude Opus 5.5" to "Opus 5.5"),
         "claude-sonnet-5-5[1m]" to ("Claude Sonnet 5.5" to "Sonnet 5.5"),
-        "claude-haiku-5-5[1m]" to ("Claude Haiku 5.5 (schnell)" to "Haiku 5.5"),
+        "claude-haiku-5-5[1m]" to ("Claude Haiku 5.5" to "Haiku 5.5"),
         "deepseek-v4-1-flash-1017" to ("DeepSeek V4.1 Flash" to "DeepSeek V4.1 Flash"),
         "mistral-large-4" to ("Mistral Large 4" to "Mistral Large 4"),
     )
@@ -43,16 +44,23 @@ object ModelNames {
 
     fun featuredRank(id: String): Int = known.keys.indexOf(id).let { if (it < 0) Int.MAX_VALUE else it }
 
-    fun displayName(id: String): String = known[id]?.first ?: id
+    /** The long name; Haiku carries a language-dependent suffix ("fast"). */
+    fun displayName(id: String): UiText =
+        if (id == HAIKU) msg(MsgId.MODEL_HAIKU_NAME) else verbatim(known[id]?.first ?: id)
+
+    /** Plain long name without any language-dependent part (logs, tests). */
+    fun plainName(id: String): String = known[id]?.first ?: id
 
     fun shortName(id: String): String = known[id]?.second ?: id
 
-    fun effortLabel(effort: String): String = when (effort.lowercase()) {
-        EFFORT_OFF -> "Denken aus"
-        "low" -> "niedrig"
-        "medium" -> "mittel"
-        "high" -> "hoch"
-        else -> effort
+    private const val HAIKU = "claude-haiku-5-5[1m]"
+
+    fun effortLabel(effort: String): UiText = when (effort.lowercase()) {
+        EFFORT_OFF -> msg(MsgId.THINKING_OFF)
+        "low" -> msg(MsgId.EFFORT_LOW)
+        "medium" -> msg(MsgId.EFFORT_MEDIUM)
+        "high" -> msg(MsgId.EFFORT_HIGH)
+        else -> verbatim(effort)
     }
 
     /** The three depths the sheet offers, in display order. */
@@ -64,24 +72,24 @@ object ModelNames {
     /** What the live-conversation settings offer: [EFFORT_OFF] first, then [efforts]. */
     val liveEfforts: List<String> = listOf(EFFORT_OFF) + efforts
 
-    fun effortChoiceLabel(effort: String): String = when (effort) {
-        EFFORT_OFF -> "Aus"
-        "low" -> "Niedrig"
-        "medium" -> "Mittel"
-        "high" -> "Hoch"
-        else -> effort
+    fun effortChoiceLabel(effort: String): UiText = when (effort) {
+        EFFORT_OFF -> msg(MsgId.EFFORT_CHOICE_OFF)
+        "low" -> msg(MsgId.EFFORT_CHOICE_LOW)
+        "medium" -> msg(MsgId.EFFORT_CHOICE_MEDIUM)
+        "high" -> msg(MsgId.EFFORT_CHOICE_HIGH)
+        else -> verbatim(effort)
     }
 }
 
 /** One selectable model: [provider] is the gateway slug that goes on the wire. */
 data class ModelOption(val provider: String, val id: String) {
-    val name: String get() = ModelNames.displayName(id)
+    val name: UiText get() = ModelNames.displayName(id)
 }
 
 /** One provider block of the sheet: the main list first, everything else under "Weitere". */
 data class ProviderGroup(
     val slug: String,
-    val title: String,
+    val title: UiText,
     val main: List<ModelOption>,
     val more: List<ModelOption>,
     /** Provider ids the gateway also uses for this provider (`custom:mistral` for `mistral`). */
@@ -118,12 +126,12 @@ data class ModelCatalog(
 
     companion object {
         /** Providers that may be offered (Claude-Abo and Mistral-API); everything else costs money or has expired. */
-        val ALLOWED_PROVIDERS: Map<String, String> = linkedMapOf(
-            "claude-subscription-directsdk-experimental" to "Claude-Abo",
-            "mistral" to "Mistral-API",
+        val ALLOWED_PROVIDERS: Map<String, UiText> = linkedMapOf(
+            "claude-subscription-directsdk-experimental" to msg(MsgId.PROVIDER_CLAUDE),
+            "mistral" to msg(MsgId.PROVIDER_MISTRAL),
         )
 
-        fun parse(o: JsonObject, allowed: Map<String, String> = ALLOWED_PROVIDERS): ModelCatalog {
+        fun parse(o: JsonObject, allowed: Map<String, UiText> = ALLOWED_PROVIDERS): ModelCatalog {
             val groups = mutableListOf<ProviderGroup>()
             for (p in o.arr("providers").orEmpty()) {
                 val po = p as? JsonObject ?: continue

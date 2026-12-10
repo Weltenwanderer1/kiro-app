@@ -1,5 +1,7 @@
 package app.kiro.push
 
+import app.kiro.i18n.Lang
+import app.kiro.R
 import android.content.Context
 import android.net.ConnectivityManager
 import android.net.Network
@@ -127,22 +129,22 @@ class PushNetwork(
 /** The words for a [PushStatus], used by the settings line and the permanent notification. */
 object PushStatusText {
     fun notification(s: PushStatus): String = when (s) {
-        PushStatus.Connected -> "Kiro verbunden"
-        PushStatus.Off, PushStatus.Connecting -> "Kiro verbindet …"
-        is PushStatus.Waiting -> "Kiro ${s.reason}"
-        is PushStatus.Failed -> "Kiro: Server antwortet mit ${s.code}"
+        PushStatus.Connected -> Lang.s(R.string.push_status_connected)
+        PushStatus.Off, PushStatus.Connecting -> Lang.s(R.string.push_status_connecting)
+        is PushStatus.Waiting -> Lang.s(R.string.push_status_waiting, s.reason)
+        is PushStatus.Failed -> Lang.s(R.string.push_status_failed, s.code)
     }
 
     /** [lastMessage] is the already formatted time of the last message, or null. */
     fun settingsLine(s: PushStatus, enabled: Boolean, lastMessage: String?): String {
         val base = when {
-            !enabled -> "Aus"
-            s == PushStatus.Connected -> "Verbunden"
-            s == PushStatus.Off || s == PushStatus.Connecting -> "Verbindet …"
-            s is PushStatus.Waiting -> "Wartet – ${s.reason}"
-            s is PushStatus.Failed -> "Fehler – Server antwortet mit ${s.code}"
+            !enabled -> Lang.s(R.string.push_line_off)
+            s == PushStatus.Connected -> Lang.s(R.string.push_line_connected)
+            s == PushStatus.Off || s == PushStatus.Connecting -> Lang.s(R.string.push_line_connecting)
+            s is PushStatus.Waiting -> Lang.s(R.string.push_line_waiting, s.reason)
+            s is PushStatus.Failed -> Lang.s(R.string.push_line_failed, s.code)
             else -> "–"
         }
-        return if (enabled && lastMessage != null) "$base · letzte Nachricht $lastMessage" else base
+        return if (enabled && lastMessage != null) Lang.s(R.string.push_line_with_last, base, lastMessage) else base
     }
 }

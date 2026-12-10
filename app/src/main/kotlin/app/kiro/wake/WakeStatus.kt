@@ -1,43 +1,47 @@
 package app.kiro.wake
 
+import androidx.annotation.StringRes
+import app.kiro.R
+import app.kiro.i18n.Lang
+
 /** The words for a [WakeState], used by the settings line. */
 object WakeStatusText {
     fun settingsLine(state: WakeState, enabled: Boolean): String = when {
-        !enabled -> "Aus"
-        state == WakeState.LISTENING -> "Hört zu"
-        state == WakeState.WAITING_FOR_CHARGER -> "Wartet auf das Ladegerät"
-        state == WakeState.PAUSED -> "Pausiert (Benachrichtigung: Weiter)"
-        state == WakeState.CONVERSATION -> "Ein Gespräch läuft"
-        state == WakeState.UNAVAILABLE -> "Nicht verfügbar – Mikrofon oder Erkennung funktioniert gerade nicht"
-        else -> "Nicht angemeldet"
+        !enabled -> Lang.s(R.string.wake_status_off)
+        state == WakeState.LISTENING -> Lang.s(R.string.wake_status_listening)
+        state == WakeState.WAITING_FOR_CHARGER -> Lang.s(R.string.wake_status_waiting_charger)
+        state == WakeState.PAUSED -> Lang.s(R.string.wake_status_paused)
+        state == WakeState.CONVERSATION -> Lang.s(R.string.wake_status_conversation)
+        state == WakeState.UNAVAILABLE -> Lang.s(R.string.wake_status_unavailable)
+        else -> Lang.s(R.string.wake_status_signed_out)
     }
 
     /** The one reason (or "Hört zu") shown in the settings, with the button that fixes it, if there is one. */
     fun diagnose(f: WakeFacts): WakeDiagnosis = when {
-        !f.enabled -> WakeDiagnosis(WakeWhy.OFF, "Aus")
-        !f.signedIn -> WakeDiagnosis(WakeWhy.SIGNED_OUT, "Nicht angemeldet")
-        f.conversation -> WakeDiagnosis(WakeWhy.CONVERSATION, "Ein Gespräch läuft – danach hört Kiro wieder zu")
-        !f.micAllowed -> WakeDiagnosis(WakeWhy.NO_MIC_PERMISSION, "Hört nicht zu: Kiro hat kein Recht aufs Mikrofon", WakeFix.MIC_PERMISSION)
+        !f.enabled -> WakeDiagnosis(WakeWhy.OFF, Lang.s(R.string.wake_status_off))
+        !f.signedIn -> WakeDiagnosis(WakeWhy.SIGNED_OUT, Lang.s(R.string.wake_status_signed_out))
+        f.conversation -> WakeDiagnosis(WakeWhy.CONVERSATION, Lang.s(R.string.wake_diag_conversation))
+        !f.micAllowed -> WakeDiagnosis(WakeWhy.NO_MIC_PERMISSION, Lang.s(R.string.wake_diag_no_mic), WakeFix.MIC_PERMISSION)
         f.engineFailed -> WakeDiagnosis(
             WakeWhy.ENGINE_ERROR,
-            "Hört nicht zu: " + (f.lastFailure?.trimEnd('.') ?: "die Erkennung oder das Mikrofon funktioniert gerade nicht"),
+            Lang.s(R.string.wake_diag_engine_failed, f.lastFailure?.trimEnd('.') ?: Lang.s(R.string.wake_diag_engine_failed_default)),
             WakeFix.RETRY,
         )
-        f.paused -> WakeDiagnosis(WakeWhy.PAUSED, "Pausiert (Benachrichtigung: Weiter)", WakeFix.RESUME)
+        f.paused -> WakeDiagnosis(WakeWhy.PAUSED, Lang.s(R.string.wake_status_paused), WakeFix.RESUME)
         f.mode == WakeMode.CHARGING && !f.charging -> WakeDiagnosis(
-            WakeWhy.WAITING_FOR_CHARGER, "Hört nicht zu: wartet auf das Ladegerät („Nur beim Laden“)", WakeFix.ALWAYS_MODE,
+            WakeWhy.WAITING_FOR_CHARGER, Lang.s(R.string.wake_diag_charger), WakeFix.ALWAYS_MODE,
         )
         !f.serviceRunning && !f.appVisible -> WakeDiagnosis(
-            WakeWhy.NEEDS_APP_OPEN, "Hört nicht zu: nach dem Neustart des Handys wurde die App noch nicht geöffnet – einmal öffnen genügt",
+            WakeWhy.NEEDS_APP_OPEN, Lang.s(R.string.wake_diag_needs_app_open),
         )
         !f.serviceRunning && !f.notificationsAllowed -> WakeDiagnosis(
-            WakeWhy.NOTIFICATIONS_OFF, "Hört nicht zu: Mitteilungen sind für Kiro aus, der Hör-Dienst startet so nicht", WakeFix.NOTIFICATIONS,
+            WakeWhy.NOTIFICATIONS_OFF, Lang.s(R.string.wake_diag_notifications_off), WakeFix.NOTIFICATIONS,
         )
-        !f.serviceRunning -> WakeDiagnosis(WakeWhy.SERVICE_STARTING, "Der Hör-Dienst startet gerade …", WakeFix.RETRY)
-        f.testing -> WakeDiagnosis(WakeWhy.TESTING, "Der Test läuft – das Zuhören ist solange angehalten")
-        f.keyboardOpen -> WakeDiagnosis(WakeWhy.KEYBOARD, "Die Tastatur ist offen – das Zuhören ist solange angehalten, damit ihr Mikrofon frei ist")
-        !f.notificationsAllowed -> WakeDiagnosis(WakeWhy.LISTENING, "Hört zu (Mitteilungen sind aus: die Anzeige „Kiro hört zu“ fehlt)", WakeFix.NOTIFICATIONS)
-        else -> WakeDiagnosis(WakeWhy.LISTENING, "Hört zu")
+        !f.serviceRunning -> WakeDiagnosis(WakeWhy.SERVICE_STARTING, Lang.s(R.string.wake_diag_service_starting), WakeFix.RETRY)
+        f.testing -> WakeDiagnosis(WakeWhy.TESTING, Lang.s(R.string.wake_diag_testing))
+        f.keyboardOpen -> WakeDiagnosis(WakeWhy.KEYBOARD, Lang.s(R.string.wake_diag_keyboard))
+        !f.notificationsAllowed -> WakeDiagnosis(WakeWhy.LISTENING, Lang.s(R.string.wake_diag_listening_no_notifications), WakeFix.NOTIFICATIONS)
+        else -> WakeDiagnosis(WakeWhy.LISTENING, Lang.s(R.string.wake_status_listening))
     }
 }
 
@@ -45,12 +49,15 @@ object WakeStatusText {
 enum class WakeWhy { OFF, SIGNED_OUT, CONVERSATION, NO_MIC_PERMISSION, ENGINE_ERROR, PAUSED, WAITING_FOR_CHARGER, NEEDS_APP_OPEN, NOTIFICATIONS_OFF, SERVICE_STARTING, TESTING, KEYBOARD, LISTENING }
 
 /** The button next to the reason: what the user can do about it. */
-enum class WakeFix(val label: String) {
-    MIC_PERMISSION("Mikrofon-Recht in den Android-Einstellungen erlauben"),
-    RETRY("Nochmal versuchen"),
-    RESUME("Weiter"),
-    ALWAYS_MODE("Auf „Immer“ stellen"),
-    NOTIFICATIONS("Mitteilungen für Kiro erlauben"),
+enum class WakeFix(@StringRes private val labelRes: Int) {
+    MIC_PERMISSION(R.string.wake_fix_mic_permission),
+    RETRY(R.string.wake_fix_retry),
+    RESUME(R.string.wake_fix_resume),
+    ALWAYS_MODE(R.string.wake_fix_always_mode),
+    NOTIFICATIONS(R.string.wake_fix_notifications);
+
+    /** The button text in the app language. */
+    val label: String get() = Lang.s(labelRes)
 }
 
 data class WakeDiagnosis(val why: WakeWhy, val text: String, val fix: WakeFix? = null)

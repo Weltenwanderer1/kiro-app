@@ -1,5 +1,8 @@
 package app.kiro.update
 
+import app.kiro.i18n.Lang
+import app.kiro.R
+import androidx.annotation.StringRes
 import app.kiro.protocol.GatewayJson
 import app.kiro.protocol.long
 import app.kiro.protocol.str
@@ -98,19 +101,19 @@ object UpdateVerifier {
         installedVersionCode: Long,
         installedSigners: Set<String>,
     ): Verdict {
-        if (actualSize != info.size) return reject(Reject.SIZE, "Die Datei hat nicht die angekündigte Größe")
-        if (!actualSha256.equals(info.sha256, ignoreCase = true)) return reject(Reject.HASH, "Die Prüfsumme der Datei stimmt nicht")
-        if (apk == null) return reject(Reject.UNREADABLE, "Die Datei ist keine lesbare App")
-        if (apk.packageName != PACKAGE || apk.packageName != installedPackage) return reject(Reject.PACKAGE, "Die Datei gehört zu einer anderen App")
-        if (apk.versionCode != info.versionCode) return reject(Reject.VERSION, "Die Versionsnummer in der Datei stimmt nicht mit der Ankündigung überein")
-        if (apk.versionCode <= installedVersionCode) return reject(Reject.DOWNGRADE, "Die Datei ist nicht neuer als die installierte App")
+        if (actualSize != info.size) return reject(Reject.SIZE, R.string.sys_update_reject_size)
+        if (!actualSha256.equals(info.sha256, ignoreCase = true)) return reject(Reject.HASH, R.string.sys_update_reject_hash)
+        if (apk == null) return reject(Reject.UNREADABLE, R.string.sys_update_reject_unreadable)
+        if (apk.packageName != PACKAGE || apk.packageName != installedPackage) return reject(Reject.PACKAGE, R.string.sys_update_reject_package)
+        if (apk.versionCode != info.versionCode) return reject(Reject.VERSION, R.string.sys_update_reject_version)
+        if (apk.versionCode <= installedVersionCode) return reject(Reject.DOWNGRADE, R.string.sys_update_reject_downgrade)
         val signers = apk.signerSha256.map { it.lowercase() }.toSet()
         val installed = installedSigners.map { it.lowercase() }.toSet()
         if (signers.isEmpty() || installed.isEmpty() || signers != installed || signers != setOf(info.certSha256.lowercase())) {
-            return reject(Reject.SIGNER, "Die Datei ist nicht mit dem Zertifikat dieser App signiert")
+            return reject(Reject.SIGNER, R.string.sys_update_reject_signer)
         }
         return Verdict.Ok
     }
 
-    private fun reject(reason: Reject, text: String) = Verdict.Rejected(reason, "$text – nichts installiert.")
+    private fun reject(reason: Reject, @StringRes text: Int) = Verdict.Rejected(reason, Lang.s(text))
 }

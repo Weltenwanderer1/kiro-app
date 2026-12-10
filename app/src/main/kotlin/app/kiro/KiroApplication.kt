@@ -1,6 +1,7 @@
 package app.kiro
 
 import android.app.Application
+import app.kiro.i18n.Lang
 import androidx.lifecycle.DefaultLifecycleObserver
 import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.ProcessLifecycleOwner
@@ -17,6 +18,8 @@ open class KiroApplication : Application() {
 
     override fun onCreate() {
         super.onCreate()
+        // First thing, also in the `:crash` process: every localized text (even the crash screen's) goes through the language layer.
+        Lang.init(this)
         // The crash-report screen (0.9.2) runs in its own process and must stay free of everything that could fail at start:
         // no crash handler of its own (a crash there must not reopen itself), no container, no lifecycle observer.
         if (isCrashProcess(currentProcessName())) return

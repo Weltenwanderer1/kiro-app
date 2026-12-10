@@ -1,5 +1,8 @@
 package app.kiro.update
 
+import org.robolectric.annotation.Config
+import org.robolectric.RobolectricTestRunner
+import org.junit.runner.RunWith
 import app.kiro.dist.DistException
 import app.kiro.dist.DistHttp
 import app.kiro.dist.forDist
@@ -102,6 +105,8 @@ class UpdateParseAndDecisionTest {
 }
 
 /** The chain of checks before Android is asked to install anything. Every deviation: no installation. */
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [34])
 class UpdateVerifierTest {
     private val good = info(code = 700, size = 100, sha = "a".repeat(64))
     private val apk = ApkFacts("app.kiro", 700, setOf(CERT))
@@ -144,6 +149,8 @@ class UpdateVerifierTest {
 }
 
 /** The manager end to end against a fake server: check rhythm, download, verification, and that a bad file never reaches the installer. */
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [34])
 class UpdateManagerTest {
     @get:Rule val tmp = TemporaryFolder()
     private val server = MockWebServer()
@@ -467,6 +474,8 @@ class UpdateManagerTest {
 }
 
 /** The static server never redirects: the dist client refuses to follow one (nothing leaves for a host that was not asked for). */
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [34])
 class DistRedirectTest {
     private val server = MockWebServer()
     @After fun stop() = runCatching { server.shutdown() }.let { }

@@ -1,5 +1,9 @@
 package app.kiro.schedule
 
+import app.kiro.protocol.MsgId
+import app.kiro.protocol.UiText
+import app.kiro.protocol.verbatim
+import app.kiro.i18n.text
 import app.kiro.data.SecureBox
 import app.kiro.outbox.EncryptedOutboxStorage
 import app.kiro.protocol.Admission
@@ -110,7 +114,7 @@ class ScheduleFlowTest {
         val store = ScheduledStore(scheduledStorage, sameThread).also { it.load(scheduledStorage.load()) }
         val alarm = RecordingBackend()
         val scheduler = MessageScheduler(store, outbox, NoFiles(), { alarm }, { now }, { "plan-${System.nanoTime()}" }, Dispatchers.Unconfined, syncTimeoutMs = 500)
-        val connection = MutableStateFlow<ConnectionState>(if (connected) ConnectionState.Connected(1) else ConnectionState.Waiting(1, 1000, "weg"))
+        val connection = MutableStateFlow<ConnectionState>(if (connected) ConnectionState.Connected(1) else ConnectionState.Waiting(1, 1000, verbatim("weg")))
         val delivered = mutableListOf<QueuedMessage>()
         val events = MutableSharedFlow<IncomingFrame.Event>(extraBufferCapacity = 64)
         val controller = ChatController(
@@ -121,7 +125,7 @@ class ScheduleFlowTest {
         init { controller.attach(); scope.runCurrent() }
 
         fun online(link: Int = 2) { connection.value = ConnectionState.Connected(link); scope.runCurrent() }
-        fun offline() { connection.value = ConnectionState.Waiting(1, 1000, "weg") }
+        fun offline() { connection.value = ConnectionState.Waiting(1, 1000, verbatim("weg")) }
         fun userBubbles() = controller.state.value.chat.items.filterIsInstance<ChatItem.User>()
     }
 
@@ -173,7 +177,7 @@ class ScheduleFlowTest {
         assertEquals("s1", sent.sessionId)
         val d = app.delivered.single()
         assertTrue("45 minutes late is late", SchedulePolicy.isLate(d.scheduledForMs!!, app.now))
-        assertEquals(true, app.userBubbles().single().note?.contains("verspätet"))
+        assertEquals(MsgId.SCHEDULED_SENT_LATE, (app.userBubbles().single().note as? UiText.Msg)?.id)
     }
 
     @Test fun aRestartBetweenPlanningAndTheTimeLosesNothing() = runTest {

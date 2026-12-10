@@ -1,5 +1,6 @@
 package app.kiro
 
+import app.kiro.protocol.verbatim
 import android.content.Context
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
@@ -57,7 +58,7 @@ class SmokeTest {
             ChatItem.User("u1", "Wie ist das Wetter?"),
             ChatItem.Tool("t1", "web_search", "Wetter Wien", app.kiro.protocol.ToolState.DONE),
             ChatItem.Assistant("a1", "Es ist **sonnig**.", streaming = false),
-            ChatItem.Prompt("p1", "approval", 1, "Befehl ausführen?", "rm -rf /tmp/x\nweil Test", listOf("once", "deny"), false, PromptState.OPEN),
+            ChatItem.Prompt("p1", "approval", 1, verbatim("Befehl ausführen?"), "rm -rf /tmp/x\nweil Test", listOf("once", "deny"), false, PromptState.OPEN),
         )
         val state = ChatScreenState(chat = ChatState(items = items), sessionId = "local-1")
         compose.setContent { KiroTheme { ChatScreen(Contacts.all.first(), state, app.kiro.Draft(), app.kiro.media.MediaCache(ctx) { null }, noActions) } }

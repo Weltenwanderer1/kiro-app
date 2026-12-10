@@ -1,5 +1,7 @@
 package app.kiro.crash
 
+import app.kiro.i18n.Lang
+import app.kiro.R
 import android.app.ActivityManager
 import android.app.ApplicationExitInfo
 import android.content.Context
@@ -75,60 +77,62 @@ object CrashReport {
     }.getOrDefault(emptyList())
 
     fun header(now: Long): String =
-        "Kiro ${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE}) · Android ${Build.VERSION.RELEASE} (API ${Build.VERSION.SDK_INT}) · " +
-            "${Build.MANUFACTURER} ${Build.MODEL} · Bericht von ${time(now)}"
+        Lang.s(
+            R.string.crash_report_header,
+            BuildConfig.VERSION_NAME, BuildConfig.VERSION_CODE, Build.VERSION.RELEASE, Build.VERSION.SDK_INT, Build.MANUFACTURER, Build.MODEL, time(now),
+        )
 
     /** The text that is shown and sent. Pure: tests feed it a file text and a list of exits. */
     fun build(header: String, fileText: String?, fileTimeMs: Long?, exits: List<Exit>, zone: TimeZone = TimeZone.getDefault()): String {
         val out = StringBuilder()
-        out.append("Kiro-Absturzbericht\n").append(header).append("\n\n")
+        out.append(Lang.s(R.string.crash_report_title)).append("\n").append(header).append("\n\n")
 
-        out.append("== Gespeicherter Absturz (last-crash.txt) ==\n")
+        out.append(Lang.s(R.string.crash_report_saved_title)).append("\n")
         if (fileText.isNullOrBlank()) {
-            out.append("Keiner. Ein Java-Absturz wäre hier mit Stacktrace gespeichert; ein nativer Absturz oder ein vom System beendeter Prozess steht nur unten.\n")
+            out.append(Lang.s(R.string.crash_report_saved_none)).append("\n")
         } else {
-            if (fileTimeMs != null) out.append("Gespeichert: ").append(time(fileTimeMs, zone)).append('\n')
+            if (fileTimeMs != null) out.append(Lang.s(R.string.crash_report_saved_at, time(fileTimeMs, zone))).append('\n')
             out.append(fileText.trim()).append('\n')
         }
 
-        out.append("\n== Letzte Prozess-Enden laut Android (neueste zuerst) ==\n")
+        out.append("\n").append(Lang.s(R.string.crash_report_exits_title)).append("\n")
         if (exits.isEmpty()) {
-            out.append("Android meldet keine (oder der Zugriff ist nicht möglich).\n")
+            out.append(Lang.s(R.string.crash_report_exits_none)).append("\n")
         } else {
             exits.forEachIndexed { i, e ->
-                out.append("\n#${i + 1} ").append(time(e.timeMs, zone)).append(" · Grund: ").append(reasonName(e.reason))
-                if (e.native) out.append("  <<< NATIVER ABSTURZ >>>")
+                out.append("\n").append(Lang.s(R.string.crash_report_exit_line, i + 1, time(e.timeMs, zone), reasonName(e.reason)))
+                if (e.native) out.append("  ").append(Lang.s(R.string.crash_report_native_flag))
                 out.append('\n')
-                if (e.process.isNotBlank()) out.append("Prozess: ").append(e.process).append('\n')
-                out.append("Beschreibung: ").append(e.description?.takeIf { it.isNotBlank() } ?: "(keine)").append('\n')
+                if (e.process.isNotBlank()) out.append(Lang.s(R.string.crash_report_process, e.process)).append('\n')
+                out.append(Lang.s(R.string.crash_report_description, e.description?.takeIf { it.isNotBlank() } ?: Lang.s(R.string.crash_report_none))).append('\n')
                 if (e.native) {
-                    out.append("Das war ein nativer Absturz (Bibliothek in C/C++, z. B. sherpa-onnx); ein Java-Stacktrace gibt es dafür nicht.\n")
+                    out.append(Lang.s(R.string.crash_report_native_note)).append("\n")
                 }
-                e.traceExcerpt?.takeIf { it.isNotBlank() }?.let { out.append("Auszug aus dem Trace:\n").append(it.trimEnd()).append('\n') }
+                e.traceExcerpt?.takeIf { it.isNotBlank() }?.let { out.append(Lang.s(R.string.crash_report_trace_excerpt)).append("\n").append(it.trimEnd()).append('\n') }
             }
         }
         return redact(out.toString())
     }
 
     fun reasonName(reason: Int): String = when (reason) {
-        ApplicationExitInfo.REASON_ANR -> "ANR (App reagiert nicht)"
-        ApplicationExitInfo.REASON_CRASH -> "Java-Absturz"
-        ApplicationExitInfo.REASON_CRASH_NATIVE -> "nativer Absturz"
-        ApplicationExitInfo.REASON_DEPENDENCY_DIED -> "Abhängigkeit beendet"
-        ApplicationExitInfo.REASON_EXCESSIVE_RESOURCE_USAGE -> "zu hoher Ressourcenverbrauch"
-        ApplicationExitInfo.REASON_EXIT_SELF -> "App hat sich selbst beendet"
-        ApplicationExitInfo.REASON_FREEZER -> "eingefroren"
-        ApplicationExitInfo.REASON_INITIALIZATION_FAILURE -> "Start fehlgeschlagen"
-        ApplicationExitInfo.REASON_LOW_MEMORY -> "zu wenig Speicher"
-        ApplicationExitInfo.REASON_OTHER -> "anderer Grund"
-        ApplicationExitInfo.REASON_PERMISSION_CHANGE -> "Rechte geändert"
-        ApplicationExitInfo.REASON_SIGNALED -> "vom System beendet (Signal)"
-        ApplicationExitInfo.REASON_USER_REQUESTED -> "vom Nutzer beendet"
-        ApplicationExitInfo.REASON_USER_STOPPED -> "Nutzer hat gestoppt"
-        ApplicationExitInfo.REASON_PACKAGE_STATE_CHANGE -> "Paketstatus geändert"
-        ApplicationExitInfo.REASON_PACKAGE_UPDATED -> "App aktualisiert"
-        ApplicationExitInfo.REASON_UNKNOWN -> "unbekannt"
-        else -> "Code $reason"
+        ApplicationExitInfo.REASON_ANR -> Lang.s(R.string.crash_reason_anr)
+        ApplicationExitInfo.REASON_CRASH -> Lang.s(R.string.crash_reason_crash)
+        ApplicationExitInfo.REASON_CRASH_NATIVE -> Lang.s(R.string.crash_reason_crash_native)
+        ApplicationExitInfo.REASON_DEPENDENCY_DIED -> Lang.s(R.string.crash_reason_dependency_died)
+        ApplicationExitInfo.REASON_EXCESSIVE_RESOURCE_USAGE -> Lang.s(R.string.crash_reason_excessive_resources)
+        ApplicationExitInfo.REASON_EXIT_SELF -> Lang.s(R.string.crash_reason_exit_self)
+        ApplicationExitInfo.REASON_FREEZER -> Lang.s(R.string.crash_reason_freezer)
+        ApplicationExitInfo.REASON_INITIALIZATION_FAILURE -> Lang.s(R.string.crash_reason_init_failure)
+        ApplicationExitInfo.REASON_LOW_MEMORY -> Lang.s(R.string.crash_reason_low_memory)
+        ApplicationExitInfo.REASON_OTHER -> Lang.s(R.string.crash_reason_other)
+        ApplicationExitInfo.REASON_PERMISSION_CHANGE -> Lang.s(R.string.crash_reason_permission_change)
+        ApplicationExitInfo.REASON_SIGNALED -> Lang.s(R.string.crash_reason_signaled)
+        ApplicationExitInfo.REASON_USER_REQUESTED -> Lang.s(R.string.crash_reason_user_requested)
+        ApplicationExitInfo.REASON_USER_STOPPED -> Lang.s(R.string.crash_reason_user_stopped)
+        ApplicationExitInfo.REASON_PACKAGE_STATE_CHANGE -> Lang.s(R.string.crash_reason_package_state)
+        ApplicationExitInfo.REASON_PACKAGE_UPDATED -> Lang.s(R.string.crash_reason_package_updated)
+        ApplicationExitInfo.REASON_UNKNOWN -> Lang.s(R.string.crash_reason_unknown)
+        else -> Lang.s(R.string.crash_reason_code, reason)
     }
 
     fun time(ms: Long, zone: TimeZone = TimeZone.getDefault()): String =
@@ -189,8 +193,11 @@ object CrashReport {
     private val SECRET_PAIR = Regex("(?i)(token|secret|passwort|password|passwd|cookie|authorization|ticket|api[_-]?key|session)([\"'\\s]*[=:]\\s*[\"']?)[^\\s\"',;]{4,}")
     private val LONG_BLOB = Regex("(?<![A-Za-z0-9._$/-])(?=[A-Za-z0-9_+=-]*\\d)[A-Za-z0-9_+=-]{40,}(?![A-Za-z0-9._$/-])")
 
-    fun redact(text: String): String = text
-        .replace(BEARER) { "${it.groupValues[1]} <entfernt>" }
-        .replace(SECRET_PAIR) { "${it.groupValues[1]}${it.groupValues[2]}<entfernt>" }
-        .replace(LONG_BLOB, "<entfernt>")
+    fun redact(text: String): String {
+        val removed = Lang.s(R.string.crash_report_removed)
+        return text
+            .replace(BEARER) { "${it.groupValues[1]} $removed" }
+            .replace(SECRET_PAIR) { "${it.groupValues[1]}${it.groupValues[2]}$removed" }
+            .replace(LONG_BLOB, removed)
+    }
 }

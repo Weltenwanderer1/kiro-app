@@ -16,9 +16,9 @@ sealed interface ChatItem {
         val text: String,
         val attachmentNames: List<String> = emptyList(),
         val sendState: SendState = SendState.SENT,
-        val error: String? = null,
+        val error: UiText? = null,
         /** 0.9.4: a short line under the bubble, e.g. that a scheduled message went out late. */
-        val note: String? = null,
+        val note: UiText? = null,
     ) : ChatItem
 
     data class Assistant(
@@ -42,7 +42,7 @@ sealed interface ChatItem {
         override val id: String,
         val kind: String,
         val generation: Long,
-        val title: String,
+        val title: UiText,
         val detail: String?,
         val choices: List<String>,
         val multiSelect: Boolean,
@@ -52,13 +52,13 @@ sealed interface ChatItem {
         val isApproval: Boolean get() = kind == "approval"
     }
 
-    data class Notice(override val id: String, val text: String) : ChatItem
+    data class Notice(override val id: String, val text: UiText) : ChatItem
 
     /**
      * What the gateway answered to a "/" command (or the app to itself): a quiet bubble in the chat, Markdown.
      * Local only: it is never sent to the model and does not come back after a reload.
      */
-    data class System(override val id: String, val title: String?, val text: String, val isError: Boolean = false) : ChatItem
+    data class System(override val id: String, val title: String?, val text: UiText, val isError: Boolean = false) : ChatItem
 }
 
 data class UsageInfo(val contextUsed: Long, val contextMax: Long, val model: String?)
@@ -240,13 +240,13 @@ object ChatReducer {
         val item = if (p.kind == "approval") {
             ChatItem.Prompt(
                 id = id, kind = "approval", generation = p.executionGeneration,
-                title = "Freigabe nötig", detail = listOfNotNull(p.command, p.description).joinToString("\n").ifBlank { null },
+                title = msg(MsgId.PROMPT_APPROVAL), detail = listOfNotNull(p.command, p.description).joinToString("\n").ifBlank { null },
                 choices = p.choices, multiSelect = false, state = PromptState.OPEN,
             )
         } else {
             ChatItem.Prompt(
                 id = id, kind = "clarify", generation = p.executionGeneration,
-                title = p.question ?: "Rückfrage", detail = null,
+                title = p.question?.let { verbatim(it) } ?: msg(MsgId.PROMPT_CLARIFY), detail = null,
                 choices = p.choices, multiSelect = p.multiSelect, state = PromptState.OPEN,
             )
         }
@@ -299,7 +299,7 @@ object ChatReducer {
             if (it is ChatItem.Assistant && it.streaming) items[i] = it.copy(streaming = false)
             if (it is ChatItem.Tool && it.state == ToolState.RUNNING) items[i] = it.copy(state = ToolState.DONE)
         }
-        if (abnormal == "interrupted") items += ChatItem.Notice("n:int:${ev.seq ?: items.size}", "Abgebrochen")
+        if (abnormal == "interrupted") items += ChatItem.Notice("n:int:${ev.seq ?: items.size}", msg(MsgId.NOTICE_INTERRUPTED))
         val usage = ev.payload.obj("usage")?.let(::usageOf) ?: s.usage
         // The turn's own usage names the model that answered; it fills the chip when `info` never told us.
         val selection = if (s.selection.model == null && usage?.model != null) s.selection.copy(model = usage.model) else s.selection

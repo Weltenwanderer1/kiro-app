@@ -4,8 +4,13 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
 
 /** What Android Auto reads aloud: clean spoken text, never Markdown, code or tables, and not too long. */
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [34])
 class CarTextTest {
     @Test fun `plain text stays as it is`() {
         assertEquals("Das Wetter morgen ist sonnig.", CarText.forNotification("Das Wetter morgen ist sonnig."))

@@ -25,10 +25,12 @@ import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import app.kiro.R
 import app.kiro.heute.Aufgabe
 import app.kiro.heute.HeuteData
 import app.kiro.heute.HeutePlan
@@ -63,6 +65,7 @@ fun HeuteCard(
     // Nothing known yet and nothing loading: no empty card in the way (a first start without a connection to the server).
     val data = state.data
     if (data == null && !state.loading && brief == null) return
+    val briefOpenLabel = stringResource(R.string.heute_brief_open)
     Surface(modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 6.dp), shape = RoundedCornerShape(16.dp), color = KiroColors.Surface, border = androidx.compose.foundation.BorderStroke(androidx.compose.ui.unit.Dp.Hairline, KiroColors.Outline)) {
         Column {
             Row(
@@ -70,20 +73,20 @@ fun HeuteCard(
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Column(Modifier.weight(1f)) {
-                    Text("Heute", style = MaterialTheme.typography.titleSmall, color = KiroColors.Accent)
+                    Text(stringResource(R.string.heute_title), style = MaterialTheme.typography.titleSmall, color = KiroColors.Accent)
                     val stand = data?.let { HeutePlan.stand(it, state.fetchedAtMs) }
                     val sub = listOfNotNull(
-                        stand?.let { if (state.offline) "$it (offline)" else it },
-                        data?.takeIf { HeutePlan.outdated(it, today) }?.let { "Daten vom ${it.datum}" },
+                        stand?.let { if (state.offline) stringResource(R.string.heute_offline, it) else it },
+                        data?.takeIf { HeutePlan.outdated(it, today) }?.let { stringResource(R.string.heute_data_from, it.datum) },
                     ).joinToString(" · ")
                     if (sub.isNotEmpty()) Text(sub, style = MaterialTheme.typography.labelSmall, color = KiroColors.TextSoft)
                 }
                 IconButton(onClick = actions.onRefresh, enabled = !state.loading) {
-                    Icon(Icons.Default.Refresh, contentDescription = if (state.loading) "Lädt …" else "Heute aktualisieren", tint = KiroColors.TextSoft)
+                    Icon(Icons.Default.Refresh, contentDescription = stringResource(if (state.loading) R.string.ui_loading else R.string.heute_refresh), tint = KiroColors.TextSoft)
                 }
                 Icon(
                     if (collapsed) Icons.Default.KeyboardArrowDown else Icons.Default.KeyboardArrowUp,
-                    contentDescription = if (collapsed) "Ausklappen" else "Einklappen",
+                    contentDescription = stringResource(if (collapsed) R.string.heute_expand else R.string.heute_collapse),
                     tint = KiroColors.TextSoft, modifier = Modifier.padding(end = 10.dp),
                 )
             }
@@ -93,14 +96,14 @@ fun HeuteCard(
                         Modifier.heightIn(max = 260.dp).verticalScroll(rememberScrollState()).padding(horizontal = 14.dp).padding(bottom = 10.dp),
                         verticalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
-                        if (data != null) HeuteBody(data, hour) else if (!state.loading) Text("Noch nichts geladen", color = KiroColors.TextSoft, style = MaterialTheme.typography.bodyMedium)
+                        if (data != null) HeuteBody(data, hour) else if (!state.loading) Text(stringResource(R.string.heute_not_loaded), color = KiroColors.TextSoft, style = MaterialTheme.typography.bodyMedium)
                         if (brief != null) {
-                            Section("Morgenbrief") {
+                            Section(stringResource(R.string.heute_brief)) {
                                 Text(
-                                    brief.title.ifBlank { "Morgenbrief" } + " · " + Format.whenShort(brief.time.toDouble()),
+                                    brief.title.ifBlank { stringResource(R.string.heute_brief) } + " · " + Format.whenShort(brief.time.toDouble()),
                                     style = MaterialTheme.typography.bodyMedium, color = KiroColors.Accent, maxLines = 2, overflow = TextOverflow.Ellipsis,
                                     modifier = Modifier.fillMaxWidth().clickable { actions.onOpenBrief(brief) }.padding(vertical = 4.dp)
-                                        .semantics { contentDescription = "Letzten Morgenbrief öffnen" },
+                                        .semantics { contentDescription = briefOpenLabel },
                                 )
                             }
                         }
@@ -116,16 +119,16 @@ fun HeuteCard(
 
 @Composable
 private fun HeuteBody(d: HeuteData, hour: Int) {
-    Section("Termine heute") {
-        if (d.termineHeute.isEmpty()) Dim("Keine Termine") else d.termineHeute.forEach { TerminRow(it) }
+    Section(stringResource(R.string.heute_appointments_today)) {
+        if (d.termineHeute.isEmpty()) Dim(stringResource(R.string.heute_no_appointments)) else d.termineHeute.forEach { TerminRow(it) }
     }
     if (HeutePlan.showTomorrow(hour)) {
-        Section("Morgen") {
-            if (d.termineMorgen.isEmpty()) Dim("Keine Termine") else d.termineMorgen.forEach { TerminRow(it) }
+        Section(stringResource(R.string.heute_tomorrow)) {
+            if (d.termineMorgen.isEmpty()) Dim(stringResource(R.string.heute_no_appointments)) else d.termineMorgen.forEach { TerminRow(it) }
         }
     }
-    if (d.aufgabenWarten.isNotEmpty()) Section("Wartet auf dich") { d.aufgabenWarten.forEach { AufgabeRow(it) } }
-    if (d.aufgabenAktuell.isNotEmpty()) Section("In Arbeit") { d.aufgabenAktuell.forEach { AufgabeRow(it) } }
+    if (d.aufgabenWarten.isNotEmpty()) Section(stringResource(R.string.heute_waiting)) { d.aufgabenWarten.forEach { AufgabeRow(it) } }
+    if (d.aufgabenAktuell.isNotEmpty()) Section(stringResource(R.string.heute_in_progress)) { d.aufgabenAktuell.forEach { AufgabeRow(it) } }
 }
 
 @Composable

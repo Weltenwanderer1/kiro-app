@@ -1,5 +1,7 @@
 package app.kiro.voice.local
 
+import app.kiro.i18n.Lang
+import app.kiro.R
 import app.kiro.voice.PcmSource
 import app.kiro.voice.VoiceEvent
 import app.kiro.voice.VoiceListener
@@ -170,7 +172,7 @@ class LocalListener(
         val t2 = clock()
         if (g != gen) return
         if (text == null) {
-            onMain(VoiceEvent.ListenFailed("Die lokale Spracherkennung lässt sich nicht starten.", fatal = false, unavailable = true))
+            onMain(VoiceEvent.ListenFailed(Lang.s(R.string.speech_local_unavailable), fatal = false, unavailable = true))
             return
         }
         onTiming(LocalTiming(rec.audioMs, rec.silenceWaitMs, (t1 - t0) / 1_000_000, (t2 - t1) / 1_000_000, text.length))
@@ -179,8 +181,8 @@ class LocalListener(
     }
 
     private fun failure(t: Throwable): VoiceEvent = when (t) {
-        is SecurityException -> VoiceEvent.ListenFailed("Mikrofon-Erlaubnis fehlt – du kannst sie in den Android-Einstellungen erlauben.", fatal = true)
-        else -> VoiceEvent.ListenFailed("Das Mikrofon lässt sich gerade nicht öffnen.", fatal = false)
+        is SecurityException -> VoiceEvent.ListenFailed(Lang.s(R.string.voice_mic_permission_missing), fatal = true)
+        else -> VoiceEvent.ListenFailed(Lang.s(R.string.voice_mic_open_failed), fatal = false)
     }
 
     override fun finish() { finishRequested = true }
@@ -231,8 +233,11 @@ class LocalListener(
 class FailoverListener(
     private val primary: VoiceListener,
     private val fallback: () -> VoiceListener,
-    private val notice: String = "Die lokale Spracherkennung geht gerade nicht – es wird die Android-Erkennung benutzt.",
+    /** What the user is told when the fallback takes over; null = the standard sentence in the app language. */
+    notice: String? = null,
 ) : VoiceListener {
+    private val custom = notice
+    private val notice: String get() = custom ?: Lang.s(R.string.speech_local_fallback)
     private var active: VoiceListener = primary
     private var switched = false
 

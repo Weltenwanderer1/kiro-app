@@ -1,5 +1,6 @@
 package app.kiro
 
+import app.kiro.protocol.verbatim
 import app.kiro.attach.AttachmentPolicy
 import app.kiro.data.Settings
 import app.kiro.lock.AppLock
@@ -15,6 +16,9 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
 import java.time.Instant
 import java.time.ZoneId
 
@@ -135,6 +139,8 @@ class AppLockTest {
     }
 }
 
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [34])
 class FormatTest {
     private val zone = ZoneId.of("Europe/Vienna")
     private val now = Instant.parse("2026-12-04T15:00:00Z")
@@ -170,10 +176,10 @@ class FormatTest {
 
     @Test
     fun hiddenToolsLeaveTheListAndNothingElse() {
-        val prompt = ChatItem.Prompt("p", "approval", 1, "Ok?", null, listOf("once", "deny"), false, PromptState.OPEN)
+        val prompt = ChatItem.Prompt("p", "approval", 1, verbatim("Ok?"), null, listOf("once", "deny"), false, PromptState.OPEN)
         val items = listOf(
             ChatItem.User("u", "hi"), ChatItem.Tool("t1", "terminal", null, ToolState.DONE), ChatItem.Tool("t2", "web", null, ToolState.RUNNING),
-            ChatItem.Assistant("a", "ok", false), ChatItem.Notice("n", "Hinweis"), ChatItem.System("s", null, "Fehler", true), prompt,
+            ChatItem.Assistant("a", "ok", false), ChatItem.Notice("n", verbatim("Hinweis")), ChatItem.System("s", null, verbatim("Fehler"), true), prompt,
             ChatItem.Tool("t3", "terminal", null, ToolState.ERROR),
         )
         val rows = groupRows(items, showTools = false)

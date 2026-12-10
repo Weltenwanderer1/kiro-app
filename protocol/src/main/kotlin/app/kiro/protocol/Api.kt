@@ -66,7 +66,7 @@ class GatewayApi(private val client: GatewayClient, private val appVersion: Stri
 
     private suspend fun obj(method: String, params: JsonObject, timeoutMs: Long = 30_000): JsonObject =
         client.call(method, params, timeoutMs) as? JsonObject
-            ?: throw ConnectionLostException("$method lieferte kein Objekt")
+            ?: throw ConnectionLostException(msg(MsgId.RPC_NO_OBJECT, method))
 
     override suspend fun createSession(profile: String): SessionSnapshot =
         SessionSnapshot.parse(obj(Rpc.Method.SESSION_CREATE, Rpc.sessionCreate(profile, appVersion)))
@@ -161,7 +161,7 @@ class GatewayApi(private val client: GatewayClient, private val appVersion: Stri
         val r = obj(Rpc.Method.IMAGE_ATTACH_BYTES, Rpc.imageAttachBytes(profile, sessionId, base64, filename), 60_000)
         return StagedImage(
             name = r.str("name") ?: filename,
-            path = r.str("path") ?: throw ConnectionLostException("Bild-Upload ohne Pfad"),
+            path = r.str("path") ?: throw ConnectionLostException(msg(MsgId.UPLOAD_IMAGE_NO_PATH)),
             mime = r.str("mime") ?: "image/jpeg",
         )
     }
@@ -171,7 +171,7 @@ class GatewayApi(private val client: GatewayClient, private val appVersion: Stri
         return StagedFile(
             name = r.str("name") ?: name,
             path = r.str("path") ?: "",
-            refText = r.str("ref_text") ?: throw ConnectionLostException("Datei-Upload ohne Referenz"),
+            refText = r.str("ref_text") ?: throw ConnectionLostException(msg(MsgId.UPLOAD_FILE_NO_REF)),
         )
     }
 

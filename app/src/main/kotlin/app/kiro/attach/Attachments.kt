@@ -1,5 +1,7 @@
 package app.kiro.attach
 
+import app.kiro.i18n.Lang
+import app.kiro.R
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
@@ -22,7 +24,8 @@ data class DraftAttachment(val id: String, val path: String, val displayName: St
     val file: File get() = File(path)
 }
 
-class AttachmentTooLarge(val limitBytes: Long) : Exception("Datei ist größer als ${limitBytes / (1024 * 1024)} MB")
+/** The message is worded for the person (chosen language): the screens show it as it is. */
+class AttachmentTooLarge(val limitBytes: Long) : Exception(Lang.s(R.string.attach_too_large, (limitBytes / (1024 * 1024)).toInt()))
 
 /** Size and type rules, separate from Android so they are unit-tested. */
 object AttachmentPolicy {

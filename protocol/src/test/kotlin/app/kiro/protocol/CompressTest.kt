@@ -48,9 +48,9 @@ class CompressTest {
 
     @Test
     fun theRealAnswersBecomeShortGermanLines() {
-        assertEquals("Komprimiert: 16 → 6 Nachrichten, ca. 77k → 29k Tokens", result(withFocus).text())
-        assertEquals("Komprimiert: 6 → 2 Nachrichten, ca. 29k → 971 Tokens", result(plain).text())
-        assertEquals("Vorschau, nichts geändert: 16 von 16 Nachrichten würden komprimiert (ca. 77k Tokens im Kontext)", result(preview).text())
+        assertEquals("Komprimiert: 16 → 6 Nachrichten, ca. 77k → 29k Tokens", (result(withFocus).text()).de())
+        assertEquals("Komprimiert: 6 → 2 Nachrichten, ca. 29k → 971 Tokens", (result(plain).text()).de())
+        assertEquals("Vorschau, nichts geändert: 16 von 16 Nachrichten würden komprimiert (ca. 77k Tokens im Kontext)", (result(preview).text()).de())
     }
 
     @Test
@@ -59,12 +59,12 @@ class CompressTest {
             put("operation", "compress")
             put("summary", buildJsonObject { put("noop", noop); put("aborted", aborted); put("refused_would_grow", grow) })
         }
-        assertEquals("Nichts zu komprimieren, das Gespräch ist noch kurz", CompressResult.parse(summary(noop = true)).text())
+        assertEquals("Nichts zu komprimieren, das Gespräch ist noch kurz", (CompressResult.parse(summary(noop = true)).text()).de())
         assertEquals(CompressResult.Noop, CompressResult.parse(buildJsonObject { put("status", "noop") }))
-        assertTrue(CompressResult.parse(summary(aborted = true)).text().startsWith("Komprimieren abgebrochen"))
-        assertTrue(CompressResult.parse(summary(grow = true)).text().startsWith("Nicht komprimiert"))
+        assertTrue(CompressResult.parse(summary(aborted = true)).text().de().startsWith("Komprimieren abgebrochen"))
+        assertTrue(CompressResult.parse(summary(grow = true)).text().de().startsWith("Nicht komprimiert"))
         // a shape we do not know still gives a plain line, never a crash
-        assertEquals("Komprimiert", CompressResult.parse(JsonObject(emptyMap())).text())
+        assertEquals("Komprimiert", (CompressResult.parse(JsonObject(emptyMap())).text()).de())
     }
 
     // ---- the controller ---------------------------------------------------------------------------------------------------
@@ -106,7 +106,7 @@ class CompressTest {
         assertEquals(1, r.backend.calls.size)
         assertEquals(JsonObject(emptyMap()), r.backend.calls[0].payload)
         val line = r.items.last() as ChatItem.System
-        assertEquals("Komprimiert: 6 → 2 Nachrichten, ca. 29k → 971 Tokens", line.text)
+        assertEquals("Komprimiert: 6 → 2 Nachrichten, ca. 29k → 971 Tokens", line.text.de())
         assertFalse(line.isError)
         assertTrue(r.backend.submitted.isEmpty()) // never a prompt
         assertEquals("local-1", r.controller.sessionId) // same chat afterwards
@@ -120,7 +120,7 @@ class CompressTest {
         r.answer(withFocus)
         assertEquals(CommandResult.Handled, r.controller.command("/compact Passwort"))
         assertEquals("Passwort", r.backend.calls.single().payload.str("focus"))
-        assertEquals("Komprimiert: 16 → 6 Nachrichten, ca. 77k → 29k Tokens", (r.items.last() as ChatItem.System).text)
+        assertEquals("Komprimiert: 16 → 6 Nachrichten, ca. 77k → 29k Tokens", ((r.items.last() as ChatItem.System).text).de())
     }
 
     @Test
@@ -130,7 +130,7 @@ class CompressTest {
         r.answer(preview)
         assertEquals(CommandResult.Handled, r.controller.command("/compress --preview"))
         assertEquals("--preview", r.backend.calls.single().payload.str("focus"))
-        assertTrue((r.items.last() as ChatItem.System).text.startsWith("Vorschau, nichts geändert"))
+        assertTrue((r.items.last() as ChatItem.System).text.de().startsWith("Vorschau, nichts geändert"))
     }
 
     @Test
@@ -138,8 +138,8 @@ class CompressTest {
         val r = Rig(this)
         r.backend.snapshot = r.backend.snapshot.copy(running = true)
         r.controller.open("local-1")
-        assertEquals(CommandResult.Failed("Geht erst, wenn Kiro fertig ist"), r.controller.command("/compress"))
-        assertEquals(CommandResult.Failed("Geht erst, wenn Kiro fertig ist"), r.controller.compress())
+        assertEquals(CommandResult.Failed(msg(MsgId.COMPRESS_BUSY)), r.controller.command("/compress"))
+        assertEquals(CommandResult.Failed(msg(MsgId.COMPRESS_BUSY)), r.controller.compress())
         assertTrue(r.backend.calls.isEmpty())
         assertTrue(r.items.isEmpty())
     }
@@ -149,7 +149,7 @@ class CompressTest {
         val r = Rig(this)
         r.controller.open(null)
         assertEquals(CommandResult.Handled, r.controller.compress())
-        assertEquals("Nichts zu komprimieren, das Gespräch ist noch kurz", (r.items.single() as ChatItem.System).text)
+        assertEquals("Nichts zu komprimieren, das Gespräch ist noch kurz", ((r.items.single() as ChatItem.System).text).de())
         assertTrue(r.backend.calls.isEmpty())
         assertTrue(r.backend.log.none { it == "create" }) // no session just to say that
     }
@@ -162,15 +162,15 @@ class CompressTest {
         assertEquals(CommandResult.Handled, r.controller.command("/compress"))
         val a = r.items.last() as ChatItem.System
         assertTrue(a.isError)
-        assertFalse(a.text.contains("internal error", ignoreCase = true))
-        assertTrue(a.text.startsWith("Komprimieren fehlgeschlagen"))
+        assertFalse(a.text.de().contains("internal error", ignoreCase = true))
+        assertTrue(a.text.de().startsWith("Komprimieren fehlgeschlagen"))
 
         r.backend.script.add(RpcException(4001, "--aggressive is not supported here", null))
         r.controller.command("/compress --aggressive")
-        assertEquals("Komprimieren nicht möglich: --aggressive is not supported here", (r.items.last() as ChatItem.System).text)
+        assertEquals("Komprimieren nicht möglich: --aggressive is not supported here", ((r.items.last() as ChatItem.System).text).de())
 
         r.backend.script.add(NotConnectedException("offline"))
         r.controller.compress()
-        assertEquals("Keine Verbindung – Komprimieren fehlgeschlagen", (r.items.last() as ChatItem.System).text)
+        assertEquals("Keine Verbindung – Komprimieren fehlgeschlagen", ((r.items.last() as ChatItem.System).text).de())
     }
 }

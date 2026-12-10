@@ -1,5 +1,9 @@
 package app.kiro
 
+import app.kiro.i18n.text
+import androidx.compose.ui.res.stringResource
+import app.kiro.R
+import app.kiro.i18n.Lang
 import android.Manifest
 import android.content.Context
 import android.content.Intent
@@ -121,6 +125,9 @@ import java.io.File
 import java.util.UUID
 
 class MainActivity : FragmentActivity() {
+    /** The chosen app language (0.9.12) for this activity's resources; the system's own choice on its own for 13+. */
+    override fun attachBaseContext(newBase: android.content.Context) = super.attachBaseContext(app.kiro.i18n.Lang.wrap(newBase))
+
     private var requestedProfile by mutableStateOf<String?>(null)
 
     /** Shortcut / quick-settings tile asked for the talk mode; stays pending behind the app lock until it can start. */
@@ -297,7 +304,7 @@ private fun HomeRoot(
     }
     // Push: the notification permission is asked for once (Android 13+). A refusal is explained, never fatal.
     val askNotifications = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
-        if (!granted) scope.launch { snackbar.showSnackbar("Ohne Erlaubnis zeigt Kiro keine Benachrichtigungen. Nachrichten findest du trotzdem unter „Mitteilungen“.") }
+        if (!granted) scope.launch { snackbar.showSnackbar(Lang.s(R.string.main_notifications_refused)) }
     }
     LaunchedEffect(Unit) {
         val needs = Build.VERSION.SDK_INT >= 33 && container.settings.pushEnabled && !container.settings.notificationPermissionAsked &&
@@ -351,7 +358,7 @@ private fun HomeRoot(
     val askedActions by container.actions.asks.collectAsStateWithLifecycle()
     LaunchedEffect(Unit) {
         container.actions.notices.collect { n ->
-            val r = snackbar.showSnackbar(n.text, actionLabel = if (n.openDndSettings) "Einstellungen" else null)
+            val r = snackbar.showSnackbar(n.text, actionLabel = if (n.openDndSettings) Lang.s(R.string.home_menu_settings) else null)
             if (r == SnackbarResult.ActionPerformed && n.openDndSettings) openDndAccessSettings(context)
         }
     }
@@ -423,7 +430,7 @@ private fun HomeRoot(
         if (d.text.isBlank() && d.attachments.isEmpty()) return
         scope.launch {
             if (d.attachments.isEmpty() && Regex("^/[A-Za-z]").containsMatchIn(d.text.trimStart())) {
-                snackbar.showSnackbar(app.kiro.protocol.ScheduleText.COMMAND)
+                snackbar.showSnackbar(app.kiro.protocol.ScheduleText.COMMAND.text())
                 return@launch
             }
             // One budget for all photos, one after the other, off the main thread; an OutOfMemoryError ends here as a message (the draft stays).
@@ -440,14 +447,14 @@ private fun HomeRoot(
                     hub.clearDraft(profile)
                     d.attachments.forEach { container.attachments.cleanup(it) }
                     scheduleSheet = false
-                    snackbar.showSnackbar(app.kiro.protocol.ScheduleText.waiting(r.message, System.currentTimeMillis()).replaceFirstChar { it.uppercase() })
+                    snackbar.showSnackbar(app.kiro.protocol.ScheduleText.waiting(r.message, System.currentTimeMillis()).text().replaceFirstChar { it.uppercase() })
                     // Android 12+: the exact minute needs the user's permission. Asked once, ever; the overview keeps the way back.
                     if (!r.exact && Build.VERSION.SDK_INT >= 31 && !container.settings.exactAlarmAsked) {
                         container.settings.exactAlarmAsked = true
                         askExact = true
                     }
                 }
-                is app.kiro.schedule.MessageScheduler.Result.Past -> snackbar.showSnackbar(app.kiro.protocol.ScheduleText.PAST)
+                is app.kiro.schedule.MessageScheduler.Result.Past -> snackbar.showSnackbar(app.kiro.protocol.ScheduleText.PAST.text())
                 is app.kiro.schedule.MessageScheduler.Result.Failed -> snackbar.showSnackbar(r.text)
             }
         }
@@ -457,9 +464,9 @@ private fun HomeRoot(
         when (val r = container.scheduler.reschedule(id, at)) {
             is app.kiro.schedule.MessageScheduler.Result.Done -> {
                 rescheduleId = null
-                scope.launch { snackbar.showSnackbar(app.kiro.protocol.ScheduleText.waiting(r.message, System.currentTimeMillis()).replaceFirstChar { it.uppercase() }) }
+                scope.launch { snackbar.showSnackbar(app.kiro.protocol.ScheduleText.waiting(r.message, System.currentTimeMillis()).text().replaceFirstChar { it.uppercase() }) }
             }
-            is app.kiro.schedule.MessageScheduler.Result.Past -> scope.launch { snackbar.showSnackbar(app.kiro.protocol.ScheduleText.PAST) }
+            is app.kiro.schedule.MessageScheduler.Result.Past -> scope.launch { snackbar.showSnackbar(app.kiro.protocol.ScheduleText.PAST.text()) }
             is app.kiro.schedule.MessageScheduler.Result.Failed -> { rescheduleId = null; scope.launch { snackbar.showSnackbar(r.text) } }
         }
     }
@@ -479,10 +486,10 @@ private fun HomeRoot(
     fun deleteScheduled(id: String) {
         scope.launch {
             if (container.scheduler.delete(id)) {
-                val r = snackbar.showSnackbar("Geplante Nachricht gelöscht", duration = androidx.compose.material3.SnackbarDuration.Short)
+                val r = snackbar.showSnackbar(Lang.s(R.string.main_scheduled_deleted), duration = androidx.compose.material3.SnackbarDuration.Short)
                 if (r == SnackbarResult.ActionPerformed) Unit
             } else {
-                snackbar.showSnackbar("Die Nachricht ist schon weg (vielleicht eben gesendet).")
+                snackbar.showSnackbar(Lang.s(R.string.main_scheduled_gone))
             }
         }
     }
@@ -507,7 +514,7 @@ private fun HomeRoot(
             val live = hub.startLive(profile) // the same start "Hey Kiro" uses (ChatHub.startLive)
             liveProfile = profile
             startTalk()
-            live.notice?.let { snackbar.showSnackbar(it) }
+            live.notice?.let { snackbar.showSnackbar(it.text()) }
         }
     }
 
@@ -531,7 +538,7 @@ private fun HomeRoot(
     // The list is fetched when the drawer opens (never in the background): the newest chats are what the user came for.
     LaunchedEffect(drawer.currentValue, selected) { if (drawer.currentValue == DrawerValue.Open) hub.refreshSessions(selected) }
     LaunchedEffect(restartState) {
-        (restartState as? RestartState.Failed)?.let { snackbar.showSnackbar(it.text); session.restart.dismiss() }
+        (restartState as? RestartState.Failed)?.let { snackbar.showSnackbar(it.text.text()); session.restart.dismiss() }
     }
     var showModel by remember { mutableStateOf(false) }
 
@@ -540,7 +547,7 @@ private fun HomeRoot(
     val connected = connection is ConnectionState.Connected
     LaunchedEffect(selected, connected) { if (connected) { controller.loadCatalog(); controller.loadSlashCatalog() } }
     LaunchedEffect(screen.modelNotice) {
-        screen.modelNotice?.let { snackbar.showSnackbar(it); controller.dismissModelNotice() }
+        screen.modelNotice?.let { snackbar.showSnackbar(it.text()); controller.dismissModelNotice() }
     }
 
     fun stageAll(uris: List<Uri>) {
@@ -552,14 +559,14 @@ private fun HomeRoot(
                 try {
                     hub.addAttachment(selected, container.attachments.stage(u))
                 } catch (e: AttachmentTooLarge) {
-                    problems += e.message ?: "Datei ist zu groß"
+                    problems += e.message ?: Lang.s(R.string.main_file_too_large)
                 } catch (e: Exception) {
-                    problems += "Datei konnte nicht gelesen werden"
+                    problems += Lang.s(R.string.main_file_unreadable)
                 }
             }
             when {
                 problems.size == 1 -> Toast.makeText(context, problems[0], Toast.LENGTH_LONG).show()
-                problems.size > 1 -> Toast.makeText(context, "${problems.size} von ${uris.size} Dateien konnten nicht angehängt werden", Toast.LENGTH_LONG).show()
+                problems.size > 1 -> Toast.makeText(context, Lang.s(R.string.main_files_failed, problems.size, uris.size), Toast.LENGTH_LONG).show()
             }
         }
     }
@@ -577,7 +584,7 @@ private fun HomeRoot(
 
     // Compressing runs a summary model on the server (seconds to a minute): say so meanwhile, then the result is a line in the chat.
     suspend fun <T> compressHint(block: suspend () -> T): T {
-        val hint = scope.launch { snackbar.showSnackbar("Komprimiere …") }
+        val hint = scope.launch { snackbar.showSnackbar(Lang.s(R.string.main_compressing)) }
         try {
             return block()
         } finally {
@@ -608,12 +615,12 @@ private fun HomeRoot(
                     is CommandResult.Prefill -> { hub.setDraftText(selected, r.text); return@launch }
                     is CommandResult.Unknown -> {
                         hub.setDraftText(selected, text) // nothing was sent: the line stays for editing
-                        snackbar.showSnackbar("Unbekannter Befehl: /${r.name}")
+                        snackbar.showSnackbar(Lang.s(R.string.main_unknown_command, r.name))
                         return@launch
                     }
                     is CommandResult.Failed -> {
                         hub.setDraftText(selected, text)
-                        snackbar.showSnackbar(r.text)
+                        snackbar.showSnackbar(r.text.text())
                         return@launch
                     }
                 }
@@ -703,7 +710,7 @@ private fun HomeRoot(
         // inside it, over the list. The "Heute" card is no longer drawn here (code, data and the morning brief are untouched).
         ChatScreen(
             contact, screen, draft, container.media, actions, Modifier.fillMaxSize(),
-            modelChip = screen.chipText(catalogState.catalog), commands = slashState, queued = queued, scheduled = scheduledHere, focusRequest = focusRequest,
+            modelChip = screen.chipText(catalogState.catalog).text(), commands = slashState, queued = queued, scheduled = scheduledHere, focusRequest = focusRequest,
             findText = findText, findSession = findSession, onFindDone = { findText = null; findSession = null },
             showToolCalls = showToolCalls,
             topBar = {
@@ -719,7 +726,7 @@ private fun HomeRoot(
                     onCompress = {
                         scope.launch {
                             val r = compressHint { controller.compress() }
-                            if (r is CommandResult.Failed) snackbar.showSnackbar(r.text)
+                            if (r is CommandResult.Failed) snackbar.showSnackbar(r.text.text())
                         }
                     },
                 )
@@ -763,7 +770,7 @@ private fun HomeRoot(
                 },
                 onExactSettings = {
                     runCatching { context.startActivity(app.kiro.schedule.AndroidScheduleBackend.exactAlarmSettingsIntent(context)) }
-                        .onFailure { scope.launch { snackbar.showSnackbar("Die Einstellungen lassen sich nicht öffnen") } }
+                        .onFailure { scope.launch { snackbar.showSnackbar(Lang.s(R.string.main_settings_unavailable)) } }
                 },
             )
         }
@@ -829,7 +836,7 @@ private fun HomeRoot(
 
     if (scheduleSheet) {
         ScheduleSheet(
-            title = "Senden planen an ${contact.name}",
+            title = stringResource(R.string.main_schedule_to, contact.name),
             preview = draft.text.ifBlank { draft.attachments.joinToString { it.displayName } },
             onPick = { at -> planDraft(at) },
             onDismiss = { scheduleSheet = false },
@@ -839,7 +846,7 @@ private fun HomeRoot(
         val m = container.scheduled.find(id)
         if (m == null) rescheduleId = null
         else ScheduleSheet(
-            title = "Zeit ändern", preview = m.text.ifBlank { m.attachments.joinToString { it.displayName } },
+            title = stringResource(R.string.sched_change_time), preview = m.text.ifBlank { m.attachments.joinToString { it.displayName } },
             initialAtMs = m.dueAtMs,
             onPick = { at -> reschedule(id, at) },
             onDismiss = { rescheduleId = null },
@@ -863,10 +870,10 @@ private fun HomeRoot(
     if (confirmRestart) {
         AlertDialog(
             onDismissRequest = { confirmRestart = false },
-            title = { Text("Server neu starten?") },
-            text = { Text("Laufende Antworten brechen ab. Die App verbindet sich danach von selbst wieder.") },
-            confirmButton = { TextButton(onClick = { confirmRestart = false; session.restart.start() }) { Text("Neu starten", color = KiroColors.Danger) } },
-            dismissButton = { TextButton(onClick = { confirmRestart = false }) { Text("Abbrechen") } },
+            title = { Text(stringResource(R.string.main_restart_title)) },
+            text = { Text(stringResource(R.string.main_restart_text)) },
+            confirmButton = { TextButton(onClick = { confirmRestart = false; session.restart.start() }) { Text(stringResource(R.string.main_restart_confirm), color = KiroColors.Danger) } },
+            dismissButton = { TextButton(onClick = { confirmRestart = false }) { Text(stringResource(R.string.ui_cancel)) } },
         )
     }
 
@@ -982,11 +989,11 @@ private fun HomeRoot(
                     }
                 },
                 onTest = {
-                    if (container.talk.active) scope.launch { snackbar.showSnackbar("Gerade läuft ein Gespräch – der Test geht danach.") }
+                    if (container.talk.active) scope.launch { snackbar.showSnackbar(Lang.s(R.string.main_test_later)) }
                     else { showSettings = false; showWakeTest = true }
                 },
             ),
-            assist = AssistSettingsUi(onOpenAssistantSettings = { openFirst(context, AssistIntents.settingsIntents(context), "Die Einstellungen lassen sich nicht öffnen") }),
+            assist = AssistSettingsUi(onOpenAssistantSettings = { openFirst(context, AssistIntents.settingsIntents(context), Lang.s(R.string.main_settings_unavailable)) }),
             updates = UpdateUi(
                 installed = BuildConfig.VERSION_NAME, state = updateState, lastCheckAtMs = lastUpdateCheck,
                 onCheck = { updateDeferred = false; container.updates.checkNow() },
@@ -999,7 +1006,7 @@ private fun HomeRoot(
 
 /** App info: the page with "Berechtigungen" (microphone). */
 private fun openAppDetails(context: Context) {
-    openFirst(context, listOf(Intent(AndroidSettings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:${context.packageName}"))), "Die Einstellungen lassen sich nicht öffnen")
+    openFirst(context, listOf(Intent(AndroidSettings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:${context.packageName}"))), Lang.s(R.string.main_settings_unavailable))
 }
 
 /** The page where the user allows "Nicht stören" for Kiro; the app info if the phone has no such page. */
@@ -1008,7 +1015,7 @@ private fun openDndAccessSettings(context: Context) {
         Intent(AndroidSettings.ACTION_NOTIFICATION_POLICY_ACCESS_SETTINGS),
         Intent(AndroidSettings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:${context.packageName}")),
     )
-    openFirst(context, tries, "Die Einstellungen lassen sich nicht öffnen")
+    openFirst(context, tries, Lang.s(R.string.main_settings_unavailable))
 }
 
 /** App info (Akku → "Nicht eingeschränkt"); the list of battery-optimised apps if the device has no such page. */
@@ -1017,7 +1024,7 @@ private fun openBatterySettings(context: Context) {
         Intent(AndroidSettings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:${context.packageName}")),
         Intent(AndroidSettings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS),
     )
-    openFirst(context, tries, "Die Akku-Einstellungen lassen sich nicht öffnen")
+    openFirst(context, tries, Lang.s(R.string.main_battery_settings_unavailable))
 }
 
 private fun openNotificationSettings(context: Context) {
@@ -1025,7 +1032,7 @@ private fun openNotificationSettings(context: Context) {
         Intent(AndroidSettings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(AndroidSettings.EXTRA_APP_PACKAGE, context.packageName),
         Intent(AndroidSettings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:${context.packageName}")),
     )
-    openFirst(context, tries, "Die Einstellungen lassen sich nicht öffnen")
+    openFirst(context, tries, Lang.s(R.string.main_settings_unavailable))
 }
 
 /** No resolveActivity pre-check (package visibility makes it lie): try in order, report only if all fail. */
@@ -1044,18 +1051,18 @@ private fun openFirst(context: Context, intents: List<Intent>, failure: String) 
 /** "Hey Kiro" needs the microphone: the switch stays off after a refusal. */
 private suspend fun micRefusedForWake(context: Context, snackbar: SnackbarHostState) {
     val r = snackbar.showSnackbar(
-        "Für „Hey Kiro“ braucht Kiro das Mikrofon. Es hört nur auf das Wort; erst danach beginnt ein Gespräch.",
-        actionLabel = "Einstellungen",
+        Lang.s(R.string.main_mic_wake_refused),
+        actionLabel = Lang.s(R.string.home_menu_settings),
         duration = androidx.compose.material3.SnackbarDuration.Long,
     )
-    if (r == SnackbarResult.ActionPerformed) openFirst(context, listOf(Intent(AndroidSettings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:${context.packageName}"))), "Die Einstellungen lassen sich nicht öffnen")
+    if (r == SnackbarResult.ActionPerformed) openFirst(context, listOf(Intent(AndroidSettings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:${context.packageName}"))), Lang.s(R.string.main_settings_unavailable))
 }
 
 /** The microphone permission was refused: say why it is needed, and offer the Android settings (a second refusal is silent). */
 private suspend fun micRefused(context: Context, snackbar: SnackbarHostState) {
     val r = snackbar.showSnackbar(
-        "Zum Sprechen braucht Kiro das Mikrofon. Es ist nur offen, solange der Gesprächsmodus zu sehen ist.",
-        actionLabel = "Einstellungen",
+        Lang.s(R.string.main_mic_refused),
+        actionLabel = Lang.s(R.string.home_menu_settings),
         duration = androidx.compose.material3.SnackbarDuration.Long,
     )
     if (r == SnackbarResult.ActionPerformed) {
@@ -1064,7 +1071,7 @@ private suspend fun micRefused(context: Context, snackbar: SnackbarHostState) {
                 Intent(AndroidSettings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:${context.packageName}")).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
             )
         } catch (e: Exception) {
-            Toast.makeText(context, "Die Einstellungen lassen sich nicht öffnen", Toast.LENGTH_LONG).show()
+            Toast.makeText(context, Lang.s(R.string.main_settings_unavailable), Toast.LENGTH_LONG).show()
         }
     }
 }

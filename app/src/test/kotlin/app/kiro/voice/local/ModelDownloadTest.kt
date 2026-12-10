@@ -18,8 +18,13 @@ import java.io.IOException
 import java.io.InputStream
 import java.nio.file.Files
 import java.security.MessageDigest
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
 
 /** The download of a model: checks, resume, abort, and what ends up on disk. Everything with a fake network. */
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [34])
 class ModelDownloadTest {
     private lateinit var root: File
 
@@ -261,6 +266,8 @@ class ModelDownloadTest {
 
 /** The state machine behind the settings: Missing → Downloading → Ready / Failed, cancel, delete. */
 @OptIn(ExperimentalCoroutinesApi::class)
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [34])
 class SpeechModelManagerTest {
     private lateinit var root: File
 

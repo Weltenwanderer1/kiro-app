@@ -19,7 +19,8 @@ enum class CommandKind {
 }
 
 /** One entry of the suggestion list. [name] carries the slash. */
-data class SlashCommand(val name: String, val description: String, val kind: CommandKind, val usage: String? = null)
+/** [description] and [usage] are [UiText]: the app's own commands are messages in the app language, the server's are verbatim. */
+data class SlashCommand(val name: String, val description: UiText, val kind: CommandKind, val usage: UiText? = null)
 
 /** What a typed line means. */
 sealed interface SlashInput {
@@ -45,7 +46,7 @@ private val WORD = Regex("[A-Za-z0-9][A-Za-z0-9_:.-]*")
 /**
  * The command list of one profile (`commands.catalog`). The server lists every command it knows, but only some of
  * them can run through `slash.exec`: the registry marks the others `slash_exec:false` (`/model`, `/queue`, `/new` ...).
- * Those are known (so they are not "unbekannt") but not offered, except the two the app runs itself.
+ * Those are known (so they are not "unknown") but not offered, except the two the app runs itself.
  */
 class SlashCatalog(
     val offered: List<SlashCommand>,
@@ -62,25 +63,25 @@ class SlashCatalog(
     }
 
     /** Suggestions for what has been typed so far (`"/"` or `"/pl"`; text after the first space means "no list"). */
-    fun suggest(typed: String): List<SlashCommand> {
+    fun suggest(typed: String, textOf: (UiText) -> String = { (it as? UiText.Verbatim)?.text.orEmpty() }): List<SlashCommand> {
         val t = typed.trimStart()
         if (!t.startsWith("/") || t.any { it.isWhitespace() }) return emptyList()
         val q = t.substring(1).lowercase()
         if (q.isEmpty()) return offered
         val starts = offered.filter { it.name.substring(1).lowercase().startsWith(q) }
-        val inside = offered.filter { c -> c !in starts && (q in c.name.lowercase() || q in c.description.lowercase()) }
+        val inside = offered.filter { c -> c !in starts && (q in c.name.lowercase() || q in textOf(c.description).lowercase()) }
         return starts + inside
     }
 
     fun find(name: String): SlashCommand? = canonical(name).let { c -> offered.firstOrNull { it.name.substring(1).equals(c, true) } }
 
     companion object {
-        val NEW = SlashCommand("/new", "Neues Gespräch beginnen", CommandKind.LOCAL)
-        val RESTART = SlashCommand("/restart", "Server neu starten (laufende Antworten brechen ab)", CommandKind.LOCAL)
-        val QUEUE = SlashCommand("/queue", "Nachricht nach der laufenden Antwort senden", CommandKind.LOCAL, usage = "/queue <Nachricht>")
-        val COMPRESS = SlashCommand("/compress", "Gespräch komprimieren (Verlauf zusammenfassen)", CommandKind.LOCAL, usage = "/compress [Thema]")
+        val NEW = SlashCommand("/new", msg(MsgId.SLASH_NEW), CommandKind.LOCAL)
+        val RESTART = SlashCommand("/restart", msg(MsgId.SLASH_RESTART), CommandKind.LOCAL)
+        val QUEUE = SlashCommand("/queue", msg(MsgId.SLASH_QUEUE), CommandKind.LOCAL, usage = msg(MsgId.SLASH_USAGE_QUEUE))
+        val COMPRESS = SlashCommand("/compress", msg(MsgId.SLASH_COMPRESS), CommandKind.LOCAL, usage = msg(MsgId.SLASH_USAGE_COMPRESS))
         /** Hermes' own `/update` is a terminal command (hidden here), so the app runs it over the dashboard routes: [HermesUpdateTracker]. */
-        val UPDATE = SlashCommand("/update", "Hermes auf dem Server aktualisieren", CommandKind.LOCAL)
+        val UPDATE = SlashCommand("/update", msg(MsgId.SLASH_UPDATE), CommandKind.LOCAL)
         val LOCAL: List<SlashCommand> = listOf(NEW, RESTART, QUEUE, COMPRESS, UPDATE)
 
         /** Names the app answers itself, aliases `reset` and `q` included. */
@@ -121,7 +122,7 @@ class SlashCatalog(
                 val offer = isSkill || m == null || m.bool("slash_exec") == true
                 if (!offer) continue
                 val (text, usage) = splitUsage(desc)
-                offered += SlashCommand(name, text, if (isSkill) CommandKind.SKILL else CommandKind.SERVER, usage)
+                offered += SlashCommand(name, verbatim(text), if (isSkill) CommandKind.SKILL else CommandKind.SERVER, usage?.let { verbatim(it) })
             }
             // Runnable but not in the palette's lists (`/status`, `/context`, `/approve` ...: the desktop files them elsewhere):
             // Telegram offers them, so do we, with the name alone. Aliases (`/ctx`, `/v`) stay out; their target is listed.
@@ -131,7 +132,7 @@ class SlashCatalog(
                 if (key in seen || key in skills || m.bool("slash_exec") != true || m.str("desktop") != null) continue
                 if (aliases[bare]?.let { it != bare } == true) continue
                 seen += key
-                offered += SlashCommand(key, "", CommandKind.SERVER)
+                offered += SlashCommand(key, verbatim(""), CommandKind.SERVER)
             }
             meta.keys.forEach { known += it.removePrefix("/").lowercase() }
             known += LOCAL.map { it.name.substring(1) }
@@ -151,7 +152,7 @@ class SlashCatalog(
 /** What a command run by the gateway answered (`slash.exec` and `command.dispatch` share the shapes). */
 sealed interface SlashOutcome {
     /** Text to show (`type:"exec"`, `"plugin"`, or the bare `{output}` of older gateways). */
-    data class Output(val text: String, val warning: String? = null) : SlashOutcome
+    data class Output(val text: UiText, val warning: String? = null) : SlashOutcome
 
     /** A prompt to run as a normal turn (`type:"send"` or `"skill"`). [display] is what the user bubble shows. */
     data class Turn(val message: String, val display: String?, val notice: String?) : SlashOutcome
@@ -169,7 +170,7 @@ sealed interface SlashOutcome {
                 "send", "skill" -> Turn(o.str("message").orEmpty(), o.str("display")?.takeIf { it.isNotBlank() }, notice)
                 "prefill" -> Prefill(o.str("message").orEmpty(), notice)
                 "alias" -> Alias(o.str("target").orEmpty())
-                else -> Output(o.str("output")?.takeIf { it.isNotBlank() } ?: "(keine Ausgabe)", o.str("warning")?.takeIf { it.isNotBlank() })
+                else -> Output(o.str("output")?.takeIf { it.isNotBlank() }?.let { verbatim(it) } ?: msg(MsgId.NO_OUTPUT), o.str("warning")?.takeIf { it.isNotBlank() })
             }
         }
     }
@@ -199,8 +200,8 @@ sealed interface CommandResult {
     data class Prefill(val text: String) : CommandResult
 
     /** Nothing was done (no connection ...): the line goes back into the composer, [text] says why. */
-    data class Failed(val text: String) : CommandResult
+    data class Failed(val text: UiText) : CommandResult
 }
 
 /** State of the per-profile command list (cached for the process, "Neu laden" possible). */
-data class SlashCatalogState(val catalog: SlashCatalog? = null, val loading: Boolean = false, val error: String? = null)
+data class SlashCatalogState(val catalog: SlashCatalog? = null, val loading: Boolean = false, val error: UiText? = null)

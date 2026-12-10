@@ -12,12 +12,12 @@ data class LiveModelChoice(
     val explicit: ModelOption? get() = if (provider != null && model != null) ModelOption(provider, model) else null
 }
 
-/** What a live start does with the choice: the model to pick ([option] null = the profile's own default), the depth, and a short German hint. */
+/** What a live start does with the choice: the model to pick ([option] null = the profile's own default), the depth, and a short hint. */
 data class LiveModelResolution(
     val option: ModelOption?,
     val effort: String,
     /** Set when the saved model is gone from the server: shown once as a snackbar and in the settings. */
-    val notice: String? = null,
+    val notice: UiText? = null,
 )
 
 object LiveModel {
@@ -51,18 +51,20 @@ object LiveModel {
         if (saved != null) {
             val found = options(catalog).firstOrNull { it.id == saved.id && catalog.sameProvider(it.provider, saved.provider) }
             return if (found != null) LiveModelResolution(found, effort)
-            else LiveModelResolution(null, effort, "„${ModelNames.shortName(saved.id)}“ gibt es am Server nicht mehr – das Live-Gespräch nutzt das Standardmodell.")
+            else LiveModelResolution(null, effort, msg(MsgId.LIVE_MODEL_GONE, ModelNames.shortName(saved.id)))
         }
         val haiku = defaultHaiku(catalog)
         return if (haiku != null) LiveModelResolution(haiku, effort)
-        else LiveModelResolution(null, effort, "Haiku gibt es am Server nicht mehr – das Live-Gespräch nutzt das Standardmodell.")
+        else LiveModelResolution(null, effort, msg(MsgId.LIVE_HAIKU_GONE))
     }
 
     /** One line for the settings: what a live conversation will use, or why it falls back. */
-    fun summary(catalog: ModelCatalog?, choice: LiveModelChoice): String {
+    fun summary(catalog: ModelCatalog?, choice: LiveModelChoice): UiText {
         val r = resolve(catalog, choice)
-        val depth = if (r.effort == ModelNames.EFFORT_OFF) "Denken aus" else "Denktiefe ${ModelNames.effortChoiceLabel(r.effort).lowercase()}"
-        val model = r.option?.let { ModelNames.displayName(it.id) } ?: catalog?.default?.let { "Standard (${ModelNames.displayName(it.id)})" } ?: "Standardmodell"
-        return "$model · $depth"
+        val depth = if (r.effort == ModelNames.EFFORT_OFF) msg(MsgId.THINKING_OFF) else msg(MsgId.THINKING_DEPTH, ModelNames.effortLabel(r.effort))
+        val model = r.option?.let { ModelNames.displayName(it.id) }
+            ?: catalog?.default?.let { msg(MsgId.MODEL_DEFAULT_NAMED, ModelNames.displayName(it.id)) }
+            ?: msg(MsgId.MODEL_DEFAULT)
+        return msg(MsgId.LIVE_SUMMARY, model, depth)
     }
 }

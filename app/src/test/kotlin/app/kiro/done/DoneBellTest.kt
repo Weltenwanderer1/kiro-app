@@ -1,5 +1,6 @@
 package app.kiro.done
 
+import app.kiro.protocol.verbatim
 import app.kiro.protocol.ChatItem
 import app.kiro.protocol.ChatScreenState
 import app.kiro.protocol.ChatState
@@ -15,10 +16,15 @@ import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
 import java.time.ZoneId
 import java.time.ZonedDateTime
 
 /** The bell's wiring: seen live = never in the bell, finished elsewhere = in the bell at once. */
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [34])
 @OptIn(ExperimentalCoroutinesApi::class)
 class DoneBellTest {
     private val zone = ZoneId.of("Europe/Vienna")
@@ -111,7 +117,7 @@ class DoneBellTest {
 
     @Test fun aChatOnlyReadHereAndASessionlessChatAreNeverReported() = runTest(UnconfinedTestDispatcher()) {
         val r = rig()
-        val tg = MutableStateFlow(ChatScreenState(chat = ChatState(running = true), sessionId = "tg", readOnly = ReadOnlyChat("tg", "T", "Telegram")))
+        val tg = MutableStateFlow(ChatScreenState(chat = ChatState(running = true), sessionId = "tg", readOnly = ReadOnlyChat("tg", verbatim("T"), verbatim("Telegram"))))
         r.bell.watch("default", tg)
         tg.value = tg.value.copy(chat = ChatState(items = listOf(ChatItem.Assistant("m", "Hallo", false)), running = false))
         val fresh = MutableStateFlow(ChatScreenState(chat = ChatState(running = true), sessionId = null))

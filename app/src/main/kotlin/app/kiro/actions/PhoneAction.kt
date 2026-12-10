@@ -1,5 +1,7 @@
 package app.kiro.actions
 
+import app.kiro.R
+import app.kiro.i18n.Lang
 import app.kiro.protocol.GatewayJson
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonNull
@@ -27,7 +29,7 @@ enum class MediaCmd(val wire: String) {
     }
 }
 
-/** Weekdays of an alarm, German short names as the server sends them. */
+/** Weekdays of an alarm. The wire values are the German short names the server sends (the parser keeps accepting exactly those); [ActionText.weekdayName] shows them in the app language. */
 enum class Weekday(val wire: String) {
     Mo("mo"), Di("di"), Mi("mi"), Do("do"), Fr("fr"), Sa("sa"), So("so");
 
@@ -98,7 +100,7 @@ object ActionParser {
     fun parse(text: String): ParsedAction = try {
         read(text)
     } catch (e: Exception) {
-        ParsedAction.Invalid("nicht lesbar")
+        ParsedAction.Invalid(Lang.s(R.string.act_invalid_unreadable))
     }
 
     private fun bad(reason: String) = ParsedAction.Invalid(reason)
@@ -108,17 +110,17 @@ object ActionParser {
             GatewayJson.parseToJsonElement(text.trim()) as? JsonObject
         } catch (e: Exception) {
             null
-        } ?: return bad("kein JSON-Objekt")
+        } ?: return bad(Lang.s(R.string.act_invalid_no_json))
 
         val version = (root["v"] as? JsonPrimitive)?.takeIf { !it.isString }?.longOrNull
-        if (version != VERSION) return bad("Version ${version ?: "?"} wird nicht unterstützt")
-        val id = root.string("id")?.takeIf { it.isNotBlank() && it.length <= MAX_ID } ?: return bad("id fehlt")
-        val type = root.string("type") ?: return bad("Typ fehlt")
-        val created = root.number("created") ?: return bad("created fehlt")
-        val expires = root.number("expires") ?: return bad("expires fehlt")
-        val params = root["params"] as? JsonObject ?: return bad("params fehlt")
+        if (version != VERSION) return bad(Lang.s(R.string.act_invalid_version, version?.toString() ?: "?"))
+        val id = root.string("id")?.takeIf { it.isNotBlank() && it.length <= MAX_ID } ?: return bad(Lang.s(R.string.act_invalid_no_id))
+        val type = root.string("type") ?: return bad(Lang.s(R.string.act_invalid_no_type))
+        val created = root.number("created") ?: return bad(Lang.s(R.string.act_invalid_no_created))
+        val expires = root.number("expires") ?: return bad(Lang.s(R.string.act_invalid_no_expires))
+        val params = root["params"] as? JsonObject ?: return bad(Lang.s(R.string.act_invalid_no_params))
 
-        val action = action(type, params) ?: return bad("Parameter von „$type“ ungültig")
+        val action = action(type, params) ?: return bad(Lang.s(R.string.act_invalid_params, type))
         return ParsedAction.Valid(ActionEnvelope(id, created, expires, action))
     }
 

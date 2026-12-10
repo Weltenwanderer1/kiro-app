@@ -66,7 +66,7 @@ class LiveModelProbe {
             // catalogue + filter
             c.loadCatalog()
             val cat = c.catalog.value.catalog
-            assertNotNull(c.catalog.value.error, cat)
+            assertNotNull(c.catalog.value.error?.debug(), cat)
             note("catalogue: default=${cat!!.defaultModel}@${cat.defaultProvider}; groups=${cat.groups.map { "${it.slug}(${it.main.size}+${it.more.size})" }}")
             assertEquals(listOf("claude-subscription-directsdk-experimental", "mistral"), cat.groups.map { it.slug })
             val mistral = cat.groups.first { it.slug == "mistral" }

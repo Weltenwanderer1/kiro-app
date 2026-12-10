@@ -228,7 +228,7 @@ class ChatControllerTest {
         val c2 = ChatController("default", failing, backgroundScope, r.events, r.connection)
         c2.open("local-1")
         c2.answer(card, "ja")
-        assertTrue(c2.state.value.error!!.contains("nicht mehr offen"))
+        assertTrue(c2.state.value.error!!.de().contains("nicht mehr offen"))
     }
 
     @Test
@@ -245,7 +245,7 @@ class ChatControllerTest {
             listOf(delta(4, "\\n3", 3), ev("message.complete", """{"text":"1\n2\n3","status":"complete","outcome":"completed"}""", 5)),
             snapshotRequired = false, truncated = false,
         )
-        r.connection.value = ConnectionState.Waiting(1, 1000, "wifi weg")
+        r.connection.value = ConnectionState.Waiting(1, 1000, verbatim("wifi weg"))
         runCurrent()
         r.connection.value = ConnectionState.Connected(2)
         runCurrent()

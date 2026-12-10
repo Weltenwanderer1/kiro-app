@@ -1,5 +1,6 @@
 package app.kiro.outbox
 
+import app.kiro.protocol.verbatim
 import android.content.Context
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.isFocused
@@ -33,7 +34,7 @@ import org.robolectric.annotation.Config
 
 /** The bubbles of the offline queue and the widget's "Schreiben" focus, as the chat shows them. */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [34], qualifiers = "w411dp-h891dp-xxhdpi")
+@Config(sdk = [34], qualifiers = "de-w411dp-h891dp-xxhdpi")
 class OutboxUiTest {
     @get:Rule val compose = createComposeRule()
 
@@ -45,7 +46,7 @@ class OutboxUiTest {
     )
 
     private fun q(id: String, text: String, status: QueueStatus = QueueStatus.WAITING, error: String? = null, files: List<QueuedAttachment> = emptyList()) =
-        QueuedMessage(id, "default", "s1", text, files, 1L, status, error)
+        QueuedMessage(id, "default", "s1", text, files, 1L, status, error?.let { verbatim(it) })
 
     private fun show(queued: List<QueuedMessage>, focusRequest: Int = 0) = compose.setContent {
         val ctx = ApplicationProvider.getApplicationContext<Context>()

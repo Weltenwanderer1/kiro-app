@@ -1,5 +1,6 @@
 package app.kiro
 
+import app.kiro.i18n.text
 import app.kiro.attach.DraftAttachment
 import app.kiro.done.DoneBell
 import app.kiro.data.Settings
@@ -171,7 +172,7 @@ class ChatHub(
 
     /** "Hier weitermachen" in a read-only chat: a fresh app chat whose composer starts with the short reference. */
     fun continueHere(profile: String) {
-        scope.launch { controller(profile).continueFromReadOnly()?.let { setDraftText(profile, it) } }
+        scope.launch { controller(profile).continueFromReadOnly()?.let { setDraftText(profile, it.text()) } }
     }
 
     /** Deleting the chat that is open leaves an empty draft behind instead of a dead screen. */

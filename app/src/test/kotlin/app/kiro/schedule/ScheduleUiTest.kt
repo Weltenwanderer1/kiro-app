@@ -1,5 +1,6 @@
 package app.kiro.schedule
 
+import app.kiro.i18n.text
 import android.content.Context
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
@@ -36,7 +37,7 @@ import java.time.ZoneId
 
 /** "Senden planen" as the user touches it: tap sends, hold plans; the sheet refuses the past; planned messages show and offer their four actions. */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [34], qualifiers = "w411dp-h891dp-xxhdpi")
+@Config(sdk = [34], qualifiers = "de-w411dp-h891dp-xxhdpi")
 class ScheduleUiTest {
     @get:Rule val compose = createComposeRule()
 
@@ -117,7 +118,7 @@ class ScheduleUiTest {
         sheet(now = { now })
         now = at(13, 30) // the sheet stayed open: "in 1 Stunde" (13:00) is over
         compose.onNodeWithText("In 1 Stunde").performClick()
-        compose.onNodeWithText(ScheduleText.PAST).assertIsDisplayed()
+        compose.onNodeWithText(ScheduleText.PAST.text()).assertIsDisplayed()
         assertTrue("nothing was handed over", log.none { it.startsWith("pick") })
     }
 

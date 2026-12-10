@@ -1,5 +1,7 @@
 package app.kiro.update
 
+import app.kiro.i18n.Lang
+import app.kiro.R
 import app.kiro.dist.DistException
 import app.kiro.dist.DistHttp
 import kotlinx.coroutines.CancellationException
@@ -112,7 +114,7 @@ class UpdateManager(
         if (busy()) return
         val url = base()?.let { app.kiro.dist.DistEndpoint.latest(it) }
         if (url == null) {
-            if (manual) _state.value = UpdateState.Failed("Die Server-Adresse ist unbrauchbar")
+            if (manual) _state.value = UpdateState.Failed(Lang.s(R.string.sys_update_bad_address))
             return
         }
         val before = _state.value
@@ -133,14 +135,14 @@ class UpdateManager(
                         _state.value = UpdateState.UpToDate
                     }
                     UpdateCheck.Unusable ->
-                        _state.value = if (manual) UpdateState.Failed("Der Server liefert keine brauchbare Versionsangabe") else before.quiet()
+                        _state.value = if (manual) UpdateState.Failed(Lang.s(R.string.sys_update_no_version)) else before.quiet()
                 }
             } catch (e: CancellationException) {
                 throw e
             } catch (e: DistException) {
-                _state.value = if (manual) UpdateState.Failed(e.message ?: "Prüfung fehlgeschlagen") else before.quiet()
+                _state.value = if (manual) UpdateState.Failed(e.message ?: Lang.s(R.string.sys_update_check_failed)) else before.quiet()
             } catch (e: Exception) {
-                _state.value = if (manual) UpdateState.Failed("Prüfung fehlgeschlagen") else before.quiet()
+                _state.value = if (manual) UpdateState.Failed(Lang.s(R.string.sys_update_check_failed)) else before.quiet()
             }
         }
     }
@@ -178,7 +180,7 @@ class UpdateManager(
         } ?: return
         val url = base()?.let { app.kiro.dist.DistEndpoint.apk(it, info.apk) }
         if (url == null) {
-            _state.value = UpdateState.Failed("Die Server-Adresse ist unbrauchbar", info)
+            _state.value = UpdateState.Failed(Lang.s(R.string.sys_update_bad_address), info)
             return
         }
         installWhenReady = installAfter
@@ -194,7 +196,7 @@ class UpdateManager(
                 val digest = MessageDigest.getInstance("SHA-256")
                 val written = http().open(url) { r ->
                     val declared = r.body.contentLength()
-                    if (declared >= 0 && declared != info.size) throw DistException("Die Datei hat nicht die angekündigte Größe – nichts installiert.")
+                    if (declared >= 0 && declared != info.size) throw DistException(Lang.s(R.string.sys_update_reject_size))
                     var total = 0L
                     var lastReport = 0L
                     r.body.byteStream().use { input ->
@@ -205,7 +207,7 @@ class UpdateManager(
                                 if (n < 0) break
                                 total += n
                                 // More than announced: stop at once, nothing more is written to the phone.
-                                if (total > info.size) throw DistException("Die Datei ist größer als angekündigt – nichts installiert.")
+                                if (total > info.size) throw DistException(Lang.s(R.string.sys_update_too_big))
                                 digest.update(buf, 0, n)
                                 out.write(buf, 0, n)
                                 if (total - lastReport >= REPORT_EVERY) {
@@ -242,10 +244,10 @@ class UpdateManager(
             } catch (e: DistException) {
                 withContext(kotlinx.coroutines.NonCancellable) { runCatching { part.delete(); apk.delete() } }
                 // A user's cancel closes the connection: the read that fails because of it is no failure.
-                _state.value = if (isActive) UpdateState.Failed(e.message ?: "Download fehlgeschlagen", info) else UpdateState.Available(info)
+                _state.value = if (isActive) UpdateState.Failed(e.message ?: Lang.s(R.string.sys_update_download_failed), info) else UpdateState.Available(info)
             } catch (e: Exception) {
                 withContext(kotlinx.coroutines.NonCancellable) { runCatching { part.delete(); apk.delete() } }
-                _state.value = if (isActive) UpdateState.Failed("Download fehlgeschlagen", info) else UpdateState.Available(info)
+                _state.value = if (isActive) UpdateState.Failed(Lang.s(R.string.sys_update_download_failed), info) else UpdateState.Available(info)
             }
         }
     }
@@ -266,7 +268,7 @@ class UpdateManager(
         scope.launch {
             try {
                 val verdict = withContext(io) {
-                    if (!s.file.exists()) return@withContext Verdict.Rejected(Reject.UNREADABLE, "Die heruntergeladene Datei ist weg – nichts installiert.")
+                    if (!s.file.exists()) return@withContext Verdict.Rejected(Reject.UNREADABLE, Lang.s(R.string.sys_update_file_gone))
                     verify(s.info, s.file, s.file.length(), hashOf(s.file))
                 }
                 when (verdict) {
@@ -279,7 +281,7 @@ class UpdateManager(
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                _state.value = UpdateState.Failed("Die Installation konnte nicht gestartet werden", s.info)
+                _state.value = UpdateState.Failed(Lang.s(R.string.sys_update_install_failed), s.info)
             }
         }
     }

@@ -7,6 +7,8 @@ import android.os.Bundle
 import android.provider.Settings
 import android.widget.Toast
 import app.kiro.KiroApplication
+import app.kiro.R
+import app.kiro.i18n.Lang
 
 /**
  * The target of "Ausführen" in an action notification: a see-through Activity that runs the action and finishes at once.
@@ -15,6 +17,9 @@ import app.kiro.KiroApplication
  * works even if the process was killed meanwhile; the engine validates it again (age, duplicates) before anything runs.
  */
 class ActionActivity : Activity() {
+    /** The chosen app language (0.9.12) for this activity's resources; the system's own choice on its own for 13+. */
+    override fun attachBaseContext(newBase: android.content.Context) = super.attachBaseContext(Lang.wrap(newBase))
+
     private var done = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -40,12 +45,12 @@ class ActionActivity : Activity() {
         val raw = i?.getStringExtra(ActionReceiver.EXTRA_RAW).orEmpty()
         if (id.isBlank() || raw.isBlank()) return
         // The phone is locked or the app's own lock would ask: nothing runs, the question stays open. Nobody sees the app here.
-        if (container.actions.isBlocked()) { toast("Erst entsperren, dann noch einmal tippen"); return }
+        if (container.actions.isBlocked()) { toast(Lang.s(R.string.act_toast_unlock_first)); return }
         when (val r = container.actions.approve(id, raw, AndroidPhone(this))) {
             is ActionOutcome.Done -> toast(r.text)
             is ActionOutcome.Failed -> toast(r.text)
             ActionOutcome.NeedsDndAccess -> {
-                toast("„Nicht stören“-Zugriff fehlt – bitte Kiro erlauben")
+                toast(Lang.s(R.string.act_toast_dnd_access))
                 openDndSettings()
             }
             null -> Unit // run before, declined or expired: the inbox says which

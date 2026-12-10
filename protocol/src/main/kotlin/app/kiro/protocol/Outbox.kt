@@ -47,8 +47,8 @@ data class QueuedMessage(
     val attachments: List<QueuedAttachment>,
     val createdAtMs: Long,
     val status: QueueStatus = QueueStatus.WAITING,
-    /** Why the last try was refused by the server (short German text); null while it just waits for the connection. */
-    val error: String? = null,
+    /** Why the last try was refused by the server (a short text); null while it just waits for the connection. */
+    val error: UiText? = null,
     /**
      * 0.9.4: the time the user planned this message for ("Senden planen"); null for an ordinary queued message. Such a message is
      * [QueueStatus.FORCED] from the moment it is due: it is never held back for its age, because the wait was the user's wish.
@@ -185,7 +185,7 @@ sealed interface DeliveryResult {
     data object Offline : DeliveryResult
 
     /** The gateway or the attachment refused: stay in the queue, [text] says why. */
-    data class Failed(val text: String) : DeliveryResult
+    data class Failed(val text: UiText) : DeliveryResult
 }
 
 /**

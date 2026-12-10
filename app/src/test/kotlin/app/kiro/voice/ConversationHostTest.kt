@@ -14,9 +14,14 @@ import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
 
 /** The conversation outside the screen: start, listen again, and every way it ends. Microphone, speaker, chat and system are fakes. */
 @OptIn(ExperimentalCoroutinesApi::class)
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [34])
 class ConversationHostTest {
     private class FakeChat : VoiceChat {
         override val state: StateFlow<ChatScreenState> = MutableStateFlow(ChatScreenState())

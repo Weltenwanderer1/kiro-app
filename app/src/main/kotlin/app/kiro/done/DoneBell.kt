@@ -1,5 +1,8 @@
 package app.kiro.done
 
+import app.kiro.i18n.text
+import app.kiro.R
+import app.kiro.i18n.Lang
 import app.kiro.protocol.ChatItem
 import app.kiro.protocol.ChatScreenState
 import app.kiro.protocol.SessionRow
@@ -150,8 +153,8 @@ class DoneBell(
         val known = notes.value[key]
         if (known != null && now - known.atMs < SAME_TURN_MS) return
         val shownTitle = title?.takeIf { it.isNotBlank() }
-            ?: latestRows[profile]?.firstOrNull { it.id == sessionId }?.displayTitle
-            ?: "Neues Gespräch"
+            ?: latestRows[profile]?.firstOrNull { it.id == sessionId }?.displayTitle?.text()
+            ?: Lang.s(R.string.home_menu_new_chat)
         notes.update { it + (key to DoneNote(profile, sessionId, shownTitle, first, now)) }
         if (foreground) _notices.tryEmit(DoneNotice(profile, sessionId, shownTitle))
     }

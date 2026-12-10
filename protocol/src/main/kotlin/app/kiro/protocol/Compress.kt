@@ -28,27 +28,28 @@ sealed interface CompressResult {
     /** The summary would not have been shorter than what it replaces; the chat is unchanged. */
     data object Refused : CompressResult
 
-    /** The short German line for the chat. Never the server's English text. */
-    fun text(): String = when (this) {
-        is Done -> buildString {
-            append("Komprimiert")
-            if (messagesBefore != null && messagesAfter != null) append(": $messagesBefore → $messagesAfter Nachrichten")
-            if (tokensBefore != null && tokensAfter != null) {
-                append(if (messagesBefore != null && messagesAfter != null) ", " else ": ")
-                append("ca. ${kTokens(tokensBefore)} → ${kTokens(tokensAfter)} Tokens")
+    /** The short line for the chat, as a typed text. Never the server's English text. */
+    fun text(): UiText = when (this) {
+        is Done -> {
+            val base = when {
+                messagesBefore != null && messagesAfter != null && tokensBefore != null && tokensAfter != null ->
+                    msg(MsgId.COMPRESS_DONE_MSGS_TOKENS, messagesBefore, messagesAfter, kTokens(tokensBefore), kTokens(tokensAfter))
+                messagesBefore != null && messagesAfter != null -> msg(MsgId.COMPRESS_DONE_MSGS, messagesBefore, messagesAfter)
+                tokensBefore != null && tokensAfter != null -> msg(MsgId.COMPRESS_DONE_TOKENS, kTokens(tokensBefore), kTokens(tokensAfter))
+                else -> msg(MsgId.COMPRESS_DONE)
             }
-            if (fallbackUsed) append(" (vereinfachte Zusammenfassung)")
+            if (fallbackUsed) msg(MsgId.COMPRESS_FALLBACK, base) else base
         }
-        Noop -> "Nichts zu komprimieren, das Gespräch ist noch kurz"
-        Aborted -> "Komprimieren abgebrochen, das Gespräch ist unverändert"
-        Refused -> "Nicht komprimiert: Die Zusammenfassung wäre nicht kürzer, das Gespräch ist unverändert"
+        Noop -> msg(MsgId.COMPRESS_NOOP)
+        Aborted -> msg(MsgId.COMPRESS_ABORTED)
+        Refused -> msg(MsgId.COMPRESS_REFUSED)
         is Preview ->
-            if (head == null) "Vorschau, nichts geändert:\n" + lines.joinToString("\n")
-            else buildString {
-                append("Vorschau, nichts geändert: ")
-                append(if (total != null) "$head von $total Nachrichten würden komprimiert" else "$head Nachrichten würden komprimiert")
-                if (tail != null && tail > 0) append(", die letzten $tail bleiben")
-                if (tokens != null) append(" (ca. ${kTokens(tokens)} Tokens im Kontext)")
+            if (head == null) msg(MsgId.COMPRESS_PREVIEW_LINES, lines.joinToString("\n"))
+            else {
+                var line = if (total != null) msg(MsgId.COMPRESS_PREVIEW_OF, head, total) else msg(MsgId.COMPRESS_PREVIEW, head)
+                if (tail != null && tail > 0) line = msg(MsgId.COMPRESS_PREVIEW_TAIL, line, tail)
+                if (tokens != null) line = msg(MsgId.COMPRESS_PREVIEW_TOKENS, line, kTokens(tokens))
+                line
             }
     }
 

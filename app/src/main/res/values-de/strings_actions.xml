@@ -1,0 +1,149 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Phone actions (0.4+): status labels of the inbox -->
+    <string name="act_status_pending">Wartet auf dich</string>
+    <string name="act_status_done">Ausgeführt</string>
+    <string name="act_status_declined">Abgelehnt</string>
+    <string name="act_status_expired">Abgelaufen</string>
+    <string name="act_status_failed">Fehlgeschlagen</string>
+    <string name="act_status_ignored">Ignoriert</string>
+    <string name="act_status_invalid">Ungültig</string>
+
+    <!-- Titles -->
+    <string name="act_title_timer">Timer</string>
+    <string name="act_title_alarm">Wecker</string>
+    <string name="act_title_navigate">Navigation</string>
+    <string name="act_title_open_app">App öffnen</string>
+    <string name="act_title_torch">Taschenlampe</string>
+    <string name="act_title_media">Wiedergabe</string>
+    <string name="act_title_open_url">Link öffnen</string>
+    <string name="act_title_dial">Telefonnummer wählen</string>
+    <string name="act_title_sms">SMS-Entwurf</string>
+    <string name="act_title_dnd">Nicht stören</string>
+
+    <!-- What Kiro asks -->
+    <string name="act_ask_timer">Timer %1$s%2$s stellen</string>
+    <string name="act_ask_alarm">Wecker auf %1$s%2$s%3$s stellen</string>
+    <string name="act_ask_navigate_drive">Navigation mit dem Auto nach %1$s starten</string>
+    <string name="act_ask_navigate_walk">Navigation zu Fuß nach %1$s starten</string>
+    <string name="act_ask_navigate_transit">Navigation mit Öffis nach %1$s starten</string>
+    <string name="act_ask_navigate_bike">Navigation mit dem Rad nach %1$s starten</string>
+    <string name="act_ask_open_app">App „%1$s“ öffnen</string>
+    <string name="act_ask_torch_on">Taschenlampe einschalten</string>
+    <string name="act_ask_torch_off">Taschenlampe ausschalten</string>
+    <string name="act_ask_media">Wiedergabe: %1$s</string>
+    <string name="act_ask_open_url">Diesen Link im Browser öffnen:\n%1$s</string>
+    <string name="act_ask_dial">Das Wählfeld mit %1$s öffnen (es wird nicht angerufen)</string>
+    <string name="act_ask_sms">SMS-Entwurf an %1$s öffnen (es wird nichts gesendet):\n„%2$s“</string>
+    <string name="act_ask_dnd_on">„Nicht stören“ einschalten</string>
+    <string name="act_ask_dnd_on_for">„Nicht stören“ einschalten für %1$s</string>
+    <string name="act_ask_dnd_off">„Nicht stören“ ausschalten</string>
+
+    <!-- The result line after it ran -->
+    <string name="act_done_timer">⏱ Timer %1$s%2$s gestellt</string>
+    <string name="act_done_alarm">⏰ Wecker %1$s%2$s%3$s gestellt</string>
+    <string name="act_done_navigate">🧭 Navigation nach %1$s gestartet</string>
+    <string name="act_done_open_app">App „%1$s“ geöffnet</string>
+    <string name="act_done_torch_on">🔦 Taschenlampe an</string>
+    <string name="act_done_torch_off">🔦 Taschenlampe aus</string>
+    <string name="act_done_media">⏯ Wiedergabe: %1$s</string>
+    <string name="act_done_open_url">Link geöffnet</string>
+    <string name="act_done_dial">Wählfeld mit %1$s geöffnet</string>
+    <string name="act_done_sms">SMS-Entwurf an %1$s geöffnet</string>
+    <string name="act_done_dnd_on">„Nicht stören“ ist an</string>
+    <string name="act_done_dnd_on_for">„Nicht stören“ ist an (%1$s)</string>
+    <string name="act_done_dnd_off">„Nicht stören“ ist aus</string>
+
+    <!-- What the inbox keeps of an action -->
+    <string name="act_summary_open_url">Link öffnen: %1$s</string>
+    <string name="act_summary_sms">SMS-Entwurf an %1$s</string>
+
+    <!-- Pieces -->
+    <string name="act_quoted">„%1$s“</string>
+    <string name="act_unit_hours">%1$d h</string>
+    <string name="act_unit_minutes">%1$d min</string>
+    <string name="act_unit_seconds">%1$d s</string>
+    <string name="act_media_play">Abspielen</string>
+    <string name="act_media_pause">Pause</string>
+    <string name="act_media_next">Nächster Titel</string>
+    <string name="act_media_prev">Voriger Titel</string>
+    <string name="act_weekday_mo">Mo</string>
+    <string name="act_weekday_di">Di</string>
+    <string name="act_weekday_mi">Mi</string>
+    <string name="act_weekday_do">Do</string>
+    <string name="act_weekday_fr">Fr</string>
+    <string name="act_weekday_sa">Sa</string>
+    <string name="act_weekday_so">So</string>
+
+    <!-- Inbox lines written by the action engine -->
+    <string name="act_inbox_title">Kiro-Aktion: %1$s</string>
+    <string name="act_inbox_title_plain">Kiro-Aktion</string>
+    <string name="act_inbox_discarded">Verworfen: %1$s</string>
+    <string name="act_inbox_too_late">%1$s – zu spät angekommen</string>
+    <string name="act_inbox_disabled">%1$s – „Handy-Aktionen erlauben“ ist aus</string>
+    <string name="act_inbox_declined">%1$s – abgelehnt</string>
+    <string name="act_inbox_expired">%1$s – abgelaufen</string>
+    <string name="act_inbox_dnd_missing">%1$s – „Nicht stören“-Zugriff fehlt (Einstellungen → Kiro erlauben)</string>
+
+    <!-- Short notices (snackbar) -->
+    <string name="act_notice_locked">Erst entsperren</string>
+    <string name="act_notice_expired">Die Aktion ist abgelaufen</string>
+    <string name="act_notice_dnd_access">„Nicht stören“-Zugriff fehlt</string>
+
+    <!-- Why a message was discarded -->
+    <string name="act_invalid_unreadable">nicht lesbar</string>
+    <string name="act_invalid_no_json">kein JSON-Objekt</string>
+    <string name="act_invalid_version">Version %1$s wird nicht unterstützt</string>
+    <string name="act_invalid_no_id">id fehlt</string>
+    <string name="act_invalid_no_type">Typ fehlt</string>
+    <string name="act_invalid_no_created">created fehlt</string>
+    <string name="act_invalid_no_expires">expires fehlt</string>
+    <string name="act_invalid_no_params">params fehlt</string>
+    <string name="act_invalid_params">Parameter von „%1$s“ ungültig</string>
+
+    <!-- Failures -->
+    <string name="act_fail_generic">%1$s ging nicht</string>
+    <string name="act_fail_torch">Die Taschenlampe lässt sich nicht schalten</string>
+    <string name="act_fail_media">Die Wiedergabe lässt sich nicht steuern</string>
+    <string name="act_fail_dnd">„Nicht stören“ lässt sich nicht schalten</string>
+    <string name="act_fail_app_open">App „%1$s“ lässt sich nicht öffnen</string>
+    <string name="act_fail_app_not_found">App „%1$s“ nicht gefunden</string>
+    <string name="act_fail_app_ambiguous">App „%1$s“ ist nicht eindeutig</string>
+    <string name="act_fail_no_clock">Keine Uhr-App gefunden</string>
+    <string name="act_fail_no_maps">Keine Karten-App gefunden</string>
+    <string name="act_fail_no_browser">Kein Browser gefunden</string>
+    <string name="act_fail_no_phone">Keine Telefon-App gefunden</string>
+    <string name="act_fail_no_messages">Keine Nachrichten-App gefunden</string>
+
+    <!-- Toasts of the invisible activity behind the notification button -->
+    <string name="act_toast_unlock_first">Erst entsperren, dann noch einmal tippen</string>
+    <string name="act_toast_dnd_access">„Nicht stören“-Zugriff fehlt – bitte Kiro erlauben</string>
+
+    <!-- The action notification -->
+    <string name="act_notif_public">Kiro hat eine Aktion</string>
+    <string name="act_notif_title">Kiro möchte etwas tun</string>
+    <string name="act_notif_run">Ausführen</string>
+    <string name="act_notif_decline">Ablehnen</string>
+
+    <!-- Android Auto / reply notification -->
+    <string name="car_user_name">Ich</string>
+    <string name="car_reply_label">Antwort an %1$s</string>
+    <string name="car_action_reply">Antworten</string>
+    <string name="car_action_read">Gelesen</string>
+    <string name="car_public_new_message">Neue Nachricht von %1$s</string>
+    <string name="car_failed">Das hat nicht geklappt: %1$s</string>
+    <string name="car_only_code">Die Antwort besteht nur aus Code oder einer Tabelle. Schau sie dir in der App an.</string>
+    <string name="car_code_in_app">Code und Tabellen siehst du in der App.</string>
+    <string name="car_rest_in_app">Den Rest findest du in der App.</string>
+
+    <!-- Media -->
+    <string name="media_size_bytes">%1$d Bytes</string>
+    <string name="media_open_with">Öffnen mit</string>
+    <string name="media_share">Teilen</string>
+    <string name="media_no_app">Keine App zum Öffnen gefunden</string>
+    <string name="media_allow_install">Bitte „Kiro“ erlauben, Apps zu installieren – dann nochmal tippen</string>
+    <string name="media_installer_missing">Installer nicht gefunden</string>
+    <string name="media_not_signed_in">Nicht angemeldet</string>
+    <string name="media_download_incomplete">Download unvollständig (%1$d von %2$d Bytes)</string>
+    <string name="media_save_failed">Datei konnte nicht gespeichert werden</string>
+</resources>

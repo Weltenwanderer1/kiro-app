@@ -1,5 +1,8 @@
 package app.kiro.attach
 
+import app.kiro.i18n.text
+import app.kiro.i18n.Lang
+import app.kiro.R
 import app.kiro.protocol.OutgoingAttachment
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -79,14 +82,14 @@ object ImageBudget {
 sealed interface Prepared {
     data class Ok(val items: List<OutgoingAttachment>) : Prepared
 
-    /** Not prepared; [text] is the German message for the user. The draft stays as it was. */
+    /** Not prepared; [text] is the message for the user (chosen language). The draft stays as it was. */
     data class Failed(val text: String) : Prepared
 }
 
 object PrepareText {
-    const val TOO_BIG = app.kiro.protocol.TOO_MANY_IMAGES
-    const val UNREADABLE = "Anhang konnte nicht vorbereitet werden"
-    const val TOO_MANY_PHOTOS = "Hermes nimmt höchstens 10 Fotos pro Nachricht – bitte aufteilen"
+    val TOO_BIG: String get() = app.kiro.protocol.TOO_MANY_IMAGES.text()
+    val UNREADABLE: String get() = Lang.s(R.string.attach_prepare_failed)
+    val TOO_MANY_PHOTOS: String get() = Lang.s(R.string.attach_too_many_photos, AttachmentPolicy.MAX_PHOTOS)
 }
 
 /**

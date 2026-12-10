@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="share_label">An Kiro senden</string>
+    <string name="shortcut_talk_short">Sprechen</string>
+    <string name="shortcut_talk_long">Mit Kiro sprechen</string>
+    <string name="shortcut_crash_short">Absturzbericht</string>
+    <string name="shortcut_crash_long">Absturzbericht anzeigen</string>
+    <string name="widget_description">Mit Kiro reden oder schreiben – zeigt nur, wie viele neue Mitteilungen warten.</string>
+    <string name="widget_talk">Reden</string>
+    <string name="widget_write">Schreiben</string>
+    <string name="widget_talk_description">Mit Kiro reden</string>
+    <string name="widget_write_description">An Kiro schreiben</string>
+    <string name="widget_count_none">Keine neuen Mitteilungen</string>
+    <string name="queue_sent_title">Nachrichten gesendet</string>
+    <string name="language_title">App-Sprache</string>
+    <string name="language_system">Systemstandard</string>
+</resources>

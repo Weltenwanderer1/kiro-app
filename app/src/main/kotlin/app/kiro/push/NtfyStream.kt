@@ -1,5 +1,10 @@
 package app.kiro.push
 
+import app.kiro.i18n.text
+import app.kiro.i18n.Lang
+import app.kiro.R
+import androidx.annotation.StringRes
+import app.kiro.protocol.uiText
 import app.kiro.protocol.isVpnRequired
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
@@ -26,11 +31,20 @@ sealed interface PushStatus {
     data object Connecting : PushStatus
     data object Connected : PushStatus
 
-    /** No network / no Tailscale: quiet waiting, the next try starts in [retryInMs]. */
-    data class Waiting(val reason: String, val retryInMs: Long) : PushStatus
+    /** No network / no Tailscale: quiet waiting, the next try starts in [retryInMs]. [reason] is worded when it is read (chosen language). */
+    data class Waiting(val why: WaitReason, val retryInMs: Long) : PushStatus {
+        val reason: String get() = Lang.s(why.text)
+    }
 
     /** The server answered but refused (HTTP [code]); still retrying on the ladder. */
     data class Failed(val code: Int, val retryInMs: Long) : PushStatus
+}
+
+/** Why the stream waits; the words come from resources. */
+enum class WaitReason(@StringRes val text: Int) {
+    NO_NETWORK(R.string.push_wait_network),
+    VPN_OFF(R.string.push_wait_vpn),
+    BAD_URL(R.string.push_wait_bad_url),
 }
 
 /**
@@ -106,14 +120,14 @@ class NtfyStream(
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Throwable) {
-                Outcome.Ended(null, e.message ?: "Verbindung verloren", e.isVpnRequired())
+                Outcome.Ended(null, e.uiText(app.kiro.protocol.msg(app.kiro.protocol.MsgId.CONNECTION_LOST)).text(), e.isVpnRequired())
             }
             if (outcome is Outcome.Ended && (outcome.openMs ?: 0) >= stableAfterMs) attempt = 1
             val wait = backoff.delayFor(attempt)
             publish(when (outcome) {
                 is Outcome.Http -> PushStatus.Failed(outcome.code, wait)
-                is Outcome.BadUrl -> PushStatus.Waiting("Server-Adresse ungültig", wait)
-                is Outcome.Ended -> PushStatus.Waiting(if (outcome.vpn) "Tailscale ist aus" else "wartet auf Netz", wait)
+                is Outcome.BadUrl -> PushStatus.Waiting(WaitReason.BAD_URL, wait)
+                is Outcome.Ended -> PushStatus.Waiting(if (outcome.vpn) WaitReason.VPN_OFF else WaitReason.NO_NETWORK, wait)
             })
             withTimeoutOrNull(wait) { nudges.receive() }
         }
@@ -165,7 +179,7 @@ class NtfyStream(
             }
             return Outcome.Ended(openedAt?.let { clock() - it }, "Verbindung beendet", vpn = false)
         } catch (e: Throwable) {
-            return Outcome.Ended(openedAt?.let { clock() - it }, e.message ?: "Verbindung verloren", e.isVpnRequired())
+            return Outcome.Ended(openedAt?.let { clock() - it }, e.uiText(app.kiro.protocol.msg(app.kiro.protocol.MsgId.CONNECTION_LOST)).text(), e.isVpnRequired())
         }
     }
 }

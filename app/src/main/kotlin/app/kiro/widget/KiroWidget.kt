@@ -1,5 +1,6 @@
 package app.kiro.widget
 
+import app.kiro.i18n.Lang
 import android.app.PendingIntent
 import android.appwidget.AppWidgetManager
 import android.appwidget.AppWidgetProvider
@@ -28,11 +29,8 @@ object WriteIntent {
  * on a lock screen. This is the single place where widget text is made, and it takes nothing but the count.
  */
 object WidgetText {
-    fun countLine(unread: Int): String = when {
-        unread <= 0 -> "Keine neuen Mitteilungen"
-        unread == 1 -> "1 neue Mitteilung"
-        else -> "$unread neue Mitteilungen"
-    }
+    fun countLine(unread: Int): String =
+        if (unread <= 0) Lang.s(R.string.widget_count_none) else Lang.n(R.plurals.widget_count, unread)
 }
 
 /** The sizes the widget is drawn for, and which of them show the count line ("ab 3 Spalten"). */
@@ -75,6 +73,9 @@ object KiroWidget {
             // A widget that cannot be drawn is not worth the app.
         }
     }
+
+    /** Draws every placed widget again from the stored count (after a language switch the texts change, the number does not). */
+    fun refresh(context: Context) = refresh(context, WidgetCount(context.applicationContext).unread)
 
     /** minSdk is 31: the launcher gets every variant and picks the one that fits the real size, also while the user resizes. */
     fun build(context: Context, unread: Int): RemoteViews {

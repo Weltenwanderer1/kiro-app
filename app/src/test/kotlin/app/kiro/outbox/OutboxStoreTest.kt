@@ -1,5 +1,6 @@
 package app.kiro.outbox
 
+import app.kiro.protocol.verbatim
 import app.kiro.data.SecureBox
 import app.kiro.protocol.OutgoingAttachment
 import app.kiro.protocol.QueueStatus
@@ -36,7 +37,7 @@ class OutboxStoreTest {
     @After fun tearDown() { dir.deleteRecursively() }
 
     private fun msg(id: String, text: String, session: String? = "s1", files: List<QueuedAttachment> = emptyList(), status: QueueStatus = QueueStatus.WAITING, error: String? = null) =
-        QueuedMessage(id, "default", session, text, files, 1_700_000_000_000, status, error)
+        QueuedMessage(id, "default", session, text, files, 1_700_000_000_000, status, error?.let { verbatim(it) })
 
     @Test fun theQueueFileRoundTripsAndNeverHoldsPlainText() {
         val file = File(dir, "outbox.bin")

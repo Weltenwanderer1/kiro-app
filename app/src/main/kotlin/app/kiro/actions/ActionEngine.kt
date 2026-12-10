@@ -1,5 +1,7 @@
 package app.kiro.actions
 
+import app.kiro.R
+import app.kiro.i18n.Lang
 import app.kiro.push.Inbox
 import app.kiro.push.InboxItem
 import app.kiro.push.NtfyMessage
@@ -69,7 +71,7 @@ class ActionEngine(
         try {
             sweepExpired()
             when (val p = ActionParser.parse(m.message)) {
-                is ParsedAction.Invalid -> note(m, "Kiro-Aktion", "Verworfen: ${p.reason}", ActionStatus.Invalid, 0)
+                is ParsedAction.Invalid -> note(m, Lang.s(R.string.act_inbox_title_plain), Lang.s(R.string.act_inbox_discarded, p.reason), ActionStatus.Invalid, 0)
                 is ParsedAction.Valid -> valid(m, p.envelope)
             }
         } catch (e: Exception) {
@@ -81,11 +83,11 @@ class ActionEngine(
         val a = env.action
         if (!ledger.receive(env.id)) return // the same action twice: the first one counts
         if (expired(env.expires)) {
-            note(m, title(a), "${ActionText.summary(a)} – zu spät angekommen", ActionStatus.Expired, env.expires)
+            note(m, title(a), Lang.s(R.string.act_inbox_too_late, ActionText.summary(a)), ActionStatus.Expired, env.expires)
             return
         }
         when (ActionPolicy.decide(a, visible = visible(), enabled = enabled(), direct = direct())) {
-            ActionDecision.Ignore -> note(m, title(a), "${ActionText.summary(a)} – „Handy-Aktionen erlauben“ ist aus", ActionStatus.Ignored, env.expires)
+            ActionDecision.Ignore -> note(m, title(a), Lang.s(R.string.act_inbox_disabled, ActionText.summary(a)), ActionStatus.Ignored, env.expires)
             ActionDecision.RunNow -> {
                 note(m, title(a), ActionText.summary(a), ActionStatus.Pending, env.expires)
                 finish(m.id, env, phone)
@@ -112,7 +114,7 @@ class ActionEngine(
     /** "Ausführen" of a notification (or any other holder of the original message) on [on]: re-checked in full, runs at most once. */
     fun approve(inboxId: String, raw: String, on: PhoneControl = phone): ActionOutcome? = try {
         if (blockedWhileLocked()) null else when (val p = ActionParser.parse(raw)) {
-            is ParsedAction.Invalid -> { update(inboxId, ActionStatus.Invalid, "Verworfen: ${p.reason}"); null }
+            is ParsedAction.Invalid -> { update(inboxId, ActionStatus.Invalid, Lang.s(R.string.act_inbox_discarded, p.reason)); null }
             is ParsedAction.Valid -> finish(inboxId, p.envelope, on)
         }
     } catch (e: Exception) {
@@ -124,7 +126,7 @@ class ActionEngine(
 
     private fun blockedWhileLocked(): Boolean {
         if (!locked()) return false
-        _notices.tryEmit(ActionNotice("Erst entsperren", ok = false))
+        _notices.tryEmit(ActionNotice(Lang.s(R.string.act_notice_locked), ok = false))
         return true
     }
 
@@ -139,7 +141,7 @@ class ActionEngine(
                 notifier.cancel(inboxId)
                 return // already run or declined
             }
-            update(inboxId, ActionStatus.Declined, env?.action?.let { "${ActionText.summary(it)} – abgelehnt" })
+            update(inboxId, ActionStatus.Declined, env?.action?.let { Lang.s(R.string.act_inbox_declined, ActionText.summary(it)) })
             notifier.cancel(inboxId)
         } catch (e: Exception) {
             // nothing
@@ -177,7 +179,7 @@ class ActionEngine(
 
     // ---- inside ----
 
-    private fun title(a: PhoneAction) = "Kiro-Aktion: ${ActionText.title(a)}"
+    private fun title(a: PhoneAction) = Lang.s(R.string.act_inbox_title, ActionText.title(a))
 
     private fun note(m: NtfyMessage, title: String, text: String, status: ActionStatus, expires: Long) {
         val time = if (m.time > 0) m.time else nowSec()
@@ -192,9 +194,9 @@ class ActionEngine(
     private fun finish(inboxId: String, env: ActionEnvelope, on: PhoneControl): ActionOutcome? {
         val a = env.action
         if (expired(env.expires)) {
-            update(inboxId, ActionStatus.Expired, "${ActionText.summary(a)} – abgelaufen")
+            update(inboxId, ActionStatus.Expired, Lang.s(R.string.act_inbox_expired, ActionText.summary(a)))
             notifier.cancel(inboxId)
-            _notices.tryEmit(ActionNotice("Die Aktion ist abgelaufen", ok = false))
+            _notices.tryEmit(ActionNotice(Lang.s(R.string.act_notice_expired), ok = false))
             return null
         }
         if (!ledger.settle(env.id)) {
@@ -213,8 +215,8 @@ class ActionEngine(
                 _notices.tryEmit(ActionNotice(outcome.text, ok = false))
             }
             ActionOutcome.NeedsDndAccess -> {
-                update(inboxId, ActionStatus.Failed, "${ActionText.summary(a)} – „Nicht stören“-Zugriff fehlt (Einstellungen → Kiro erlauben)")
-                _notices.tryEmit(ActionNotice("„Nicht stören“-Zugriff fehlt", ok = false, openDndSettings = true))
+                update(inboxId, ActionStatus.Failed, Lang.s(R.string.act_inbox_dnd_missing, ActionText.summary(a)))
+                _notices.tryEmit(ActionNotice(Lang.s(R.string.act_notice_dnd_access), ok = false, openDndSettings = true))
             }
         }
         return outcome

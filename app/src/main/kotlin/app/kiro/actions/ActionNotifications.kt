@@ -14,12 +14,14 @@ import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
 import app.kiro.MainActivity
 import app.kiro.R
+import app.kiro.i18n.Lang
 import app.kiro.push.PushChannels
 
 /** "Kiro hat eine Aktion": what the lock screen shows (nothing but this line) and what the buttons do. */
 object ActionNotificationFactory {
-    const val PUBLIC_TEXT = "Kiro hat eine Aktion"
-    const val TITLE = "Kiro möchte etwas tun"
+    /** What the lock screen shows, and the notification title; resolved in the active language when asked. */
+    val PUBLIC_TEXT: String get() = Lang.s(R.string.act_notif_public)
+    val TITLE: String get() = Lang.s(R.string.act_notif_title)
 
     /** One id per inbox entry, apart from the report notifications. */
     fun notificationId(inboxId: String) = ("act:$inboxId").hashCode()
@@ -33,7 +35,7 @@ object ActionNotificationFactory {
             .putExtra(ActionReceiver.EXTRA_INBOX_ID, inboxId)
             .putExtra(ActionReceiver.EXTRA_RAW, raw)
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_NO_ANIMATION)
-        val run = NotificationCompat.Action.Builder(0, "Ausführen", PendingIntent.getActivity(context, code, runIntent, flags))
+        val run = NotificationCompat.Action.Builder(0, Lang.s(R.string.act_notif_run), PendingIntent.getActivity(context, code, runIntent, flags))
             .setAuthenticationRequired(true) // on the lock screen: unlock first
             .build()
 
@@ -59,7 +61,7 @@ object ActionNotificationFactory {
                 .setComponent(ComponentName(context, ActionReceiver::class.java))
                 .putExtra(ActionReceiver.EXTRA_INBOX_ID, inboxId)
                 .putExtra(ActionReceiver.EXTRA_RAW, raw)
-            b.addAction(NotificationCompat.Action.Builder(0, "Ablehnen", PendingIntent.getBroadcast(context, code + 2, declineIntent, flags)).build())
+            b.addAction(NotificationCompat.Action.Builder(0, Lang.s(R.string.act_notif_decline), PendingIntent.getBroadcast(context, code + 2, declineIntent, flags)).build())
         }
         val left = expiresSec * 1000 - nowMs
         if (left > 0) b.setTimeoutAfter(left)

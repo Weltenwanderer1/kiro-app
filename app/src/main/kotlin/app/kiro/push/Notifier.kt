@@ -1,5 +1,7 @@
 package app.kiro.push
 
+import app.kiro.i18n.text
+import app.kiro.i18n.Lang
 import android.Manifest
 import android.annotation.SuppressLint
 import android.app.Notification
@@ -46,7 +48,7 @@ object PushChannels {
     /** Kiro's replies as a conversation (0.9.3): high importance, because Android Auto only shows and reads messages of at least normal importance. */
     const val REPLIES = "push_replies"
 
-    /** Idempotent; Android keeps the user's changes to an existing channel. */
+    /** Idempotent and callable again (after a language switch): Android keeps the user's changes to an existing channel and only renames it. */
     fun create(context: Context) {
         val nm = context.getSystemService(NotificationManager::class.java) ?: return
         fun channel(id: String, name: String, importance: Int, text: String, badge: Boolean) =
@@ -57,11 +59,11 @@ object PushChannels {
             }
         nm.createNotificationChannels(
             listOf(
-                channel(STATUS, "Verbindung", NotificationManager.IMPORTANCE_MIN, "Dauer-Hinweis „Kiro verbunden“. Kann ausgeblendet werden.", false),
-                channel(REPORTS, "Berichte", NotificationManager.IMPORTANCE_DEFAULT, "Nachrichten von Kiro und „Kiro ist fertig“.", true),
-                channel(IMPORTANT, "Wichtig", NotificationManager.IMPORTANCE_HIGH, "Wichtige Nachrichten und „braucht dich“.", true),
-                channel(ACTIONS, "Aktionen", NotificationManager.IMPORTANCE_HIGH, "Aktionen, die Kiro am Handy ausführen möchte (Timer, Navigation, Entwürfe …).", true),
-                channel(REPLIES, "Antworten", NotificationManager.IMPORTANCE_HIGH, "Kiros Antworten, wenn die App im Hintergrund ist. Android Auto liest sie vor, du antwortest per Sprache.", true),
+                channel(STATUS, Lang.s(R.string.push_channel_status_name), NotificationManager.IMPORTANCE_MIN, Lang.s(R.string.push_channel_status_desc), false),
+                channel(REPORTS, Lang.s(R.string.push_channel_reports_name), NotificationManager.IMPORTANCE_DEFAULT, Lang.s(R.string.push_channel_reports_desc), true),
+                channel(IMPORTANT, Lang.s(R.string.push_channel_important_name), NotificationManager.IMPORTANCE_HIGH, Lang.s(R.string.push_channel_important_desc), true),
+                channel(ACTIONS, Lang.s(R.string.push_channel_actions_name), NotificationManager.IMPORTANCE_HIGH, Lang.s(R.string.push_channel_actions_desc), true),
+                channel(REPLIES, Lang.s(R.string.push_channel_replies_name), NotificationManager.IMPORTANCE_HIGH, Lang.s(R.string.push_channel_replies_desc), true),
             ),
         )
     }
@@ -69,7 +71,8 @@ object PushChannels {
 
 /** Builds the notifications. Every one that can carry content hides it on the lock screen (private + a plain public version). */
 object NotificationFactory {
-    const val PUBLIC_TEXT_KIRO = "Neue Nachricht von Kiro"
+    /** The fixed lock-screen headline of a message from Kiro (resolved on use, so it follows the chosen language). */
+    val PUBLIC_TEXT_KIRO: String get() = Lang.s(R.string.push_public_kiro)
     private const val PRIORITY_IMPORTANT = 4
 
     fun channelFor(priority: Int) = if (priority >= PRIORITY_IMPORTANT) PushChannels.IMPORTANT else PushChannels.REPORTS
@@ -108,12 +111,12 @@ object NotificationFactory {
         val tap = openApp(context, MainActivity.intentFor(context, profile), TURN_REQUEST + indexOf(profile))
         return NotificationCompat.Builder(context, PushChannels.IMPORTANT)
             .setSmallIcon(R.drawable.ic_stat_kiro)
-            .setContentTitle("$name braucht dich")
-            .setContentText("Eine Freigabe oder Rückfrage wartet.")
+            .setContentTitle(Lang.s(R.string.push_needs_you_title, name))
+            .setContentText(Lang.s(R.string.push_needs_you_text))
             .setCategory(NotificationCompat.CATEGORY_MESSAGE)
             .setAutoCancel(true)
             .setContentIntent(tap)
-            .also { hideOnLockScreen(it, context, PushChannels.IMPORTANT, "Neue Nachricht von $name") }
+            .also { hideOnLockScreen(it, context, PushChannels.IMPORTANT, Lang.s(R.string.push_public_from, name)) }
             .build()
     }
 
@@ -139,11 +142,11 @@ object NotificationFactory {
         val tap = openApp(context, Intent(context, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP), QUEUE_REQUEST)
         return NotificationCompat.Builder(context, PushChannels.REPORTS)
             .setSmallIcon(R.drawable.ic_stat_kiro)
-            .setContentTitle(if (count == 1) "1 Nachricht gesendet" else "$count Nachrichten gesendet")
+            .setContentTitle(Lang.n(R.plurals.push_queue_sent, count))
             .setCategory(NotificationCompat.CATEGORY_STATUS)
             .setAutoCancel(true)
             .setContentIntent(tap)
-            .also { hideOnLockScreen(it, context, PushChannels.REPORTS, "Nachrichten gesendet") }
+            .also { hideOnLockScreen(it, context, PushChannels.REPORTS, Lang.s(R.string.queue_sent_title)) }
             .build()
     }
 
@@ -156,12 +159,12 @@ object NotificationFactory {
         val tap = openApp(context, MainActivity.intentFor(context, profile), SCHEDULED_REQUEST + indexOf(profile))
         return NotificationCompat.Builder(context, PushChannels.REPORTS)
             .setSmallIcon(R.drawable.ic_stat_kiro)
-            .setContentTitle(if (late) "Geplante Nachricht an $name verspätet gesendet" else "Geplante Nachricht an $name gesendet")
-            .setContentText(app.kiro.protocol.ScheduleText.sentNote(dueAtMs, sentAtMs, late))
+            .setContentTitle(Lang.s(if (late) R.string.push_scheduled_sent_late_title else R.string.push_scheduled_sent_title, name))
+            .setContentText(app.kiro.protocol.ScheduleText.sentNote(dueAtMs, sentAtMs, late).text())
             .setCategory(NotificationCompat.CATEGORY_STATUS)
             .setAutoCancel(true)
             .setContentIntent(tap)
-            .also { hideOnLockScreen(it, context, PushChannels.REPORTS, "Geplante Nachricht gesendet") }
+            .also { hideOnLockScreen(it, context, PushChannels.REPORTS, Lang.s(R.string.push_scheduled_sent_public)) }
             .build()
     }
 
@@ -170,12 +173,12 @@ object NotificationFactory {
         val tap = openApp(context, MainActivity.intentFor(context, profile), SCHEDULED_REQUEST + indexOf(profile))
         return NotificationCompat.Builder(context, PushChannels.IMPORTANT)
             .setSmallIcon(R.drawable.ic_stat_kiro)
-            .setContentTitle("Geplante Nachricht an $name nicht gesendet")
+            .setContentTitle(Lang.s(R.string.push_scheduled_stuck_title, name))
             .setContentText(reason)
             .setCategory(NotificationCompat.CATEGORY_STATUS)
             .setAutoCancel(true)
             .setContentIntent(tap)
-            .also { hideOnLockScreen(it, context, PushChannels.IMPORTANT, "Geplante Nachricht nicht gesendet") }
+            .also { hideOnLockScreen(it, context, PushChannels.IMPORTANT, Lang.s(R.string.push_scheduled_stuck_public)) }
             .build()
     }
 

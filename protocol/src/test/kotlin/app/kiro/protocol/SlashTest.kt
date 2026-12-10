@@ -118,8 +118,8 @@ class SlashTest {
         // `/queue` is registered with slash_exec false: the app offers and runs it itself (once, not twice).
         assertEquals(1, names.count { it == "/queue" })
         val queue = c.offered.first { it.name == "/queue" }
-        assertEquals("Nachricht nach der laufenden Antwort senden", queue.description)
-        assertEquals("/queue <Nachricht>", queue.usage)
+        assertEquals("Nachricht nach der laufenden Antwort senden", queue.description.de())
+        assertEquals("/queue <Nachricht>", queue.usage.de())
         assertEquals("queue", c.canonical("q"))
         assertEquals("queue", c.canonical("Q"))
         assertTrue(c.isKnown("q"))
@@ -132,8 +132,8 @@ class SlashTest {
         assertTrue(c.isKnown("reset"))
         // The "(usage: ...)" tail of the description moves to its own field.
         val title = c.offered.first { it.name == "/title" }
-        assertEquals("Set a title for the current session", title.description)
-        assertEquals("/title [name]", title.usage)
+        assertEquals("Set a title for the current session", title.description.de())
+        assertEquals("/title [name]", title.usage.de())
     }
 
     @Test
@@ -224,7 +224,7 @@ class SlashTest {
         // The answer is exactly what the gateway produced.
         val bubble = r.items.single() as ChatItem.System
         assertEquals("/status", bubble.title)
-        assertTrue(bubble.text.startsWith("📊 **Hermes Gateway Status**"))
+        assertTrue(bubble.text.de().startsWith("📊 **Hermes Gateway Status**"))
         assertFalse(bubble.isError)
         assertEquals(listOf("exec:/status"), r.backend.sent)
         assertTrue(r.backend.submitted.isEmpty())
@@ -249,7 +249,7 @@ class SlashTest {
         assertEquals(listOf("exec:/nonsense_xyz"), r.backend.sent) // the real 4001 unsupported_command answer
         // and a command the gateway does run still works
         assertEquals(CommandResult.Handled, r.controller.command("/usage"))
-        assertEquals("No usage data available for this session.", (r.items.last() as ChatItem.System).text)
+        assertEquals("No usage data available for this session.", ((r.items.last() as ChatItem.System).text).de())
     }
 
     @Test
@@ -285,7 +285,7 @@ class SlashTest {
 
     @Test
     fun updateIsALocalCommandThatNeverReachesTheModelOrTheChat() = runTest {
-        assertEquals(SlashCommand("/update", "Hermes auf dem Server aktualisieren", CommandKind.LOCAL), SlashCatalog.UPDATE)
+        assertEquals(SlashCommand("/update", msg(MsgId.SLASH_UPDATE), CommandKind.LOCAL), SlashCatalog.UPDATE)
         assertEquals("/update", catalogOfFixture().suggest("/upd").first().name) // names that start with it come first
         assertEquals(listOf("/update"), SlashCatalog.EMPTY.suggest("/upd").map { it.name })
         for (cat in listOf(catalogOfFixture(), null)) {
@@ -354,7 +354,7 @@ class SlashTest {
         for (line in listOf("/queue", "/queue   ", "/q")) {
             val res = r.controller.command(line)
             assertTrue(res is CommandResult.Failed)
-            assertTrue((res as CommandResult.Failed).text.startsWith("Benutzung: /queue"))
+            assertTrue((res as CommandResult.Failed).text.de().startsWith("Benutzung: /queue"))
         }
         assertTrue(r.backend.submitted.isEmpty())
         assertTrue(r.backend.sent.isEmpty())
@@ -407,7 +407,7 @@ class SlashTest {
         assertEquals(1, r.backend.submitted.size)
         assertTrue(r.backend.submitted.single().startsWith("[/plan — plan mode]"))
         val items = r.items
-        assertEquals("Planning: Antworte nur mit dem Wort OK", (items[0] as ChatItem.System).text)
+        assertEquals("Planning: Antworte nur mit dem Wort OK", ((items[0] as ChatItem.System).text).de())
         val user = items[1] as ChatItem.User
         assertEquals("/plan Antworte nur mit dem Wort OK", user.text) // the gateway's `display`, not the whole prompt
         assertEquals(SendState.SENT, user.sendState)

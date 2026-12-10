@@ -29,14 +29,14 @@ sealed interface OutgoingAttachment {
 }
 
 /** Shown when the images of a message do not fit into memory (preparing, sending or sending again from the queue). */
-const val TOO_MANY_IMAGES = "Zu viele/zu große Bilder – bitte in zwei Nachrichten aufteilen"
+val TOO_MANY_IMAGES: UiText = msg(MsgId.TOO_MANY_IMAGES)
 
 data class ChatScreenState(
     val chat: ChatState = ChatState(),
     val sessionId: String? = null,
     val loading: Boolean = false,
-    /** Short German text for a transient problem (shown as a snackbar-like banner); null when fine. */
-    val error: String? = null,
+    /** Short text for a transient problem (shown as a snackbar-like banner); null when fine. */
+    val error: UiText? = null,
     val syncing: Boolean = false,
     val historyCursor: String? = null,
     val olderLoading: Boolean = false,
@@ -44,8 +44,8 @@ data class ChatScreenState(
     val pending: ModelSelection? = null,
     /** A `session.mutate` is in flight. */
     val modelBusy: Boolean = false,
-    /** Short German text for a failed model change (snackbar); null when fine. */
-    val modelNotice: String? = null,
+    /** Short text for a failed model change (snackbar); null when fine. */
+    val modelNotice: UiText? = null,
     /** A chat of another surface shown for reading only (Telegram): not resumed, nothing can be written to it. */
     val readOnly: ReadOnlyChat? = null,
 ) {
@@ -63,13 +63,13 @@ data class ChatScreenState(
 }
 
 /** A chat opened for reading: [sourceId] is the stored session, [origin] says where it lives ("Telegram"). */
-data class ReadOnlyChat(val sourceId: String, val title: String, val origin: String) {
+data class ReadOnlyChat(val sourceId: String, val title: UiText, val origin: UiText) {
     /** First line of a new app chat that carries on from this one. */
-    val reference: String get() = "Weiter von $origin-Chat „$title“: "
+    val reference: UiText get() = msg(MsgId.READONLY_REFERENCE, origin, title)
 }
 
 /** The model catalogue of the controller's profile, loaded on demand and kept for the process. */
-data class CatalogState(val catalog: ModelCatalog? = null, val loading: Boolean = false, val error: String? = null)
+data class CatalogState(val catalog: ModelCatalog? = null, val loading: Boolean = false, val error: UiText? = null)
 
 /**
  * The logic of one open conversation with one contact (Hermes profile): open/resume, live events, send with
@@ -190,7 +190,7 @@ class ChatController(
             needsLoad = true
             startEvents(sessionId)
             if (e is RpcException && e.isNotFound) runCatching { onNotFound(sessionId) }
-            _state.update { it.copy(loading = false, error = describe(e, "Gespräch konnte nicht geladen werden")) }
+            _state.update { it.copy(loading = false, error = describe(e, msg(MsgId.LOAD_CHAT_FAILED))) }
         }
     }
 
@@ -217,12 +217,12 @@ class ChatController(
             throw e
         } catch (e: Exception) {
             if (e is RpcException && e.isNotFound) runCatching { onNotFound(row.id) }
-            _state.update { it.copy(loading = false, error = describe(e, "Gespräch konnte nicht geladen werden")) }
+            _state.update { it.copy(loading = false, error = describe(e, msg(MsgId.LOAD_CHAT_FAILED))) }
         }
     }
 
     /** "Hier weitermachen": a fresh app chat; returns the reference line for its first message. */
-    suspend fun continueFromReadOnly(): String? {
+    suspend fun continueFromReadOnly(): UiText? {
         val ref = _state.value.readOnly?.reference ?: return null
         open(null)
         return ref
@@ -287,7 +287,7 @@ class ChatController(
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                _state.update { it.copy(syncing = false, error = describe(e, "Abgleich nach Verbindungsabbruch fehlgeschlagen")) }
+                _state.update { it.copy(syncing = false, error = describe(e, msg(MsgId.SYNC_FAILED))) }
             }
         }
     }
@@ -301,7 +301,7 @@ class ChatController(
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                _state.update { it.copy(error = describe(e, "Neu laden fehlgeschlagen")) }
+                _state.update { it.copy(error = describe(e, msg(MsgId.RELOAD_FAILED))) }
             }
             return@withLock
         }
@@ -312,7 +312,7 @@ class ChatController(
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
-            _state.update { it.copy(error = describe(e, "Neu laden fehlgeschlagen")) }
+            _state.update { it.copy(error = describe(e, msg(MsgId.RELOAD_FAILED))) }
         }
     }
 
@@ -335,7 +335,7 @@ class ChatController(
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
-            _state.update { it.copy(olderLoading = false, error = describe(e, "Ältere Nachrichten konnten nicht geladen werden")) }
+            _state.update { it.copy(olderLoading = false, error = describe(e, msg(MsgId.LOAD_OLDER_FAILED))) }
         }
     }
 
@@ -396,7 +396,7 @@ class ChatController(
                 _state.update { s -> s.copy(chat = s.chat.copy(items = s.chat.items.filterNot { it.id == localId })) }
                 return true
             }
-            setUserState(localId, SendState.FAILED, describe(e, "Senden fehlgeschlagen"))
+            setUserState(localId, SendState.FAILED, describe(e, msg(MsgId.SEND_FAILED)))
             return false
         } catch (e: OutOfMemoryError) {
             // An Error, not an Exception: the bubble turns red (with retry) instead of the app dying.
@@ -482,7 +482,7 @@ class ChatController(
         val ob = outbox ?: return
         ob.update(id) { if (it.status == QueueStatus.ASK) it.copy(status = QueueStatus.FORCED, error = null) else it.copy(error = null) }
         if (connection.value !is ConnectionState.Connected) {
-            _state.update { it.copy(modelNotice = "Noch keine Verbindung – die Nachricht geht raus, sobald sie steht.") }
+            _state.update { it.copy(modelNotice = msg(MsgId.NO_CONNECTION_YET)) }
         }
         drain?.kick(reset = true)
     }
@@ -502,9 +502,9 @@ class ChatController(
 
     /** One pass of the drain: [m] goes to the gateway; on success it leaves the queue. */
     private suspend fun deliverQueued(m: QueuedMessage): DeliveryResult {
-        val ob = outbox ?: return DeliveryResult.Failed("Warteschlange nicht verfügbar")
+        val ob = outbox ?: return DeliveryResult.Failed(msg(MsgId.QUEUE_UNAVAILABLE))
         val files = outboxFiles
-        if (files == null && m.attachments.isNotEmpty()) return DeliveryResult.Failed("Anhang nicht mehr lesbar – bearbeiten oder verwerfen")
+        if (files == null && m.attachments.isNotEmpty()) return DeliveryResult.Failed(msg(MsgId.ATTACHMENT_UNREADABLE))
         // Read one by one while uploading (see submitTo), not all at once.
         val atts = QueuedFiles(m.attachments.map { it.displayName }) { i ->
             try {
@@ -525,12 +525,12 @@ class ChatController(
         } catch (e: CancellationException) {
             throw e
         } catch (e: AttachmentUnreadable) {
-            return DeliveryResult.Failed("Anhang nicht mehr lesbar – bearbeiten oder verwerfen")
+            return DeliveryResult.Failed(msg(MsgId.ATTACHMENT_UNREADABLE))
         } catch (e: OutOfMemoryError) {
             // An Error, not an Exception: without this the app would die in the background drain.
             return DeliveryResult.Failed(TOO_MANY_IMAGES)
         } catch (e: Exception) {
-            return if (e.isConnectionProblem()) DeliveryResult.Offline else DeliveryResult.Failed(describe(e, "Senden fehlgeschlagen"))
+            return if (e.isConnectionProblem()) DeliveryResult.Offline else DeliveryResult.Failed(describe(e, msg(MsgId.SEND_FAILED)))
         }
     }
 
@@ -593,7 +593,7 @@ class ChatController(
         }
     }
 
-    private fun setUserState(localId: String, st: SendState, error: String?) = _state.update { s ->
+    private fun setUserState(localId: String, st: SendState, error: UiText?) = _state.update { s ->
         s.copy(
             chat = s.chat.copy(
                 items = s.chat.items.map { if (it.id == localId && it is ChatItem.User) it.copy(sendState = st, error = error) else it },
@@ -617,7 +617,7 @@ class ChatController(
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                _slash.update { it.copy(loading = false, error = describe(e, "Befehle konnten nicht geladen werden")) }
+                _slash.update { it.copy(loading = false, error = describe(e, msg(MsgId.LOAD_COMMANDS_FAILED))) }
             }
         } finally {
             slashLock.unlock()
@@ -634,7 +634,7 @@ class ChatController(
         // Offline only the app's own "/new" works; commands are never queued (they would run hours late, out of context).
         if (outbox != null && connection.value !is ConnectionState.Connected) {
             val local = _slash.value.catalog?.canonical(cmd.name) ?: SlashCatalog.LOCAL_ALIASES[cmd.name] ?: cmd.name
-            if (local != "new") return CommandResult.Failed("Befehle gehen nur online.")
+            if (local != "new") return CommandResult.Failed(msg(MsgId.COMMANDS_ONLINE_ONLY))
         }
         if (_slash.value.catalog == null) loadSlashCatalog()
         val cat = _slash.value.catalog
@@ -643,18 +643,18 @@ class ChatController(
         if (name == "new") return CommandResult.NewChat
         if (name == "restart") return CommandResult.RestartRequested
         if (name == "update") return CommandResult.UpdateRequested
-        if (_state.value.readOnly != null) return CommandResult.Failed("Dieses Gespräch ist nur zum Lesen – erst „Hier weitermachen“.")
+        if (_state.value.readOnly != null) return CommandResult.Failed(msg(MsgId.CHAT_READ_ONLY))
         if (name == "queue") {
             // The server marks `/queue` slash_exec:false, so the app does it: while a turn runs the message goes out with
             // `queued:true` (the server holds it behind the turn, never steers with it); otherwise it is an ordinary message.
-            if (cmd.arg.isBlank()) return CommandResult.Failed("Benutzung: /queue <Nachricht> – wird nach der laufenden Antwort gesendet.")
+            if (cmd.arg.isBlank()) return CommandResult.Failed(msg(MsgId.QUEUE_USAGE))
             send(cmd.arg, queued = _state.value.chat.running)
             return CommandResult.Handled
         }
         if (name == "compress") return compress(cmd.arg)
         if (cat != null && !cat.isKnown(cmd.name)) return CommandResult.Unknown(cmd.name)
         if (cat != null && cat.find(cmd.name) == null) {
-            addSystem("/$name", "Dieser Befehl läuft nur im Terminal oder bei Telegram, nicht in der App.", isError = true)
+            addSystem("/$name", msg(MsgId.COMMAND_TERMINAL_ONLY), isError = true)
             return CommandResult.Handled
         }
         val sid = try {
@@ -662,7 +662,7 @@ class ChatController(
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
-            return CommandResult.Failed(describe(e, "Befehl konnte nicht gesendet werden"))
+            return CommandResult.Failed(describe(e, msg(MsgId.COMMAND_SEND_FAILED)))
         }
         return execute(sid, cmd.name, cmd.arg, cat != null, depth = 0)
     }
@@ -682,24 +682,24 @@ class ChatController(
             if (e.code == 4001 && e.reason == "unsupported_command") {
                 // Known to the catalog but not runnable here, or (no catalog) not a command of this server at all.
                 return if (catalogKnown) {
-                    addSystem("/$name", "Dieser Befehl läuft nur im Terminal oder bei Telegram, nicht in der App.", isError = true)
+                    addSystem("/$name", msg(MsgId.COMMAND_TERMINAL_ONLY), isError = true)
                     CommandResult.Handled
                 } else {
                     CommandResult.Unknown(name)
                 }
             }
-            addSystem("/$name", describe(e, "Befehl fehlgeschlagen"), isError = true)
+            addSystem("/$name", describe(e, msg(MsgId.COMMAND_FAILED)), isError = true)
             return CommandResult.Handled
         } catch (e: Exception) {
-            return CommandResult.Failed(describe(e, "Befehl konnte nicht gesendet werden"))
+            return CommandResult.Failed(describe(e, msg(MsgId.COMMAND_SEND_FAILED)))
         }
         return when (outcome) {
             is SlashOutcome.Output -> {
-                addSystem("/$name", listOfNotNull(outcome.text, outcome.warning).joinToString("\n\n"))
+                addSystem("/$name", UiText.Joined(listOfNotNull(outcome.text, outcome.warning?.let { verbatim(it) }), "\n\n"))
                 CommandResult.Handled
             }
             is SlashOutcome.Turn -> {
-                outcome.notice?.let { addSystem(null, it) }
+                outcome.notice?.let { addSystem(null, verbatim(it)) }
                 // The turn is an ordinary one from here on: streaming, busy dot, interrupt, "fertig" push.
                 if (outcome.message.isBlank()) CommandResult.Handled else {
                     send(outcome.message, shownAs = outcome.display ?: shown)
@@ -709,7 +709,7 @@ class ChatController(
             is SlashOutcome.Prefill -> CommandResult.Prefill(outcome.text)
             is SlashOutcome.Alias ->
                 if (depth >= 1 || outcome.target.isBlank()) {
-                    addSystem("/$name", "Kurzbefehl ohne Ziel.", isError = true)
+                    addSystem("/$name", msg(MsgId.ALIAS_NO_TARGET), isError = true)
                     CommandResult.Handled
                 } else {
                     val t = parseSlashInput(outcome.target.let { if (it.startsWith("/")) it else "/$it" })
@@ -722,11 +722,11 @@ class ChatController(
      * `/compress [Thema]` and the chat menu's "Gespräch komprimieren": `session.mutate` `compress` (the server is
      * `slash_exec:false` for it, and the old `session.compress` RPC does not exist on the canonical listener), fenced like a
      * model pick. [focus] is the raw argument text (topic, `--preview`, `here N`); the server parses it. The answer becomes one
-     * short German line in the chat. While Kiro answers nothing is sent: [CommandResult.Failed] gives the line back to the
+     * short line in the chat. While Kiro answers nothing is sent: [CommandResult.Failed] gives the line back to the
      * composer. Same session afterwards, so the chat stays open as it is.
      */
     suspend fun compress(focus: String = ""): CommandResult {
-        if (_state.value.readOnly != null) return CommandResult.Failed("Dieses Gespräch ist nur zum Lesen – erst „Hier weitermachen“.")
+        if (_state.value.readOnly != null) return CommandResult.Failed(msg(MsgId.CHAT_READ_ONLY))
         if (_state.value.chat.running) return CommandResult.Failed(COMPRESS_BUSY)
         if (sessionId == null) { // a chat that never got a word has nothing to compress
             addSystem(null, CompressResult.Noop.text())
@@ -738,7 +738,7 @@ class ChatController(
             if (_state.value.chat.running) return@withLock MutateOutcome.Deferred
             mutate(
                 "compress", Rpc.compressPayload(focus),
-                conflictText = "Das Gespräch hat sich gerade geändert – bitte noch einmal versuchen.",
+                conflictText = msg(MsgId.COMPRESS_CONFLICT),
                 failure = ::compressFailure,
                 onResult = { result = it.compress },
             )
@@ -752,22 +752,22 @@ class ChatController(
     }
 
     /** Never the gateway's bare "internal error": say what was tried. */
-    private fun compressFailure(e: Exception): String = when (e) {
+    private fun compressFailure(e: Exception): UiText = when (e) {
         is RpcException -> {
             val m = e.message.orEmpty().trim()
-            if (m.isBlank() || m.contains("internal error", ignoreCase = true)) "Komprimieren fehlgeschlagen – der Server meldet einen Fehler. Bitte später noch einmal versuchen."
-            else "Komprimieren nicht möglich: $m"
+            if (m.isBlank() || m.contains("internal error", ignoreCase = true)) msg(MsgId.COMPRESS_FAILED_SERVER)
+            else msg(MsgId.COMPRESS_FAILED_WITH, m)
         }
-        else -> describe(e, "Komprimieren fehlgeschlagen")
+        else -> describe(e, msg(MsgId.COMPRESS_FAILED))
     }
 
-    private fun addSystem(title: String?, text: String, isError: Boolean = false) {
+    private fun addSystem(title: String?, text: UiText, isError: Boolean = false) {
         val item = ChatItem.System("s:${newSubmissionId()}", title, text, isError)
         _state.update { s -> s.copy(chat = s.chat.copy(items = s.chat.items + item)) }
     }
 
     /** A note from the app itself (e.g. the server restart), shown like a command answer. */
-    fun note(title: String?, text: String, isError: Boolean = false) = addSystem(title, text, isError)
+    fun note(title: String?, text: UiText, isError: Boolean = false) = addSystem(title, text, isError)
 
     // ---- controlling the turn -------------------------------------------------------------------------------------------
 
@@ -778,7 +778,7 @@ class ChatController(
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
-            _state.update { it.copy(error = describe(e, "Abbrechen fehlgeschlagen")) }
+            _state.update { it.copy(error = describe(e, msg(MsgId.INTERRUPT_FAILED))) }
         }
     }
 
@@ -790,7 +790,7 @@ class ChatController(
         try {
             val verdict = backend.steer(profile, sid, _state.value.chat.executionGeneration, clean)
             if (verdict == "rejected") {
-                _state.update { it.copy(error = "Der Agent hat die Korrektur abgelehnt") }
+                _state.update { it.copy(error = msg(MsgId.STEER_REJECTED)) }
             } else {
                 val id = "l:steer:${newSubmissionId()}"
                 _state.update { s -> s.copy(chat = s.chat.copy(items = s.chat.items + ChatItem.User(id, clean, sendState = SendState.SENT))) }
@@ -798,7 +798,7 @@ class ChatController(
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
-            _state.update { it.copy(error = describe(e, "Korrektur fehlgeschlagen")) }
+            _state.update { it.copy(error = describe(e, msg(MsgId.STEER_FAILED))) }
         }
     }
 
@@ -812,9 +812,9 @@ class ChatController(
             throw e
         } catch (e: RpcException) {
             // Someone else answered, the turn ended, or the prompt timed out: show the card as closed.
-            _state.update { s -> s.copy(chat = ChatReducer.settlePrompt(s.chat, prompt.id.removePrefix("p:"), null), error = "Frage ist nicht mehr offen") }
+            _state.update { s -> s.copy(chat = ChatReducer.settlePrompt(s.chat, prompt.id.removePrefix("p:"), null), error = msg(MsgId.PROMPT_CLOSED)) }
         } catch (e: Exception) {
-            _state.update { it.copy(error = describe(e, "Antwort konnte nicht gesendet werden")) }
+            _state.update { it.copy(error = describe(e, msg(MsgId.ANSWER_SEND_FAILED))) }
         }
     }
 
@@ -835,7 +835,7 @@ class ChatController(
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                _catalog.update { it.copy(loading = false, error = describe(e, "Modelle konnten nicht geladen werden")) }
+                _catalog.update { it.copy(loading = false, error = describe(e, msg(MsgId.LOAD_MODELS_FAILED))) }
             }
         } finally {
             catalogLock.unlock()
@@ -903,7 +903,7 @@ class ChatController(
         data object Applied : MutateOutcome
         /** The gateway is mid-turn or the fences moved again: keep the pick and try after the turn. */
         data object Deferred : MutateOutcome
-        data class Failed(val text: String) : MutateOutcome
+        data class Failed(val text: UiText) : MutateOutcome
     }
 
     /** Sends queued picks (model first, then depth) when there is a session and no turn is running. */
@@ -943,7 +943,7 @@ class ChatController(
         s.copy(pending = change(q).takeUnless { it.model == null && it.effort == null })
     }
 
-    private fun fail(text: String) = _state.update { it.copy(modelNotice = text) }
+    private fun fail(text: UiText) = _state.update { it.copy(modelNotice = text) }
 
     /**
      * One `session.mutate`, fenced by the last revision/generation we saw. On `revision_conflict` the error carries the
@@ -952,8 +952,8 @@ class ChatController(
     private suspend fun mutate(
         operation: String,
         payload: kotlinx.serialization.json.JsonObject,
-        conflictText: String = "Modellwahl nicht übernommen – bitte noch einmal wählen",
-        failure: (Exception) -> String = { describe(it, "Modellwahl fehlgeschlagen") },
+        conflictText: UiText = msg(MsgId.MODEL_CONFLICT),
+        failure: (Exception) -> UiText = { describe(it, msg(MsgId.MODEL_PICK_FAILED)) },
         onResult: (MutateResult) -> Unit = {},
     ): MutateOutcome {
         val sid = sessionId ?: return MutateOutcome.Deferred
@@ -989,12 +989,12 @@ class ChatController(
         }
     }
 
-    private fun describe(e: Exception, fallback: String): String = when (e) {
-        is NotConnectedException, is ConnectionLostException -> "Keine Verbindung – $fallback"
-        is RpcException -> e.message?.takeIf { it.isNotBlank() }?.let { "$fallback: $it" } ?: fallback
-        is AuthException -> "Anmeldung abgelaufen"
+    private fun describe(e: Exception, fallback: UiText): UiText = when (e) {
+        is NotConnectedException, is ConnectionLostException -> msg(MsgId.NO_CONNECTION_THEN, fallback)
+        is RpcException -> e.message?.takeIf { it.isNotBlank() }?.let { msg(MsgId.REASON_COLON, fallback, it) } ?: fallback
+        is AuthException -> msg(MsgId.AUTH_EXPIRED)
         else -> fallback
     }
 }
 
-private const val COMPRESS_BUSY = "Geht erst, wenn Kiro fertig ist"
+private val COMPRESS_BUSY: UiText = msg(MsgId.COMPRESS_BUSY)

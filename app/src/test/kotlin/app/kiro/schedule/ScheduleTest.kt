@@ -1,5 +1,9 @@
 package app.kiro.schedule
 
+import app.kiro.protocol.verbatim
+import org.robolectric.annotation.Config
+import org.robolectric.RobolectricTestRunner
+import org.junit.runner.RunWith
 import app.kiro.data.SecureBox
 import app.kiro.protocol.Outbox
 import app.kiro.protocol.OutboxFiles
@@ -27,6 +31,8 @@ import java.util.Base64
 import java.util.concurrent.Executor
 
 /** Scheduled messages (0.9.4) without Android: what is kept on disk and what the scheduler does with the list, the queue and the alarm. */
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [34])
 class ScheduleTest {
     private class FakeBox : SecureBox {
         var broken = false
@@ -320,7 +326,7 @@ class ScheduleTest {
         assertFalse(r.scheduler.hasUndelivered())
         r.outbox.add(QueuedMessage("p", "default", "s1", "geplant", emptyList(), 1, QueueStatus.FORCED, scheduledForMs = 5))
         assertTrue(r.scheduler.hasUndelivered())
-        r.outbox.update("p") { it.copy(error = "abgelehnt") }
+        r.outbox.update("p") { it.copy(error = verbatim("abgelehnt")) }
         assertFalse("a refused one does not keep the worker busy", r.scheduler.hasUndelivered())
     }
 }

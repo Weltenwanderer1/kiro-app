@@ -114,17 +114,17 @@ class ScheduledTest {
     @Test
     fun whenLabelSaysTodayTomorrowOrTheDate() {
         val now = at(2026, 12, 8, 14, 0)
-        assertEquals("heute 20:00", ScheduleText.whenLabel(at(2026, 12, 8, 20, 0), now, vienna))
-        assertEquals("morgen 08:00", ScheduleText.whenLabel(at(2026, 12, 9, 8, 0), now, vienna))
-        assertEquals("Do, 24.12. 18:30", ScheduleText.whenLabel(at(2026, 12, 24, 18, 30), now, vienna))
-        assertEquals("with the year when it is not this one", "Fr, 1.1.2027 09:05", ScheduleText.whenLabel(at(2027, 1, 1, 9, 5), now, vienna))
+        assertEquals("heute 20:00", (ScheduleText.whenLabel(at(2026, 12, 8, 20, 0), now, vienna)).de())
+        assertEquals("morgen 08:00", (ScheduleText.whenLabel(at(2026, 12, 9, 8, 0), now, vienna)).de())
+        assertEquals("Do, 24.12. 18:30", (ScheduleText.whenLabel(at(2026, 12, 24, 18, 30), now, vienna)).de())
+        assertEquals("with the year when it is not this one", "Fr, 1.1.2027 09:05", (ScheduleText.whenLabel(at(2027, 1, 1, 9, 5), now, vienna)).de())
     }
 
     @Test
     fun sentNoteSaysLateAndWhen() {
         val due = at(2026, 12, 8, 20, 0)
-        assertEquals("Geplante Nachricht gesendet (heute 20:00)", ScheduleText.sentNote(due, due + 20_000, late = false, zone = vienna))
-        val late = ScheduleText.sentNote(due, due + 3 * 3_600_000L, late = true, zone = vienna)
+        assertEquals("Geplante Nachricht gesendet (heute 20:00)", ScheduleText.sentNote(due, due + 20_000, late = false, zone = vienna).de())
+        val late = ScheduleText.sentNote(due, due + 3 * 3_600_000L, late = true, zone = vienna).de()
         assertTrue(late, late.startsWith("Geplante Nachricht verspätet gesendet"))
         assertTrue(late, late.contains("23:00"))
     }
@@ -132,7 +132,7 @@ class ScheduledTest {
     @Test
     fun waitingLineNamesThePlannedTime() {
         val now = at(2026, 12, 8, 14, 0)
-        assertEquals("geplant für morgen 08:00", ScheduleText.waiting(msg("a", at(2026, 12, 9, 8, 0)), now, vienna))
+        assertEquals("geplant für morgen 08:00", (ScheduleText.waiting(msg("a", at(2026, 12, 9, 8, 0)), now, vienna)).de())
     }
 
     // ---- the list ----

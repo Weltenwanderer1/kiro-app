@@ -1,5 +1,7 @@
 package app.kiro.heute
 
+import app.kiro.R
+import app.kiro.i18n.Lang
 import app.kiro.data.SecureBox
 import app.kiro.dist.DistEndpoint
 import app.kiro.dist.DistException
@@ -114,7 +116,7 @@ object HeutePlan {
     /** "Stand 14:05": when the shown data was built (the server's time), else when the phone fetched it. */
     fun stand(data: HeuteData, fetchedAtMs: Long?, zone: ZoneId = ZoneId.systemDefault()): String? {
         val ms = data.erstelltMs ?: fetchedAtMs ?: return null
-        return "Stand " + DateTimeFormatter.ofPattern("HH:mm").format(Instant.ofEpochMilli(ms).atZone(zone))
+        return Lang.s(R.string.heute_stand, DateTimeFormatter.ofPattern("HH:mm").format(Instant.ofEpochMilli(ms).atZone(zone)))
     }
 
     /** The newest report of the local inbox that is the morning brief (a cron report titled "Morgenbrief"). */

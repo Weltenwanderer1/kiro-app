@@ -3,6 +3,8 @@ package app.kiro.media
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
+import app.kiro.R
+import app.kiro.i18n.Lang
 import app.kiro.protocol.GatewayHttp
 import app.kiro.protocol.ServerUnreachableException
 import kotlinx.coroutines.Dispatchers
@@ -31,7 +33,7 @@ class MediaCache(private val context: Context, private val http: () -> GatewayHt
         val lock = synchronized(locks) { locks.getOrPut(path) { Mutex() } }
         return lock.withLock {
             cached(path)?.let { return@withLock it }
-            val h = http() ?: throw IllegalStateException("Nicht angemeldet")
+            val h = http() ?: throw IllegalStateException(Lang.s(R.string.media_not_signed_in))
             val name = path.substringAfterLast('/').ifBlank { "datei" }
             val target = File(File(dir, key(path)).apply { mkdirs() }, name)
             val part = File(target.parentFile, name + PART)
@@ -40,10 +42,10 @@ class MediaCache(private val context: Context, private val http: () -> GatewayHt
                 withContext(Dispatchers.IO) {
                     h.download(path).use { t ->
                         val written = part.outputStream().use { out -> t.stream.copyTo(out) }
-                        if (t.length >= 0 && written != t.length) throw ServerUnreachableException("Download unvollständig ($written von ${t.length} Bytes)")
+                        if (t.length >= 0 && written != t.length) throw ServerUnreachableException(app.kiro.protocol.verbatim(Lang.s(R.string.media_download_incomplete, written, t.length)))
                     }
                 }
-                if (!part.renameTo(target)) throw ServerUnreachableException("Datei konnte nicht gespeichert werden")
+                if (!part.renameTo(target)) throw ServerUnreachableException(app.kiro.protocol.verbatim(Lang.s(R.string.media_save_failed)))
             } finally {
                 part.delete() // no-op after a successful rename; removes the fragment after any failure or cancel
             }

@@ -2,6 +2,8 @@ package app.kiro.car
 
 import android.content.Context
 import app.kiro.Contacts
+import app.kiro.R
+import app.kiro.i18n.Lang
 import app.kiro.push.NotificationFactory
 import app.kiro.push.NotificationPoster
 
@@ -30,7 +32,7 @@ class CarConversation(private val context: Context, val log: ConversationLog = C
     }
 
     /** The reply did not get through: said as a message, so it is heard in the car instead of silently lost. */
-    fun failed(profile: String, sessionId: String?, why: String) = notice(profile, sessionId, "Das hat nicht geklappt: $why")
+    fun failed(profile: String, sessionId: String?, why: String) = notice(profile, sessionId, Lang.s(R.string.car_failed, why))
 
     /** A note of the app itself (not Kiro's), shown and read like a message. */
     fun notice(profile: String, sessionId: String?, text: String) {

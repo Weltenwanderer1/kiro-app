@@ -1,5 +1,6 @@
 package app.kiro.ui
 
+import app.kiro.protocol.verbatim
 import android.content.Context
 import androidx.compose.foundation.layout.Column
 import androidx.compose.ui.test.assertIsDisplayed
@@ -26,7 +27,7 @@ import org.robolectric.annotation.Config
 
 /** 0.9 settings: "Modell für Live-Gespräche" - stored per app, offered from the server's list, fall back with a hint. */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [34], qualifiers = "w411dp-h891dp-xxhdpi")
+@Config(sdk = [34], qualifiers = "de-w411dp-h891dp-xxhdpi")
 class LiveModelSettingsTest {
     @get:Rule val rule = createComposeRule()
 
@@ -35,8 +36,8 @@ class LiveModelSettingsTest {
     private val catalog = ModelCatalog(
         "claude-sonnet-5-5[1m]", claude,
         listOf(
-            ProviderGroup(claude, "Claude-Abo", main = listOf("claude-opus-5-5[1m]", "claude-sonnet-5-5[1m]", "claude-haiku-5-5[1m]").map { ModelOption(claude, it) }, more = emptyList()),
-            ProviderGroup("mistral", "Mistral-API", main = listOf(ModelOption("mistral", "mistral-large-4")), more = emptyList(), aliases = setOf("custom:mistral")),
+            ProviderGroup(claude, verbatim("Claude-Abo"), main = listOf("claude-opus-5-5[1m]", "claude-sonnet-5-5[1m]", "claude-haiku-5-5[1m]").map { ModelOption(claude, it) }, more = emptyList()),
+            ProviderGroup("mistral", verbatim("Mistral-API"), main = listOf(ModelOption("mistral", "mistral-large-4")), more = emptyList(), aliases = setOf("custom:mistral")),
         ),
     )
 

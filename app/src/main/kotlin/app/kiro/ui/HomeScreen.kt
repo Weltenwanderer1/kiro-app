@@ -1,11 +1,14 @@
 package app.kiro.ui
 
+import app.kiro.i18n.text
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.heightIn
@@ -79,6 +82,10 @@ import app.kiro.wake.WakeMode
 import app.kiro.wake.WakeWhy
 import app.kiro.wake.WakeThreshold
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
+import app.kiro.i18n.AppLanguage
+import app.kiro.i18n.Lang
 import app.kiro.protocol.ConnectionState
 import kotlinx.coroutines.delay
 import androidx.compose.ui.platform.LocalContext
@@ -115,22 +122,22 @@ fun ContactBar(
         AgentSwitcher(selected, busy, unseen, onSelect, Modifier.weight(1f))
         LiveTalkButton(onLive)
         IconButton(onClick = onChats) {
-            Icon(painterResource(R.drawable.ic_chats), contentDescription = "Gespräche", tint = KiroColors.TextSoft)
+            Icon(painterResource(R.drawable.ic_chats), contentDescription = stringResource(R.string.home_chats), tint = KiroColors.TextSoft)
         }
         IconButton(onClick = onInbox) {
             BadgedBox(badge = { if (unread > 0) Badge(containerColor = KiroColors.AccentFill, contentColor = KiroColors.OnUser) { Text(if (unread > 99) "99+" else unread.toString()) } }) {
-                Icon(Icons.Default.Notifications, contentDescription = if (unread > 0) "Heute erledigt, $unread neu" else "Heute erledigt", tint = KiroColors.TextSoft)
+                Icon(Icons.Default.Notifications, contentDescription = if (unread > 0) stringResource(R.string.home_done_unread, unread) else stringResource(R.string.home_done), tint = KiroColors.TextSoft)
             }
         }
         Box {
-            IconButton(onClick = { menu = true }) { Icon(Icons.Default.MoreVert, contentDescription = "Menü", tint = KiroColors.TextSoft) }
+            IconButton(onClick = { menu = true }) { Icon(Icons.Default.MoreVert, contentDescription = stringResource(R.string.home_menu), tint = KiroColors.TextSoft) }
             DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
-                DropdownMenuItem(text = { Text("Neues Gespräch") }, onClick = { menu = false; onNewChat() })
-                DropdownMenuItem(text = { Text("Gespräche") }, onClick = { menu = false; onChats() })
-                DropdownMenuItem(text = { Text(if (scheduledCount > 0) "Geplante Nachrichten ($scheduledCount)" else "Geplante Nachrichten") }, onClick = { menu = false; onScheduled() })
-                DropdownMenuItem(text = { Text("Gespräch komprimieren") }, onClick = { menu = false; onCompress() })
-                DropdownMenuItem(text = { Text("Neu laden") }, onClick = { menu = false; onReload() })
-                DropdownMenuItem(text = { Text("Einstellungen") }, onClick = { menu = false; onSettings() })
+                DropdownMenuItem(text = { Text(stringResource(R.string.home_menu_new_chat)) }, onClick = { menu = false; onNewChat() })
+                DropdownMenuItem(text = { Text(stringResource(R.string.home_chats)) }, onClick = { menu = false; onChats() })
+                DropdownMenuItem(text = { Text(if (scheduledCount > 0) stringResource(R.string.home_menu_scheduled_count, scheduledCount) else stringResource(R.string.home_menu_scheduled)) }, onClick = { menu = false; onScheduled() })
+                DropdownMenuItem(text = { Text(stringResource(R.string.home_menu_compress)) }, onClick = { menu = false; onCompress() })
+                DropdownMenuItem(text = { Text(stringResource(R.string.home_menu_reload)) }, onClick = { menu = false; onReload() })
+                DropdownMenuItem(text = { Text(stringResource(R.string.home_menu_settings)) }, onClick = { menu = false; onSettings() })
             }
         }
     }
@@ -145,16 +152,22 @@ internal fun AgentSwitcher(current: String, busy: Set<String>, unseen: Set<Strin
     var open by remember { mutableStateOf(false) }
     val c = Contacts.byProfile(current)
     val elsewhere = AgentAttention.others(current, busy, unseen)
+    val switchLabel = stringResource(R.string.home_agent_switch, c.name)
+    val selfWorking = stringResource(R.string.home_agent_self_working, c.name)
     val said = buildString {
-        append("${c.name}, Agent wechseln")
-        if (c.profile in busy) append(". ${c.name} arbeitet")
-        elsewhere.forEach { o -> append(". ${o.name}: ${if (o.profile in busy) "arbeitet" else "neue Antwort"}") }
+        append(switchLabel)
+        if (c.profile in busy) append(". ").append(selfWorking)
+        elsewhere.forEach { o ->
+            append(". ").append(stringResource(if (o.profile in busy) R.string.home_agent_other_working else R.string.home_agent_other_new, o.name))
+        }
     }
+    val listOpen = stringResource(R.string.home_agent_list_open)
+    val listClosed = stringResource(R.string.home_agent_list_closed)
     Box(modifier, contentAlignment = Alignment.CenterStart) {
         Row(
             Modifier.heightIn(min = 48.dp).clip(RoundedCornerShape(50))
-                .clickable(role = Role.Button, onClickLabel = "Agenten auswählen") { open = true }
-                .semantics { contentDescription = said; stateDescription = if (open) "Liste geöffnet" else "Liste geschlossen" }
+                .clickable(role = Role.Button, onClickLabel = stringResource(R.string.home_agent_pick)) { open = true }
+                .semantics { contentDescription = said; stateDescription = if (open) listOpen else listClosed }
                 .padding(start = 4.dp, end = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
@@ -184,15 +197,16 @@ internal fun AgentSwitcher(current: String, busy: Set<String>, unseen: Set<Strin
             Contacts.all.forEach { a ->
                 val isSelected = a.profile == current
                 val status = when {
-                    a.profile in busy -> "arbeitet gerade"
-                    a.profile in unseen && !isSelected -> "neue Antwort"
+                    a.profile in busy -> stringResource(R.string.home_agent_working_now)
+                    a.profile in unseen && !isSelected -> stringResource(R.string.home_agent_new_answer)
                     else -> a.tagline
                 }
+                val itemDescription = stringResource(if (isSelected) R.string.home_agent_item_selected else R.string.home_agent_item, a.name, status)
                 DropdownMenuItem(
                     modifier = Modifier.semantics {
                         selected = isSelected
                         role = Role.RadioButton
-                        contentDescription = "${a.name}, $status${if (isSelected) ", ausgewählt" else ""}"
+                        contentDescription = itemDescription
                     },
                     leadingIcon = { Avatar(a.initial, a.color, size = 32.dp) },
                     text = {
@@ -220,7 +234,7 @@ internal fun AgentSwitcher(current: String, busy: Set<String>, unseen: Set<Strin
 internal fun LiveTalkButton(onClick: () -> Unit) {
     IconButton(onClick = onClick, modifier = Modifier.size(48.dp)) {
         Box(Modifier.size(36.dp).background(KiroColors.Cta, CircleShape), contentAlignment = Alignment.Center) {
-            Icon(painterResource(R.drawable.ic_live), contentDescription = "Live-Gespräch starten", tint = KiroColors.Ground, modifier = Modifier.size(22.dp))
+            Icon(painterResource(R.drawable.ic_live), contentDescription = stringResource(R.string.home_live_start), tint = KiroColors.Ground, modifier = Modifier.size(22.dp))
         }
     }
 }
@@ -229,12 +243,12 @@ internal fun LiveTalkButton(onClick: () -> Unit) {
 fun ConnectionBanner(state: ConnectionState, onRetry: () -> Unit, restarting: Boolean = false) {
     // After `/restart` the drop is expected: say so instead of "Keine Verbindung" and its retry countdown.
     if (restarting && state !is ConnectionState.AuthRequired) {
-        Banner("Server startet neu …", null, false, onRetry)
+        Banner(stringResource(R.string.home_banner_restarting), null, false, onRetry)
         return
     }
     when (state) {
         is ConnectionState.Connected, ConnectionState.Idle -> Unit
-        is ConnectionState.Connecting -> Banner("Verbinde …", null, false, onRetry)
+        is ConnectionState.Connecting -> Banner(stringResource(R.string.home_banner_connecting), null, false, onRetry)
         is ConnectionState.Waiting -> {
             val left by produceState(state.retryInMs / 1000, state) {
                 var ms = state.retryInMs
@@ -243,12 +257,12 @@ fun ConnectionBanner(state: ConnectionState, onRetry: () -> Unit, restarting: Bo
             }
             if (state.vpnRequired) {
                 val context = LocalContext.current
-                Banner("Tailscale ist aus – ohne VPN verbindet sich Kiro nicht", "Tailscale", true) { Tailscale.open(context) }
+                Banner(stringResource(R.string.home_banner_vpn), "Tailscale", true) { Tailscale.open(context) }
             } else {
-                Banner("Keine Verbindung – ${state.reason}. Neuer Versuch in $left s", "Jetzt", true, onRetry)
+                Banner(stringResource(R.string.home_banner_offline, state.reason.text(), left), stringResource(R.string.home_banner_retry_now), true, onRetry)
             }
         }
-        is ConnectionState.AuthRequired -> Banner("Anmeldung abgelaufen", null, true, onRetry)
+        is ConnectionState.AuthRequired -> Banner(stringResource(R.string.home_banner_auth), null, true, onRetry)
     }
 }
 
@@ -286,19 +300,20 @@ fun SettingsSheet(
     if (licenses) LicensesDialog(onDismiss = { licenses = false })
     ModalBottomSheet(onDismissRequest = onDismiss, containerColor = KiroColors.Ground) {
         Column(Modifier.verticalScroll(rememberScrollState()).padding(horizontal = 20.dp).padding(bottom = 28.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Text("Einstellungen", style = MaterialTheme.typography.titleMedium)
-            InfoRow("Server", serverUrl)
-            InfoRow("Benutzer", username.ifBlank { "–" })
+            Text(stringResource(R.string.settings_title), style = MaterialTheme.typography.titleMedium)
+            InfoRow(stringResource(R.string.settings_server), serverUrl)
+            InfoRow(stringResource(R.string.settings_user), username.ifBlank { "–" })
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
-                    Text("App-Sperre")
+                    Text(stringResource(R.string.settings_lock_title))
                     Text(
-                        if (lockAvailable) "Fingerabdruck, Gesicht oder Geräte-PIN beim Öffnen" else "Am Handy ist keine Bildschirmsperre eingerichtet",
+                        stringResource(if (lockAvailable) R.string.settings_lock_available else R.string.settings_lock_unavailable),
                         color = KiroColors.TextDim, style = MaterialTheme.typography.labelMedium,
                     )
                 }
                 Switch(checked = lockEnabled && lockAvailable, onCheckedChange = onLockChange, enabled = lockAvailable)
             }
+            LanguageSetting()
             if (scheduled != null) ScheduledSettings(scheduled)
             if (push != null) PushSettings(push)
             if (actions != null) ActionSettings(actions)
@@ -308,18 +323,18 @@ fun SettingsSheet(
             if (assist != null) AssistSettings(assist)
             if (chat != null) ChatDisplaySettings(chat)
             if (updates != null) UpdateSettings(updates)
-            InfoRow("Version", version)
-            TextButton(onClick = { licenses = true }) { Text("Lizenzen (Open Source)") }
-            SecondaryButton(onClick = { confirm = true }, modifier = Modifier.fillMaxWidth()) { Text("Abmelden") }
+            InfoRow(stringResource(R.string.settings_version), version)
+            TextButton(onClick = { licenses = true }) { Text(stringResource(R.string.settings_licenses_button)) }
+            SecondaryButton(onClick = { confirm = true }, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.settings_logout)) }
         }
     }
     if (confirm) {
         AlertDialog(
             onDismissRequest = { confirm = false },
-            title = { Text("Abmelden?") },
-            text = { Text("Danach musst du dich mit Benutzername und Passwort neu anmelden.") },
-            confirmButton = { TextButton(onClick = { confirm = false; onLogout() }) { Text("Abmelden") } },
-            dismissButton = { TextButton(onClick = { confirm = false }) { Text("Abbrechen") } },
+            title = { Text(stringResource(R.string.settings_logout_title)) },
+            text = { Text(stringResource(R.string.settings_logout_text)) },
+            confirmButton = { TextButton(onClick = { confirm = false; onLogout() }) { Text(stringResource(R.string.settings_logout)) } },
+            dismissButton = { TextButton(onClick = { confirm = false }) { Text(stringResource(R.string.ui_cancel)) } },
         )
     }
 }
@@ -331,15 +346,15 @@ fun LicensesDialog(onDismiss: () -> Unit) {
     val text by produceState<String?>(null) { value = Licenses.load(context) }
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Lizenzen") },
+        title = { Text(stringResource(R.string.settings_licenses_title)) },
         text = {
             Text(
-                text ?: "Lädt …",
+                text ?: stringResource(R.string.ui_loading),
                 modifier = Modifier.verticalScroll(rememberScrollState()),
                 style = MaterialTheme.typography.labelSmall,
             )
         },
-        confirmButton = { TextButton(onClick = onDismiss) { Text("Schließen") } },
+        confirmButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.ui_close)) } },
     )
 }
 
@@ -351,7 +366,7 @@ object Licenses {
         try {
             context.assets.open(ASSET).bufferedReader(Charsets.UTF_8).use { it.readText() }
         } catch (e: Exception) {
-            "Die Lizenztexte konnten nicht geladen werden."
+            Lang.s(R.string.settings_licenses_error)
         }
     }
 }
@@ -371,14 +386,14 @@ data class ScheduledSettingsUi(val count: Int, val exactAllowed: Boolean, val on
 private fun ScheduledSettings(s: ScheduledSettingsUi) {
     Row(verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(1f)) {
-            Text("Geplante Nachrichten")
+            Text(stringResource(R.string.home_menu_scheduled))
             Text(
-                (if (s.count == 0) "Nichts geplant" else if (s.count == 1) "1 geplant" else "${s.count} geplant") +
-                    (if (s.exactAllowed) " · auf die Minute genau" else " · Abweichung bis ca. 10 Min."),
+                (if (s.count == 0) stringResource(R.string.settings_scheduled_none) else pluralStringResource(R.plurals.settings_scheduled_count, s.count, s.count)) +
+                    " · " + stringResource(if (s.exactAllowed) R.string.settings_scheduled_exact else R.string.settings_scheduled_approx),
                 color = KiroColors.TextDim, style = MaterialTheme.typography.labelMedium,
             )
         }
-        TextButton(onClick = s.onOpen) { Text("Öffnen") }
+        TextButton(onClick = s.onOpen) { Text(stringResource(R.string.ui_open)) }
     }
 }
 
@@ -389,9 +404,9 @@ data class ChatDisplaySettingsUi(val showToolCalls: Boolean, val onShowToolCalls
 private fun ChatDisplaySettings(c: ChatDisplaySettingsUi) {
     Row(verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(1f)) {
-            Text("Werkzeug-Aufrufe anzeigen")
+            Text(stringResource(R.string.settings_tool_calls_title))
             Text(
-                "Zeigt im Chat die Werkzeug-Chips (z. B. Websuche) zwischen den Nachrichten. Aus: nur Text, Bilder, Fragen und Fehler.",
+                stringResource(R.string.settings_tool_calls_note),
                 color = KiroColors.TextDim, style = MaterialTheme.typography.labelMedium,
             )
         }
@@ -417,8 +432,8 @@ private fun PushSettings(p: PushSettingsUi) {
     KiroDivider()
     Row(verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(1f)) {
-            Text("Push-Nachrichten")
-            Text("Berichte von Kiro und „Kiro ist fertig“, auch wenn die App zu ist", color = KiroColors.TextDim, style = MaterialTheme.typography.labelMedium)
+            Text(stringResource(R.string.settings_push_title))
+            Text(stringResource(R.string.settings_push_note), color = KiroColors.TextDim, style = MaterialTheme.typography.labelMedium)
         }
         Switch(checked = p.enabled, onCheckedChange = p.onEnabled)
     }
@@ -431,20 +446,20 @@ private fun PushSettings(p: PushSettingsUi) {
         }
         OutlinedTextField(
             value = text, onValueChange = { text = it.filter(Char::isDigit).take(5) },
-            label = { Text("Port des Push-Servers") }, singleLine = true,
+            label = { Text(stringResource(R.string.settings_push_port)) }, singleLine = true,
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Done),
             keyboardActions = KeyboardActions(onDone = { apply() }),
             modifier = Modifier.fillMaxWidth().onFocusChanged { if (!it.isFocused) apply() },
         )
         if (!p.notificationsAllowed) {
-            Text("Benachrichtigungen sind für Kiro ausgeschaltet – Nachrichten landen nur unter „Mitteilungen“.", color = KiroColors.Danger, style = MaterialTheme.typography.labelMedium)
-            SecondaryButton(onClick = p.onOpenNotificationSettings, modifier = Modifier.fillMaxWidth()) { Text("Benachrichtigungen erlauben") }
+            Text(stringResource(R.string.settings_push_notif_off), color = KiroColors.Danger, style = MaterialTheme.typography.labelMedium)
+            SecondaryButton(onClick = p.onOpenNotificationSettings, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.settings_push_notif_allow)) }
         }
         Text(
-            "Damit Android den Dienst nicht einschläft: Akku auf „Nicht eingeschränkt“ stellen (Einstellungen → Akku).",
+            stringResource(R.string.settings_battery_hint),
             color = KiroColors.TextDim, style = MaterialTheme.typography.labelMedium,
         )
-        SecondaryButton(onClick = p.onOpenBatterySettings, modifier = Modifier.fillMaxWidth()) { Text("Akku-Einstellungen öffnen") }
+        SecondaryButton(onClick = p.onOpenBatterySettings, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.settings_battery_open)) }
     }
     KiroDivider()
 }
@@ -466,25 +481,25 @@ data class ActionSettingsUi(
 private fun ActionSettings(a: ActionSettingsUi) {
     Row(verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(1f)) {
-            Text("Handy-Aktionen erlauben")
-            Text("Kiro darf Timer, Wecker, Navigation und Entwürfe am Handy anstoßen", color = KiroColors.TextDim, style = MaterialTheme.typography.labelMedium)
+            Text(stringResource(R.string.settings_actions_title))
+            Text(stringResource(R.string.settings_actions_note), color = KiroColors.TextDim, style = MaterialTheme.typography.labelMedium)
         }
         Switch(checked = a.enabled, onCheckedChange = a.onEnabled)
     }
     if (a.enabled) {
         if (a.pushOff) {
-            Text("Push-Nachrichten sind aus – dann kommen auch keine Aktionen an.", color = KiroColors.Danger, style = MaterialTheme.typography.labelMedium)
+            Text(stringResource(R.string.settings_actions_push_off), color = KiroColors.Danger, style = MaterialTheme.typography.labelMedium)
         }
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
-                Text("Harmlose Aktionen direkt ausführen")
-                Text("Aus: Kiro fragt vor jeder Aktion. Anrufen, SMS, Link und „Nicht stören“ fragen immer.", color = KiroColors.TextDim, style = MaterialTheme.typography.labelMedium)
+                Text(stringResource(R.string.settings_actions_direct_title))
+                Text(stringResource(R.string.settings_actions_direct_note), color = KiroColors.TextDim, style = MaterialTheme.typography.labelMedium)
             }
             Switch(checked = a.direct, onCheckedChange = a.onDirect)
         }
         if (!a.dndAccess) {
-            Text("Für „Nicht stören“ fehlt der Zugriff. Ohne ihn kann Kiro es nicht schalten.", color = KiroColors.TextDim, style = MaterialTheme.typography.labelMedium)
-            SecondaryButton(onClick = a.onOpenDndSettings, modifier = Modifier.fillMaxWidth()) { Text("„Nicht stören“-Zugriff erlauben") }
+            Text(stringResource(R.string.settings_actions_dnd_missing), color = KiroColors.TextDim, style = MaterialTheme.typography.labelMedium)
+            SecondaryButton(onClick = a.onOpenDndSettings, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.settings_actions_dnd_allow)) }
         }
     }
     KiroDivider()
@@ -495,10 +510,10 @@ private fun ActionSettings(a: ActionSettingsUi) {
 fun ActionAskDialog(question: String, onRun: () -> Unit, onDecline: () -> Unit) {
     AlertDialog(
         onDismissRequest = onDecline,
-        title = { Text("Kiro möchte etwas tun") },
+        title = { Text(stringResource(R.string.settings_action_ask_title)) },
         text = { Text(question) },
-        confirmButton = { TextButton(onClick = onRun) { Text("Ausführen") } },
-        dismissButton = { TextButton(onClick = onDecline) { Text("Ablehnen") } },
+        confirmButton = { TextButton(onClick = onRun) { Text(stringResource(R.string.settings_action_ask_run)) } },
+        dismissButton = { TextButton(onClick = onDecline) { Text(stringResource(R.string.ui_decline)) } },
     )
 }
 
@@ -526,22 +541,23 @@ data class AssistSettingsUi(val onOpenAssistantSettings: () -> Unit)
 
 @Composable
 private fun AssistSettings(a: AssistSettingsUi) {
-    Text("Assistent- und Kopfhörer-Taste")
+    Text(stringResource(R.string.settings_assist_title))
     Text(
-        "Wähle Kiro als „Digitaler Assistent“ (Standard-Apps). Dann startet die lange Seitentaste (am Samsung: Einstellungen → Erweiterte Funktionen → Seitentaste → Lang drücken → Digitaler Assistent) oder ein langer Druck auf die Kopfhörer-Taste ein Gespräch mit Kiro. Bei gesperrtem Handy oder aktiver App-Sperre öffnet sich nur die Entsperrung – ein Gespräch beginnt erst, wenn du die Taste danach nochmal drückst. Im Gespräch unterbricht ein kurzer Druck auf die Kopfhörer-Taste Kiro.",
+        stringResource(R.string.settings_assist_text),
         color = KiroColors.TextDim, style = MaterialTheme.typography.labelMedium,
     )
-    SecondaryButton(onClick = a.onOpenAssistantSettings, modifier = Modifier.fillMaxWidth()) { Text("Standard-App „Digitaler Assistent“ wählen") }
+    SecondaryButton(onClick = a.onOpenAssistantSettings, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.settings_assist_button)) }
     KiroDivider()
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun WakeSettings(w: WakeSettingsUi) {
     Row(verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(1f)) {
             Text("Hey Kiro")
             Text(
-                "Kiro hört auf dem Handy auf das Wort und startet dann ein Gespräch – auch bei ausgeschaltetem Bildschirm. Es wird nichts gespeichert und nichts gesendet, bevor du es sagst.",
+                stringResource(R.string.settings_wake_note),
                 color = KiroColors.TextDim, style = MaterialTheme.typography.labelMedium,
             )
         }
@@ -552,42 +568,81 @@ private fun WakeSettings(w: WakeSettingsUi) {
         val bad = d != null && d.why != WakeWhy.LISTENING && d.why != WakeWhy.CONVERSATION && d.why != WakeWhy.TESTING
         Text(d?.text ?: w.statusLine, color = if (bad) KiroColors.Warn else KiroColors.TextDim, style = MaterialTheme.typography.bodyMedium)
         if (d?.fix != null) SecondaryButton(onClick = { w.onFix(d.fix) }, modifier = Modifier.fillMaxWidth()) { Text(d.fix.label) }
-        SecondaryButton(onClick = w.onTest, modifier = Modifier.fillMaxWidth()) { Text("Testen: Wird „Hey Kiro“ erkannt?") }
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        SecondaryButton(onClick = w.onTest, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.settings_wake_test)) }
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             WakeMode.entries.forEach { m ->
                 FilterChip(selected = w.mode == m, onClick = { w.onMode(m) }, label = { Text(m.label) })
             }
         }
         Text(
-            if (w.mode == WakeMode.CHARGING) "Das Mikrofon hört nur zu, solange das Handy lädt." else "Das Mikrofon hört dauernd zu und braucht dafür etwas mehr Akku.",
+            stringResource(if (w.mode == WakeMode.CHARGING) R.string.settings_wake_charging else R.string.settings_wake_always),
             color = KiroColors.TextDim, style = MaterialTheme.typography.labelMedium,
         )
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
-                Text("Auch bei gesperrtem Handy")
+                Text(stringResource(R.string.settings_wake_locked_title))
                 Text(
-                    "Aus: am gesperrten Handy gibt es nur einen Ton und den Hinweis zum Entsperren. An: Kiro hört und antwortet auch bei gesperrtem Handy, laut. Es gibt keine Stimmerkennung: jede Stimme im Raum redet mit Kiro und hat damit Zugriff auf deinen Server. Aktionen mit Rückfrage und alles, was nach Neustart klingt, warten, bis du entsperrt hast. Ist die App-Sperre aktiv und fragt gerade nach dem Fingerabdruck, gilt immer „Aus“.",
+                    stringResource(R.string.settings_wake_locked_note),
                     color = KiroColors.TextDim, style = MaterialTheme.typography.labelMedium,
                 )
             }
             Switch(checked = w.whenLocked, onCheckedChange = w.onWhenLocked)
         }
-        Text("Schwelle", style = MaterialTheme.typography.bodyMedium)
+        Text(stringResource(R.string.settings_wake_threshold_title), style = MaterialTheme.typography.bodyMedium)
         Text(
-            "Niedrig: Kiro springt leichter an (mehr Fehlstarts). Hoch: erst bei deutlich gesprochenem Wort.",
+            stringResource(R.string.settings_wake_threshold_note),
             color = KiroColors.TextDim, style = MaterialTheme.typography.labelMedium,
         )
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             WakeThreshold.entries.forEach { t ->
                 FilterChip(selected = w.threshold == t, onClick = { w.onThreshold(t) }, label = { Text(t.label) })
             }
         }
-        Text("Fehlstarts bisher: ${w.falseStarts} (nur auf diesem Handy gezählt)", color = KiroColors.TextDim, style = MaterialTheme.typography.labelMedium)
+        Text(stringResource(R.string.settings_wake_false_starts, w.falseStarts), color = KiroColors.TextDim, style = MaterialTheme.typography.labelMedium)
         Text(
-            "Nach einem Neustart des Handys einmal die App öffnen – erst dann darf Android das Mikrofon wieder für „Hey Kiro“ freigeben.",
+            stringResource(R.string.settings_wake_reboot),
             color = KiroColors.TextDim, style = MaterialTheme.typography.labelMedium,
         )
-        SecondaryButton(onClick = w.onOpenBatterySettings, modifier = Modifier.fillMaxWidth()) { Text("Akku-Einstellungen öffnen") }
+        SecondaryButton(onClick = w.onOpenBatterySettings, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.settings_battery_open)) }
+    }
+    KiroDivider()
+}
+
+/**
+ * 0.9.12 "App language": system default, English, Deutsch, Español - every name in its own language. The choice is stored by
+ * [Lang.set]; Android 13+ recreates the activity itself (per-app language), below that we do it.
+ */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+fun LanguageSetting() {
+    val context = LocalContext.current
+    var chosen by remember { mutableStateOf(Lang.current) }
+    Text(stringResource(R.string.language_title))
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        AppLanguage.entries.forEach { language ->
+            FilterChip(
+                selected = chosen == language,
+                onClick = {
+                    if (language == Lang.current) return@FilterChip
+                    Lang.set(language)
+                    chosen = language
+                    if (!Lang.systemRecreates) context.findActivity()?.recreate()
+                },
+                label = {
+                    Text(
+                        stringResource(
+                            when (language) {
+                                AppLanguage.SYSTEM -> R.string.language_system
+                                AppLanguage.ENGLISH -> R.string.language_name_en
+                                AppLanguage.GERMAN -> R.string.language_name_de
+                                AppLanguage.SPANISH -> R.string.language_name_es
+                            },
+                        ),
+                        maxLines = 1, overflow = TextOverflow.Ellipsis,
+                    )
+                },
+            )
+        }
     }
     KiroDivider()
 }

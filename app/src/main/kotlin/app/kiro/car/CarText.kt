@@ -1,5 +1,7 @@
 package app.kiro.car
 
+import app.kiro.R
+import app.kiro.i18n.Lang
 import app.kiro.protocol.SpeechText
 
 /**
@@ -14,9 +16,10 @@ object CarText {
     /** A cut is made at a sentence end only if that leaves at least this much text, else at a word. */
     private const val MIN_SENTENCE_CHARS = 150
 
-    const val ONLY_CODE = "Die Antwort besteht nur aus Code oder einer Tabelle. Schau sie dir in der App an."
-    const val CODE_IN_APP = "Code und Tabellen siehst du in der App."
-    const val REST_IN_APP = "Den Rest findest du in der App."
+    /** The fixed sentences, in the active language (read when needed, so they follow a language switch). */
+    val ONLY_CODE: String get() = Lang.s(R.string.car_only_code)
+    val CODE_IN_APP: String get() = Lang.s(R.string.car_code_in_app)
+    val REST_IN_APP: String get() = Lang.s(R.string.car_rest_in_app)
 
     /** Blank in, blank out (nothing to announce). */
     fun forNotification(raw: String?): String {

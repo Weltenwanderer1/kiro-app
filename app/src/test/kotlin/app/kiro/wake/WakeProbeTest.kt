@@ -10,6 +10,9 @@ import java.io.File
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
 import kotlin.math.sin
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
 
 private fun frame(level: Float = 0f, speech: Boolean = false, vararg hits: WakeThreshold) = ProbeFrame(level, speech, hits.toSet())
 
@@ -111,6 +114,8 @@ class ProbeSessionTest {
     }
 }
 
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [34])
 class WakeProbeAudioTest {
     private class OneShotSource(private val frames: Int, private val fail: Boolean = false) : PcmSource {
         override val sampleRate = 16_000
@@ -181,6 +186,8 @@ class WakeProbeAudioTest {
     }
 }
 
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [34])
 class WakeTesterTest {
     private class FakeProbe : WakeProbing {
         var starts = 0; var stops = 0
@@ -278,6 +285,8 @@ class WakeTesterTest {
     }
 }
 
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [34])
 class WakeDiagnoseTest {
     private val ok = WakeFacts(
         enabled = true, signedIn = true, conversation = false, micAllowed = true, engineFailed = false, lastFailure = null, paused = false,

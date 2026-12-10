@@ -1,5 +1,7 @@
 package app.kiro.push
 
+import app.kiro.i18n.Lang
+import app.kiro.R
 import android.app.Notification
 import android.app.NotificationManager
 import android.app.Service
@@ -43,7 +45,7 @@ class PushService : Service() {
         val container = (application as? KiroApplication)?.container
         // Within seconds of startForegroundService() this must run, whatever else is true. A repeated start keeps the current text.
         try {
-            enterForeground(NotificationFactory.status(this, container?.push?.status?.value?.let(PushStatusText::notification) ?: "Kiro verbindet …"))
+            enterForeground(NotificationFactory.status(this, container?.push?.status?.value?.let(PushStatusText::notification) ?: Lang.s(R.string.push_status_connecting)))
         } catch (e: Exception) {
             // Android refused (started from the background without exemption, missing permission, ...): wait for the next app start.
             stopSelf()

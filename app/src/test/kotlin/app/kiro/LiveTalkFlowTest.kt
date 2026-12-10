@@ -49,7 +49,7 @@ import java.util.Collections
  * and does not interrupt a turn that runs in the chat shown before.
  */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [34], qualifiers = "w411dp-h891dp-xxhdpi")
+@Config(sdk = [34], qualifiers = "de-w411dp-h891dp-xxhdpi")
 class LiveTalkFlowTest {
     private val server = MockWebServer()
     private val crashes = Collections.synchronizedList(mutableListOf<Throwable>())
@@ -211,6 +211,8 @@ class LiveTalkFlowTest {
         assertTrue("on the new session, not on the old one", "\"session_id\":\"local-2\"" in model && "\"session_id\":\"local-2\"" in depth)
         assertEquals("per session only: never config.set", 0, synchronized(rpc) { rpc.count { "config.set" in it } })
         assertEquals(1, listener.starts)
+        // The answer to the second request is applied a moment after the request itself went out.
+        waitFor("depth applied") { container.session.value!!.hub.controller("default").state.value.chat.selection.effort == "low" }
         val c = container.session.value!!.hub.controller("default").state.value
         assertEquals("local-2", c.sessionId)
         assertEquals("claude-haiku-5-5[1m]", c.chat.selection.model)
@@ -264,7 +266,8 @@ class LiveTalkFlowTest {
         compose.onNodeWithContentDescription("Live-Gespräch starten").performClick()
         waitFor("talk mode") { shown("Ich höre …") }
         waitFor("model and depth set") { mutates().size == 2 }
-        kotlinx.coroutines.runBlocking { container.session.value!!.hub.controller("default").send("Wie spät ist es?", emptyList(), app.kiro.protocol.VoiceTurn(interrupted = false)) }
+        // Not runBlocking: `send` waits for the main thread, which the test thread is (Robolectric); that can deadlock the whole run.
+        container.scope.launch { container.session.value!!.hub.controller("default").send("Wie spät ist es?", emptyList(), app.kiro.protocol.VoiceTurn(interrupted = false)) }
         waitFor("submit") { calls("prompt.submit").isNotEmpty() }
         val submit = calls("prompt.submit").single()
         assertTrue(submit, "\"session_id\":\"local-2\"" in submit)

@@ -15,9 +15,13 @@ import okhttp3.WebSocketListener
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.atomic.AtomicLong
 
-class NotConnectedException(message: String = "Nicht verbunden") : Exception(message)
+class NotConnectedException(val text: UiText = msg(MsgId.NOT_CONNECTED)) : Exception(text.debug()) {
+    constructor(verbatimText: String) : this(verbatim(verbatimText))
+}
 
-class ConnectionLostException(message: String, cause: Throwable? = null) : Exception(message, cause)
+class ConnectionLostException(val text: UiText, cause: Throwable? = null) : Exception(text.debug(), cause) {
+    constructor(verbatimText: String, cause: Throwable? = null) : this(verbatim(verbatimText), cause)
+}
 
 /** One live socket to the gateway, whatever carries it (OkHttp in production, a fake in tests). */
 interface GatewayLink {
@@ -54,12 +58,12 @@ class WsLink private constructor() : GatewayLink {
         val slot = CompletableDeferred<IncomingFrame.Response>()
         waiting[id] = slot
         try {
-            if (!socket.send(Frames.request(id, method, params))) throw ConnectionLostException("Senden fehlgeschlagen")
+            if (!socket.send(Frames.request(id, method, params))) throw ConnectionLostException(msg(MsgId.SEND_FAILED))
             val r = withTimeout(timeoutMs) { slot.await() }
             r.error?.let { throw it }
             return r.result ?: kotlinx.serialization.json.JsonNull
         } catch (e: kotlinx.coroutines.TimeoutCancellationException) {
-            throw ConnectionLostException("Keine Antwort auf $method", e)
+            throw ConnectionLostException(msg(MsgId.NO_REPLY_TO, method), e)
         } finally {
             waiting.remove(id)
         }
@@ -72,7 +76,7 @@ class WsLink private constructor() : GatewayLink {
 
     private fun finish(reason: Throwable?) {
         if (!closed.complete(reason)) return
-        val lost = ConnectionLostException(reason?.message ?: "Verbindung beendet", reason)
+        val lost = ConnectionLostException(reason?.uiText(msg(MsgId.CONNECTION_ENDED)) ?: msg(MsgId.CONNECTION_ENDED), reason)
         waiting.values.forEach { it.completeExceptionally(lost) }
         waiting.clear()
         ready.completeExceptionally(lost)
@@ -85,7 +89,7 @@ class WsLink private constructor() : GatewayLink {
                 is IncomingFrame.Response -> waiting.remove(f.id)?.complete(f)
                 is IncomingFrame.Event -> {
                     if (f.type == "gateway.ready") ready.complete(Unit)
-                    if (channel.trySend(f).isFailure) finish(ConnectionLostException("Ereignis-Puffer voll"))
+                    if (channel.trySend(f).isFailure) finish(ConnectionLostException(msg(MsgId.EVENT_BUFFER_FULL)))
                 }
                 is IncomingFrame.ServerRequest -> webSocket.send(Frames.methodNotFound(f.id))
                 is IncomingFrame.Unparsed -> Unit
@@ -94,19 +98,19 @@ class WsLink private constructor() : GatewayLink {
 
         override fun onClosing(webSocket: WebSocket, code: Int, reason: String) {
             webSocket.close(code, reason)
-            finish(ConnectionLostException("Server hat die Verbindung geschlossen ($code)"))
+            finish(ConnectionLostException(msg(MsgId.SERVER_CLOSED, code)))
         }
 
         override fun onClosed(webSocket: WebSocket, code: Int, reason: String) {
-            finish(ConnectionLostException("Verbindung geschlossen ($code)"))
+            finish(ConnectionLostException(msg(MsgId.CONNECTION_CLOSED, code)))
         }
 
         override fun onFailure(webSocket: WebSocket, t: Throwable, response: Response?) {
             val code = response?.code
             finish(
                 when (code) {
-                    401, 403 -> AuthException("Anmeldung abgelaufen")
-                    else -> ConnectionLostException(t.message ?: t.javaClass.simpleName, t)
+                    401, 403 -> AuthException(msg(MsgId.AUTH_EXPIRED))
+                    else -> ConnectionLostException(verbatim(t.message ?: t.javaClass.simpleName), t)
                 },
             )
         }
@@ -130,7 +134,7 @@ class WsLink private constructor() : GatewayLink {
                 link.call(Rpc.Method.CAPABILITIES, Rpc.capabilities(), 10_000)
             } catch (e: kotlinx.coroutines.TimeoutCancellationException) {
                 link.close()
-                throw ConnectionLostException("Server meldet sich nicht (Zeitüberschreitung)", e)
+                throw ConnectionLostException(msg(MsgId.SERVER_SILENT), e)
             } catch (e: CancellationException) {
                 link.close()
                 throw e
@@ -141,7 +145,7 @@ class WsLink private constructor() : GatewayLink {
                 throw when {
                     reason is AuthException -> reason
                     e is AuthException -> e
-                    else -> ConnectionLostException(e.message ?: "Verbindungsaufbau fehlgeschlagen", e)
+                    else -> ConnectionLostException(e.uiText(msg(MsgId.CONNECT_FAILED)), e)
                 }
             }
             return link

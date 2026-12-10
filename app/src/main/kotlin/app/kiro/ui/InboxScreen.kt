@@ -39,6 +39,8 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
 import app.kiro.R
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -89,27 +91,27 @@ fun InboxScreen(
             Modifier.fillMaxWidth().background(KiroColors.Ground).statusBarsPadding().hairlineBottom().padding(start = 4.dp, end = 8.dp, top = 4.dp, bottom = 4.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Zurück", tint = KiroColors.TextDim) }
+            IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.ui_back), tint = KiroColors.TextDim) }
             Column(Modifier.weight(1f)) {
-                Text("Mitteilungen", style = MaterialTheme.typography.titleMedium)
+                Text(stringResource(R.string.inbox_title), style = MaterialTheme.typography.titleMedium)
                 Text(
-                    if (unread == 0) "Alles gelesen" else if (unread == 1) "1 ungelesen" else "$unread ungelesen",
+                    if (unread == 0) stringResource(R.string.inbox_all_read) else pluralStringResource(R.plurals.inbox_unread_count, unread, unread),
                     color = KiroColors.TextDim, style = MaterialTheme.typography.labelMedium,
                 )
             }
-            IconButton(onClick = onSearch) { Icon(Icons.Default.Search, contentDescription = "Suchen", tint = KiroColors.TextDim) }
-            TextButton(onClick = onAllRead, enabled = unread > 0) { Text("Alle gelesen") }
+            IconButton(onClick = onSearch) { Icon(Icons.Default.Search, contentDescription = stringResource(R.string.list_search), tint = KiroColors.TextDim) }
+            TextButton(onClick = onAllRead, enabled = unread > 0) { Text(stringResource(R.string.inbox_mark_all_read)) }
         }
         Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            FilterChip(selected = !reportsOnly, onClick = { reportsOnly = false }, label = { Text("Alle") })
+            FilterChip(selected = !reportsOnly, onClick = { reportsOnly = false }, label = { Text(stringResource(R.string.inbox_filter_all)) })
             FilterChip(
-                selected = reportsOnly, onClick = { reportsOnly = true }, label = { Text("Berichte") },
+                selected = reportsOnly, onClick = { reportsOnly = true }, label = { Text(stringResource(R.string.inbox_filter_reports)) },
                 leadingIcon = { Icon(painterResource(R.drawable.ic_report), contentDescription = null, modifier = Modifier.size(16.dp)) },
             )
         }
         if (shown.isEmpty()) {
             Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                Text(if (items.isEmpty() || !reportsOnly) "Noch keine Mitteilungen." else "Noch keine Berichte.", color = KiroColors.TextDim)
+                Text(stringResource(if (items.isEmpty() || !reportsOnly) R.string.inbox_empty else R.string.inbox_empty_reports), color = KiroColors.TextDim)
             }
         } else {
             LazyColumn(
@@ -135,7 +137,7 @@ private fun MessageCard(m: InboxItem, highlighted: Boolean, onRead: () -> Unit, 
             .padding(start = 16.dp, top = 8.dp, end = 4.dp, bottom = 12.dp),
     ) {
         Box(Modifier.padding(top = 4.dp).size(40.dp).background(KiroColors.SurfaceHigh, CircleShape), contentAlignment = Alignment.Center) {
-            if (m.isReport) Icon(painterResource(R.drawable.ic_report), contentDescription = "Bericht", tint = KiroColors.Accent, modifier = Modifier.size(20.dp))
+            if (m.isReport) Icon(painterResource(R.drawable.ic_report), contentDescription = stringResource(R.string.inbox_report), tint = KiroColors.Accent, modifier = Modifier.size(20.dp))
             else Icon(Icons.Default.Notifications, contentDescription = null, tint = KiroColors.Accent, modifier = Modifier.size(20.dp))
         }
         Spacer(Modifier.width(12.dp))
@@ -147,7 +149,7 @@ private fun MessageCard(m: InboxItem, highlighted: Boolean, onRead: () -> Unit, 
                     fontWeight = if (m.read) FontWeight.Medium else FontWeight.Bold, style = MaterialTheme.typography.titleSmall,
                 )
                 Text(Format.whenShort(m.time.toDouble()), color = KiroColors.TextDim, style = MaterialTheme.typography.labelMedium)
-                IconButton(onClick = onDelete) { Icon(Icons.Default.Delete, contentDescription = "Löschen", tint = KiroColors.TextDim) }
+                IconButton(onClick = onDelete) { Icon(Icons.Default.Delete, contentDescription = stringResource(R.string.ui_delete), tint = KiroColors.TextDim) }
             }
             ActionStatus.of(m.status)?.let { st ->
                 // Phone actions: how the action ended up, in one word.

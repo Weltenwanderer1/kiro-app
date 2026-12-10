@@ -1,5 +1,7 @@
 package app.kiro.voice
 
+import app.kiro.i18n.Lang
+import app.kiro.R
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
@@ -203,7 +205,7 @@ class ConversationHost(
     private suspend fun startHeadless(profile: String, c: VoiceConversation) {
         if (!awaitConnected(connectMs)) {
             pending = EndReason.NO_CONNECTION
-            endNotice = "Keine Verbindung zu Kiro"
+            endNotice = Lang.s(R.string.voice_end_no_connection)
             if (_state.value.active && conv === c) c.end()
             return
         }
@@ -288,7 +290,7 @@ class ConversationHost(
         when (reason) {
             EndReason.PROBLEM, EndReason.NO_CONNECTION -> {
                 runCatching { chime.problem() }
-                if (unattended || wasWake) runCatching { notifier.problem(notice ?: "Das Gespräch mit Kiro wurde beendet") }
+                if (unattended || wasWake) runCatching { notifier.problem(notice ?: Lang.s(R.string.voice_end_default)) }
             }
             EndReason.IDLE, EndReason.USER -> if (unattended || wasWake) {
                 runCatching { chime.ending() }

@@ -1,5 +1,6 @@
 package app.kiro.ui
 
+import app.kiro.i18n.text
 import android.graphics.Bitmap
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -42,12 +43,16 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import app.kiro.R
+import app.kiro.i18n.Lang
 import app.kiro.media.MediaActions
 import app.kiro.media.MediaCache
+import app.kiro.protocol.uiText
 import app.kiro.protocol.ChatItem
 import app.kiro.protocol.MediaKind
 import app.kiro.protocol.MediaParser
@@ -73,11 +78,11 @@ fun UserBubble(item: ChatItem.User, onRetry: () -> Unit) {
             if (item.text.isNotBlank()) Text(item.text, color = KiroColors.OnUser, style = MaterialTheme.typography.bodyLarge)
         }
         when (item.sendState) {
-            SendState.SENDING -> Hint("Wird gesendet …")
-            SendState.QUEUED -> Hint("In Warteschlange – kommt nach der laufenden Antwort")
+            SendState.SENDING -> Hint(stringResource(R.string.bubble_sending))
+            SendState.QUEUED -> Hint(stringResource(R.string.bubble_queued_hint))
             SendState.FAILED -> Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(item.error ?: "Senden fehlgeschlagen", color = KiroColors.Danger, style = MaterialTheme.typography.labelMedium)
-                TextButton(onClick = onRetry) { Text("Erneut senden") }
+                Text(item.error?.text() ?: stringResource(R.string.bubble_send_failed), color = KiroColors.Danger, style = MaterialTheme.typography.labelMedium)
+                TextButton(onClick = onRetry) { Text(stringResource(R.string.bubble_resend)) }
             }
             SendState.SENT -> Unit
         }
@@ -109,22 +114,22 @@ fun QueuedBubble(m: QueuedMessage, onSendNow: () -> Unit, onEdit: () -> Unit, on
                 if (m.text.isNotBlank()) Text(m.text, color = KiroColors.OnUser, style = MaterialTheme.typography.bodyLarge)
             }
             DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
-                DropdownMenuItem(text = { Text(if (m.status == QueueStatus.ASK) "Senden" else "Jetzt senden") }, onClick = { menu = false; onSendNow() })
-                if (m.status != QueueStatus.ASK) DropdownMenuItem(text = { Text("Bearbeiten") }, onClick = { menu = false; onEdit() })
-                DropdownMenuItem(text = { Text("Verwerfen", color = KiroColors.Danger) }, onClick = { menu = false; onDiscard() })
+                DropdownMenuItem(text = { Text(stringResource(if (m.status == QueueStatus.ASK) R.string.chat_send else R.string.bubble_send_now)) }, onClick = { menu = false; onSendNow() })
+                if (m.status != QueueStatus.ASK) DropdownMenuItem(text = { Text(stringResource(R.string.bubble_edit)) }, onClick = { menu = false; onEdit() })
+                DropdownMenuItem(text = { Text(stringResource(R.string.bubble_discard), color = KiroColors.Danger) }, onClick = { menu = false; onDiscard() })
             }
         }
         when (m.status) {
             QueueStatus.ASK -> {
-                Hint("Noch senden? Die Nachricht ist über 12 Stunden alt.")
+                Hint(stringResource(R.string.bubble_queued_ask))
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    TextButton(onClick = onSendNow) { Text("Senden") }
-                    TextButton(onClick = onDiscard) { Text("Verwerfen", color = KiroColors.Danger) }
+                    TextButton(onClick = onSendNow) { Text(stringResource(R.string.chat_send)) }
+                    TextButton(onClick = onDiscard) { Text(stringResource(R.string.bubble_discard), color = KiroColors.Danger) }
                 }
             }
             QueueStatus.FORCED, QueueStatus.WAITING -> {
                 Hint(QueueText.status(m))
-                m.error?.let { Text(it, color = KiroColors.Danger, style = MaterialTheme.typography.labelSmall, modifier = Modifier.padding(end = 6.dp)) }
+                m.error?.let { Text(it.text(), color = KiroColors.Danger, style = MaterialTheme.typography.labelSmall, modifier = Modifier.padding(end = 6.dp)) }
             }
         }
     }
@@ -132,8 +137,8 @@ fun QueuedBubble(m: QueuedMessage, onSendNow: () -> Unit, onEdit: () -> Unit, on
 
 /** The words under a queued bubble. */
 object QueueText {
-    const val WAITING = "⏳ wartet auf Verbindung"
-    fun status(m: QueuedMessage): String = if (m.status == QueueStatus.FORCED && m.error == null) "⏳ wird gesendet …" else WAITING
+    val WAITING: String get() = Lang.s(R.string.bubble_waiting)
+    fun status(m: QueuedMessage): String = if (m.status == QueueStatus.FORCED && m.error == null) Lang.s(R.string.bubble_sending_now) else WAITING
 }
 
 @Composable
@@ -172,7 +177,7 @@ fun AssistantBubble(item: ChatItem.Assistant, media: MediaCache) {
             }
         }
         parsed.media.forEach { MediaCard(it, media) }
-        if (item.status == "error") Text("Antwort mit Fehler beendet", color = KiroColors.Danger, style = MaterialTheme.typography.labelSmall)
+        if (item.status == "error") Text(stringResource(R.string.bubble_error_ended), color = KiroColors.Danger, style = MaterialTheme.typography.labelSmall)
     }
 }
 
@@ -189,7 +194,7 @@ fun SystemBubble(item: ChatItem.System) {
             .padding(horizontal = 12.dp, vertical = 8.dp),
     ) {
         item.title?.let { Text(it, color = if (item.isError) KiroColors.Danger else KiroColors.Accent, style = MaterialTheme.typography.labelMedium, modifier = Modifier.padding(bottom = 4.dp)) }
-        if (item.isError) Text(item.text, color = KiroColors.TextDim, style = MaterialTheme.typography.bodyMedium) else MarkdownView(item.text)
+        if (item.isError) Text(item.text.text(), color = KiroColors.TextDim, style = MaterialTheme.typography.bodyMedium) else MarkdownView(item.text.text())
     }
 }
 
@@ -244,8 +249,8 @@ fun PromptCard(item: ChatItem.Prompt, onAnswer: (String) -> Unit) {
         }
         when (item.state) {
             PromptState.OPEN -> if (item.isApproval) ApprovalButtons(item, onAnswer) else ClarifyInput(item, onAnswer)
-            PromptState.ANSWERED -> Text("Antwort: ${item.answer?.let { if (item.isApproval) Format.approvalLabel(it) else it }}", color = KiroColors.Ok, style = MaterialTheme.typography.labelLarge)
-            PromptState.SETTLED -> Text("Nicht mehr offen", color = KiroColors.TextSoft, style = MaterialTheme.typography.labelLarge)
+            PromptState.ANSWERED -> Text(stringResource(R.string.bubble_prompt_answer, item.answer?.let { if (item.isApproval) Format.approvalLabel(it) else it }.toString()), color = KiroColors.Ok, style = MaterialTheme.typography.labelLarge)
+            PromptState.SETTLED -> Text(stringResource(R.string.bubble_prompt_settled), color = KiroColors.TextSoft, style = MaterialTheme.typography.labelLarge)
         }
     }
 }
@@ -289,14 +294,14 @@ private fun ClarifyInput(item: ChatItem.Prompt, onAnswer: (String) -> Unit) {
                 }
             }
         }
-        if (item.multiSelect) PrimaryButton(onClick = { onAnswer(picked.joinToString(", ")) }, enabled = picked.isNotEmpty()) { Text("Auswahl senden") }
+        if (item.multiSelect) PrimaryButton(onClick = { onAnswer(picked.joinToString(", ")) }, enabled = picked.isNotEmpty()) { Text(stringResource(R.string.bubble_prompt_send_choice)) }
     }
     Row(verticalAlignment = Alignment.CenterVertically) {
         OutlinedTextField(
             value = free, onValueChange = { free = it }, modifier = Modifier.weight(1f), singleLine = false, maxLines = 4,
-            placeholder = { Text(if (item.choices.isEmpty()) "Antwort …" else "Eigene Antwort …") },
+            placeholder = { Text(stringResource(if (item.choices.isEmpty()) R.string.bubble_prompt_answer_hint else R.string.bubble_prompt_own_hint)) },
         )
-        TextButton(onClick = { onAnswer(free.trim()) }, enabled = free.isNotBlank()) { Text("Senden") }
+        TextButton(onClick = { onAnswer(free.trim()) }, enabled = free.isNotBlank()) { Text(stringResource(R.string.chat_send)) }
     }
 }
 
@@ -321,20 +326,20 @@ fun MediaCard(ref: MediaRef, media: MediaCache) {
     apkCheck?.let { c ->
         AlertDialog(
             onDismissRequest = { apkCheck = null },
-            title = { Text("App installieren?") },
+            title = { Text(stringResource(R.string.bubble_apk_title)) },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     Text(c.file.name, style = MaterialTheme.typography.bodyMedium)
                     Text(MediaActions.formatSize(c.file.length()), style = MaterialTheme.typography.labelMedium)
                     Text("SHA-256", style = MaterialTheme.typography.labelMedium)
-                    Text(c.sha256 ?: "wird berechnet …", fontFamily = FontFamily.Monospace, fontSize = 11.sp)
-                    Text("Nur installieren, wenn du diese Datei erwartest. Android zeigt danach noch die Paketdetails.", style = MaterialTheme.typography.labelMedium)
+                    Text(c.sha256 ?: stringResource(R.string.bubble_apk_calculating), fontFamily = FontFamily.Monospace, fontSize = 11.sp)
+                    Text(stringResource(R.string.bubble_apk_warning), style = MaterialTheme.typography.labelMedium)
                 }
             },
             confirmButton = {
-                PrimaryButton(enabled = c.sha256 != null, onClick = { apkCheck = null; MediaActions.installApk(context, c.file) }) { Text("Installieren") }
+                PrimaryButton(enabled = c.sha256 != null, onClick = { apkCheck = null; MediaActions.installApk(context, c.file) }) { Text(stringResource(R.string.bubble_install)) }
             },
-            dismissButton = { TextButton(onClick = { apkCheck = null }) { Text("Abbrechen") } },
+            dismissButton = { TextButton(onClick = { apkCheck = null }) { Text(stringResource(R.string.ui_cancel)) } },
         )
     }
 
@@ -355,7 +360,7 @@ fun MediaCard(ref: MediaRef, media: MediaCache) {
             } catch (e: kotlinx.coroutines.CancellationException) {
                 throw e
             } catch (e: Exception) {
-                MediaState.Failed(e.message ?: "Download fehlgeschlagen")
+                MediaState.Failed(e.uiText(app.kiro.protocol.verbatim(Lang.s(R.string.bubble_download_failed))).text())
             }
         }
     }
@@ -382,12 +387,12 @@ fun MediaCard(ref: MediaRef, media: MediaCache) {
             when (s) {
                 MediaState.Loading -> CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp)
                 is MediaState.Ready -> {
-                    if (ref.kind == MediaKind.APK) PrimaryButton(onClick = { askInstall(s.file) }) { Text("Installieren") }
-                    else TextButton(onClick = { MediaActions.open(context, s.file) }) { Text("Öffnen mit") }
-                    TextButton(onClick = { MediaActions.share(context, s.file) }) { Text("Teilen") }
+                    if (ref.kind == MediaKind.APK) PrimaryButton(onClick = { askInstall(s.file) }) { Text(stringResource(R.string.bubble_install)) }
+                    else TextButton(onClick = { MediaActions.open(context, s.file) }) { Text(stringResource(R.string.bubble_open_with)) }
+                    TextButton(onClick = { MediaActions.share(context, s.file) }) { Text(stringResource(R.string.bubble_share)) }
                 }
-                is MediaState.Failed -> TextButton(onClick = { load() }) { Text("Nochmal") }
-                MediaState.Idle -> TextButton(onClick = { load() }) { Text("Laden") }
+                is MediaState.Failed -> TextButton(onClick = { load() }) { Text(stringResource(R.string.bubble_again)) }
+                MediaState.Idle -> TextButton(onClick = { load() }) { Text(stringResource(R.string.bubble_load)) }
             }
         }
         (s as? MediaState.Failed)?.let { Text(it.message, color = KiroColors.Danger, style = MaterialTheme.typography.labelSmall) }

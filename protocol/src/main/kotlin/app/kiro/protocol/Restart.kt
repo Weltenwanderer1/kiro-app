@@ -20,8 +20,8 @@ sealed interface RestartState {
     /** The server accepted; the connection drops and comes back by itself. The banner says "Server startet neu …". */
     data object Restarting : RestartState
 
-    /** The server refused or never came back: [text] is short German, shown once. */
-    data class Failed(val text: String) : RestartState
+    /** The server refused or never came back: [text] is a short message, shown once. */
+    data class Failed(val text: UiText) : RestartState
 }
 
 /** How the app asks the server to restart. Throws when the server does not offer it. */
@@ -54,7 +54,7 @@ class RestartTracker(
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                _state.value = RestartState.Failed(e.message?.takeIf { it.isNotBlank() } ?: "Neustart nicht möglich")
+                _state.value = RestartState.Failed(e.uiText(msg(MsgId.RESTART_FAILED)))
                 return@launch
             }
             _state.value = RestartState.Restarting
@@ -62,7 +62,7 @@ class RestartTracker(
             val back = withTimeoutOrNull(timeoutMs) {
                 connection.first { c -> c is ConnectionState.Connected && c.link != before }
             }
-            _state.value = if (back != null) RestartState.Idle else RestartState.Failed("Der Server hat sich nach dem Neustart nicht gemeldet")
+            _state.value = if (back != null) RestartState.Idle else RestartState.Failed(msg(MsgId.RESTART_NO_RETURN))
         }
     }
 

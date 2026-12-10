@@ -26,7 +26,7 @@ import kotlinx.serialization.json.JsonObject
  */
 
 /** The server does not offer the update routes to this login (401, 403, 404). */
-class HermesUpdateNotOffered : Exception("Dieser Server bietet kein Update über die App an.")
+class HermesUpdateNotOffered(val text: UiText = msg(MsgId.UPDATE_NOT_OFFERED)) : Exception(text.debug())
 
 /** `GET api/hermes/update/check`. [behind]: 0 = current, -1 = count unknown, null = the check did not run. */
 data class HermesUpdateCheck(
@@ -140,8 +140,8 @@ interface HermesUpdateBackend {
 class HttpHermesUpdate(private val http: GatewayHttp) : HermesUpdateBackend {
     private fun body(r: RestReply): JsonObject {
         if (r.code == 401 || r.code == 403 || r.code == 404) throw HermesUpdateNotOffered()
-        if (r.code !in 200..299) throw ServerUnreachableException("HTTP ${r.code}")
-        return r.body ?: throw ServerUnreachableException("Antwort ist kein JSON-Objekt")
+        if (r.code !in 200..299) throw ServerUnreachableException(verbatim("HTTP ${r.code}"))
+        return r.body ?: throw ServerUnreachableException(msg(MsgId.NOT_JSON))
     }
 
     override suspend fun check() = HermesUpdateCheck.parse(body(http.restGet("api/hermes/update/check")))
@@ -162,7 +162,7 @@ class HttpHermesUpdate(private val http: GatewayHttp) : HermesUpdateBackend {
 
 /** Where the tracker puts its lines: a local system line of the chat the command was typed in (never stored, never pushed). */
 fun interface HermesUpdateSink {
-    fun line(title: String?, text: String, isError: Boolean)
+    fun line(title: String?, text: UiText, isError: Boolean)
 }
 
 /** What the UI shows of the flow. [Confirm] is the dialog. */
@@ -201,7 +201,7 @@ class HermesUpdateTracker(
     fun begin(sink: HermesUpdateSink, ownSessionId: String?, ownRunning: Boolean) {
         synchronized(this) {
             if (job?.isActive == true) {
-                if (_state.value == HermesUpdateUi.Watching) sink.line(TITLE, "Es läuft gerade ein Update.", false)
+                if (_state.value == HermesUpdateUi.Watching) sink.line(TITLE, msg(MsgId.UPDATE_RUNNING), false)
                 return
             }
             job = scope.launch {
@@ -231,7 +231,7 @@ class HermesUpdateTracker(
         // An update that runs already (started here or by the cron job's own dashboard action): follow it, ask nothing.
         val running = try { backend.status().running } catch (e: CancellationException) { throw e } catch (e: Exception) { false }
         if (running) {
-            sink.line(TITLE, "Es läuft gerade ein Update.", false)
+            sink.line(TITLE, msg(MsgId.UPDATE_RUNNING), false)
             watch(sink, clock(), null)
             return
         }
@@ -240,17 +240,17 @@ class HermesUpdateTracker(
         } catch (e: CancellationException) {
             throw e
         } catch (e: HermesUpdateNotOffered) {
-            sink.line(TITLE, e.message.orEmpty(), true)
+            sink.line(TITLE, e.text, true)
             return
         } catch (e: Exception) {
-            sink.line(TITLE, CHECK_FAILED, true)
+            sink.line(TITLE, msg(MsgId.UPDATE_CHECK_FAILED), true)
             return
         }
         val version = check.shownVersion
         when {
             check.behind == null && !check.canApply -> return sink.line(TITLE, notPossible(check), true)
-            check.behind == null -> return sink.line(TITLE, CHECK_FAILED, true)
-            !check.updateAvailable -> return sink.line(TITLE, "Hermes ist aktuell" + (version?.let { " (Version $it)" } ?: "") + ".", false)
+            check.behind == null -> return sink.line(TITLE, msg(MsgId.UPDATE_CHECK_FAILED), true)
+            !check.updateAvailable -> return sink.line(TITLE, if (version != null) msg(MsgId.UPDATE_CURRENT_VERSION, version) else msg(MsgId.UPDATE_CURRENT), false)
             !check.canApply -> return sink.line(TITLE, notPossible(check), true)
         }
         val work = try {
@@ -273,16 +273,16 @@ class HermesUpdateTracker(
         } catch (e: CancellationException) {
             throw e
         } catch (e: HermesUpdateNotOffered) {
-            sink.line(TITLE, e.message.orEmpty(), true)
+            sink.line(TITLE, e.text, true)
             return
         } catch (e: Exception) {
-            sink.line(TITLE, "Update konnte nicht gestartet werden.", true)
+            sink.line(TITLE, msg(MsgId.UPDATE_START_FAILED), true)
             return
         }
         when (start) {
             is HermesUpdateStart.Refused -> sink.line(TITLE, refusal(start), true)
             is HermesUpdateStart.Started -> {
-                sink.line(TITLE, if (start.alreadyRunning) "Es läuft gerade ein Update." else "Update läuft … Hermes startet am Ende neu.", false)
+                sink.line(TITLE, if (start.alreadyRunning) msg(MsgId.UPDATE_RUNNING) else msg(MsgId.UPDATE_STARTED), false)
                 watch(sink, startedAt, start.actionId)
             }
         }
@@ -305,18 +305,18 @@ class HermesUpdateTracker(
             if (status.running && !dropped) continue
             val receipt = try { backend.receipt() } catch (e: CancellationException) { throw e } catch (e: Exception) { null }
             if (receipt != null && receipt.isFinal && countsForThisRun(receipt, startedAt, actionId)) {
-                if (receipt.outcome == "success") sink.line(TITLE, "Hermes aktualisiert" + versions(receipt) + ".", false)
-                else sink.line(TITLE, "Update fehlgeschlagen (${receipt.outcome}).", true)
+                if (receipt.outcome == "success") sink.line(TITLE, updated(receipt), false)
+                else sink.line(TITLE, msg(MsgId.UPDATE_FAILED_OUTCOME, receipt.outcome.orEmpty()), true)
                 return
             }
             // The process is gone, no receipt of this run (e.g. `hermes update` refused at once: another update holds the lock, exit 2).
             val code = status.exitCode
             if (!status.running && code != null && code != 0L && ++endedWithoutReceipt >= 2) {
-                sink.line(TITLE, if (code == LOCK_HELD_EXIT) "Es läuft schon ein Update." else "Update fehlgeschlagen (Exit $code).", true)
+                sink.line(TITLE, if (code == LOCK_HELD_EXIT) msg(MsgId.UPDATE_LOCK_HELD) else msg(MsgId.UPDATE_FAILED_EXIT, code), true)
                 return
             }
         }
-        sink.line(TITLE, "Update-Status unbekannt – später mit /update prüfen.", false)
+        sink.line(TITLE, msg(MsgId.UPDATE_STATUS_UNKNOWN), false)
     }
 
     private fun countsForThisRun(r: HermesUpdateReceipt, startedAt: Long, actionId: String?): Boolean {
@@ -325,26 +325,26 @@ class HermesUpdateTracker(
         return (r.startedAtMs ?: 0L) >= from || (r.finishedAtMs ?: 0L) >= from
     }
 
-    private fun versions(r: HermesUpdateReceipt): String =
-        if (r.preVersion != null && r.postVersion != null) ": v${r.preVersion} → v${r.postVersion}" else ""
+    private fun updated(r: HermesUpdateReceipt): UiText =
+        if (r.preVersion != null && r.postVersion != null) msg(MsgId.UPDATE_DONE_VERSIONS, r.preVersion, r.postVersion) else msg(MsgId.UPDATE_DONE)
 
-    private fun notPossible(c: HermesUpdateCheck) = "Update über die App nicht möglich." + (c.message?.let { " " + it.replace(Regex("\\s+"), " ") } ?: "")
+    private fun notPossible(c: HermesUpdateCheck): UiText =
+        c.message?.let { msg(MsgId.UPDATE_NOT_POSSIBLE_WHY, it.replace(Regex("\\s+"), " ")) } ?: msg(MsgId.UPDATE_NOT_POSSIBLE)
 
-    private fun refusal(r: HermesUpdateStart.Refused): String {
+    private fun refusal(r: HermesUpdateStart.Refused): UiText {
         val why = when (r.error) {
-            "commit-build" -> "Dieser Build bekommt keine Updates."
-            "dashboard_update_managed_externally" -> "Updates laufen auf diesem Server außerhalb von Hermes."
-            "docker_update_unsupported", "apt_update_required", "nix_update_unsupported" -> "Hermes ist hier als Paket oder Container installiert."
-            else -> "Hermes lässt sich hier nicht an Ort und Stelle aktualisieren."
+            "commit-build" -> msg(MsgId.UPDATE_REFUSED_COMMIT)
+            "dashboard_update_managed_externally" -> msg(MsgId.UPDATE_REFUSED_EXTERNAL)
+            "docker_update_unsupported", "apt_update_required", "nix_update_unsupported" -> msg(MsgId.UPDATE_REFUSED_PACKAGE)
+            else -> msg(MsgId.UPDATE_REFUSED_OTHER)
         }
-        val cmd = r.updateCommand?.takeIf { it.isNotBlank() }?.let { " Auf dem Server: $it" }.orEmpty()
-        return "Update abgelehnt. $why$cmd"
+        val cmd = r.updateCommand?.takeIf { it.isNotBlank() }
+        return if (cmd != null) msg(MsgId.UPDATE_REFUSED_CMD, why, cmd) else msg(MsgId.UPDATE_REFUSED, why)
     }
 
     private companion object {
         const val TITLE = "/update"
         const val MAX_TITLES = 3
-        const val CHECK_FAILED = "Update-Prüfung fehlgeschlagen."
 
         /** `UPDATE_EXIT_CONCURRENT`: another updater holds the install ("Another Hermes update is already running"). */
         const val LOCK_HELD_EXIT = 2L

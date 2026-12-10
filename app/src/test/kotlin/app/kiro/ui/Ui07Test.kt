@@ -37,7 +37,7 @@ private fun fixture(name: String) = Ui07Test::class.java.getResourceAsStream("/f
 
 /** What the new 0.7 screens show and do; also a smoke test that none of them throws when composed. */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [34], qualifiers = "w411dp-h1100dp-xxhdpi")
+@Config(sdk = [34], qualifiers = "de-w411dp-h1100dp-xxhdpi")
 class Ui07Test {
     @get:Rule val compose = createComposeRule()
 

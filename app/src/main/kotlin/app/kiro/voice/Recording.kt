@@ -1,5 +1,7 @@
 package app.kiro.voice
 
+import app.kiro.R
+import app.kiro.i18n.Lang
 import app.kiro.protocol.AuthException
 import app.kiro.protocol.ServerUnreachableException
 import kotlinx.coroutines.CancellationException
@@ -160,10 +162,10 @@ class RecordingListener(
     }
 
     private fun failure(t: Throwable): VoiceEvent = when (t) {
-        is SecurityException -> VoiceEvent.ListenFailed("Mikrofon-Erlaubnis fehlt – du kannst sie in den Android-Einstellungen erlauben.", fatal = true)
-        is AuthException -> VoiceEvent.ListenFailed("Anmeldung abgelaufen – Spracherkennung nicht möglich.", fatal = false)
-        is ServerUnreachableException -> VoiceEvent.ListenFailed("Server nicht erreichbar – Spracherkennung nicht möglich.", fatal = false)
-        else -> VoiceEvent.ListenFailed("Das Mikrofon lässt sich gerade nicht öffnen.", fatal = false)
+        is SecurityException -> VoiceEvent.ListenFailed(Lang.s(R.string.voice_mic_permission_missing), fatal = true)
+        is AuthException -> VoiceEvent.ListenFailed(Lang.s(R.string.speech_auth_expired), fatal = false)
+        is ServerUnreachableException -> VoiceEvent.ListenFailed(Lang.s(R.string.speech_server_unreachable), fatal = false)
+        else -> VoiceEvent.ListenFailed(Lang.s(R.string.voice_mic_open_failed), fatal = false)
     }
 
     override fun finish() { finishRequested = true }

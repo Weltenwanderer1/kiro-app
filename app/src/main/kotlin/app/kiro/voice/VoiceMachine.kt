@@ -1,5 +1,8 @@
 package app.kiro.voice
 
+import app.kiro.i18n.AppLanguage
+import app.kiro.i18n.Lang
+
 /** Where the talk mode currently is. The big button and the status text follow from it. */
 enum class Phase {
     /** Not started yet. */
@@ -255,36 +258,90 @@ object VoiceMachine {
     }
 }
 
-/** Spoken commands that end the conversation (only the whole utterance counts, so "das Ende der Welt" is just a sentence). */
+/**
+ * Spoken commands that end the conversation (only the whole utterance counts, so "das Ende der Welt" is just a sentence).
+ *
+ * Every language has the same three parts: whole-utterance endings that need nothing else, "<verb> <target>" endings for the
+ * live conversation by any of its names, and filler words that may stand around the command ("Kiro, Gespräch beenden bitte").
+ * Anything longer ("Timer beenden", "stop the timer", "parar el temporizador") is not an ending and goes to the agent like any
+ * other text: there is no word list of exceptions, the whole-utterance rule is the negative list.
+ *
+ * German and the language the app is shown in are always both accepted (see [accepted]): German active means German only.
+ */
 object VoiceCommands {
-    /** Whole-utterance endings that need nothing else (the filler words around them are stripped first). */
-    private val END = setOf(
-        "ende", "tschüss", "tschüs", "tschuess", "auf wiedersehen", "beenden", "stopp", "stop",
-    )
+    private class Rules(val ends: Set<String>, val filler: Set<String>, val fold: Boolean) {
+        /** The command lists are written with accents; when [fold] is on both sides are compared without them. */
+        val endsFolded: Set<String> = if (fold) ends.map { plain(it) }.toSet() else ends
+        val fillerFolded: Set<String> = if (fold) filler.map { plain(it) }.toSet() else filler
+    }
+
+    private fun plain(s: String): String =
+        java.text.Normalizer.normalize(s, java.text.Normalizer.Form.NFD).replace(Regex("\\p{M}+"), "")
+
+    /** "<verb> [article] <target>" for every combination. */
+    private fun phrases(verbs: List<String>, articles: List<String>, targets: List<String>): Set<String> =
+        verbs.flatMap { v -> articles.flatMap { a -> targets.map { t -> listOf(v, a, t).filter { it.isNotEmpty() }.joinToString(" ") } } }.toSet()
+
+    // ---- German (0.9.9, unchanged) -------------------------------------------------------------------------------------------
 
     /** "<target> beenden|stoppen" (0.9.9): the live conversation by any of its names. */
-    private val TARGETS = listOf("live chat", "livechat", "live gespräch", "live modus", "chat", "unterhaltung", "gespräch")
-    private val VERBS = listOf("beenden", "stoppen")
-    private val ENDS: Set<String> = END + TARGETS.flatMap { t -> VERBS.map { v -> "$t $v" } }
+    private val DE_TARGETS = listOf("live chat", "livechat", "live gespräch", "live modus", "chat", "unterhaltung", "gespräch")
+    private val DE_VERBS = listOf("beenden", "stoppen")
+    private val GERMAN = Rules(
+        ends = setOf("ende", "tschüss", "tschüs", "tschuess", "auf wiedersehen", "beenden", "stopp", "stop") +
+            DE_TARGETS.flatMap { t -> DE_VERBS.map { v -> "$t $v" } },
+        filler = setOf("ok", "okay", "hey", "kiro", "bitte", "jetzt", "danke", "so"),
+        fold = false,
+    )
 
-    /** Words that may stand before or after the command without changing it: "Kiro, Gespräch beenden bitte". */
-    private val FILLER = setOf("ok", "okay", "hey", "kiro", "bitte", "jetzt", "danke", "so")
+    // ---- English -------------------------------------------------------------------------------------------------------------
+
+    private val ENGLISH = Rules(
+        ends = setOf("end", "stop", "stop talking", "goodbye", "good bye", "bye", "bye bye", "see you later") +
+            phrases(
+                listOf("end", "stop", "finish", "quit"), listOf("", "the", "this"),
+                listOf("live chat", "livechat", "live conversation", "live mode", "chat", "conversation"),
+            ),
+        filler = setOf("ok", "okay", "hey", "kiro", "please", "now", "thanks", "thank", "you", "so"),
+        fold = true,
+    )
+
+    // ---- Spanish -------------------------------------------------------------------------------------------------------------
+
+    private val SPANISH = Rules(
+        ends = setOf("fin", "adiós", "chao", "chau", "hasta luego", "hasta pronto", "basta", "para", "parar", "detente", "detén", "stop") +
+            phrases(
+                listOf("terminar", "termina", "finalizar", "finaliza", "parar", "para", "detener", "detén", "detente"), listOf("", "el", "la"),
+                listOf("chat", "chat en vivo", "chat en directo", "live chat", "conversación", "conversación en vivo", "charla", "modo en vivo"),
+            ),
+        filler = setOf("ok", "okay", "hey", "kiro", "por", "favor", "ya", "ahora", "gracias", "muchas", "vale", "oye"),
+        fold = true,
+    )
+
+    private val RULES: Map<AppLanguage, Rules> = mapOf(AppLanguage.GERMAN to GERMAN, AppLanguage.ENGLISH to ENGLISH, AppLanguage.SPANISH to SPANISH)
+
+    /** German and [active] (the language the app is shown in): both are understood, whatever the app speaks. */
+    fun accepted(active: AppLanguage = Lang.effective()): Set<AppLanguage> =
+        if (active == AppLanguage.SYSTEM) setOf(AppLanguage.GERMAN) else setOf(AppLanguage.GERMAN, active)
 
     /** Lower case, everything but letters and digits is a space (so "Live-Chat" is "live chat"), single spaces. */
-    private fun words(text: String): List<String> =
-        text.lowercase().replace(Regex("[^\\p{L}\\p{N} ]"), " ").trim().split(Regex("\\s+")).filter { it.isNotEmpty() }
+    private fun words(text: String, fold: Boolean): List<String> =
+        (if (fold) plain(text.lowercase()) else text.lowercase()).replace(Regex("[^\\p{L}\\p{N} ]"), " ").trim().split(Regex("\\s+")).filter { it.isNotEmpty() }
 
     /**
      * True only if the WHOLE utterance is an ending command, optionally wrapped in filler words. A longer sentence that merely
-     * contains one ("Timer beenden", "Wie kann ich das Gespräch beenden?") goes to the server like any other text.
+     * contains one ("Timer beenden", "Wie kann ich das Gespräch beenden?", "stop the music") goes to the server like any other text.
+     * [languages]: whose commands count; the default is German plus the app's language.
      */
-    fun isEnd(text: String): Boolean {
-        val w = words(text)
+    fun isEnd(text: String, languages: Set<AppLanguage> = accepted()): Boolean = languages.any { l -> RULES[l]?.let { endsAs(text, it) } == true }
+
+    private fun endsAs(text: String, r: Rules): Boolean {
+        val w = words(text, r.fold)
         var from = 0
         var to = w.size
-        while (from < to && w[from] in FILLER) from++
-        while (to > from && w[to - 1] in FILLER) to--
+        while (from < to && w[from] in r.fillerFolded) from++
+        while (to > from && w[to - 1] in r.fillerFolded) to--
         if (from >= to) return false
-        return w.subList(from, to).joinToString(" ") in ENDS
+        return w.subList(from, to).joinToString(" ") in r.endsFolded
     }
 }

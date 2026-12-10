@@ -99,7 +99,7 @@ class OutboxTest {
         val backend = FakeBackend()
         val files = FakeFiles()
         val events = MutableSharedFlow<IncomingFrame.Event>(extraBufferCapacity = 64)
-        val connection = MutableStateFlow<ConnectionState>(if (connected) ConnectionState.Connected(1) else ConnectionState.Waiting(1, 1000, "weg"))
+        val connection = MutableStateFlow<ConnectionState>(if (connected) ConnectionState.Connected(1) else ConnectionState.Waiting(1, 1000, verbatim("weg")))
         var now = 1_000_000_000L
         val outbox = Outbox(storage, sameThread).also { it.load(stored) }
         val sentNotices = mutableListOf<Int>()
@@ -113,7 +113,7 @@ class OutboxTest {
         init { controller.attach(); scope.runCurrent() }
 
         fun goOnline(link: Int = 2, scope: TestScope) { connection.value = ConnectionState.Connected(link); scope.runCurrent() }
-        fun goOffline() { connection.value = ConnectionState.Waiting(1, 1000, "weg") }
+        fun goOffline() { connection.value = ConnectionState.Waiting(1, 1000, verbatim("weg")) }
         fun texts() = backend.sent.map { it.text }
     }
 
@@ -185,7 +185,7 @@ class OutboxTest {
         assertTrue("zwei must not be sent before eins", r.backend.sent.isEmpty())
         assertEquals(listOf("submit:eins"), r.backend.log.filter { it.startsWith("submit") })
         assertEquals(listOf("eins", "zwei"), r.outbox.items.value.map { it.text })
-        assertEquals(true, r.outbox.items.value.first().error?.isNotBlank())
+        assertEquals(true, r.outbox.items.value.first().error?.de()?.isNotBlank())
         // the retry after the backoff (5 s) sends both, in order
         advanceTimeBy(5_001); runCurrent()
         assertEquals(listOf("eins", "zwei"), r.texts())
@@ -282,7 +282,7 @@ class OutboxTest {
         r.controller.open("s1")
         val before = r.backend.log.size
         val res = r.controller.command("/status")
-        assertEquals(CommandResult.Failed("Befehle gehen nur online."), res)
+        assertEquals(CommandResult.Failed(msg(MsgId.COMMANDS_ONLINE_ONLY)), res)
         assertTrue(r.outbox.items.value.isEmpty())
         assertEquals("not even a catalogue request goes out", before, r.backend.log.size)
         // the app's own /new still works offline, /reset is its alias
@@ -392,7 +392,7 @@ class OutboxTest {
         r.files.failLoad = true
         r.goOnline(scope = this)
         assertTrue(r.backend.sent.isEmpty())
-        assertEquals(true, r.outbox.items.value.single().error?.contains("Anhang"))
+        assertEquals(true, r.outbox.items.value.single().error?.de()?.contains("Anhang"))
     }
 
     @Test
@@ -462,7 +462,7 @@ class OutboxTest {
         assertEquals(listOf("t1"), r.delivered.map { it.id })
         assertEquals(r.now - 40 * 60_000L, r.delivered.single().scheduledForMs)
         val bubble = r.controller.state.value.chat.items.filterIsInstance<ChatItem.User>().single()
-        assertEquals(true, bubble.note?.contains("verspätet"))
+        assertEquals(true, bubble.note?.de()?.contains("verspätet"))
         assertTrue(r.outbox.items.value.isEmpty())
     }
 
@@ -483,8 +483,8 @@ class OutboxTest {
         r.outbox.add(due("t1", "pünktlich", plannedFor = r.now - 20_000L))
         r.goOffline(); r.goOnline(link = 2, scope = this)
         val note = r.controller.state.value.chat.items.filterIsInstance<ChatItem.User>().single().note
-        assertEquals(true, note?.startsWith("Geplante Nachricht gesendet"))
-        assertEquals(false, note?.contains("verspätet"))
+        assertEquals(true, note?.de()?.startsWith("Geplante Nachricht gesendet"))
+        assertEquals(false, note?.de()?.contains("verspätet"))
     }
 
     @Test

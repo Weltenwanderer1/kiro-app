@@ -178,10 +178,10 @@ class ContractTest {
         val rows = Fixtures.resultOf("06_sessions", "session.list").arr("sessions")!!.map { SessionRow.parse(it as JsonObject) }
         assertTrue(rows.isNotEmpty())
         assertTrue(rows.all { it.id.isNotBlank() })
-        assertTrue(rows.all { it.displayTitle.isNotBlank() })
+        assertTrue(rows.all { it.displayTitle.de().isNotBlank() })
         val noTitle = SessionRow("x", "", null, null, null, 0, false, "Wie wird das Wetter?", null)
-        assertEquals("Wie wird das Wetter?", noTitle.displayTitle)
-        assertEquals("Neues Gespräch", SessionRow("x", "", null, null, null, 0, false, null, null).displayTitle)
+        assertEquals("Wie wird das Wetter?", noTitle.displayTitle.de())
+        assertEquals("Neues Gespräch", (SessionRow("x", "", null, null, null, 0, false, null, null).displayTitle).de())
     }
 
     @Test

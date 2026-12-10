@@ -1,0 +1,149 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Phone actions (0.4+): status labels of the inbox -->
+    <string name="act_status_pending">Waiting for you</string>
+    <string name="act_status_done">Done</string>
+    <string name="act_status_declined">Declined</string>
+    <string name="act_status_expired">Expired</string>
+    <string name="act_status_failed">Failed</string>
+    <string name="act_status_ignored">Ignored</string>
+    <string name="act_status_invalid">Invalid</string>
+
+    <!-- Titles -->
+    <string name="act_title_timer">Timer</string>
+    <string name="act_title_alarm">Alarm</string>
+    <string name="act_title_navigate">Navigation</string>
+    <string name="act_title_open_app">Open app</string>
+    <string name="act_title_torch">Flashlight</string>
+    <string name="act_title_media">Playback</string>
+    <string name="act_title_open_url">Open link</string>
+    <string name="act_title_dial">Dial number</string>
+    <string name="act_title_sms">SMS draft</string>
+    <string name="act_title_dnd">Do not disturb</string>
+
+    <!-- What Kiro asks (%1$s of the timer: a duration like "10 min"; the label and days parts are built in code) -->
+    <string name="act_ask_timer">Set timer %1$s%2$s</string>
+    <string name="act_ask_alarm">Set alarm for %1$s%2$s%3$s</string>
+    <string name="act_ask_navigate_drive">Start navigation to %1$s by car</string>
+    <string name="act_ask_navigate_walk">Start navigation to %1$s on foot</string>
+    <string name="act_ask_navigate_transit">Start navigation to %1$s by public transport</string>
+    <string name="act_ask_navigate_bike">Start navigation to %1$s by bike</string>
+    <string name="act_ask_open_app">Open app “%1$s”</string>
+    <string name="act_ask_torch_on">Turn the flashlight on</string>
+    <string name="act_ask_torch_off">Turn the flashlight off</string>
+    <string name="act_ask_media">Playback: %1$s</string>
+    <string name="act_ask_open_url">Open this link in the browser:\n%1$s</string>
+    <string name="act_ask_dial">Open the dialer with %1$s (no call is made)</string>
+    <string name="act_ask_sms">Open an SMS draft to %1$s (nothing is sent):\n“%2$s”</string>
+    <string name="act_ask_dnd_on">Turn “Do not disturb” on</string>
+    <string name="act_ask_dnd_on_for">Turn “Do not disturb” on for %1$s</string>
+    <string name="act_ask_dnd_off">Turn “Do not disturb” off</string>
+
+    <!-- The result line after it ran -->
+    <string name="act_done_timer">⏱ Timer %1$s%2$s set</string>
+    <string name="act_done_alarm">⏰ Alarm %1$s%2$s%3$s set</string>
+    <string name="act_done_navigate">🧭 Navigation to %1$s started</string>
+    <string name="act_done_open_app">App “%1$s” opened</string>
+    <string name="act_done_torch_on">🔦 Flashlight on</string>
+    <string name="act_done_torch_off">🔦 Flashlight off</string>
+    <string name="act_done_media">⏯ Playback: %1$s</string>
+    <string name="act_done_open_url">Link opened</string>
+    <string name="act_done_dial">Dialer opened with %1$s</string>
+    <string name="act_done_sms">SMS draft to %1$s opened</string>
+    <string name="act_done_dnd_on">“Do not disturb” is on</string>
+    <string name="act_done_dnd_on_for">“Do not disturb” is on (%1$s)</string>
+    <string name="act_done_dnd_off">“Do not disturb” is off</string>
+
+    <!-- What the inbox keeps of an action -->
+    <string name="act_summary_open_url">Open link: %1$s</string>
+    <string name="act_summary_sms">SMS draft to %1$s</string>
+
+    <!-- Pieces -->
+    <string name="act_quoted">“%1$s”</string>
+    <string name="act_unit_hours">%1$d h</string>
+    <string name="act_unit_minutes">%1$d min</string>
+    <string name="act_unit_seconds">%1$d s</string>
+    <string name="act_media_play">Play</string>
+    <string name="act_media_pause">Pause</string>
+    <string name="act_media_next">Next track</string>
+    <string name="act_media_prev">Previous track</string>
+    <string name="act_weekday_mo">Mon</string>
+    <string name="act_weekday_di">Tue</string>
+    <string name="act_weekday_mi">Wed</string>
+    <string name="act_weekday_do">Thu</string>
+    <string name="act_weekday_fr">Fri</string>
+    <string name="act_weekday_sa">Sat</string>
+    <string name="act_weekday_so">Sun</string>
+
+    <!-- Inbox lines written by the action engine (stored in the language they were written in) -->
+    <string name="act_inbox_title">Kiro action: %1$s</string>
+    <string name="act_inbox_title_plain">Kiro action</string>
+    <string name="act_inbox_discarded">Discarded: %1$s</string>
+    <string name="act_inbox_too_late">%1$s – arrived too late</string>
+    <string name="act_inbox_disabled">%1$s – “Allow phone actions” is off</string>
+    <string name="act_inbox_declined">%1$s – declined</string>
+    <string name="act_inbox_expired">%1$s – expired</string>
+    <string name="act_inbox_dnd_missing">%1$s – “Do not disturb” access missing (Settings → allow Kiro)</string>
+
+    <!-- Short notices (snackbar) -->
+    <string name="act_notice_locked">Unlock first</string>
+    <string name="act_notice_expired">The action has expired</string>
+    <string name="act_notice_dnd_access">“Do not disturb” access missing</string>
+
+    <!-- Why a message was discarded -->
+    <string name="act_invalid_unreadable">unreadable</string>
+    <string name="act_invalid_no_json">not a JSON object</string>
+    <string name="act_invalid_version">Version %1$s is not supported</string>
+    <string name="act_invalid_no_id">id missing</string>
+    <string name="act_invalid_no_type">type missing</string>
+    <string name="act_invalid_no_created">created missing</string>
+    <string name="act_invalid_no_expires">expires missing</string>
+    <string name="act_invalid_no_params">params missing</string>
+    <string name="act_invalid_params">Invalid parameters for “%1$s”</string>
+
+    <!-- Failures -->
+    <string name="act_fail_generic">%1$s didn\'t work</string>
+    <string name="act_fail_torch">The flashlight can\'t be switched</string>
+    <string name="act_fail_media">Playback can\'t be controlled</string>
+    <string name="act_fail_dnd">“Do not disturb” can\'t be switched</string>
+    <string name="act_fail_app_open">App “%1$s” can\'t be opened</string>
+    <string name="act_fail_app_not_found">App “%1$s” not found</string>
+    <string name="act_fail_app_ambiguous">App “%1$s” is ambiguous</string>
+    <string name="act_fail_no_clock">No clock app found</string>
+    <string name="act_fail_no_maps">No maps app found</string>
+    <string name="act_fail_no_browser">No browser found</string>
+    <string name="act_fail_no_phone">No phone app found</string>
+    <string name="act_fail_no_messages">No messaging app found</string>
+
+    <!-- Toasts of the invisible activity behind the notification button -->
+    <string name="act_toast_unlock_first">Unlock first, then tap again</string>
+    <string name="act_toast_dnd_access">“Do not disturb” access missing – please allow Kiro</string>
+
+    <!-- The action notification -->
+    <string name="act_notif_public">Kiro has an action</string>
+    <string name="act_notif_title">Kiro wants to do something</string>
+    <string name="act_notif_run">Run</string>
+    <string name="act_notif_decline">Decline</string>
+
+    <!-- Android Auto / reply notification -->
+    <string name="car_user_name">Me</string>
+    <string name="car_reply_label">Reply to %1$s</string>
+    <string name="car_action_reply">Reply</string>
+    <string name="car_action_read">Read</string>
+    <string name="car_public_new_message">New message from %1$s</string>
+    <string name="car_failed">That didn\'t work: %1$s</string>
+    <string name="car_only_code">The answer is only code or a table. Have a look at it in the app.</string>
+    <string name="car_code_in_app">You can see code and tables in the app.</string>
+    <string name="car_rest_in_app">You\'ll find the rest in the app.</string>
+
+    <!-- Media -->
+    <string name="media_size_bytes">%1$d Bytes</string>
+    <string name="media_open_with">Open with</string>
+    <string name="media_share">Share</string>
+    <string name="media_no_app">No app found to open this</string>
+    <string name="media_allow_install">Please allow “Kiro” to install apps – then tap again</string>
+    <string name="media_installer_missing">Installer not found</string>
+    <string name="media_not_signed_in">Not signed in</string>
+    <string name="media_download_incomplete">Download incomplete (%1$d of %2$d bytes)</string>
+    <string name="media_save_failed">Couldn\'t save the file</string>
+</resources>
