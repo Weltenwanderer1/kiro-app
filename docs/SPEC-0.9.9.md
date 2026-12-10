@@ -1,11 +1,11 @@
 # Kiro App 0.9.9 – „Hey Kiro“ sichtbar machen, Live-Gespräch per Sprache beenden
 
-Version 0.9.9 / versionCode 909. Basis v0.9.8 (`bdb7677`). Wunsch Günther 08.12.2026.
+Version 0.9.9 / versionCode 909. Basis v0.9.8 (`bdb7677`). Wunsch Alex 08.12.2026.
 
 ## Problem
 - „Hey Kiro“ bei geschlossener App oder Bildschirm aus: Es gibt nur einen Piepton. Die Dauer-Mitteilung wechselt still
   auf „Gespräch mit Kiro läuft“. Der Kanal `voice_service` ist `IMPORTANCE_LOW`, deshalb erscheint kein Pop-up.
-  Günther weiß nicht sicher, ob „Hey Kiro“ erkannt wurde und wann er losreden kann. Zwischen dem Erkennen und dem
+  Alex weiß nicht sicher, ob „Hey Kiro“ erkannt wurde und wann er losreden kann. Zwischen dem Erkennen und dem
   offenen Mikro liegen bis zu 2,5 s, weil zuerst die Modell-Liste geladen wird.
 - Beenden per Sprache geht heute nur, wenn die ganze Äußerung exakt einer der Sätze in `VoiceCommands.END` ist
   (`voice/VoiceMachine.kt`). „Live-Chat beenden“ fehlt. „Kiro, Gespräch beenden bitte“ geht nicht durch, weil
@@ -45,7 +45,7 @@ Version 0.9.9 / versionCode 909. Basis v0.9.8 (`bdb7677`). Wunsch Günther 08.12
     Beispiele: „Kiro, Gespräch beenden bitte“, „Okay, Live-Chat beenden“, „Live Chat beenden, danke“.
   - Bindestriche zählen als Leerzeichen, das tut die Normalisierung schon.
 - Bleibt **kein** Ende (Negativ-Tests): „Timer beenden“, „Navigation beenden“, „Wie kann ich das Gespräch beenden?“,
-  „das Ende der Welt“, „beende den Wecker“. Dinge, die Kiro für Günther beenden soll, gehen weiter an den Server.
+  „das Ende der Welt“, „beende den Wecker“. Dinge, die Kiro für Alex beenden soll, gehen weiter an den Server.
 - Nach dem Ende: Endton wie bisher (`chime.ending()`). Ist die App nicht sichtbar, ersetzt eine kurze Mitteilung
   „Live-Gespräch beendet“ das Status-Pop-up und verschwindet nach etwa 4 s von selbst (`setTimeoutAfter`). Kein
   zweites Pop-up, nur die Textänderung der bestehenden Zeile genügt, wenn das sauberer ist.

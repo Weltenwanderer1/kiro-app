@@ -10,7 +10,7 @@ What it does (own probe session only, Mistral model, the turn is interrupted at 
   4. confirms the gateway accepted, interrupts the turn at once, deletes the session.
 Writes fixtures/canonical/26_photos40.json (frames redacted, base64 cut; sizes under "extra").
 
-Usage: ~/.hermes/hermes-agent/venv/bin/python -I probe_photos40.py --base http://100.89.227.22:9120 [--dry]
+Usage: ~/.hermes/hermes-agent/venv/bin/python -I probe_photos40.py --base http://100.64.0.1:9120 [--dry]
 (--dry: only the size part, no server.)  Needs Pillow + numpy (both in the Hermes venv).
 """
 from __future__ import annotations

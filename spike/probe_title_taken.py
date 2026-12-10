@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
 """kiro-app 0.8.2 probe: which RPC says "this title is taken", and what does a rename into a taken title answer?
 
-Reads Günther's list only (title lookups). Writes only on two own, empty probe sessions that are deleted at the end.
+Reads Alex's list only (title lookups). Writes only on two own, empty probe sessions that are deleted at the end.
 Writes fixtures/canonical/24_title_taken.json (free text of foreign rows blanked).
 
-Usage: PYTHONPATH=. ~/.hermes/hermes-agent/venv/bin/python -I probe_title_taken.py --base http://100.89.227.22:9120 --existing "Kiro App"
+Usage: PYTHONPATH=. ~/.hermes/hermes-agent/venv/bin/python -I probe_title_taken.py --base http://100.64.0.1:9120 --existing "Kiro App"
 """
 from __future__ import annotations
 

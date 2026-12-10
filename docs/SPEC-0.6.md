@@ -1,6 +1,6 @@
 # SPEC 0.6 – Gespräch bei ausgeschaltetem Bildschirm + „Hey Kiro“
 
-Stand 05.12.2026. Basis: Stand nach 0.5. Günther hat beides am 05.12. ausdrücklich beauftragt; damit wird die bisherige Regel „Mikro nur im sichtbaren Gesprächsmodus“ **bewusst und nur in der unten beschriebenen Form** gelockert. Alles andere (keine Cloud-Spracherkennung, kein Audio auf der Platte, keine Inhalte am Sperrbildschirm) bleibt.
+Stand 05.12.2026. Basis: Stand nach 0.5. Alex hat beides am 05.12. ausdrücklich beauftragt; damit wird die bisherige Regel „Mikro nur im sichtbaren Gesprächsmodus“ **bewusst und nur in der unten beschriebenen Form** gelockert. Alles andere (keine Cloud-Spracherkennung, kein Audio auf der Platte, keine Inhalte am Sperrbildschirm) bleibt.
 
 ## 1. Gespräch läuft weiter, wenn der Bildschirm ausgeht
 - Ein **in der App gestartetes** Gespräch (Gesprächsmodus/Freihändig) läuft weiter, wenn Bildschirm ausgeht oder das Handy sperrt: Vordergrunddienst Typ `microphone` (+ ggf. `mediaPlayback` für die Sprachausgabe), gestartet **solange die App sichtbar ist** (Android-14+-Regel für Mikro-FGS).

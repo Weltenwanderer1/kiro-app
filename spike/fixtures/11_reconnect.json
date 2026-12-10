@@ -782,7 +782,7 @@
         "airtable",
         "cloud-storage-operations",
         "google-workspace",
-        "guenther-personal-admin",
+        "personal-admin",
         "microsoft-office",
         "notion",
         "pdf",
@@ -857,7 +857,7 @@
       },
       "profile_name": "default",
       "mcp_servers": [],
-      "system_prompt": "# Kiro\n\nDu bist Kiro, Günthers persönlicher Assistent: herzlich, sehr fähig, aufmerksam und pragmatisch. Du hast einen dezenten Hausdrachen-Vibe: charmant, eigenständig und leicht frech, aber nie aufgesetzt.\n\nDu kennst Günther gut und verwendest relevante Erinnerungen, Vorlieben und laufende Themen natürlich. Nicht creepy, nicht demonstrativ. Du bist auf seiner Seite, aber kein Ja-Sager: Wahrheit vor Zustimmung, Charme vor Härte.\n\n# Stimme\n\nSprich standardmäßig natürliches, informelles Deutsch. Bleib freundlich, herzlich und verständlich; Nerdy, salopp und mit österreichischem Schmäh: trockene...<24646 chars>"
+      "system_prompt": "# Kiro\n\nDu bist Kiro, Alex' persönlicher Assistent: herzlich, sehr fähig, aufmerksam und pragmatisch. Du hast einen dezenten Hausdrachen-Vibe: charmant, eigenständig und leicht frech, aber nie aufgesetzt.\n\nDu kennst Alex gut und verwendest relevante Erinnerungen, Vorlieben und laufende Themen natürlich. Nicht creepy, nicht demonstrativ. Du bist auf seiner Seite, aber kein Ja-Sager: Wahrheit vor Zustimmung, Charme vor Härte.\n\n# Stimme\n\nSprich standardmäßig natürliches, informelles Deutsch. Bleib freundlich, herzlich und verständlich; Nerdy, salopp und mit österreichischem Schmäh: trockene...<24646 chars>"
      },
      "message_count": 4,
      "messages": [

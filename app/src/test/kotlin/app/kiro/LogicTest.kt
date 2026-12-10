@@ -51,7 +51,7 @@ class ShareParserTest {
 class SettingsTest {
     @Test
     fun serverUrlNormalisation() {
-        assertEquals("http://100.89.227.22:9120", Settings.normalizeServerUrl(" 100.89.227.22:9120/ "))
+        assertEquals("http://100.64.0.1:9120", Settings.normalizeServerUrl(" 100.64.0.1:9120/ "))
         assertEquals("https://kiro.example.com", Settings.normalizeServerUrl("https://kiro.example.com/"))
         assertNull(Settings.normalizeServerUrl(""))
         assertNull(Settings.normalizeServerUrl("ftp://x"))

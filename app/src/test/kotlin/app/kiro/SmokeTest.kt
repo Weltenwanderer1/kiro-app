@@ -46,9 +46,9 @@ class SmokeTest {
 
     @Test
     fun loginScreenShowsFieldsAndPrefilledServer() {
-        compose.setContent { KiroTheme { LoginScreen("http://100.89.227.22:9120", "", null) { _, _, _ -> null } } }
+        compose.setContent { KiroTheme { LoginScreen("http://100.64.0.1:9120", "", null) { _, _, _ -> null } } }
         compose.onNodeWithText("Anmelden").assertIsDisplayed()
-        compose.onNodeWithText("http://100.89.227.22:9120").assertIsDisplayed()
+        compose.onNodeWithText("http://100.64.0.1:9120").assertIsDisplayed()
     }
 
     @Test
@@ -72,20 +72,20 @@ class SmokeTest {
         compose.onNodeWithText("Nachricht an Willie").assertIsDisplayed()
     }
 
-    // --- persistence: what Günther keeps across app updates ---------------------------------------------------------
+    // --- persistence: what the user keeps across app updates ---------------------------------------------------------
 
     @Test
     fun loginCookiesSurviveRestartButNotExpiry() {
         val prefs = ctx.getSharedPreferences("t_session", Context.MODE_PRIVATE).also { it.edit().clear().commit() }
-        val url = "http://100.89.227.22:9120/".toHttpUrl()
+        val url = "http://100.64.0.1:9120/".toHttpUrl()
         val box = FakeBox()
         val first = PersistentCookieJar(prefs, box)
         assertFalse(first.hasSession())
         first.saveFromResponse(
             url,
             listOf(
-                Cookie.Builder().name("hermes_session_at").value("AT").domain("100.89.227.22").path("/").httpOnly().expiresAt(System.currentTimeMillis() + 3_600_000).build(),
-                Cookie.Builder().name("hermes_session_rt").value("RT").domain("100.89.227.22").path("/").httpOnly().expiresAt(System.currentTimeMillis() + 86_400_000).build(),
+                Cookie.Builder().name("hermes_session_at").value("AT").domain("100.64.0.1").path("/").httpOnly().expiresAt(System.currentTimeMillis() + 3_600_000).build(),
+                Cookie.Builder().name("hermes_session_rt").value("RT").domain("100.64.0.1").path("/").httpOnly().expiresAt(System.currentTimeMillis() + 86_400_000).build(),
             ),
         )
         // "App update": a brand-new jar over the same storage.
@@ -107,13 +107,13 @@ class SmokeTest {
     @Test
     fun settingsSurviveReopen() {
         val a = Settings(ctx)
-        a.serverUrl = "http://100.89.227.22:9120"
-        a.username = "guenther"
+        a.serverUrl = "http://100.64.0.1:9120"
+        a.username = "alex"
         a.lockEnabled = true
         a.setLastSession("willie", "local-abc")
         val b = Settings(ctx)
-        assertEquals("http://100.89.227.22:9120", b.serverUrl)
-        assertEquals("guenther", b.username)
+        assertEquals("http://100.64.0.1:9120", b.serverUrl)
+        assertEquals("alex", b.username)
         assertTrue(b.lockEnabled)
         assertEquals("local-abc", b.lastSession("willie"))
         assertNull(b.lastSession("batman"))

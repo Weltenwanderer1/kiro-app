@@ -22,7 +22,7 @@ import java.util.concurrent.TimeUnit
  * Live probe of the push stream against the real ntfy server (Spec 0.3, "Fertig heißt"). READ ONLY: publishing to
  * the topic needs the server's token, which the app (and this probe) never has.
  *
- * Off by default: `KIRO_LIVE_PROBE=http://100.89.227.22:2586` (the ntfy base URL, reachable over Tailscale).
+ * Off by default: `KIRO_LIVE_PROBE=http://100.64.0.1:2586` (the ntfy base URL, reachable over Tailscale).
  * The report goes to the file named by `KIRO_LIVE_OUT` (default `build/live-push-probe.txt`).
  */
 class PushLiveProbe {

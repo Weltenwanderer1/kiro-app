@@ -643,7 +643,7 @@ async def step_media(auth, rec, args):
 async def step_audio(auth, rec, args):
     st = rec.step("09_audio")
     tmpdir = Path(os.environ.get("TMPDIR", "/tmp"))
-    sentence = "Hallo Günther, das ist ein Test der Sprachausgabe von Kiro. Wie geht es dir heute?"
+    sentence = "Hallo Alex, das ist ein Test der Sprachausgabe von Kiro. Wie geht es dir heute?"
     # voice-config
     status, body = auth.http("GET", "/api/audio/voice-config")
     st["notes"]["voice_config"] = {"status": status, "body": body}

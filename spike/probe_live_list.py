@@ -4,7 +4,7 @@
 Only reads: no session is created, resumed or changed. Free text of every row is blanked in the fixture.
 Writes fixtures/canonical/22_sessions_live.json.
 
-Usage: PYTHONPATH=. ~/.hermes/hermes-agent/venv/bin/python -I probe_live_list.py --base http://100.89.227.22:9120
+Usage: PYTHONPATH=. ~/.hermes/hermes-agent/venv/bin/python -I probe_live_list.py --base http://100.64.0.1:9120
 """
 from __future__ import annotations
 

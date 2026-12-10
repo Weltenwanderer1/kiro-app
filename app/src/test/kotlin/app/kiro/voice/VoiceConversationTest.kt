@@ -305,7 +305,7 @@ class VoiceConversationTest {
         val r = rig(handsFree = false)
         r.listener.say(VoiceEvent.Heard("Hallo"))
         runCurrent()
-        r.chat.answer("a:1", "Hallo Günther. ")
+        r.chat.answer("a:1", "Hallo Alex. ")
         r.chat.finish()
         runCurrent()
         val s = r.speaker.sessions.single()

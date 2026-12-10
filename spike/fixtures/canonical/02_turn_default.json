@@ -409,7 +409,7 @@
      "type": "message.delta",
      "session_id": "local-c021872aea106c60af70e55d41f0bb760b072170daeea717a60f2cadcc66ecbe",
      "payload": {
-      "text": "ro, Günthers persön",
+      "text": "ro, Alex' persön",
       "turn_id": "6a20552231034fcba32c71f5ba3abc25",
       "segment": 0,
       "offset": 10
@@ -690,8 +690,8 @@
      "type": "message.complete",
      "session_id": "local-c021872aea106c60af70e55d41f0bb760b072170daeea717a60f2cadcc66ecbe",
      "payload": {
-      "text": "Ich bin Kiro, Günthers persönlicher Assistent mit einem kleinen Hausdrachen-Touch.",
-      "content": "Ich bin Kiro, Günthers persönlicher Assistent mit einem kleinen Hausdrachen-Touch.",
+      "text": "Ich bin Kiro, Alex' persönlicher Assistent mit einem kleinen Hausdrachen-Touch.",
+      "content": "Ich bin Kiro, Alex' persönlicher Assistent mit einem kleinen Hausdrachen-Touch.",
       "admission_id": "de1f5f855b8242a2aa2abfbdf2ac35bc",
       "outcome": "completed",
       "status": "complete",

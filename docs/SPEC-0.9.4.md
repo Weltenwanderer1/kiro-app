@@ -70,4 +70,4 @@ Boot-Receiver und WorkManager auf einem Gerät sind **nicht** geprüft (kein Emu
 
 Ein serverseitiger Zeitplan (Hermes-Cron oder Gateway-Endpunkt) wäre robuster gegen Akku-Sparmodi und ein ausgeschaltetes Handy: die
 Nachricht ginge auch dann zur Zeit raus. Dafür bräuchte es eine Server-Änderung (Endpunkt, Speicher, Authentifizierung) und eine Entscheidung,
-wo der Text liegt (er läge unverschlüsselt auf dem Server). Entscheidung bei Günther/Kiro.
+wo der Text liegt (er läge unverschlüsselt auf dem Server). Entscheidung bei Alex/Kiro.

@@ -226,7 +226,7 @@ class TurnTrackerTest {
     }
 
     @Test fun `first line of a reply`() {
-        assertEquals("Hallo Günther", TurnTracker.firstLine("\n\n  Hallo Günther  \nzweite"))
+        assertEquals("Hallo Alex", TurnTracker.firstLine("\n\n  Hallo Alex  \nzweite"))
         assertEquals("Titel", TurnTracker.firstLine("# Titel\ntext"))
         assertEquals("fett und code", TurnTracker.firstLine("**fett** und `code`"))
         assertEquals("Punkt", TurnTracker.firstLine("- Punkt"))

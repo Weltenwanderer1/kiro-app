@@ -1,7 +1,7 @@
 Kiro – Lizenzen der enthaltenen Open-Source-Teile
 ==================================================
 
-Die App selbst ist privat (Günther). Für „Hey Kiro“ (lokale Aktivierungswort-Erkennung) und die lokale Spracherkennung im Live-Chat enthält sie folgende fremde Teile.
+Die App selbst ist ein privates Projekt. Für „Hey Kiro“ (lokale Aktivierungswort-Erkennung) und die lokale Spracherkennung im Live-Chat enthält sie folgende fremde Teile.
 Die Erkennung läuft vollständig auf dem Handy: kein Audio verlässt es, nichts wird gespeichert.
 
 1. sherpa-onnx 2.0.3 (Keyword Spotting, Java-API und native Bibliothek libsherpa-onnx-jni.so)

@@ -12,7 +12,7 @@ Fehlt das Modell oder lässt es sich nicht laden, hört die App ohne Zutun des N
 | Whisper small int8 | 375 MB | MIT | Deutsch fest |
 | Whisper base int8 | 160 MB | MIT | klein, ungenau bei Eigennamen („Kiro“ → „Kier“) |
 
-**Download ohne Nachfrage (Entscheidung Günther 07.12.):** kein Größenhinweis, kein Bestätigungsdialog, kein WLAN-Zwang. Das Modell kommt von allein, wenn „Lokal“ gewählt oder Standard ist und es fehlt:
+**Download ohne Nachfrage (Entscheidung Alex 07.12.):** kein Größenhinweis, kein Bestätigungsdialog, kein WLAN-Zwang. Das Modell kommt von allein, wenn „Lokal“ gewählt oder Standard ist und es fehlt:
 1. beim Öffnen der Einstellung „Spracherkennung“ (Modus Lokal, gewähltes Modell fehlt),
 2. beim Antippen von „Lokal“,
 3. beim Start des ersten Live-Gesprächs (`AndroidVoice.kit` → `LocalSpeechDeps.onModelMissing`); dieses Gespräch läuft noch mit der Android-Erkennung, das nächste lokal.
@@ -58,7 +58,7 @@ Server-TTS (`/api/audio/speak-stream`, ohne LLM): vom Senden des Texts bis zum e
 Siehe Handoff der Karte t_8e9c565a: Zeit bis zum ersten Token (1,5–2 s auch bei Haiku/low), Kaltstart der ersten Antwort einer Session, 250-KB-Kontext ohne Cache (6,3 s bis zum ersten Token), TTS-Anlauf von 0,9 s je Antwort.
 
 ## Live-Gespräche: Denken aus (07.12.) – Standard seit 0.9.1 wieder „low“
-Günther hat nach der Messung unten entschieden: Standard ist wieder `LiveModel.DEFAULT_EFFORT = "low"`, „Aus“ bleibt wählbar. Der Rest dieses Abschnitts beschreibt 0.9.0.
+Alex hat nach der Messung unten entschieden: Standard ist wieder `LiveModel.DEFAULT_EFFORT = "low"`, „Aus“ bleibt wählbar. Der Rest dieses Abschnitts beschreibt 0.9.0.
 `"none"` (Server-Wort für Thinking aus, `session.mutate reasoning`). In der Einstellung „Modell für Live-Gespräche“ steht „Aus“ als erste Tiefe (`ModelNames.liveEfforts`); die Tiefen-Chips im Chat bleiben bei Niedrig/Mittel/Hoch, zeigen „Aus“ nur, wenn die Sitzung so läuft.
 Messung gegen :9120 (`spike/probe_thinking.py`, je Lauf eine frische Haiku-5.5-Session, ein kurzer Turn, Sekunden bis zum ersten Token, 3 Läufe je Wert, abwechselnd):
 | Frage | low | none |

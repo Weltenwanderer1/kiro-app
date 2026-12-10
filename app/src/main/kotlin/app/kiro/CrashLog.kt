@@ -21,7 +21,7 @@ import java.io.File
 
 /**
  * Keeps the stack trace of the last crash (no chat content, no secrets: only class/method names and the message)
- * so Günther can send it from the phone without adb. Shown once on the next start.
+ * so the user can send it from the phone without adb. Shown once on the next start.
  */
 object CrashLog {
     private fun file(context: Context) = CrashReport.file(context)

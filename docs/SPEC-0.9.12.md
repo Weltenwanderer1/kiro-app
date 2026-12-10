@@ -1,13 +1,13 @@
 # SPEC 0.9.12 – App language: English, German, Spanish
 
-Request (Günther, 2026-12-10): a language setting that shows the whole app, including menus, dialogs and notifications, in English, German or Spanish.
+Request (Alex, 2026-12-10): a language setting that shows the whole app, including menus, dialogs and notifications, in English, German or Spanish.
 
 ## Scope
 - **Setting** “App language” in Settings with the options *System default*, *English*, *Deutsch* and *Español*. Each option is labelled in its own language.
   - Implement it as a per-app locale: `LocaleManager` / `AppCompatDelegate.setApplicationLocales` plus `res/xml/locales_config.xml`, so it also appears in Android's per-app language settings on Android 13 and newer.
   - minSdk is 31, so check that 31 and 32 work too (`autoStoreLocales` or a stored pref applied at startup).
   - Switching takes effect immediately (activity recreate), without restarting the app.
-- **Migration:** existing installs (upgrading from ≤ 0.9.11) get *Deutsch* set explicitly, so nothing changes for Günther. Fresh installs use *System default*. Unsupported system languages fall back to English.
+- **Migration:** existing installs (upgrading from ≤ 0.9.11) get *Deutsch* set explicitly, so nothing changes for Alex. Fresh installs use *System default*. Unsupported system languages fall back to English.
 - **Resources:**
   - Every user-visible string moves from Kotlin literals into `res/values/strings.xml` (English, the default), `values-de/` (German, the current texts unchanged) and `values-es/` (Spanish).
   - Use plurals and format arguments where numbers or names appear.

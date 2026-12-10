@@ -250,7 +250,7 @@ object VoiceMachine {
         // A problem that came up during the turn (speech failed) stays visible unless the turn reports its own.
         val next = s.copy(notice = notice ?: s.notice, silentRounds = 0)
         if (!s.handsFree) return Step(next.copy(phase = Phase.PAUSED, partial = ""))
-        // No turn limit (Günther's call, 0.2.1): hands-free goes on until silence, a tap or "Beenden".
+        // No turn limit (owner's decision, 0.2.1): hands-free goes on until silence, a tap or "Beenden".
         return listen(next, reset = false)
     }
 }

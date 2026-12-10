@@ -3,7 +3,7 @@
 is `unknown_method` on the canonical listener), plain and with `focus`.
 
 Own probe session only, Mistral model, deleted at the end. Writes fixtures/canonical/25_session_compress.json.
-Usage: ~/.hermes/hermes-agent/venv/bin/python probe_compress.py --base http://100.89.227.22:9120
+Usage: ~/.hermes/hermes-agent/venv/bin/python probe_compress.py --base http://100.64.0.1:9120
 """
 from __future__ import annotations
 import argparse, asyncio, json, uuid

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """0.9.11 `/update` probe: the five dashboard routes the app uses, GET ONLY.
 
-    python3 -I spike/probe_update.py --base http://100.89.227.22:9120                 # X-Hermes-Session-Token (~/.hermes/.env)
+    python3 -I spike/probe_update.py --base http://100.64.0.1:9120                 # X-Hermes-Session-Token (~/.hermes/.env)
     KIRO_PROBE_USER=... KIRO_PROBE_PASSWORD=... python3 -I spike/probe_update.py --auth cookie
 
 `--auth cookie` signs in like the app (`POST /auth/password-login` -> cookies; that POST is the login, nothing else) and
@@ -40,7 +40,7 @@ def load_token() -> str:
 
 def main() -> int:
     ap = argparse.ArgumentParser()
-    ap.add_argument("--base", default="http://100.89.227.22:9120")
+    ap.add_argument("--base", default=os.environ.get("KIRO_BASE", "http://100.64.0.1:9120"))
     ap.add_argument("--auth", choices=["token", "cookie", "none"], default="token")
     ap.add_argument("--save", help="directory: write <route>.json fixtures (secrets scrubbed)")
     a = ap.parse_args()

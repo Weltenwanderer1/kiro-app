@@ -39,14 +39,14 @@ import java.io.RandomAccessFile
 import java.util.Collections
 
 /**
- * 0.9.2, part B of the crash hunt: the REAL application and the REAL MainActivity in the state of Günther's phone after the
+ * 0.9.2, part B of the crash hunt: the REAL application and the REAL MainActivity in the state of the owner's phone after the
  * update from 0.8.2 - signed in, old settings (none of the 0.9 keys), "Hey Kiro" on / mode "Immer", app lock on, local speech
  * recognition (default), another agent chosen last, a conversation already running at the start. Whatever happens on the
  * main thread or in a coroutine reaches the default handler below; the test fails on the first throwable.
  *
  * What a JVM cannot show (native code, Android 17) is not here: see the handoff of the card.
  */
-open class GuentherStateApp(private val modelReady: Boolean, private val conversation: Boolean, private val lock: Boolean) : KiroApplication() {
+open class OwnerStateApp(private val modelReady: Boolean, private val conversation: Boolean, private val lock: Boolean) : KiroApplication() {
     private object PlainBox : app.kiro.data.SecureBox {
         override fun seal(plain: String) = plain
         override fun open(blob: String): String? = blob
@@ -139,16 +139,16 @@ open class GuentherStateApp(private val modelReady: Boolean, private val convers
     }
 }
 
-class AppMissingConversationLock : GuentherStateApp(modelReady = false, conversation = true, lock = true)
-class AppReadyConversationLock : GuentherStateApp(modelReady = true, conversation = true, lock = true)
-class AppReadyConversationOpen : GuentherStateApp(modelReady = true, conversation = true, lock = false)
-class AppMissingConversationOpen : GuentherStateApp(modelReady = false, conversation = true, lock = false)
-class AppMissingPlain : GuentherStateApp(modelReady = false, conversation = false, lock = false)
-class AppReadyPlain : GuentherStateApp(modelReady = true, conversation = false, lock = false)
+class AppMissingConversationLock : OwnerStateApp(modelReady = false, conversation = true, lock = true)
+class AppReadyConversationLock : OwnerStateApp(modelReady = true, conversation = true, lock = true)
+class AppReadyConversationOpen : OwnerStateApp(modelReady = true, conversation = true, lock = false)
+class AppMissingConversationOpen : OwnerStateApp(modelReady = false, conversation = true, lock = false)
+class AppMissingPlain : OwnerStateApp(modelReady = false, conversation = false, lock = false)
+class AppReadyPlain : OwnerStateApp(modelReady = true, conversation = false, lock = false)
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34], qualifiers = "w411dp-h891dp-xxhdpi")
-open class StartupLikeGuentherTest {
+open class StartupLikeOwnerTest {
     private val crashes = Collections.synchronizedList(mutableListOf<Throwable>())
 
     init {
@@ -221,4 +221,4 @@ open class StartupLikeGuentherTest {
 /** The same states on the target SDK of the app (Android 16 = API 36, the newest the JVM has) and on a narrow screen. */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [36], qualifiers = "w360dp-h780dp-xxhdpi")
-class StartupLikeGuentherApi36Test : StartupLikeGuentherTest()
+class StartupLikeOwnerApi36Test : StartupLikeOwnerTest()

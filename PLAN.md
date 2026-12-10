@@ -1,13 +1,13 @@
 # Kiro App — Plan (Stand 2026-12-04)
 
-Private Android-App (nur Günthers S25 Ultra, Sideload über GitHub-Release), die Telegram als Hauptkanal zu Kiro ablöst:
+Private Android-App (nur Alex' S25 Ultra, Sideload über GitHub-Release), die Telegram als Hauptkanal zu Kiro ablöst:
 Text + **Live-Sprache in beide Richtungen** + Dateien + Push. Nur Kommunikation, kein Agent-Admin-Dashboard.
 
 ## 0. Ausgangslage (recherchiert, nicht geraten)
 
 - **Es gibt schon Clients:** Hermes-Relay (Codename-11, MIT, Play + Sideload, Freisprech-Voice, Tailscale-Routen),
   hermes-android-app (avifenesh, eigener `mobile`-Serverplugin), offizielle **Hermes Mobile**-Beta (Nous, Login über Nous Portal, Beta voll).
-  → Eigene App lohnt sich trotzdem: schlank, auf Günthers Ablauf zugeschnitten, **kein fremder Code mit Vollzugriff auf den VPS**,
+  → Eigene App lohnt sich trotzdem: schlank, auf Alex' Ablauf zugeschnitten, **kein fremder Code mit Vollzugriff auf den VPS**,
   österreichische Stimme, Kiro/Willie/Batman als „Kontakte“. Relay dient als Referenz/Benchmark.
 - **Backend-Vertrag (geprüft im Quellcode v0.23.5):** Dashboard-REST + WebSocket `/api/ws` (JSON-RPC 2.0, Subprotokoll `hermes-gateway-v1`).
   Liefert: Streaming (`message.delta`, `tool.*`, `reasoning.delta`), Freigaben und Rückfragen als Server→Client-Requests
@@ -19,13 +19,13 @@ Text + **Live-Sprache in beide Richtungen** + Dateien + Push. Nur Kommunikation,
   (Text-Deltas rein, PCM raus, `{stop}` = Barge-in), `POST /api/audio/transcribe|speak`, `GET /api/audio/voice-config`.
   Barge-in-Logik ist bei Desktop komplett clientseitig — so auch bei uns.
 - **Auth:** Basic-Login `POST /auth/password-login` → Cookies (Access 12 h, Refresh 30 Tage) → pro Socket `POST /api/auth/ws-ticket` (30 s, einmalig).
-  Kein neues Geheimnis nötig; Günther meldet sich einmal mit den Dashboard-Zugangsdaten an.
+  Kein neues Geheimnis nötig; Alex meldet sich einmal mit den Dashboard-Zugangsdaten an.
 - **Push:** Hermes hat kein Web-Push. Gebündeltes **ntfy**-Plattformplugin (Text ≤4096 Zeichen) + Cron `deliver: "telegram,ntfy"` bzw. `"inbox,ntfy"`.
 - **Risiken:** `/api/ws` ist dokumentiert, ändert sich aber oft (Breaking Changes) → Contract-Tests + Feature-Erkennung.
   9119 ist der Standalone-Dashboard-Prozess (älterer Dispatch-Pfad, `inbox.*` evtl. nicht verfügbar);
   der Gateway-eigene Listener (Webapp) wäre der kanonische Besitzer.
 
-## 1. Zugeschnitten auf Günthers Ablauf
+## 1. Zugeschnitten auf Alex' Ablauf
 
 | Ablauf heute (Telegram) | In der Kiro-App |
 |---|---|
@@ -63,7 +63,7 @@ Barge-in: VAD erkennt Sprache während Wiedergabe → {stop} an speak-stream + s
 - **Kotlin + Jetpack Compose (nativ), nicht Flutter.** Das Herz ist ein Audio-Hintergrunddienst mit AEC, Bluetooth-Routing,
   Assistent-Integration und sherpa-onnx — in Flutter läge genau das trotzdem in Kotlin, plus Brücke. Keine Persistenz-Migrationsfallen: Verlauf kommt vom Server, lokal nur Cache.
 - Netzwerk: OkHttp/ktor WebSocket, Feature-Erkennung beim Verbinden (`client.capabilities`, `runtime.describe`), Reconnect + `session.resume`.
-- Zugang: nur über Tailscale (`100.89.227.22`), Tokens im Android Keystore, Abmelden = Tokens weg.
+- Zugang: nur über Tailscale (`100.64.0.1`), Tokens im Android Keystore, Abmelden = Tokens weg.
 - Repo: privat `Weltenwanderer1/kiro-app`, APK über GitHub-Actions → **Release-Anhang** (kein upload-artifact, Kontingent).
   Eigener Signierschlüssel als Actions-Secret, von Anfang an gleich (Updates ohne Neuinstallation).
 
@@ -84,11 +84,11 @@ Barge-in: VAD erkennt Sprache während Wiedergabe → {stop} an speak-stream + s
 
 - Forge baut (dev-team Board), Pixel nur für das kompakte UI-/Icon-Konzept am Anfang (Hausdrache-Icon), Sentinel einmal vor 0.1-Release
   (Auth/Tokens/Dateizugriff) — konkretes Risiko: App steuert ein Profil mit Shell-Rechten.
-- Prüfungen: Contract-Tests gegen aufgezeichnete echte Frames, Unit-Tests für VAD/Barge-in-Zustandsmaschine, CI-Build. Hörtest/Gerätetest macht Günther.
+- Prüfungen: Contract-Tests gegen aufgezeichnete echte Frames, Unit-Tests für VAD/Barge-in-Zustandsmaschine, CI-Build. Hörtest/Gerätetest macht Alex.
 
 ## 6. Serverseitige Änderungen (brauchen Freigabe, alle umkehrbar)
 
 - ggf. Gateway-Listener/Webapp aktivieren (Config + Gateway-Neustart) — nur falls Spike zeigt, dass 9119 nicht reicht.
 - ntfy-Server (Docker/Binary, nur Tailscale) + `NTFY_*` in `.env` + Cron-Ziele erweitern.
 - TTS-Stimme: de-AT-JonasNeural (würde auch Telegram-Sprachantworten österreichisch machen).
-- `auxiliary.voice_chat` bleibt auf `auto` (Günthers Regel: Hilfsmodelle auf Standard).
+- `auxiliary.voice_chat` bleibt auf `auto` (Alex' Regel: Hilfsmodelle auf Standard).

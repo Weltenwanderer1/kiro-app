@@ -1,6 +1,6 @@
 # Kiro App 0.3.1 — Befehle + Chatliste (verbindlich)
 
-Stand 2026-12-05, Kiro. Basis: `main` nach v0.3.0 (86a7e24). Wunsch Günther: „/“-Befehle wie in Telegram und die letzten Chats sichtbar, antippen → dort weiterschreiben (Kontext behalten).
+Stand 2026-12-05, Kiro. Basis: `main` nach v0.3.0 (86a7e24). Wunsch Alex: „/“-Befehle wie in Telegram und die letzten Chats sichtbar, antippen → dort weiterschreiben (Kontext behalten).
 
 ## A. Slash-Befehle
 
@@ -15,13 +15,13 @@ Server kann es schon (tui_gateway): `commands.catalog` (Liste inkl. Skills/Quick
 
 ## B. Chatliste „Gespräche“
 
-Heute existiert nur ⋮ → „Verlauf“ (Bottom-Sheet, `session.list`, 40 Einträge). Das reicht nicht, Günther hat es nicht gefunden.
+Heute existiert nur ⋮ → „Verlauf“ (Bottom-Sheet, `session.list`, 40 Einträge). Das reicht nicht, Alex hat es nicht gefunden.
 
 1. **Sichtbar machen**: eigenes Symbol in der Kopfzeile (neben der Glocke) **und** Wischen vom linken Rand öffnet eine Liste „Gespräche“ des aktuellen Kontakts (Navigationsschublade oder Vollbild, sauber begründen). Oben „Neues Gespräch“.
 2. Einträge: Titel, letzte Zeile, relative Zeit, Kennzeichen der Herkunft (App / Telegram), aktueller Chat hervorgehoben, Busy-Punkt bei laufendem Turn. Neueste oben, Nachladen beim Scrollen (Pagination, falls Server unterstützt; sonst Limit 100).
 3. Antippen → `session.resume` + Transkript, Weiterschreiben im selben Kontext (gleiches Verhalten wie heute im Verlauf; prüfen, dass Modellwahl/Revision des Chats mitkommt).
 4. **Cron-Läufe** (`source == "cron"`, z. B. Morgenbrief) standardmäßig ausblenden; Schalter „Automatische Läufe zeigen“. Kanban/Tool sind serverseitig schon ausgefiltert.
-5. **Telegram-Chats**: erscheinen in der Liste (Quelle `telegram`). Per Live-Probe klären, ob `session.resume` eines Telegram-Chats aus der App sauber funktioniert (Handoff-Logik `request_handoff` in `methods_session.py` ~Z.1293–1315) und ob danach Telegram im selben Chat weiter funktioniert. Wenn sauber → normal weiterschreiben. Wenn riskant/kaputt → Telegram-Einträge nur lesend öffnen mit Knopf „Hier weitermachen“ = neuer App-Chat mit kurzem Bezug („Weiter von Telegram-Chat <Titel>“), und das im Handoff klar begründen. Die Probe darf Günthers echten Telegram-Chat **nicht** übernehmen/verändern: nur gegen eine eigene Test-Session oder rein lesend.
+5. **Telegram-Chats**: erscheinen in der Liste (Quelle `telegram`). Per Live-Probe klären, ob `session.resume` eines Telegram-Chats aus der App sauber funktioniert (Handoff-Logik `request_handoff` in `methods_session.py` ~Z.1293–1315) und ob danach Telegram im selben Chat weiter funktioniert. Wenn sauber → normal weiterschreiben. Wenn riskant/kaputt → Telegram-Einträge nur lesend öffnen mit Knopf „Hier weitermachen“ = neuer App-Chat mit kurzem Bezug („Weiter von Telegram-Chat <Titel>“), und das im Handoff klar begründen. Die Probe darf Alex' echten Telegram-Chat **nicht** übernehmen/verändern: nur gegen eine eigene Test-Session oder rein lesend.
 6. Umbenennen/Löschen: Löschen nur mit Bestätigung, Umbenennen falls Server es kann (`session.mutate`/title); sonst weglassen.
 7. Letzter offener Chat pro Kontakt wird beim App-Start wieder geöffnet (falls heute nicht schon so).
 

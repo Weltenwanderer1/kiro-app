@@ -61,14 +61,14 @@ class TransportTest {
     fun loginPicksThePasswordProviderPostsCredentialsAndKeepsCookies() = runBlocking {
         server.enqueue(json("""{"providers":[{"name":"basic","display_name":"Basic","supports_password":true}]}"""))
         server.enqueue(json("""{"ok":true,"next":"/"}""").addHeader("Set-Cookie", "hermes_session_at=abc; Path=/; HttpOnly"))
-        http.login("guenther", "pw")
+        http.login("alex", "pw")
         val providers = server.takeRequest()
         assertEquals("/api/auth/providers", providers.path)
         val login = server.takeRequest()
         assertEquals("/auth/password-login", login.path)
         val sent = GatewayJson.parseToJsonElement(login.body.readUtf8()) as JsonObject
         assertEquals("basic", sent.str("provider"))
-        assertEquals("guenther", sent.str("username"))
+        assertEquals("alex", sent.str("username"))
         assertEquals("pw", sent.str("password"))
         assertEquals(listOf("hermes_session_at"), jar.store.map { it.name })
     }

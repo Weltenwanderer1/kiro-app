@@ -5,7 +5,7 @@
    "t": 0.046,
    "dir": "out:speak-stream",
    "frame": {
-    "text": "Hallo Günther, das ist ein Tes"
+    "text": "Hallo Alex, das ist ein Tes"
    }
   },
   {
@@ -90,7 +90,7 @@
     "status": 200,
     "response": {
      "ok": true,
-     "transcript": "Hallo Günther, das ist ein testes Sprachausgabe von Kiro.\nWie geht es dir heute?",
+     "transcript": "Hallo Alex, das ist ein testes Sprachausgabe von Kiro.\nWie geht es dir heute?",
      "provider": "local_command"
     }
    }
@@ -160,7 +160,7 @@
    "latency_s": 6.16,
    "body": {
     "ok": true,
-    "transcript": "Hallo Günther, das ist ein testes Sprachausgabe von Kiro.\nWie geht es dir heute?",
+    "transcript": "Hallo Alex, das ist ein testes Sprachausgabe von Kiro.\nWie geht es dir heute?",
     "provider": "local_command"
    }
   },

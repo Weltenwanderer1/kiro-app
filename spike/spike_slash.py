@@ -4,10 +4,10 @@
 fixtures/canonical/<name>.json (same format as spike_canonical.py).
 
 Safety rules (SPEC-0.3.1): Mistral models only (session.mutate to a Mistral pick before any turn); own probe
-sessions only (title prefix "Kiro-App Probe"), deleted afterwards; NEVER `/restart`, never config.set; Günther's
+sessions only (title prefix "Kiro-App Probe"), deleted afterwards; NEVER `/restart`, never config.set; Alex's
 real Telegram chat is only ever read (session.list / session.transcript), never resumed or written to.
 
-Usage: venv/bin/python -I spike_slash.py --base http://100.89.227.22:9120 --scenarios catalog,sessions,slash
+Usage: venv/bin/python -I spike_slash.py --base http://100.64.0.1:9120 --scenarios catalog,sessions,slash
 """
 from __future__ import annotations
 

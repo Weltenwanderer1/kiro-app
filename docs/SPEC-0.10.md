@@ -1,8 +1,8 @@
 # SPEC 0.10 – Kiro for every Hermes owner
 
-Request (Günther, 2026-12-09/10): friends who run their own Hermes should be able to install Kiro, log in to *their* server and use it. The repository is public, and releases are on GitHub.
+Request (Alex, 2026-12-09/10): friends who run their own Hermes should be able to install Kiro, log in to *their* server and use it. The repository is public, and releases are on GitHub.
 
-**Hard rule: nothing changes for existing installs.** Günther's server address, login, agents, push, phone actions, update source, wake word and name keep working after the update with no new setup. A migration test simulates an upgrade from 0.9.12 with real preferences.
+**Hard rule: nothing changes for existing installs.** Alex's server address, login, agents, push, phone actions, update source, wake word and name keep working after the update with no new setup. A migration test simulates an upgrade from 0.9.12 with real preferences.
 
 ## 1. First-run setup
 - On a fresh install with no saved server, a setup screen asks for:
@@ -14,7 +14,7 @@ Request (Günther, 2026-12-09/10): friends who run their own Hermes should be ab
 - The default server address (the author's Tailscale IP) is removed for fresh installs. The address field starts empty.
 
 ## 2. Network security
-- Today clear text is allowed only to `100.89.227.22` (`network_security_config.xml`).
+- Today clear text is allowed only to the author's own server address (`network_security_config.xml`).
 - New rule: HTTPS everywhere. Plain HTTP only to private addresses: Tailscale CGNAT `100.64.0.0/10`, RFC 1918, link-local, and `*.ts.net` is HTTPS anyway. Enforce this in an OkHttp interceptor next to `VpnGuardInterceptor` (the network security config can't express IP ranges).
 - HTTP to public addresses is refused with a clear message.
 - Unit tests cover the address classifier.
@@ -34,15 +34,16 @@ Request (Günther, 2026-12-09/10): friends who run their own Hermes should be ab
 
 ## 5. Updates from GitHub Releases
 - Update sources:
-  1. the own server's `latest.json` on port 8766 when it is reachable (Günther, unchanged),
+  1. the own server's `latest.json` on port 8766 when it is reachable (Alex, unchanged),
   2. otherwise the GitHub Releases API: `https://api.github.com/repos/Weltenwanderer1/kiro-app/releases/latest`.
 - From now on every release also gets a `latest.json` asset in the same format (versionName, versionCode, apk, size, sha256, certSha256, notes). The release step attaches it.
 - The APK SHA-256 and the signing certificate check (`412cd4ce…d94e`) stay mandatory for both sources.
 - Only HTTPS to `api.github.com` / `github.com` / `objects.githubusercontent.com` (follow the redirects).
 
 ## 6. No personal data in the APK
-- Remove the author-specific defaults from code that runs on fresh installs: server IP, topics, names in texts.
-- A test scans `app/src/main` for `100.89.227.22` and similar values; allowed only in the migration code, which reads existing prefs.
+- Remove the author-specific defaults from the source: server IP, topics, names in texts. `Settings.DEFAULT_SERVER` and the IP entry in `network_security_config.xml` go away.
+- Existing installs must keep their server: if an install never stored its server URL (it relied on the old default), the legacy value comes from a build property (`kiro.legacyServer` in `~/.gradle/gradle.properties`, GitHub secret `KIRO_LEGACY_SERVER` for tag builds) into `BuildConfig`, never from the repository. Builds without the property have no legacy default and show the setup screen.
+- A test fails on any `100.64.0.0/10` address literal in `app/src/main`.
 
 ## 7. README
 Add a setup guide in English: install the APK, Tailscale, the Hermes gateway web app and dashboard login, an optional ntfy setup, and which features need server-side scripts (phone actions, reports, Heute card).

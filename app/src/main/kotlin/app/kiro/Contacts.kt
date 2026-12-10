@@ -2,7 +2,7 @@ package app.kiro
 
 import androidx.compose.ui.graphics.Color
 
-/** The three people Günther talks to; each is a Hermes profile with its own history. */
+/** The three agents the user talks to; each is a Hermes profile with its own history. */
 data class Contact(val profile: String, val name: String, val tagline: String, val color: Color) {
     val initial: String get() = name.take(1)
 }

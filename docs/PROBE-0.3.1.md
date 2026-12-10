@@ -1,6 +1,6 @@
 # Live-Proben 0.3.1 (Befehle + Chatliste)
 
-Aufgezeichnet gegen das echte Gateway (`http://100.89.227.22:9120`, Hermes 0.23.6), nur Mistral-Modelle, nur eigene Probe-Sessions
+Aufgezeichnet gegen das echte Gateway (`http://100.64.0.1:9120`, Hermes 0.23.6), nur Mistral-Modelle, nur eigene Probe-Sessions
 (danach gelöscht). Recorder: `spike/spike_slash.py` (Szenarien `catalog,sessions,slash,telegram,turn,paging`), `spike/probe_delete.py`,
 `spike/probe_mutate_fence.py`. Fixtures: `spike/fixtures/canonical/14`–`21`. Aufruf: `PYTHONPATH=. ~/.hermes/hermes-agent/venv/bin/python spike_slash.py --base URL --scenarios …`.
 
@@ -22,5 +22,5 @@ Aufgezeichnet gegen das echte Gateway (`http://100.89.227.22:9120`, Hermes 0.23.
 | Quellen | `session.list` (16, 20): `source` ∈ `local`, `gui`, `tui`, `telegram`, `cron`; `running`, `last_active_at`, `last_reply`, `preview`. Kanban/Tool sind serverseitig ausgefiltert. |
 | Paging | `next_cursor` (opak) + Parameter `cursor`; derselbe `limit` pro Seite, anderer Wert wird akzeptiert (20). Cron-Zeilen können eine Seite fast füllen → die App lädt bis zu 4 Seiten nach, bis genug sichtbar ist. |
 | Telegram lesen | `session.transcript` eines Telegram-Eintrags geht (17), ohne ihn zu übernehmen. |
-| Telegram fortsetzen | **Riskant**: `session.resume` hängt die Zeile in die Telegram-Lane ein (`gateway/session_route_recovery.py`); Antworten gingen über den gepinnten Bot in Günthers echten Chat zurück. Deshalb nie resumed (auch nicht zur Probe): Telegram-Einträge nur lesend + „Hier weitermachen“ (neuer App-Chat, Entwurf „Weiter von Telegram-Chat „<Titel>“: “). |
+| Telegram fortsetzen | **Riskant**: `session.resume` hängt die Zeile in die Telegram-Lane ein (`gateway/session_route_recovery.py`); Antworten gingen über den gepinnten Bot in Alex' echten Chat zurück. Deshalb nie resumed (auch nicht zur Probe): Telegram-Einträge nur lesend + „Hier weitermachen“ (neuer App-Chat, Entwurf „Weiter von Telegram-Chat „<Titel>“: “). |
 | Umbenennen / Löschen | `session.mutate` mit `operation:"rename"` (`payload.title`) bzw. `"delete"`. Beide brauchen `expected_revision` **und** `expected_generation` (sonst `invalid_params`, 19). Ohne vorheriges Resume: Start mit 0/0, die Antwort `revision_conflict` trägt die echten Werte, ein zweiter Versuch gelingt (21). Die App erlaubt beides nur für eigene Chats (`local`/`gui`). |

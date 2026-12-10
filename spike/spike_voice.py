@@ -37,7 +37,7 @@ async def speak_probe(base, rest):
     print("== speak-stream (ticket dial)")
     t0 = time.time()
     ws = await dial_speak(base, rest)
-    await ws.send(json.dumps({"text": "Servus Günther. "}))
+    await ws.send(json.dumps({"text": "Servus Alex. "}))
     await ws.send(json.dumps({"text": "Das ist ein kurzer Test der Sprachausgabe."}))
     await ws.send(json.dumps({"done": True}))
     start, pcm, frames, first = None, 0, 0, None

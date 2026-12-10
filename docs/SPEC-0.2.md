@@ -3,7 +3,7 @@
 Stand 2026-12-05, Kiro. Alle Server-Verträge unten sind **live gegen Hermes 0.23.5 am VPS geprüft**
 (Fixture `spike/fixtures/canonical/13_model.json`, Probes in dieser Nacht). Nicht geraten.
 
-Gerätestand 0.1.3 (Günther, S25 Ultra, Android 17): Login, Chat, Teilen, Import, Fingerabdruck,
+Gerätestand 0.1.3 (Alex, S25 Ultra, Android 17): Login, Chat, Teilen, Import, Fingerabdruck,
 WLAN↔Mobil funktionieren.
 
 ## Allgemeine Regeln (beide Teile)
@@ -28,7 +28,7 @@ WLAN↔Mobil funktionieren.
 ## Teil A — 0.1.4 Modellwahl pro Chat
 
 ### Ziel
-Günther wählt im Chat (Kiro, Willie, Batman) das Modell und die Denktiefe für **diesen Chat**.
+Alex wählt im Chat (Kiro, Willie, Batman) das Modell und die Denktiefe für **diesen Chat**.
 Profil-Standard und `config.yaml` bleiben unberührt.
 
 ### Server-Vertrag (geprüft)

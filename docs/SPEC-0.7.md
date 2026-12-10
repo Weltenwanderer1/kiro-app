@@ -1,6 +1,6 @@
 # SPEC 0.7 – Hey-Kiro-Testmodus, Updates in der App, Assistent-/Kopfhörer-Taste, Suche, Heute-Karte
 
-Stand 06.12.2026. Basis: v0.6.0 (`b791870`). Günther hat am 06.12. die Vorschläge 1–6 beauftragt. Nr. 5 („Antwort-Knöpfe“) gibt es schon (`Bubbles.kt`: `ClarifyInput`/`ApprovalButtons` zeigen `choices` als Knöpfe) → **nicht anfassen**.
+Stand 06.12.2026. Basis: v0.6.0 (`b791870`). Alex hat am 06.12. die Vorschläge 1–6 beauftragt. Nr. 5 („Antwort-Knöpfe“) gibt es schon (`Bubbles.kt`: `ClarifyInput`/`ApprovalButtons` zeigen `choices` als Knöpfe) → **nicht anfassen**.
 Unverändert gilt alles aus SPEC-0.6 und dem Skill `kiro-app`: nur Tailscale, Fingerabdrucksperre, keine Inhalte am Sperrbildschirm (Kinder im Haushalt), keine Cloud-Spracherkennung, kein Audio auf der Platte, kein Netz-I/O am Main-Thread, keine Exceptions aus OkHttp-/Audio-Callbacks, `LoginFlowTest` grün. Kein Nachtmodus, kein Rückkanal Handy→Server.
 
 ## Server (von Kiro gebaut, läuft schon)
@@ -8,11 +8,11 @@ Unverändert gilt alles aus SPEC-0.6 und dem Skill `kiro-app`: nur Tailscale, Fi
   - `latest.json` → `{"versionName":"0.6.0","versionCode":600,"apk":"kiro-v0.6.0.apk","size":56815534,"sha256":"<hex>","certSha256":"412cd4ce…d94e","notes":"…"}`
   - `kiro-v<x.y.z>.apk`
   - `heute.json` (alle 10 min neu, `kiro-heute.timer`) → `{"version":1,"erstellt":ISO,"datum":"YYYY-MM-DD","termine_heute":[{"zeit","titel","kalender"?,"ort"?}],"termine_morgen":[…],"aufgaben_aktuell":[{"nr","titel"}],"aufgaben_warten":[…],"fehler":[str]}`
-- Fixtures: echte Antworten mit `curl http://100.89.227.22:8766/latest.json` bzw. `/heute.json` holen und als Testdaten ablegen (kennzeichnen).
+- Fixtures: echte Antworten mit `curl http://100.64.0.1:8766/latest.json` bzw. `/heute.json` holen und als Testdaten ablegen (kennzeichnen).
 
 ## 1. „Hey Kiro“ – Testmodus und bessere Trefferquote
-- Günther meldet: „Hey Kiro“ reagiert nicht (Ursache unbekannt: Modus „Nur beim Laden“, Schwelle, englisches Gigaspeech-Modell vs. österreichische Aussprache).
-- In den Einstellungen Knopf **„Testen“**: lauscht nur, solange der Bildschirm sichtbar ist (kein FGS nötig), zeigt live einen Pegel, ob gerade Sprache ankommt, und pro Versuch, **ob und bei welcher Schwelle** (niedrig/mittel/hoch) „Hey Kiro“ erkannt worden wäre. Liefert die Engine keine Scores, Schwellen parallel oder nacheinander auswerten – Hauptsache, Günther sieht, welche Stufe bei ihm greift. Nichts speichern, nichts senden.
+- Alex meldet: „Hey Kiro“ reagiert nicht (Ursache unbekannt: Modus „Nur beim Laden“, Schwelle, englisches Gigaspeech-Modell vs. österreichische Aussprache).
+- In den Einstellungen Knopf **„Testen“**: lauscht nur, solange der Bildschirm sichtbar ist (kein FGS nötig), zeigt live einen Pegel, ob gerade Sprache ankommt, und pro Versuch, **ob und bei welcher Schwelle** (niedrig/mittel/hoch) „Hey Kiro“ erkannt worden wäre. Liefert die Engine keine Scores, Schwellen parallel oder nacheinander auswerten – Hauptsache, Alex sieht, welche Stufe bei ihm greift. Nichts speichern, nichts senden.
 - Mehr Schreibweisen in `keywords.txt` (österreichisch/deutsch ausgesprochen, z. B. „HE KIRO“, „HEI KIRO“, „HAY KIRO“, „HEY KEERO“) – nur mit dem `bpe.model` des Archivs erzeugt, Hash in `docs/KWS-0.6.md` nachtragen.
 - Prüfen (nur offizielle sherpa-onnx-Releases, ohne Konto): gibt es ein besser passendes KWS-Modell (mehrsprachig/deutsch)? Wenn ja und Lizenz frei: einbauen; sonst begründet beim Gigaspeech-Modell bleiben.
 - Statuszeile in den Einstellungen nennt den Grund, warum gerade **nicht** gelauscht wird (aus, wartet auf Ladegerät, kein Mikro-Recht, Mitteilungen aus, App nach Neustart nicht geöffnet, Engine-Fehler) plus Knopf direkt zur passenden Android-Einstellung.

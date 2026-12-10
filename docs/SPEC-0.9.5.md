@@ -1,6 +1,6 @@
 # Kiro App 0.9.5 — Gespräche anpinnen, verschwundene Gespräche, 40 Fotos
 
-Stand: 2026-12-08. Auftrag von Günther (Kiro-App-Chat „Fehlendes Gespräch in Kiro App 0.9.4“).
+Stand: 2026-12-08. Auftrag von Alex (Kiro-App-Chat „Fehlendes Gespräch in Kiro App 0.9.4“).
 
 ## 1. Gespräche anpinnen
 - In „Gespräche“ (Langdruck-/⋮-Menü einer Zeile, dort wo schon Umbenennen/Löschen sitzen): **„Anpinnen“ / „Lösen“**.

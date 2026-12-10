@@ -670,7 +670,7 @@
      "type": "message.delta",
      "session_id": "local-e3571ff6eef3363b14d1788415f7eed5ef7232f1a2ac2915fb0a7d4c36020236",
      "payload": {
-      "text": " Günt",
+      "text": " Andr",
       "turn_id": "bf4ea39e136d499bb912cecac8ff4cd6",
       "segment": 0,
       "offset": 17
@@ -692,7 +692,7 @@
      "type": "message.delta",
      "session_id": "local-e3571ff6eef3363b14d1788415f7eed5ef7232f1a2ac2915fb0a7d4c36020236",
      "payload": {
-      "text": "hers Willhab",
+      "text": "eas' Willhab",
       "turn_id": "bf4ea39e136d499bb912cecac8ff4cd6",
       "segment": 0,
       "offset": 22
@@ -936,8 +936,8 @@
      "type": "message.complete",
      "session_id": "local-e3571ff6eef3363b14d1788415f7eed5ef7232f1a2ac2915fb0a7d4c36020236",
      "payload": {
-      "text": "Ich bin Willie, Günthers Willhaben-Agent für Anzeigen, Chats und Verkäufe.",
-      "content": "Ich bin Willie, Günthers Willhaben-Agent für Anzeigen, Chats und Verkäufe.",
+      "text": "Ich bin Willie, Andreas' Willhaben-Agent für Anzeigen, Chats und Verkäufe.",
+      "content": "Ich bin Willie, Andreas' Willhaben-Agent für Anzeigen, Chats und Verkäufe.",
       "admission_id": "6436f1ccb9154c219c23337a582b6b2d",
       "outcome": "completed",
       "status": "complete",

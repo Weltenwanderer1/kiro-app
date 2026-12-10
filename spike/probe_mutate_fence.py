@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
 """kiro-app 0.3.1: rename/delete of a listed session the app has NOT resumed: stale fences (0/0) -> conflict error with
 fresh values -> retry. Own probe session only (created empty here, deleted at the end)."""
+import os
 import asyncio, json, uuid
 import spike_canonical as sc
 
-BASE = "http://100.89.227.22:9120"
+BASE = os.environ.get("KIRO_BASE", "http://100.64.0.1:9120")
 
 
 async def main():

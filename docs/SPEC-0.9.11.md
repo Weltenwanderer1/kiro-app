@@ -1,6 +1,6 @@
 # SPEC 0.9.11 – `/update`: Hermes aus der App aktualisieren
 
-Wunsch Günther (10.12.): `/update` soll in der App gehen wie in Telegram.
+Wunsch Alex (10.12.): `/update` soll in der App gehen wie in Telegram.
 
 ## Warum nicht der Hermes-Slashbefehl
 `/update` aus `hermes_cli/commands.py` hat `desktop="terminal"`, deshalb blendet ihn die App aus. Der Gateway-Handler (`gateway/slash_commands.py` `_handle_update_command`) lässt ihn außerdem nur auf Messaging-Plattformen zu. Hermes bleibt unverändert. Stattdessen nutzt die App die offiziellen Dashboard-Routen, die der Listener :9120 hinter derselben Anmeldung ausliefert (`hermes_cli/web_routers/actions.py`).

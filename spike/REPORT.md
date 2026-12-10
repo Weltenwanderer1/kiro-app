@@ -59,7 +59,7 @@ Skript: `spike.py` (`--auth loopback|basic`, Passwort nur per Env-Variable). Fix
    - `POST /api/audio/speak {text}` → `{data_url:"data:audio/ogg;base64,…", mime_type, provider:"edge"}` in ca. 0,9 s.
    - `POST /api/audio/transcribe {data_url:wav16k}` für 6,3 s Sprache: kalt 13,0 s, warm 6,2 s. Ergebnis `{ok,transcript,provider:"local_command"}`, inhaltlich korrekt bis auf „Testesprachausgabe“.
    - **`WS /api/audio/transcribe-stream` → sofort `{type:"error",message:"no live STT for the configured provider"}`**, danach schließt der Server.
-10. **Echtes Profil**: Ohne Werkzeuge antworteten alle drei Profile „Günther“, also aus Memory oder Nutzerprofil. Modell, Provider, cwd, Toolsets und Approval-Modus stimmen mit dem jeweiligen Profil überein (default: Claude, willie/batman: DeepSeek via Mistral).
+10. **Echtes Profil**: Ohne Werkzeuge antworteten alle drei Profile „Alex“, also aus Memory oder Nutzerprofil. Modell, Provider, cwd, Toolsets und Approval-Modus stimmen mit dem jeweiligen Profil überein (default: Claude, willie/batman: DeepSeek via Mistral).
 11. **Reconnect**:
     - Socket zu, neuer Socket: Die alte Laufzeit-`session_id` funktioniert innerhalb der Grace-Zeit weiter.
     - `session.resume` liefert dieselbe ID, der Kontext bleibt erhalten („4711“).

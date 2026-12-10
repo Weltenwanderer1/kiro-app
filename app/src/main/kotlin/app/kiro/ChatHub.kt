@@ -91,7 +91,7 @@ class ChatHub(
     fun start() {
         controllers.forEach { (profile, c) ->
             c.attach()
-            // Remember which conversation each contact had open, so the app reopens where Günther left off.
+            // Remember which conversation each contact had open, so the app reopens where the user left off.
             // A chat shown for reading only (Telegram) is not "the open chat": the app must not reopen it as one after a restart.
             scope.launch {
                 c.state.map { it.sessionId to (it.readOnly != null) }.distinctUntilChanged().collect { (id, readOnly) ->

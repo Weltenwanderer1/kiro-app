@@ -24,4 +24,4 @@ Bild: `docs/screens/0.9-obere-leiste-agentenmenue.png` (Robolectric, Kiro gewäh
 - Gibt es das gespeicherte Modell am Server nicht mehr: es wird nicht gesendet, das neue Gespräch startet auf dem Standardmodell des Servers (Denktiefe gilt weiter). Hinweis kurz als Snackbar beim Start und dauerhaft als Warnzeile in den Einstellungen: „‚…‘ gibt es am Server nicht mehr – das Live-Gespräch nutzt das Standardmodell.“
 
 ## Nicht Teil von 0.9
-- Hey Kiro, Assistent-Taste, Kopfhörer-Taste, Kachel und Widgets starten weiter im offenen Chat mit dessen Modell. Das Live-Modell dort zu nutzen bräuchte eine Session ohne Bildschirm (kein Trivialfall), Frage an Günther im Handoff.
+- Hey Kiro, Assistent-Taste, Kopfhörer-Taste, Kachel und Widgets starten weiter im offenen Chat mit dessen Modell. Das Live-Modell dort zu nutzen bräuchte eine Session ohne Bildschirm (kein Trivialfall), Frage an Alex im Handoff.

@@ -28,7 +28,7 @@ fun ChatScreenState.chipText(catalog: ModelCatalog?): String {
     return if (pending != null) "$base …" else base
 }
 
-/** Friendly German names for the handful of models Günther actually uses; unknown ids show as themselves. */
+/** Friendly German names for the handful of models the owner actually uses; unknown ids show as themselves. */
 object ModelNames {
     /** Order matters: it is the order of the main list. */
     private val known = linkedMapOf(
@@ -89,7 +89,7 @@ data class ProviderGroup(
 )
 
 /**
- * The model catalogue of one profile, already filtered to the providers Günther pays for.
+ * The model catalogue of one profile, already filtered to the providers the owner pays for.
  * [defaultModel]/[defaultProvider] are the profile's standard (what a new chat starts with).
  */
 data class ModelCatalog(

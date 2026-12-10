@@ -1,10 +1,10 @@
 # Kiro App 0.4.0 — Handy-Aktionen (verbindlich)
 
-Stand 2026-12-05, Kiro. Wunsch Günther: Kiro soll am Handy Dinge tun können — einfache zuerst. Keine Accessibility-/Bildschirmsteuerung (Shell-Rechte am Server + Kinder im Haushalt).
+Stand 2026-12-05, Kiro. Wunsch Alex: Kiro soll am Handy Dinge tun können — einfache zuerst. Keine Accessibility-/Bildschirmsteuerung (Shell-Rechte am Server + Kinder im Haushalt).
 
 ## Transport (Server fertig, live geprüft)
 
-- ntfy-Topic **`kiro-act`** am gleichen Server (`http://100.89.227.22:2586`). Nur Server-User `hermes` darf schreiben (anonym → 403, geprüft), App liest anonym — wie `kiro`.
+- ntfy-Topic **`kiro-act`** am gleichen Server (`http://100.64.0.1:2586`). Nur Server-User `hermes` darf schreiben (anonym → 403, geprüft), App liest anonym — wie `kiro`.
 - Server-Seite: `~/.hermes/scripts/kiro-phone.py` (validiert, publiziert) + Skill `kiro-phone-actions`. Kiro löst Aktionen aus Telegram, App-Chat und Gesprächsmodus aus.
 - App abonniert zusätzlich `kiro-act` im bestehenden Push-Dienst (ntfy erlaubt `/kiro,kiro-act/json` in einem Stream; Reconnect/`since` wie bisher, getrennt nach Topic auswerten).
 - Nachricht: ntfy-`message` ist ein JSON-String:

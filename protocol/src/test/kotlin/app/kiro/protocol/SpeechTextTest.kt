@@ -10,7 +10,7 @@ class SpeechTextTest {
 
     @Test
     fun plainSentencesPassThrough() {
-        assertEquals("Servus Günther. Wie geht es dir?", SpeechText.clean("Servus Günther. Wie geht es dir?"))
+        assertEquals("Servus Alex. Wie geht es dir?", SpeechText.clean("Servus Alex. Wie geht es dir?"))
     }
 
     @Test

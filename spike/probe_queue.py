@@ -4,7 +4,7 @@
 Own probe session only, Mistral model (per-chat pick), deleted at the end. Never touches a real chat.
 Writes fixtures/canonical/23_queue_submit.json (redacted by spike_canonical).
 
-Usage: ~/.hermes/hermes-agent/venv/bin/python probe_queue.py --base http://100.89.227.22:9120
+Usage: ~/.hermes/hermes-agent/venv/bin/python probe_queue.py --base http://100.64.0.1:9120
 """
 from __future__ import annotations
 

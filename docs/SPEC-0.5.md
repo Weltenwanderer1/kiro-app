@@ -1,6 +1,6 @@
 # SPEC 0.5 – Widget, Offline-Warteschlange, Berichte
 
-Stand 05.12.2026. Basis: v0.4.1 (`904eef6`). Günthers Auftrag: „Alles umsetzen ohne Nachtmodus und Rückkanal.“
+Stand 05.12.2026. Basis: v0.4.1 (`904eef6`). Alex' Auftrag: „Alles umsetzen ohne Nachtmodus und Rückkanal.“
 
 ## 0. Bereits vorhanden bzw. serverseitig erledigt (keine App-Arbeit)
 - **Schnelleinstellungs-Kachel „Kiro“** gibt es schon (`voice/TalkTileService.kt`, öffnet den Gesprächsmodus, App-Sperre gilt).
@@ -27,7 +27,7 @@ Stand 05.12.2026. Basis: v0.4.1 (`904eef6`). Günthers Auftrag: „Alles umsetze
 - Mitteilungen mit Tag `bericht` bekommen ein kleines Bericht-Symbol und sind im Posteingang per Filter-Chip „Berichte“ filterbar. Sonst keine Änderung (Format aus 0.3 bleibt).
 
 ## Nicht dabei
-Nachtmodus, Rückkanal Handy→Server (Günther: nicht gewünscht). Gesprächsmodus bei aus­geschaltetem Bildschirm und „Hey Kiro“ → SPEC-0.6.
+Nachtmodus, Rückkanal Handy→Server (Alex: nicht gewünscht). Gesprächsmodus bei aus­geschaltetem Bildschirm und „Hey Kiro“ → SPEC-0.6.
 
 ## Tests / Abnahme
 - Unit-Tests: Warteschlange (Reihenfolge, Stopp bei Fehler, 12-h-Grenze, keine Slash-Befehle, kein Doppelsenden nach Neustart, Abmelden leert), Widget-Zählerlogik (keine Inhalte), Bericht-Filter.

@@ -6,7 +6,7 @@ replay these. No secrets are written: the session token comes from the environme
 at run time and is scrubbed from everything that is stored.
 
 Usage (Hermes venv python has `websockets`):
-  venv/bin/python -I spike_canonical.py --base http://100.89.227.22:9120 --scenarios connect,turn,...
+  venv/bin/python -I spike_canonical.py --base http://100.64.0.1:9120 --scenarios connect,turn,...
 Auth: HERMES_DASHBOARD_SESSION_TOKEN (env or ~/.hermes/.env) -> REST header X-Hermes-Session-Token and
 WS ?token=; the ticket scenario also exercises POST /api/auth/ws-ticket -> subprotocol
 `hermes-gateway-ticket.<ticket>` (the path the app uses after its password login).
@@ -642,7 +642,7 @@ SCENARIOS = {"connect": sc_connect, "ticket": sc_ticket, "turn": sc_turn, "clari
 async def main():
     global TOKEN
     ap = argparse.ArgumentParser()
-    ap.add_argument("--base", default="http://100.89.227.22:9120")
+    ap.add_argument("--base", default=os.environ.get("KIRO_BASE", "http://100.64.0.1:9120"))
     ap.add_argument("--scenarios", default="connect")
     a = ap.parse_args()
     TOKEN = load_token()

@@ -4,10 +4,10 @@ Stand 2026-12-05, Kiro. Basis: `main` nach v0.2.1. Gerät: Galaxy S25 Ultra, And
 
 ## Server (steht bereits, live geprüft von Kiro)
 
-- ntfy 2.38.3 als User-Dienst `kiro-ntfy.service`, lauscht **nur** auf `100.89.227.22:2586` (Tailscale), kein Web-UI, keine Anmeldung/Registrierung.
+- ntfy 2.38.3 als User-Dienst `kiro-ntfy.service`, lauscht **nur** auf `100.64.0.1:2586` (Tailscale), kein Web-UI, keine Anmeldung/Registrierung.
 - Topic **`kiro`**: anonym **nur lesen** (Tailscale ist die Grenze), schreiben nur der Server-Benutzer `hermes` per Token. Alle anderen Topics: 403. Cache 48 h.
 - Die App braucht **kein Token und kein Geheimnis**. Host = derselbe Host wie das Gateway (aus den bestehenden Einstellungen), Port 2586 (einstellbar).
-- Live-Format (geprüft): `GET http://100.89.227.22:2586/kiro/json?poll=1` →
+- Live-Format (geprüft): `GET http://100.64.0.1:2586/kiro/json?poll=1` →
   `{"id":"wZgH7geLabFq","time":1796454285,"expires":…,"event":"message","topic":"kiro","title":"Kiro-Push Test","message":"Testnachricht vom Server"}`
   Stream ohne `poll`: zusätzlich `event` = `open` / `keepalive` (alle 45 s). Optionale Felder: `title`, `priority` (1–5), `tags`, `click`.
 - Hermes schickt später Cron-Berichte (Morgenbrief usw.) dorthin; das richtet Kiro serverseitig ein, nicht Teil dieser Karte.
@@ -16,7 +16,7 @@ Stand 2026-12-05, Kiro. Basis: `main` nach v0.2.1. Gerät: Galaxy S25 Ultra, And
 
 1. **Push-Dienst**: Foreground-Service, der `GET /kiro/json?since=<letzte id>` streamt (OkHttp, readTimeout ≥ 90 s, eigener Thread/Coroutine, nie Main). Reconnect mit Backoff 2→5→10→30→60 s, Reset nach stabiler Verbindung; `ConnectivityManager.NetworkCallback` triggert sofortigen Reconnect. Nach Neustart/Verbindungsverlust lückenlos über `since=<id>` (ID persistent speichern); Erstverbindung `since=` = jetzt (keine alten Nachrichten als neu melden). Duplikate per ID verwerfen.
    - FGS-Typ sauber wählen und begründen: **nicht `dataSync`** (Android 15+ Tageslimit 6 h). Kandidaten `remoteMessaging` oder `specialUse` (mit Property). Start beim App-Start und nach `BOOT_COMPLETED`/`MY_PACKAGE_REPLACED`, soweit Android 17 das für den gewählten Typ erlaubt; sonst beim nächsten App-Start, ohne Absturz.
-   - Dauer-Benachrichtigung „Kiro verbunden“ in eigenem Kanal mit minimaler Wichtigkeit (Günther kann den Kanal ausblenden).
+   - Dauer-Benachrichtigung „Kiro verbunden“ in eigenem Kanal mit minimaler Wichtigkeit (Alex kann den Kanal ausblenden).
    - Keine Exceptions aus Callbacks/Threads; fehlendes Tailscale/Netz = stilles Warten, kein Fehlerspam.
 2. **Benachrichtigungen**: Kanal „Berichte“ (Standard-Wichtigkeit). Titel = `title` oder „Kiro“, Text = `message` (BigText). **Sperrbildschirm ohne Inhalt**: `VISIBILITY_PRIVATE` + `publicVersion` „Neue Nachricht von Kiro“ (Kinder im Haushalt). `priority` ≥ 4 → Kanal „Wichtig“ (hohe Wichtigkeit). Tippen öffnet die App (Fingerabdrucksperre gilt) direkt auf der Nachricht im Posteingang.
 3. **Posteingang „Mitteilungen“**: lokal in app-privatem Speicher, letzte 100 / 14 Tage, neueste oben, Markdown wie im Chat rendern, Ungelesen-Zähler. Erreichbar aus der Kontaktliste. Einzelne löschen / alle gelesen.

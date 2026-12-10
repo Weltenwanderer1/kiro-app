@@ -17,7 +17,7 @@ import spike_canonical as sc  # noqa: E402
 import websockets  # noqa: E402
 
 TEXTS = {
-    "12 Zeichen": "Gern, Günther.",
+    "12 Zeichen": "Gern, Alex.",
     "46 Zeichen (unter min_len 60)": "Es ist ungefähr Viertel nach sieben am Morgen.",
     "100 Zeichen": "Haferflocken halten lange satt, weil sie viele Ballaststoffe und komplexe Kohlenhydrate enthalten.",
     "210 Zeichen (2 Sätze)": "Haferflocken halten lange satt, weil sie viele Ballaststoffe und komplexe Kohlenhydrate enthalten. Außerdem sind sie günstig und lassen sich vielseitig zubereiten, zum Beispiel als Porridge oder Müsli.",
