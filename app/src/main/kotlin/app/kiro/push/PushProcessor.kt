@@ -15,10 +15,13 @@ class PushProcessor(
     private val notifier: PushNotifier,
     private val clock: () -> Long = System::currentTimeMillis,
     private val actions: (NtfyMessage) -> Unit = {},
+    /** The topic that carries phone actions (settings, 0.10); empty = none. */
+    private val actionTopic: () -> String = { NtfyEndpoint.ACTION_TOPIC },
 ) {
     fun handle(m: NtfyMessage) {
         if (state.hasSeen(m.id)) return
-        if (m.topic == NtfyEndpoint.ACTION_TOPIC) {
+        val at = actionTopic()
+        if (at.isNotEmpty() && m.topic == at) {
             try {
                 actions(m)
             } catch (e: Throwable) {

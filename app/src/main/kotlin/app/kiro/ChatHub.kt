@@ -82,7 +82,11 @@ class ChatHub(
 
     private val warming = java.util.concurrent.ConcurrentHashMap<String, Job>()
 
-    fun controller(profile: String): ChatController = controllers.getValue(profile)
+    /**
+     * The controller of an agent. An agent the server has dropped since (the list is the server's, 0.10) falls back to the default
+     * agent, like [Contacts.byProfile] does for what is drawn: never a crash, and never a request for a profile that is not there.
+     */
+    fun controller(profile: String): ChatController = controllers[profile] ?: controllers.getValue(Contacts.all.first().profile)
     fun draft(profile: String): StateFlow<Draft> = drafts.getValue(profile).asStateFlow()
 
     /** The "Gespräche" list of one contact. */

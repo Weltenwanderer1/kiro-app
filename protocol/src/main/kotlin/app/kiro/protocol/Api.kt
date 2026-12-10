@@ -49,6 +49,9 @@ interface ChatBackend {
     /** The profile's model catalogue (already filtered to the providers we offer). */
     suspend fun modelOptions(profile: String): ModelCatalog
 
+    /** The agents of the server (`profiles.list`, read-only). A fake that does not know them reports none. */
+    suspend fun serverProfiles(): List<ServerProfile> = emptyList()
+
     /** Changes the model (`operation="model"`) or thinking depth (`"reasoning"`) of this session only. */
     suspend fun mutate(
         profile: String,
@@ -185,6 +188,9 @@ class GatewayApi(private val client: GatewayClient, private val appVersion: Stri
 
     override suspend fun modelOptions(profile: String): ModelCatalog =
         ModelCatalog.parse(obj(Rpc.Method.MODEL_OPTIONS, Rpc.modelOptions(profile), 45_000))
+
+    override suspend fun serverProfiles(): List<ServerProfile> =
+        ServerProfiles.parse(obj(Rpc.Method.PROFILES_LIST, Rpc.profilesList(), 20_000))
 
     override suspend fun mutate(
         profile: String,

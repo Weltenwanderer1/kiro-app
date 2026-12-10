@@ -379,4 +379,27 @@
     <string name="main_test_later">A conversation is running right now – the test works afterwards.</string>
     <string name="main_mic_wake_refused">For “Hey Kiro” Kiro needs the microphone. It only listens for the word; a conversation only starts after that.</string>
     <string name="main_mic_refused">To talk, Kiro needs the microphone. It is only open while talk mode is on screen.</string>
+    <!-- 0.10: setup, agents, server extras -->
+    <string name="setup_title">Connect Kiro to your Hermes server.</string>
+    <string name="setup_help">Kiro needs your own Hermes with the gateway web app listener, reachable over Tailscale. For an encrypted connection run “tailscale serve” on the server and enter its https:// address. Never expose Hermes to the public internet.</string>
+    <string name="setup_server_example">https://my-server.my-tailnet.ts.net</string>
+    <string name="setup_test">Test connection</string>
+    <string name="setup_check_ok">Connected. This is a Hermes server and the sign-in works.</string>
+    <string name="setup_check_found">Found a Hermes server. Enter username and password to test the sign-in as well.</string>
+    <string name="setup_err_unreachable">Nothing answered at this address. Check the address, and that the server and Tailscale are running.</string>
+    <string name="setup_err_not_hermes">Something answered, but it is not a Hermes server. Check the address and the port.</string>
+    <string name="setup_err_too_old">This Hermes is too old for Kiro (no gateway web app). Update Hermes and try again.</string>
+    <string name="setup_err_no_password">This Hermes offers no sign-in with a password. Turn on the dashboard login with a username and password.</string>
+    <string name="settings_agents_title">Agents</string>
+    <string name="settings_assistant_name">Assistant name</string>
+    <string name="settings_assistant_name_note">Shown instead of “Kiro”. The wake phrase stays “Hey Kiro”.</string>
+    <string name="settings_agents_all">Show all agents of the server</string>
+    <string name="settings_agents_all_note">Off: only the three agents of earlier versions.</string>
+    <string name="settings_push_off_note">Push is off – so phone actions are off too. Turn it on if you run a ntfy server.</string>
+    <string name="settings_ntfy_url">ntfy server URL</string>
+    <string name="settings_ntfy_url_note">Empty: the host of your Hermes server with the port below.</string>
+    <string name="settings_push_topic">Topic for reports</string>
+    <string name="settings_push_topic_note">Reports and “done” notices arrive here.</string>
+    <string name="settings_push_action_topic">Topic for phone actions</string>
+    <string name="settings_push_action_topic_note">Only the server user may write to it. Empty: no phone actions.</string>
 </resources>

@@ -65,7 +65,7 @@ class ActionFlowTest {
         shadowOf(caps).addTransportType(NetworkCapabilities.TRANSPORT_VPN)
         shadowOf(cm).setNetworkCapabilities(cm.activeNetwork, caps)
         Thread.setDefaultUncaughtExceptionHandler { _, e -> crashes.add(e) }
-        Settings(ctx).apply {
+        Settings(ctx).as0912Owner().apply {
             setLastSession("default", "local-1")
             selectedContact = "default"
             lockEnabled = false
@@ -285,9 +285,10 @@ class ActionFlowTest {
         assertTrue(container.settings.actionsEnabled && container.settings.actionsDirect)
         val toggles = compose.onAllNodes(androidx.compose.ui.test.isToggleable())
         // order: app lock, push, actions, direct
-        toggles[3].performClick()
+        // (0.10: the push block has three more fields, so the lower switches need a scroll before the click)
+        toggles[3].performScrollTo().performClick()
         waitFor("direct off") { !container.settings.actionsDirect }
-        toggles[2].performClick()
+        toggles[2].performScrollTo().performClick()
         waitFor("actions off") { !container.settings.actionsEnabled }
         waitFor("direct switch gone") { !shown("Harmlose Aktionen direkt ausführen") }
     }

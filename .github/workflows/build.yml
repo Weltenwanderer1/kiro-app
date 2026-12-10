@@ -66,9 +66,12 @@ jobs:
           KIRO_KEYSTORE_PASSWORD: ${{ secrets.KIRO_KEYSTORE_PASSWORD }}
           KIRO_KEY_ALIAS: ${{ secrets.KIRO_KEY_ALIAS }}
           KIRO_KEY_PASSWORD: ${{ secrets.KIRO_KEY_PASSWORD }}
+          # The server of installs that were made before 0.10 and never stored its address. It lives in a secret, never in the
+          # repository; a build without it has no legacy default and shows the setup screen to such an install.
+          KIRO_LEGACY_SERVER: ${{ secrets.KIRO_LEGACY_SERVER }}
         run: ./gradlew --no-daemon :app:assembleRelease
 
-      - name: Verify the APK (tags only)
+      - name: Verify the APK and write latest.json (tags only)
         if: ${{ startsWith(github.ref, 'refs/tags/v') }}
         run: |
           BT=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
@@ -77,12 +80,16 @@ jobs:
           "$BT/apksigner" verify --print-certs "$APK" | grep -E "Verifies|SHA-256"
           sha256sum "$APK"
           mv "$APK" "kiro-${GITHUB_REF_NAME}.apk"
+          # The file the in-app updater reads (same format as on the owner's own server). Built from the APK itself.
+          python3 scripts/make-latest-json.py "kiro-${GITHUB_REF_NAME}.apk" --aapt2 "$BT/aapt2" --apksigner "$BT/apksigner" \
+            --tag "$GITHUB_REF_NAME" --notes-file "docs/release-notes/${GITHUB_REF_NAME#v}.txt" --out latest.json
+          cat latest.json
 
-      - name: Draft release with the APK (tags only; NOT published)
+      - name: Draft release with the APK and latest.json (tags only; NOT published)
         if: ${{ startsWith(github.ref, 'refs/tags/v') }}
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release create "$GITHUB_REF_NAME" "kiro-${GITHUB_REF_NAME}.apk" \
+          gh release create "$GITHUB_REF_NAME" "kiro-${GITHUB_REF_NAME}.apk" latest.json \
             --repo "$GITHUB_REPOSITORY" --draft --title "Kiro ${GITHUB_REF_NAME#v}" \
-            --notes "Signierte Release-APK. Entwurf: erst nach Review veröffentlichen."
+            --notes "Signed release APK. Draft: publish only after review."

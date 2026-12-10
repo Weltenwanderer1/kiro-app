@@ -114,6 +114,7 @@
     <string name="p_update_done">Hermes aktualisiert.</string>
     <string name="p_update_done_versions">Hermes aktualisiert: v%1$s → v%2$s.</string>
     <string name="p_vpn_off">Tailscale ist aus – bitte einschalten</string>
+    <string name="p_cleartext_refused">Unverschlüsseltes HTTP ist nur zu privaten Adressen erlaubt (Tailscale, Heimnetz). Bitte für diesen Server eine https://-Adresse verwenden.</string>
     <string name="p_not_connected">Nicht verbunden</string>
     <string name="p_connection_lost">Verbindung verloren</string>
     <string name="p_connection_ended">Verbindung beendet</string>

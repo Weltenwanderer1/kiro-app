@@ -20,7 +20,10 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import app.kiro.LoginFailure
 import app.kiro.R
+import app.kiro.i18n.Lang
+import app.kiro.i18n.text
 import app.kiro.net.Tailscale
+import app.kiro.protocol.ServerCheck
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
@@ -39,12 +42,36 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.launch
 
-/** Server, user, password. The password is held only in this composable's memory and never saved. */
+/** What the "Test connection" says, as a sentence in the chosen language; [ok] colours it. Pure, so a test can read every case. */
+data class CheckLine(val text: String, val ok: Boolean, val vpnRequired: Boolean = false)
+
+object SetupText {
+    fun line(c: ServerCheck): CheckLine = when (c) {
+        ServerCheck.Ok -> CheckLine(Lang.s(R.string.setup_check_ok), ok = true)
+        ServerCheck.FoundNoLogin -> CheckLine(Lang.s(R.string.setup_check_found), ok = true)
+        is ServerCheck.Unreachable -> CheckLine(
+            if (c.cleartextRefused || c.vpnRequired) c.text.text() else Lang.s(R.string.setup_err_unreachable),
+            ok = false, vpnRequired = c.vpnRequired,
+        )
+        ServerCheck.NotHermes -> CheckLine(Lang.s(R.string.setup_err_not_hermes), ok = false)
+        ServerCheck.TooOld -> CheckLine(Lang.s(R.string.setup_err_too_old), ok = false)
+        ServerCheck.NoPasswordLogin -> CheckLine(Lang.s(R.string.setup_err_no_password), ok = false)
+        is ServerCheck.BadLogin -> CheckLine(c.text.text(), ok = false)
+        is ServerCheck.Failed -> CheckLine(c.text.text(), ok = false)
+    }
+}
+
+/**
+ * Server, user, password. The password is held only in this composable's memory and never saved. With [setup] (no server stored yet:
+ * a fresh install) the screen explains what Kiro needs and offers "Test connection" ([onTest]); the address field starts empty.
+ */
 @Composable
 fun LoginScreen(
     initialServer: String,
     initialUser: String,
     notice: String?,
+    setup: Boolean = false,
+    onTest: (suspend (server: String, user: String, password: String) -> ServerCheck)? = null,
     onLogin: suspend (server: String, user: String, password: String) -> LoginFailure?,
 ) {
     val context = LocalContext.current
@@ -59,7 +86,20 @@ fun LoginScreen(
     var password by remember { mutableStateOf("") }
     var error by remember { mutableStateOf(notice?.let { LoginFailure(it) }) }
     var busy by remember { mutableStateOf(false) }
+    var checkLine by remember { mutableStateOf<CheckLine?>(null) }
     val scope = rememberCoroutineScope()
+
+    fun test() {
+        if (busy || onTest == null) return
+        busy = true
+        error = null
+        checkLine = null
+        scope.launch {
+            val r = onTest(server, user, password)
+            busy = false
+            checkLine = SetupText.line(r)
+        }
+    }
 
     fun submit() {
         if (busy) return
@@ -77,9 +117,11 @@ fun LoginScreen(
         verticalArrangement = Arrangement.spacedBy(14.dp, androidx.compose.ui.Alignment.CenterVertically),
     ) {
         Text("Kiro", style = MaterialTheme.typography.displayMedium, color = KiroColors.Accent)
-        Text(stringResource(R.string.login_intro), color = KiroColors.TextDim)
+        Text(stringResource(if (setup) R.string.setup_title else R.string.login_intro), color = KiroColors.TextDim)
+        if (setup) Text(stringResource(R.string.setup_help), color = KiroColors.TextDim, style = MaterialTheme.typography.bodyMedium)
         OutlinedTextField(
             value = server, onValueChange = { server = it }, label = { Text(stringResource(R.string.login_server)) }, singleLine = true, modifier = Modifier.fillMaxWidth(),
+            placeholder = if (setup) ({ Text(stringResource(R.string.setup_server_example), color = KiroColors.TextDim) }) else null,
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri, imeAction = ImeAction.Next),
         )
         OutlinedTextField(
@@ -96,6 +138,11 @@ fun LoginScreen(
             Text(e.message, color = KiroColors.Danger)
             if (e.vpnRequired) SecondaryButton(onClick = { Tailscale.open(context) }, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.login_open_tailscale)) }
         }
+        checkLine?.let { c ->
+            Text(c.text, color = if (c.ok) KiroColors.Accent else KiroColors.Danger)
+            if (c.vpnRequired) SecondaryButton(onClick = { Tailscale.open(context) }, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.login_open_tailscale)) }
+        }
+        if (onTest != null) SecondaryButton(onClick = ::test, enabled = !busy, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.setup_test)) }
         PrimaryButton(onClick = ::submit, enabled = !busy, modifier = Modifier.fillMaxWidth()) {
             if (busy) CircularProgressIndicator(Modifier.padding(2.dp), strokeWidth = 2.dp, color = KiroColors.Ground) else Text(stringResource(R.string.login_submit))
         }

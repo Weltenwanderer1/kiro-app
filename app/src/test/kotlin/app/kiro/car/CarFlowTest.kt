@@ -21,6 +21,7 @@ import androidx.core.app.NotificationCompat
 import androidx.core.app.RemoteInput
 import androidx.test.core.app.ApplicationProvider
 import app.kiro.KiroApplication
+import app.kiro.as0912Owner
 import app.kiro.MainActivity
 import app.kiro.data.Settings
 import kotlinx.coroutines.launch
@@ -70,7 +71,7 @@ class CarFlowTest {
         shadowOf(caps).addTransportType(NetworkCapabilities.TRANSPORT_VPN)
         shadowOf(cm).setNetworkCapabilities(cm.activeNetwork, caps)
         Thread.setDefaultUncaughtExceptionHandler { _, e -> crashes.add(e) }
-        Settings(ctx).apply {
+        Settings(ctx).as0912Owner().apply {
             setLastSession("default", "local-1")
             selectedContact = "default"
             lockEnabled = false

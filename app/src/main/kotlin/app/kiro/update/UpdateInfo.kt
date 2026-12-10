@@ -9,7 +9,10 @@ import app.kiro.protocol.str
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 
-/** What `latest.json` of the home server announces. Every field passed [UpdateParser]: nothing in here is "just a string". */
+/** Where an announcement came from: the owner's own server (port 8766 next to the gateway) or the GitHub release of the app. */
+enum class UpdateOrigin { OWN_SERVER, GITHUB }
+
+/** What `latest.json` announces (the own server's, or the one attached to the GitHub release). Every field passed [UpdateParser]: nothing in here is "just a string". */
 data class UpdateInfo(
     val versionName: String,
     val versionCode: Long,
@@ -21,6 +24,10 @@ data class UpdateInfo(
     /** Lower-case hex SHA-256 of the signing certificate the APK must carry. */
     val certSha256: String,
     val notes: String,
+    /** Not part of the file: where it was found. */
+    val origin: UpdateOrigin = UpdateOrigin.OWN_SERVER,
+    /** Not part of the file: for [UpdateOrigin.GITHUB] the https address of the APK among the release's assets (see [GitHubReleases]). */
+    val apkUrl: String? = null,
 )
 
 /** Reads `latest.json`. Anything that does not look exactly right is "no update" (null), never a guess. */

@@ -29,6 +29,9 @@ import kotlin.math.pow
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34])
 class TopBarTest {
+    /** The agent list is process-wide (0.10: the server's list): these tests are about the three agents of 0.9.x. */
+    @org.junit.Before fun contactsOf0912() = Contacts.install(Contacts.LEGACY)
+
     @get:Rule val rule = createComposeRule()
 
     private fun shown(text: String) = rule.onAllNodesWithText(text).fetchSemanticsNodes().isNotEmpty()

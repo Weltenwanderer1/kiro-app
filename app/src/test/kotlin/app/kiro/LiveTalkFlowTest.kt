@@ -85,7 +85,7 @@ class LiveTalkFlowTest {
         shadowOf(caps).addTransportType(NetworkCapabilities.TRANSPORT_VPN)
         shadowOf(cm).setNetworkCapabilities(cm.activeNetwork, caps)
         Thread.setDefaultUncaughtExceptionHandler { _, e -> crashes.add(e) }
-        Settings(ctx).apply {
+        Settings(ctx).as0912Owner().apply {
             setLastSession("default", "local-1")
             selectedContact = "default"
             lockEnabled = false
@@ -226,6 +226,8 @@ class LiveTalkFlowTest {
         container.settings.setLiveModel(app.kiro.protocol.ModelOption("mistral", "mistral-large-4"))
         container.settings.liveEffort = "medium"
         signIn()
+        // The settings are resolved against the server's model list: let it arrive first (a loaded machine can be slow here).
+        waitFor("model list") { container.session.value?.hub?.controller("default")?.catalog?.value?.catalog != null }
         compose.onNodeWithContentDescription("Live-Gespräch starten").performClick()
         waitFor("talk mode") { shown("Ich höre …") }
         waitFor("model and depth set") { mutates().size == 2 }
@@ -325,6 +327,8 @@ class LiveTalkFlowTest {
         container.settings.setLiveModel(app.kiro.protocol.ModelOption("mistral", "mistral-large-4"))
         container.settings.liveEffort = "medium"
         signIn()
+        // The settings are resolved against the server's model list: let it arrive first (a loaded machine can be slow here).
+        waitFor("model list") { container.session.value?.hub?.controller("default")?.catalog?.value?.catalog != null }
         assertEquals(0, calls("session.create").size)
         compose.runOnUiThread { assertTrue(container.beginWakeConversation()) }
 

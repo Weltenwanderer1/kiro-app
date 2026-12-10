@@ -79,6 +79,8 @@ class OkHttpModelFetcher(private val client: OkHttpClient = defaultClient()) : M
 
     companion object {
         fun defaultClient(): OkHttpClient = OkHttpClient.Builder()
+            .addInterceptor(app.kiro.net.HttpsOnlyInterceptor())
+            .addNetworkInterceptor(app.kiro.net.HttpsOnlyInterceptor())
             .followRedirects(true)
             .followSslRedirects(true)
             .connectTimeout(15, java.util.concurrent.TimeUnit.SECONDS)

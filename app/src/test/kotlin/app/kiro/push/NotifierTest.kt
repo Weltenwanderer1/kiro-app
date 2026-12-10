@@ -1,5 +1,6 @@
 package app.kiro.push
 
+import app.kiro.Contacts
 import android.Manifest
 import android.app.Application
 import android.app.Notification
@@ -25,6 +26,9 @@ import org.robolectric.annotation.Config
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34])
 class NotifierTest {
+    /** The agent list is process-wide (0.10: the server's list): these tests are about the three agents of 0.9.x. */
+    @org.junit.Before fun contactsOf0912() = Contacts.install(Contacts.LEGACY)
+
     private val app: Application = ApplicationProvider.getApplicationContext()
     private val nm: NotificationManager get() = app.getSystemService(NotificationManager::class.java)
 

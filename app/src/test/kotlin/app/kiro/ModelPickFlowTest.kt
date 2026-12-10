@@ -51,7 +51,7 @@ class ModelPickFlowTest {
         shadowOf(cm).setNetworkCapabilities(cm.activeNetwork, caps)
         Thread.setDefaultUncaughtExceptionHandler { _, e -> crashes.add(e) }
         // Kiro reopens the chat it had open last: an existing session, so the chip comes from its `info`.
-        Settings(ctx).apply {
+        Settings(ctx).as0912Owner().apply {
             setLastSession("default", "local-1")
             lockEnabled = false // delivering the foreground callback below would otherwise raise the fingerprint lock
         }

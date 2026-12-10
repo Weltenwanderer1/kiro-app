@@ -46,7 +46,11 @@ object Rpc {
         const val COMMANDS_CATALOG = "commands.catalog"
         const val SLASH_EXEC = "slash.exec"
         const val COMMAND_DISPATCH = "command.dispatch"
+        const val PROFILES_LIST = "profiles.list"
     }
+
+    /** `profiles.list` without the per-profile session previews: names and descriptions only (read-only, cheap). */
+    fun profilesList(): JsonObject = buildJsonObject { put("include_sessions", false) }
 
     fun capabilities(): JsonObject = buildJsonObject { put("server_requests", true) }
 

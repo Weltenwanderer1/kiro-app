@@ -7,6 +7,7 @@ import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextReplacement
 import androidx.test.core.app.ApplicationProvider
 import okhttp3.Response
@@ -32,6 +33,8 @@ import java.util.Collections
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34])
 class LoginFlowTest {
+    @org.junit.After fun contactsOf0912() = Contacts.install(Contacts.LEGACY) // a fresh sign-in leaves the one default agent behind
+
     private val server = MockWebServer()
     private val crashes = Collections.synchronizedList(mutableListOf<Throwable>())
 
@@ -90,7 +93,8 @@ class LoginFlowTest {
         compose.onNodeWithText("Server").performTextReplacement(server.url("/").toString().trimEnd('/'))
         compose.onNodeWithText("Benutzername").performTextReplacement("admin")
         compose.onNodeWithText("Passwort").performTextReplacement("geheim")
-        compose.onNodeWithText("Anmelden").performClick()
+        // The 0.10 setup text makes the screen taller than this small test window: scroll to the button first.
+        compose.onNodeWithText("Anmelden").performScrollTo().performClick()
 
         compose.waitUntil(15_000) {
             crashes.isNotEmpty() || compose.onAllNodesWithText("Anmelden").fetchSemanticsNodes().isEmpty()

@@ -114,6 +114,7 @@
     <string name="p_update_done">Hermes actualizado.</string>
     <string name="p_update_done_versions">Hermes actualizado: v%1$s → v%2$s.</string>
     <string name="p_vpn_off">Tailscale está desactivado: actívalo</string>
+    <string name="p_cleartext_refused">HTTP sin cifrar solo se permite hacia direcciones privadas (Tailscale, red doméstica). Usa una dirección https:// para este servidor.</string>
     <string name="p_not_connected">No conectado</string>
     <string name="p_connection_lost">Conexión perdida</string>
     <string name="p_connection_ended">Conexión finalizada</string>

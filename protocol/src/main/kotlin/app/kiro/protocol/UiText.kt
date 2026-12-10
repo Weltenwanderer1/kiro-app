@@ -242,6 +242,7 @@ enum class MsgId {
 
     // ---- connection ----
     VPN_OFF,
+    CLEARTEXT_REFUSED,
     NOT_CONNECTED,
     CONNECTION_LOST,
     CONNECTION_ENDED,

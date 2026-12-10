@@ -17,6 +17,8 @@ import app.kiro.actions.AndroidPhone
 import app.kiro.search.HitKind
 import app.kiro.search.SearchIndex
 import app.kiro.ui.AssistSettingsUi
+import app.kiro.ui.AgentSettingsUi
+import app.kiro.data.Settings
 import app.kiro.ui.ExactAlarmDialog
 import app.kiro.ui.HermesUpdateDialog
 import app.kiro.ui.ScheduleSheet
@@ -236,6 +238,9 @@ fun AppRoot(
             initialServer = container.settings.serverUrl,
             initialUser = container.settings.username,
             notice = a.message,
+            // No server stored: a fresh install (or an install without a legacy server). The address field starts empty.
+            setup = container.settings.serverUrl.isBlank(),
+            onTest = { server, user, pw -> container.testConnection(server, user, pw) },
         ) { server, user, pw -> container.login(server, user, pw) }
         AuthState.SignedIn -> {
             val canLock = remember { BiometricGate.available(activity) }
@@ -891,6 +896,11 @@ private fun HomeRoot(
         var lockOn by remember { mutableStateOf(container.settings.lockEnabled) }
         var pushOn by remember { mutableStateOf(container.settings.pushEnabled) }
         var pushPort by remember { mutableStateOf(container.settings.pushPort) }
+        var ntfyUrl by remember { mutableStateOf(container.settings.ntfyUrl) }
+        var pushTopic by remember { mutableStateOf(container.settings.pushTopic) }
+        var pushActionTopic by remember { mutableStateOf(container.settings.pushActionTopic) }
+        var assistantName by remember { mutableStateOf(container.settings.assistantName) }
+        var agentsAll by remember { mutableStateOf(container.settings.agentsAll) }
         var actionsOn by remember { mutableStateOf(container.settings.actionsEnabled) }
         var actionsDirect by remember { mutableStateOf(container.settings.actionsDirect) }
         var speechMode by remember { mutableStateOf(container.settings.speechMode) }
@@ -939,8 +949,21 @@ private fun HomeRoot(
                 onPickEffort = { e -> container.settings.liveEffort = e; liveChoice = container.settings.liveChoice() },
                 onRefresh = { scope.launch { controller.loadCatalog(force = true) } },
             ),
+            agents = AgentSettingsUi(
+                assistantName = assistantName, showAll = agentsAll,
+                onAssistantName = { n -> container.settings.assistantName = n; assistantName = container.settings.assistantName; container.agentsSettingsChanged() },
+                onShowAll = { on -> agentsAll = on; container.settings.agentsAll = on; container.agentsSettingsChanged() },
+            ),
             push = PushSettingsUi(
                 enabled = pushOn, port = pushPort,
+                ntfyUrl = ntfyUrl, topic = pushTopic, actionTopic = pushActionTopic,
+                onNtfyUrl = { u ->
+                    // Blank = the server's own host with the port; anything else must be a usable address (https, or plain http to a private one).
+                    val clean = if (u.isBlank()) "" else Settings.normalizeServerUrl(u).orEmpty()
+                    ntfyUrl = clean; container.settings.ntfyUrl = clean; container.push.restart()
+                },
+                onTopic = { t -> container.settings.pushTopic = t; pushTopic = container.settings.pushTopic; container.push.restart() },
+                onActionTopic = { t -> container.settings.pushActionTopic = t; pushActionTopic = container.settings.pushActionTopic; container.push.restart() },
                 statusLine = PushStatusText.settingsLine(pushStatus, pushOn, lastMessage),
                 notificationsAllowed = notificationsAllowed,
                 onEnabled = { on ->

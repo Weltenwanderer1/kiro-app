@@ -7,6 +7,7 @@ import androidx.test.core.app.ApplicationProvider
 import app.kiro.AppContainer
 import app.kiro.AuthState
 import app.kiro.KiroApplication
+import app.kiro.as0912Owner
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
@@ -39,7 +40,10 @@ class PushServiceTest {
             if (on) AuthState.SignedIn else AuthState.SignedOut()
     }
 
-    @Before fun signIn() = signedIn(true)
+    @Before fun signIn() {
+        container.settings.as0912Owner().serverUrl = "http://100.64.0.1:9120" // an owner who updated: push on, the old port and topics, the old server on the Tailscale range (a fresh 0.10 install has neither)
+        signedIn(true)
+    }
 
     @After fun stopStream() = container.push.stop()
 

@@ -94,6 +94,7 @@ class SecurityFixesTest {
 
     @Test
     fun unknownProfileFromIntent_fallsBackToKiro() {
+        Contacts.install(Contacts.LEGACY) // the list is process-wide; this test is about the three agents of an upgraded install
         assertEquals("default", Contacts.sanitize("root"))
         assertEquals("willie", Contacts.sanitize("willie"))
         assertNull(Contacts.sanitize(null))

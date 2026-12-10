@@ -1,5 +1,6 @@
 package app.kiro.done
 
+import app.kiro.Contacts
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -17,6 +18,9 @@ import org.robolectric.annotation.Config
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34])
 class DoneScreenTest {
+    /** The agent list is process-wide (0.10: the server's list): these tests are about the three agents of 0.9.x. */
+    @org.junit.Before fun contactsOf0912() = Contacts.install(Contacts.LEGACY)
+
     @get:Rule val compose = createComposeRule()
 
     private val now = System.currentTimeMillis()

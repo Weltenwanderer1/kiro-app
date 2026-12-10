@@ -379,4 +379,27 @@
     <string name="main_test_later">Ahora hay una conversación en curso: la prueba se podrá hacer después.</string>
     <string name="main_mic_wake_refused">Para «Hey Kiro» Kiro necesita el micrófono. Solo escucha la palabra; la conversación empieza después.</string>
     <string name="main_mic_refused">Para hablar, Kiro necesita el micrófono. Solo está abierto mientras se ve el modo de conversación.</string>
+    <!-- 0.10: setup, agents, server extras -->
+    <string name="setup_title">Conecta Kiro con tu servidor Hermes.</string>
+    <string name="setup_help">Kiro necesita tu propio Hermes con el listener de la web app del gateway, accesible por Tailscale. Para una conexión cifrada ejecuta “tailscale serve” en el servidor e introduce su dirección https://. Nunca expongas Hermes a Internet.</string>
+    <string name="setup_server_example">https://mi-servidor.mi-tailnet.ts.net</string>
+    <string name="setup_test">Probar conexión</string>
+    <string name="setup_check_ok">Conectado. Es un servidor Hermes y el inicio de sesión funciona.</string>
+    <string name="setup_check_found">Servidor Hermes encontrado. Introduce usuario y contraseña para probar también el inicio de sesión.</string>
+    <string name="setup_err_unreachable">Nada responde en esta dirección. Comprueba la dirección y que el servidor y Tailscale estén funcionando.</string>
+    <string name="setup_err_not_hermes">Algo responde, pero no es un servidor Hermes. Comprueba la dirección y el puerto.</string>
+    <string name="setup_err_too_old">Este Hermes es demasiado antiguo para Kiro (sin web app del gateway). Actualiza Hermes e inténtalo de nuevo.</string>
+    <string name="setup_err_no_password">Este Hermes no ofrece inicio de sesión con contraseña. Activa el acceso al dashboard con usuario y contraseña.</string>
+    <string name="settings_agents_title">Agentes</string>
+    <string name="settings_assistant_name">Nombre del asistente</string>
+    <string name="settings_assistant_name_note">Se muestra en lugar de “Kiro”. La frase de activación sigue siendo “Hey Kiro”.</string>
+    <string name="settings_agents_all">Mostrar todos los agentes del servidor</string>
+    <string name="settings_agents_all_note">Desactivado: solo los tres agentes de versiones anteriores.</string>
+    <string name="settings_push_off_note">Push está desactivado, así que las acciones del teléfono también. Actívalo si tienes un servidor ntfy.</string>
+    <string name="settings_ntfy_url">URL del servidor ntfy</string>
+    <string name="settings_ntfy_url_note">Vacío: el host de tu servidor Hermes con el puerto de abajo.</string>
+    <string name="settings_push_topic">Tema para informes</string>
+    <string name="settings_push_topic_note">Aquí llegan los informes y los avisos de “listo”.</string>
+    <string name="settings_push_action_topic">Tema para acciones del teléfono</string>
+    <string name="settings_push_action_topic_note">Solo el usuario del servidor puede escribir ahí. Vacío: sin acciones del teléfono.</string>
 </resources>

@@ -15,6 +15,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.coroutines.withContext
 import okhttp3.HttpUrl
 import java.io.File
@@ -46,6 +47,11 @@ interface UpdatePrefs {
 
     /** Version code of the file that was handed to the installer; once the installed code is that high, the file goes. */
     var pendingCode: Long
+
+    /** The https address of the APK of a GitHub release that [lastJson] came with (null for the own server's file). */
+    var lastApkUrl: String?
+        get() = null
+        set(@Suppress("UNUSED_PARAMETER") value) {}
 }
 
 /** The two things the package manager knows. */
@@ -82,6 +88,9 @@ class UpdateManager(
     private val clock: () -> Long = System::currentTimeMillis,
     private val io: CoroutineDispatcher = Dispatchers.IO,
     private val minIntervalMs: Long = CHECK_INTERVAL_MS,
+    /** 0.10: the GitHub releases of the app, asked when the own server does not answer (or there is none). Null = own server only. */
+    private val github: GitHubReleases? = null,
+    private val githubHttp: () -> DistHttp = http,
 ) {
     private val _state = MutableStateFlow<UpdateState>(UpdateState.Idle)
     val state: StateFlow<UpdateState> = _state.asStateFlow()
@@ -94,8 +103,13 @@ class UpdateManager(
     private var installWhenReady = false
 
     init {
-        // A hint that was found earlier is shown again without asking the server.
-        UpdateDecision.of(inspector.installedVersionCode, prefs.lastJson?.let(UpdateParser::parse)).let { c ->
+        // A hint that was found earlier is shown again without asking the server. One that came from GitHub brings its APK address
+        // back from the settings, if that is still an address of the repository's releases.
+        val stored = prefs.lastJson?.let(UpdateParser::parse)?.let { i ->
+            val gh = github?.validApkUrl(prefs.lastApkUrl, i.apk)
+            if (gh != null) i.copy(origin = UpdateOrigin.GITHUB, apkUrl = gh.toString()) else i
+        }
+        UpdateDecision.of(inspector.installedVersionCode, stored).let { c ->
             if (c is UpdateCheck.Available) _state.value = UpdateState.Available(c.info)
         }
     }
@@ -113,7 +127,7 @@ class UpdateManager(
     private fun check(manual: Boolean) {
         if (busy()) return
         val url = base()?.let { app.kiro.dist.DistEndpoint.latest(it) }
-        if (url == null) {
+        if (url == null && github == null) {
             if (manual) _state.value = UpdateState.Failed(Lang.s(R.string.sys_update_bad_address))
             return
         }
@@ -121,17 +135,18 @@ class UpdateManager(
         if (manual) _state.value = UpdateState.Checking
         job = scope.launch {
             try {
-                val text = http().text(url, MAX_JSON)
-                val info = UpdateParser.parse(text)
+                val found = find(url)
+                val text = found.text
+                val info = found.info
                 when (val c = UpdateDecision.of(inspector.installedVersionCode, info)) {
                     is UpdateCheck.Available -> {
-                        stamp(text)
+                        stamp(text, c.info)
                         // The same version is already downloaded and checked: stay at "Ready", do not fetch 57 MB again.
                         val kept = (before as? UpdateState.Ready)?.takeIf { it.info.versionCode == c.info.versionCode && stillValid(it) }
                         _state.value = kept ?: UpdateState.Available(c.info)
                     }
                     UpdateCheck.UpToDate -> {
-                        stamp(text)
+                        stamp(text, info)
                         _state.value = UpdateState.UpToDate
                     }
                     UpdateCheck.Unusable ->
@@ -147,16 +162,51 @@ class UpdateManager(
         }
     }
 
+    private class Found(val text: String, val info: UpdateInfo?)
+
+    /**
+     * What is announced: the own server's `latest.json` when it answers with a usable one (within [OWN_PROBE_MS], so a stranger's
+     * server with nothing on that port costs no time), otherwise the latest GitHub release (its `latest.json` asset, and the APK
+     * among the assets). Without GitHub configured only the own server counts and its failures are the caller's, as before 0.10.
+     */
+    private suspend fun find(ownUrl: HttpUrl?): Found {
+        val gh = github
+        if (gh == null) {
+            val text = http().text(ownUrl!!, MAX_JSON)
+            return Found(text, UpdateParser.parse(text))
+        }
+        if (ownUrl != null) {
+            try {
+                val text = withTimeoutOrNull(OWN_PROBE_MS) { http().text(ownUrl, MAX_JSON) }
+                val info = text?.let(UpdateParser::parse)
+                if (text != null && info != null) return Found(text, info)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                // Not reachable (or not ours): GitHub is the other source.
+            }
+        }
+        val client = githubHttp()
+        val release = gh.parse(client.text(gh.latestUrl(), MAX_API)) ?: return Found("", null)
+        val jsonUrl = release.latestJson ?: return Found("", null)
+        val text = client.text(jsonUrl, MAX_JSON)
+        val info = UpdateParser.parse(text) ?: return Found(text, null)
+        // The APK must be an asset of this very release; the file name comes from the (checked) latest.json.
+        val apkUrl = release.assets[info.apk] ?: return Found(text, null)
+        return Found(text, info.copy(origin = UpdateOrigin.GITHUB, apkUrl = apkUrl.toString()))
+    }
+
     /** The file of a "Ready" is still there in the announced size (the full chain runs again right before the install anyway). */
     private suspend fun stillValid(r: UpdateState.Ready): Boolean = withContext(io) { r.file.isFile && r.file.length() == r.info.size }
 
     /** A quiet failure leaves the state as it was (a transient "Checking" never stays). */
     private fun UpdateState.quiet(): UpdateState = if (this is UpdateState.Checking) UpdateState.Idle else this
 
-    private fun stamp(json: String) {
+    private fun stamp(json: String, info: UpdateInfo?) {
         val now = clock()
         prefs.lastCheckAtMs = now
         prefs.lastJson = json
+        prefs.lastApkUrl = info?.takeIf { it.origin == UpdateOrigin.GITHUB }?.apkUrl
         _lastCheck.value = now
     }
 
@@ -178,7 +228,8 @@ class UpdateManager(
             }
             else -> null
         } ?: return
-        val url = base()?.let { app.kiro.dist.DistEndpoint.apk(it, info.apk) }
+        val fromGitHub = info.origin == UpdateOrigin.GITHUB
+        val url = if (fromGitHub) github?.validApkUrl(info.apkUrl, info.apk) else base()?.let { app.kiro.dist.DistEndpoint.apk(it, info.apk) }
         if (url == null) {
             _state.value = UpdateState.Failed(Lang.s(R.string.sys_update_bad_address), info)
             return
@@ -194,7 +245,7 @@ class UpdateManager(
                     clearDir()
                 }
                 val digest = MessageDigest.getInstance("SHA-256")
-                val written = http().open(url) { r ->
+                val written = (if (fromGitHub) githubHttp() else http()).open(url) { r ->
                     val declared = r.body.contentLength()
                     if (declared >= 0 && declared != info.size) throw DistException(Lang.s(R.string.sys_update_reject_size))
                     var total = 0L
@@ -333,6 +384,8 @@ class UpdateManager(
     companion object {
         const val CHECK_INTERVAL_MS = 6L * 60 * 60 * 1000
         private const val MAX_JSON = 64L * 1024
+        private const val MAX_API = 512L * 1024
+        const val OWN_PROBE_MS = 6_000L
         private const val REPORT_EVERY = 256L * 1024
     }
 }

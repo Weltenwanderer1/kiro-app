@@ -1,8 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- HTTPS everywhere; plain HTTP only to the Tailscale address of the home server (Tailscale encrypts the hop). -->
+<!--
+  Since 0.10 the clear-text rule lives in code: HTTPS everywhere, plain HTTP only to private addresses (Tailscale, home network,
+  link-local, loopback). A network security config cannot express IP ranges, so the platform lets clear text through here and
+  CleartextGuardInterceptor (app.kiro.net) decides on every request of every OkHttp client of the app that talks to the owner's
+  server, before any connection is made, and again on every redirect hop (there after the connection but before the request is sent).
+  The clients for public downloads (speech models, GitHub updates) refuse clear text altogether. Nothing in the app opens a
+  connection outside OkHttp.
+-->
 <network-security-config>
-    <base-config cleartextTrafficPermitted="false" />
-    <domain-config cleartextTrafficPermitted="true">
-        <domain includeSubdomains="false">100.89.227.22</domain>
-    </domain-config>
+    <base-config cleartextTrafficPermitted="true" />
 </network-security-config>

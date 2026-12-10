@@ -118,6 +118,7 @@ internal fun MsgId.resId(): Int = when (this) {
     MsgId.UPDATE_DONE -> R.string.p_update_done
     MsgId.UPDATE_DONE_VERSIONS -> R.string.p_update_done_versions
     MsgId.VPN_OFF -> R.string.p_vpn_off
+    MsgId.CLEARTEXT_REFUSED -> R.string.p_cleartext_refused
     MsgId.NOT_CONNECTED -> R.string.p_not_connected
     MsgId.CONNECTION_LOST -> R.string.p_connection_lost
     MsgId.CONNECTION_ENDED -> R.string.p_connection_ended

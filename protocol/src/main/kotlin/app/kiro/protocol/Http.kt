@@ -55,6 +55,7 @@ fun Throwable.uiText(fallback: UiText): UiText = when (this) {
     is ConnectionLostException -> text
     is NotConnectedException -> text
     is VpnRequiredException -> VpnRequiredException.TEXT
+    is CleartextRefusedException -> CleartextRefusedException.TEXT
     is HermesUpdateNotOffered -> text
     else -> message?.takeIf { it.isNotBlank() }?.let { verbatim(it) } ?: fallback
 }
@@ -208,6 +209,65 @@ class GatewayHttp(val baseUrl: HttpUrl, val client: OkHttpClient) {
         }
     }
 
+    /**
+     * The setup screen's "Test connection" (see [ServerCheck]). [username] and [password] may be empty: then only the first step
+     * runs. Use a client with a cookie jar of its own: the test session is ended again and must never replace the real one.
+     * Never throws except for cancellation.
+     */
+    suspend fun checkServer(username: String, password: String): ServerCheck {
+        try {
+            // 1. Is it Hermes? No login needed for this one.
+            val providers = exchange(Request.Builder().url(url("api/auth/providers")).get().build()) { r -> r.code to r.body.string() }
+            when {
+                providers.first == 404 -> return if (statusLooksLikeHermes()) ServerCheck.TooOld else ServerCheck.NotHermes
+                providers.first != 200 -> return ServerCheck.NotHermes
+            }
+            val list = (runCatching { GatewayJson.parseToJsonElement(providers.second) as? JsonObject }.getOrNull())?.arr("providers")
+                ?: return ServerCheck.NotHermes
+            val takesPassword = list.mapNotNull { it as? JsonObject }.any { it.bool("supports_password") == true }
+            if (!takesPassword) return ServerCheck.NoPasswordLogin
+            if (username.isBlank() || password.isEmpty()) return ServerCheck.FoundNoLogin
+            // 2. The login, 3. the ticket of the WebSocket.
+            login(username, password)
+            val ticket = exchange(Request.Builder().url(url("api/auth/ws-ticket")).post("".toRequestBody(json)).build()) { r ->
+                when {
+                    r.code == 200 -> (runCatching { GatewayJson.parseToJsonElement(r.body.string()) as? JsonObject }.getOrNull())?.str("ticket") != null
+                    r.code == 404 || r.code == 405 -> null
+                    r.code == 401 || r.code == 403 -> throw AuthException(msg(MsgId.AUTH_EXPIRED))
+                    else -> throw ServerUnreachableException(msg(MsgId.TICKET_FAILED_HTTP, r.code))
+                }
+            }
+            logout()
+            return when (ticket) {
+                null -> ServerCheck.TooOld
+                true -> ServerCheck.Ok
+                false -> ServerCheck.Failed(msg(MsgId.TICKET_MISSING))
+            }
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
+        } catch (e: AuthException) {
+            return ServerCheck.BadLogin(e.text)
+        } catch (e: ServerUnreachableException) {
+            return when {
+                e.isCleartextRefused() -> ServerCheck.Unreachable(CleartextRefusedException.TEXT, cleartextRefused = true)
+                e.isVpnRequired() -> ServerCheck.Unreachable(VpnRequiredException.TEXT, vpnRequired = true)
+                e.cause is IOException -> ServerCheck.Unreachable(e.text)
+                else -> ServerCheck.Failed(e.text)
+            }
+        } catch (e: Exception) {
+            return ServerCheck.Failed(msg(MsgId.NET_ERROR, e.javaClass.simpleName))
+        }
+    }
+
+    /** A Hermes dashboard that predates the web app still answers `api/status` with a `version`. */
+    private suspend fun statusLooksLikeHermes(): Boolean = try {
+        exchange(Request.Builder().url(url("api/status")).get().build()) { r ->
+            r.isSuccessful && (runCatching { GatewayJson.parseToJsonElement(r.body.string()) as? JsonObject }.getOrNull())?.str("version") != null
+        }
+    } catch (e: ServerUnreachableException) {
+        false
+    }
+
     private suspend fun getJson(path: String): JsonObject =
         exchange(Request.Builder().url(url(path)).get().build()) { r ->
             if (r.code == 401 || r.code == 403) throw AuthException(msg(MsgId.AUTH_EXPIRED))
@@ -249,6 +309,7 @@ class GatewayHttp(val baseUrl: HttpUrl, val client: OkHttpClient) {
 
     private fun describe(e: IOException): UiText = when (e) {
         is VpnRequiredException -> VpnRequiredException.TEXT
+        is CleartextRefusedException -> CleartextRefusedException.TEXT
         is java.net.SocketTimeoutException -> msg(MsgId.NET_TIMEOUT)
         is java.net.UnknownHostException -> msg(MsgId.NET_UNKNOWN_HOST)
         is java.net.ConnectException -> msg(MsgId.NET_REFUSED)

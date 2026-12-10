@@ -294,6 +294,7 @@ fun SettingsSheet(
     speech: SpeechSettingsUi? = null,
     liveModel: LiveModelSettingsUi? = null,
     scheduled: ScheduledSettingsUi? = null,
+    agents: AgentSettingsUi? = null,
 ) {
     var confirm by remember { mutableStateOf(false) }
     var licenses by remember { mutableStateOf(false) }
@@ -323,6 +324,7 @@ fun SettingsSheet(
             if (assist != null) AssistSettings(assist)
             if (chat != null) ChatDisplaySettings(chat)
             if (updates != null) UpdateSettings(updates)
+            if (agents != null) AgentSettings(agents)
             InfoRow(stringResource(R.string.settings_version), version)
             TextButton(onClick = { licenses = true }) { Text(stringResource(R.string.settings_licenses_button)) }
             SecondaryButton(onClick = { confirm = true }, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.settings_logout)) }
@@ -415,12 +417,55 @@ private fun ChatDisplaySettings(c: ChatDisplaySettingsUi) {
     KiroDivider()
 }
 
+/** The "Agents" block of the settings (0.10): what the assistant is called, and whether every agent of the server is shown. */
+data class AgentSettingsUi(
+    val assistantName: String,
+    val showAll: Boolean,
+    val onAssistantName: (String) -> Unit,
+    val onShowAll: (Boolean) -> Unit,
+)
+
+/** A one-line text setting that is applied when the keyboard says "done" or the field loses focus; blank/invalid input snaps back. */
+@Composable
+private fun SettingTextField(label: String, value: String, note: String? = null, keyboard: KeyboardType = KeyboardType.Text, onApply: (String) -> Unit) {
+    var text by remember(value) { mutableStateOf(value) }
+    fun apply() { if (text != value) onApply(text) }
+    OutlinedTextField(
+        value = text, onValueChange = { text = it }, label = { Text(label) }, singleLine = true,
+        supportingText = note?.let { n -> { Text(n) } },
+        keyboardOptions = KeyboardOptions(keyboardType = keyboard, imeAction = ImeAction.Done),
+        keyboardActions = KeyboardActions(onDone = { apply() }),
+        modifier = Modifier.fillMaxWidth().onFocusChanged { if (!it.isFocused) apply() },
+    )
+}
+
+@Composable
+private fun AgentSettings(a: AgentSettingsUi) {
+    KiroDivider()
+    Text(stringResource(R.string.settings_agents_title))
+    SettingTextField(stringResource(R.string.settings_assistant_name), a.assistantName, stringResource(R.string.settings_assistant_name_note), onApply = a.onAssistantName)
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Column(Modifier.weight(1f)) {
+            Text(stringResource(R.string.settings_agents_all))
+            Text(stringResource(R.string.settings_agents_all_note), color = KiroColors.TextDim, style = MaterialTheme.typography.labelMedium)
+        }
+        Switch(checked = a.showAll, onCheckedChange = a.onShowAll)
+    }
+    KiroDivider()
+}
+
 /** Everything the "Push-Nachrichten" block of the settings shows and does; the screen holds no logic of its own. */
 data class PushSettingsUi(
     val enabled: Boolean,
     val port: Int,
     val statusLine: String,
     val notificationsAllowed: Boolean,
+    val ntfyUrl: String = "",
+    val topic: String = "",
+    val actionTopic: String = "",
+    val onNtfyUrl: (String) -> Unit = {},
+    val onTopic: (String) -> Unit = {},
+    val onActionTopic: (String) -> Unit = {},
     val onEnabled: (Boolean) -> Unit,
     val onPort: (Int) -> Unit,
     val onOpenBatterySettings: () -> Unit,
@@ -437,8 +482,14 @@ private fun PushSettings(p: PushSettingsUi) {
         }
         Switch(checked = p.enabled, onCheckedChange = p.onEnabled)
     }
+    if (!p.enabled) {
+        Text(stringResource(R.string.settings_push_off_note), color = KiroColors.TextDim, style = MaterialTheme.typography.labelMedium)
+    }
     if (p.enabled) {
         Text(p.statusLine, color = KiroColors.TextDim, style = MaterialTheme.typography.bodyMedium)
+        SettingTextField(stringResource(R.string.settings_ntfy_url), p.ntfyUrl, stringResource(R.string.settings_ntfy_url_note), KeyboardType.Uri, p.onNtfyUrl)
+        SettingTextField(stringResource(R.string.settings_push_topic), p.topic, stringResource(R.string.settings_push_topic_note), onApply = p.onTopic)
+        SettingTextField(stringResource(R.string.settings_push_action_topic), p.actionTopic, stringResource(R.string.settings_push_action_topic_note), onApply = p.onActionTopic)
         var text by remember(p.port) { mutableStateOf(p.port.toString()) }
         fun apply() {
             val v = text.toIntOrNull()

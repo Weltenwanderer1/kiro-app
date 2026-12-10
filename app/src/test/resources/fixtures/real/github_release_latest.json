@@ -1,0 +1,52 @@
+{
+ "url": "https://api.github.com/repos/Weltenwanderer1/kiro-app/releases/476760288",
+ "assets_url": "https://api.github.com/repos/Weltenwanderer1/kiro-app/releases/476760288/assets",
+ "upload_url": "https://uploads.github.com/repos/Weltenwanderer1/kiro-app/releases/476760288/assets{?name,label}",
+ "html_url": "https://github.com/Weltenwanderer1/kiro-app/releases/tag/v0.9.12",
+ "id": 476760288,
+ "node_id": "RE_kwDOWG7iRs4casjg",
+ "tag_name": "v0.9.12",
+ "target_commitish": "main",
+ "name": "Kiro 0.9.12",
+ "draft": false,
+ "immutable": false,
+ "prerelease": false,
+ "created_at": "2026-12-10T13:48:34Z",
+ "updated_at": "2026-12-10T14:05:07Z",
+ "published_at": "2026-12-10T14:05:07Z",
+ "assets": [
+  {
+   "url": "https://api.github.com/repos/Weltenwanderer1/kiro-app/releases/assets/860655114",
+   "id": 860655114,
+   "node_id": "RA_kwDOWG7iRs4zTI4K",
+   "name": "kiro-v0.9.12.apk",
+   "label": "",
+   "content_type": "application/vnd.android.package-archive",
+   "state": "uploaded",
+   "size": 60315825,
+   "digest": "sha256:4436d08ce574c341b38fdcddaacc602d46bf26ed53f4068fdfc795f92299699e",
+   "download_count": 0,
+   "created_at": "2026-12-10T14:04:16Z",
+   "updated_at": "2026-12-10T14:04:18Z",
+   "browser_download_url": "https://github.com/Weltenwanderer1/kiro-app/releases/download/v0.9.12/kiro-v0.9.12.apk"
+  },
+  {
+   "url": "https://api.github.com/repos/Weltenwanderer1/kiro-app/releases/assets/860658234",
+   "id": 860658234,
+   "node_id": "RA_kwDOWG7iRs4zTJo6",
+   "name": "latest.json",
+   "label": "",
+   "content_type": "application/json",
+   "state": "uploaded",
+   "size": 339,
+   "digest": "sha256:6515dc618453f40eb2f8308a645a8beea4e567c937bf2949d9aa5b0b11dccde7",
+   "download_count": 0,
+   "created_at": "2026-12-10T14:05:05Z",
+   "updated_at": "2026-12-10T14:05:05Z",
+   "browser_download_url": "https://github.com/Weltenwanderer1/kiro-app/releases/download/v0.9.12/latest.json"
+  }
+ ],
+ "tarball_url": "https://api.github.com/repos/Weltenwanderer1/kiro-app/tarball/v0.9.12",
+ "zipball_url": "https://api.github.com/repos/Weltenwanderer1/kiro-app/zipball/v0.9.12",
+ "body": "New: an \"App language\" setting. The whole app (screens, menus, dialogs, notifications, the Quick Settings tile, Android Auto texts, voice status texts) can be shown in English, German or Spanish, or f…"
+}

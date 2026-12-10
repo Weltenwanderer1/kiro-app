@@ -1,0 +1,1 @@
+Kiro for every Hermes owner: first-run setup with a connection test, agents loaded from your server, optional push, a renameable assistant, and updates from GitHub Releases. Existing installs keep working unchanged.

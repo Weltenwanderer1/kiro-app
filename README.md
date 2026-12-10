@@ -2,7 +2,7 @@
 
 Kiro is a native Android app (Kotlin, Jetpack Compose) for chatting and talking with your own [Hermes Agent](https://hermes-agent.nousresearch.com/) server. It connects to the Hermes gateway over your private network (e.g. Tailscale) and turns your self-hosted AI agents into a messenger that fits in your pocket, including hands-free voice and Android Auto.
 
-> **Status:** personal project, actively developed. Releases are signed APKs under [Releases](../../releases). The app still ships with defaults for the author's server. A first-run setup for any Hermes server is planned, see [Roadmap](#roadmap).
+> **Status:** actively developed. Releases are signed APKs under [Releases](../../releases). Since 0.10 the app works with any Hermes server: nothing about a particular server is built in, and a first-run setup asks for yours. See [Setup guide](#setup-guide).
 
 ## Features
 
@@ -15,15 +15,71 @@ Kiro is a native Android app (Kotlin, Jetpack Compose) for chatting and talking 
 - **Scheduled messages** (long-press send), message queueing, `/compress`, slash commands from the server, and `/update` to update Hermes from your phone (in progress).
 - **Attachments:** photos (up to 10 per message), documents and files from the share sheet. Images are compressed on the device.
 - **Tool approvals and clarifying questions** as interactive cards.
-- **Privacy first:** biometric app lock, plain HTTP only to the configured private address, HTTPS everywhere else, no analytics, no trackers.
-- **In-app updater** with SHA-256 and signing certificate checks.
+- **Privacy first:** biometric app lock, HTTPS everywhere, plain HTTP only to private addresses (Tailscale, your home network), no analytics, no trackers.
+- **Your agents, from your server.** The agent list is your Hermes profiles; the assistant's display name is a setting.
+- **In-app updater** from GitHub Releases (or your own server), with SHA-256 and signing certificate checks.
 
 ## Requirements
 
-- A running **Hermes Agent** with the gateway web app listener and dashboard login enabled.
-- A private network path from the phone to the server. **Tailscale** is recommended. Do not expose your Hermes gateway to the public internet.
+- A running **Hermes Agent** with the gateway web app listener and the dashboard login (username and password) enabled.
+- A private network path from the phone to the server. **Tailscale** is recommended. **Never expose your Hermes gateway to the public internet.**
 - Android 12 or newer (developed and tested on a Samsung Galaxy S25 Ultra with Android 17).
 - Optional: a self-hosted ntfy server for push notifications.
+
+## Setup guide
+
+### 1. Install the app
+
+Download `kiro-vX.Y.Z.apk` from [Releases](../../releases) and open it on the phone (Android asks once to allow installs from your browser or file manager). Releases are signed with one fixed key, so later versions update in place. Certificate SHA-256 of the releases:
+
+```
+412cd4ce6fd52c0e7f1e37c11ca62e981a5e74094829abefeaf7515d16f6d94e
+```
+
+### 2. Put the phone and the server on one private network (Tailscale)
+
+1. Install [Tailscale](https://tailscale.com/) on the server and on the phone and sign in to the same tailnet.
+2. Check that the phone reaches the server (the Tailscale app lists it, or open its address in a browser).
+3. **Recommended: HTTPS.** On the server run `tailscale serve --bg http://127.0.0.1:<gateway-port>` (the port of your Hermes gateway web app; see the `tailscale serve` documentation of your Tailscale version for the exact flags). It publishes the gateway inside your tailnet only, at `https://<machine>.<tailnet>.ts.net`, with a real certificate. Do **not** use `tailscale funnel`: that is the public internet.
+4. Without HTTPS the app also works over plain HTTP, but only to private addresses: the Tailscale range, your home network (10.x, 172.16–31.x, 192.168.x), link-local and loopback. Plain HTTP to any other address, or to any host name, is refused by the app before a single byte is sent. Over the Tailscale range it additionally needs the VPN to be active.
+
+### 3. Hermes on the server
+
+Kiro talks to the Hermes **gateway web app** (the same one the Hermes dashboard uses): it needs the web app listener and the dashboard login with a username and password. If the setup screen says "Hermes too old", update Hermes. Every Hermes profile on the server becomes an agent in the app.
+
+### 4. First start
+
+On a fresh install Kiro shows the setup screen:
+
+- **Server:** the address from step 2 (`https://<machine>.<tailnet>.ts.net`, or `http://<tailscale-ip>:<port>`). The field starts empty.
+- **Username and password:** your dashboard login. The password is never stored; the session stays encrypted on the phone.
+- **Test connection** checks the address and, if you filled in the login, the sign-in as well, and tells you plainly what is wrong: nothing answers, it is not a Hermes server, Hermes is too old, the server offers no password sign-in, wrong username or password, or the address would need plain HTTP to a public host.
+
+Then press **Sign in**. The agent list comes from the server's profiles; the last list is kept for offline use. The default profile is shown as "Kiro" (rename it under Settings, Agents; the "Hey Kiro" wake word stays). Three profile names have a fixed look from earlier versions (`default`, `willie`, `batman`); every other agent gets its name and description from the server, a colour from a fixed palette and its first letter as avatar.
+
+### 5. Optional: push notifications with ntfy
+
+Push is **off** on a fresh install: no background service and no permanent notification until you switch it on.
+
+1. Run an [ntfy](https://ntfy.sh/) server that your phone can reach (the same Tailscale network is fine).
+2. In Kiro: Settings, Push notifications, switch on. Fill in the **ntfy server URL** (leave it empty to use the host of your Hermes server with the port field), the **topic for reports** and, if you use phone actions, the **topic for phone actions**.
+3. Reports and "agent is done" notices arrive on the report topic. Anyone who can write to a topic can send you notifications, so keep the action topic write-protected (ntfy access control: only your server user may publish, the app reads anonymously).
+4. **Push off also means phone actions are off**, because actions arrive on the same stream. The settings say so.
+
+### 6. Server-side features that need your own scripts
+
+The app only consumes what a server publishes; the publishing scripts are yours to write (they are not part of this repository). What each feature expects:
+
+| Feature | What the server has to do |
+|---|---|
+| **Reports and "done" notices** | Publish a ntfy message to the report topic: `title` and `message` text, optional priority. The tag `bericht` marks a scheduled report. |
+| **Phone actions** | Publish to the action topic a message whose text is JSON: `{"v":1,"id":"<uuid>","type":"timer","created":<unix>,"expires":<unix>,"params":{...}}`. Types: `timer`, `alarm`, `navigate`, `open_app`, `torch`, `media`, `open_url`, `dial`, `sms_draft`, `dnd`; parameters are validated strictly, riskier types always ask for confirmation, nothing is ever sent or called on its own. Details: [docs/SPEC-0.4.md](docs/SPEC-0.4.md). |
+| **"Today" card** | Serve `heute.json` over HTTP on port 8766 of the gateway host (a plain static file server is enough). Format: [docs/SPEC-0.7.md](docs/SPEC-0.7.md). Without it the card is simply not shown, with no error. |
+| **Updates from your own server** | Serve `latest.json` and the APK on port 8766 of the gateway host. Without it, updates come from GitHub Releases. |
+
+### 7. Updates
+
+Settings, Updates checks for a new version: first your own server's `latest.json` on port 8766 (when it answers), otherwise the latest [GitHub release](../../releases). Both sources use the same file format and the same checks: size, SHA-256 and the signing certificate of the downloaded APK must match before Android is asked to install anything. Only HTTPS to GitHub's own hosts is used.
 
 ## Building
 
@@ -32,12 +88,7 @@ export ANDROID_HOME=/path/to/android-sdk
 ./gradlew :protocol:test :app:testDebugUnitTest :app:assembleDebug
 ```
 
-The `protocol` module is a plain Kotlin/JVM module containing the Hermes gateway protocol (JSON-RPC over WebSocket, REST, session handling) and can be tested without Android. Signed release builds come from the GitHub Actions workflow on version tags.
-
-## Roadmap
-
-- **App language** setting: English, German and Spanish.
-- **Multi-server setup:** first-run login for any Hermes server, agent list loaded from the server, optional push, configurable assistant name, updates from GitHub Releases.
+The `protocol` module is a plain Kotlin/JVM module containing the Hermes gateway protocol (JSON-RPC over WebSocket, REST, session handling) and can be tested without Android. Signed release builds come from the GitHub Actions workflow on version tags. Builds from source have no server of their own built in. A maintainer who has to keep an install alive that predates 0.10 and never stored its server address can pass it at build time with the Gradle property `kiro.legacyServer` (or the environment variable `KIRO_LEGACY_SERVER`); it is never read from the repository.
 
 ## Project layout
 

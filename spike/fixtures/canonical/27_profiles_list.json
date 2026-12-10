@@ -1,0 +1,202 @@
+{
+ "scenario": "27_profiles_list",
+ "hermes": "0.23.5",
+ "recorded": "2026-12-10T15:08:41+0100",
+ "notes": "profiles.list with include_sessions=false, read-only; names kept, free text, paths and ids blanked",
+ "frames": [
+  {
+   "dir": "recv",
+   "frame": {
+    "jsonrpc": "2.0",
+    "method": "event",
+    "params": {
+     "type": "gateway.ready",
+     "payload": {
+      "skin": "<dropped>",
+      "skin_etag": "dcc9a804ec4ee775",
+      "change_events": true,
+      "heartbeat": true,
+      "replay_epoch": "c54a530af4a0497ab3fe77210d8cbca8",
+      "resumed_handshake": true,
+      "session_authority": true
+     }
+    }
+   }
+  },
+  {
+   "dir": "send",
+   "frame": {
+    "jsonrpc": "2.0",
+    "id": 1,
+    "method": "client.capabilities",
+    "params": {
+     "server_requests": true
+    }
+   }
+  },
+  {
+   "dir": "recv",
+   "frame": {
+    "jsonrpc": "2.0",
+    "id": 1,
+    "result": {
+     "server_requests": [
+      "approval",
+      "clarify",
+      "device.authorize",
+      "device.cancel",
+      "device.exec",
+      "device.release",
+      "display.install.sudo",
+      "preview.act",
+      "preview.read",
+      "secret",
+      "setup_beat",
+      "sudo",
+      "terminal.read",
+      "theme.apply",
+      "theme.pick",
+      "tour",
+      "vault.code",
+      "vault.save_login",
+      "vault.unlock_prompt",
+      "window.read"
+     ],
+     "declines_not_shown": true,
+     "canonical_clarify_batch": true,
+     "client_activity": true,
+     "client_activity_connection": true,
+     "project_sessions_paging": true,
+     "device_bridge": true
+    }
+   }
+  },
+  {
+   "dir": "send",
+   "frame": {
+    "jsonrpc": "2.0",
+    "id": 2,
+    "method": "profiles.list",
+    "params": {
+     "include_sessions": false
+    }
+   }
+  },
+  {
+   "dir": "recv",
+   "frame": {
+    "jsonrpc": "2.0",
+    "id": 2,
+    "result": {
+     "profiles": [
+      {
+       "name": "default",
+       "path": "<private>",
+       "is_default": true,
+       "model": "<private>",
+       "provider": "<private>",
+       "description": "<private>",
+       "display_name": "",
+       "skill_count": 60,
+       "ui_meta_revisions": {
+        "hermes-bots": 5,
+        "hermes-bots-groups": 71
+       },
+       "ui_meta": "<dropped>",
+       "has_avatar": true
+      },
+      {
+       "name": "batman",
+       "path": "<private>",
+       "is_default": false,
+       "model": "",
+       "provider": "",
+       "description": "<private>",
+       "display_name": "",
+       "skill_count": 0,
+       "has_avatar": true,
+       "ui_meta_revisions": {
+        "hermes-bots": 1
+       },
+       "ui_meta": "<dropped>"
+      },
+      {
+       "name": "forge",
+       "path": "<private>",
+       "is_default": false,
+       "model": "",
+       "provider": "",
+       "description": "<private>",
+       "display_name": "",
+       "skill_count": 0,
+       "has_avatar": true,
+       "ui_meta_revisions": {
+        "hermes-bots": 3
+       },
+       "ui_meta": "<dropped>"
+      },
+      {
+       "name": "pixel",
+       "path": "<private>",
+       "is_default": false,
+       "model": "",
+       "provider": "",
+       "description": "<private>",
+       "display_name": "",
+       "skill_count": 0,
+       "has_avatar": true,
+       "ui_meta_revisions": {
+        "hermes-bots": 3
+       },
+       "ui_meta": "<dropped>"
+      },
+      {
+       "name": "sentinel",
+       "path": "<private>",
+       "is_default": false,
+       "model": "",
+       "provider": "",
+       "description": "<private>",
+       "display_name": "",
+       "skill_count": 0,
+       "has_avatar": true,
+       "ui_meta_revisions": {
+        "hermes-bots": 3
+       },
+       "ui_meta": "<dropped>"
+      },
+      {
+       "name": "voice",
+       "path": "<private>",
+       "is_default": false,
+       "model": "",
+       "provider": "",
+       "description": "<private>",
+       "display_name": "",
+       "skill_count": 0,
+       "has_avatar": false,
+       "ui_meta_revisions": {}
+      },
+      {
+       "name": "willie",
+       "path": "<private>",
+       "is_default": false,
+       "model": "",
+       "provider": "",
+       "description": "<private>",
+       "display_name": "",
+       "skill_count": 0,
+       "has_avatar": true,
+       "ui_meta_revisions": {
+        "hermes-bots": 2
+       },
+       "ui_meta": "<dropped>"
+      }
+     ],
+     "bot_mode_protocol": true,
+     "install_id": "<private>"
+    }
+   }
+  }
+ ]
+}

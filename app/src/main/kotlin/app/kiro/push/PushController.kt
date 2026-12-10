@@ -9,7 +9,7 @@ import android.net.NetworkCapabilities
 import android.net.NetworkRequest
 import app.kiro.data.Settings
 import app.kiro.net.NetworkWatcher
-import app.kiro.net.VpnGuardInterceptor
+import app.kiro.net.addNetworkGuards
 import app.kiro.net.VpnState
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.StateFlow
@@ -32,10 +32,12 @@ class PushController(
     actions: (NtfyMessage) -> Unit = {},
     client: OkHttpClient = defaultClient(vpn),
 ) {
-    private val processor = PushProcessor(state, inbox, notifier, actions = actions)
+    private val processor = PushProcessor(state, inbox, notifier, actions = actions, actionTopic = { settings.pushActionTopic })
     private val stream = NtfyStream(
         client = client,
-        urlFor = { cursor -> NtfyEndpoint.url(settings.serverUrl, settings.pushPort, cursor) },
+        urlFor = { cursor ->
+            NtfyEndpoint.streamUrl(settings.serverUrl, settings.ntfyUrl, settings.pushPort, listOf(settings.pushTopic, settings.pushActionTopic).filter { it.isNotEmpty() }.distinct(), cursor)
+        },
         state = state,
         scope = scope,
         onMessage = processor::handle,
@@ -69,10 +71,9 @@ class PushController(
     }
 
     companion object {
-        /** Clear text only over the VPN (like the gateway client) and no cookie jar: the topic is anonymous. */
+        /** The same clear-text rules as the gateway client and no cookie jar: the topic is anonymous. */
         fun defaultClient(vpn: VpnState): OkHttpClient = OkHttpClient.Builder()
-            .addInterceptor(VpnGuardInterceptor(vpn))
-            .addNetworkInterceptor(VpnGuardInterceptor(vpn))
+            .addNetworkGuards(vpn)
             .connectTimeout(10, TimeUnit.SECONDS)
             .readTimeout(90, TimeUnit.SECONDS) // the server's keepalive comes every 45 s
             .build()

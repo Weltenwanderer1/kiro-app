@@ -2,9 +2,13 @@ package app.kiro.data
 
 import android.content.Context
 import android.content.SharedPreferences
+import app.kiro.AgentDirectory
+import app.kiro.BuildConfig
 import app.kiro.protocol.LiveModel
 import app.kiro.protocol.LiveModelChoice
 import app.kiro.protocol.ModelOption
+import app.kiro.protocol.HostAddress
+import app.kiro.push.NtfyEndpoint
 import app.kiro.update.UpdatePrefs
 import app.kiro.voice.local.SpeechMode
 import app.kiro.voice.local.SpeechModels
@@ -14,12 +18,32 @@ import app.kiro.wake.WakeMode
 import app.kiro.wake.WakeThreshold
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 
-/** Non-secret preferences. The password is never stored; the session cookies live in [PersistentCookieJar]. */
-class Settings(val prefs: SharedPreferences) : WakeConfig, UpdatePrefs {
-    constructor(context: Context) : this(context.getSharedPreferences("kiro_settings", Context.MODE_PRIVATE))
+/**
+ * Non-secret preferences. The password is never stored; the session cookies live in [PersistentCookieJar].
+ *
+ * 0.10: nothing about a particular server is built in any more. [legacyServer] is the address that installs from before 0.10
+ * relied on without ever storing it; it comes from the build environment (see `app/build.gradle.kts`), is blank in a build
+ * without it, and is only ever used by [SettingsMigration] for an install that already existed.
+ */
+class Settings(
+    val prefs: SharedPreferences,
+    legacyServer: String = BuildConfig.LEGACY_SERVER,
+    /** The sign-in session of an earlier version is there (its cookie file is not empty): an install that existed before 0.10. */
+    hadSession: Boolean = false,
+) : WakeConfig, UpdatePrefs {
+    constructor(context: Context) : this(
+        context.getSharedPreferences("kiro_settings", Context.MODE_PRIVATE),
+        BuildConfig.LEGACY_SERVER,
+        hadSession = context.getSharedPreferences("kiro_session", Context.MODE_PRIVATE).all.isNotEmpty(),
+    )
 
+    init {
+        SettingsMigration.run(prefs, legacyServer, hadSession)
+    }
+
+    /** The address of the Hermes server; empty until the setup screen stored one (a fresh install has none). */
     var serverUrl: String
-        get() = prefs.getString("server_url", DEFAULT_SERVER) ?: DEFAULT_SERVER
+        get() = prefs.getString("server_url", null) ?: ""
         set(v) = prefs.edit().putString("server_url", v).apply()
 
     var username: String
@@ -94,15 +118,55 @@ class Settings(val prefs: SharedPreferences) : WakeConfig, UpdatePrefs {
         get() = prefs.getBoolean("show_tool_calls", false)
         set(v) = prefs.edit().putBoolean("show_tool_calls", v).apply()
 
-    /** Push messages (ntfy stream in a foreground service) and the "Kiro ist fertig" notices that ride on it. */
+    /**
+     * Push messages (ntfy stream in a foreground service) and the "Kiro ist fertig" notices that ride on it. On for an install
+     * that existed before 0.10 (the migration writes it down), off for a fresh one: no service and no permanent notification
+     * until the owner has a ntfy server and switches it on.
+     */
     var pushEnabled: Boolean
-        get() = prefs.getBoolean("push_enabled", true)
+        get() = prefs.getBoolean("push_enabled", false)
         set(v) = prefs.edit().putBoolean("push_enabled", v).apply()
 
-    /** Port of the ntfy server on the gateway's host. */
+    /** Port of the ntfy server on the gateway's host; used only while no [ntfyUrl] is set (the setting every install before 0.10 had). */
     var pushPort: Int
-        get() = prefs.getInt("push_port", 2586).takeIf { it in 1..65535 } ?: 2586
+        get() = prefs.getInt("push_port", NtfyEndpoint.DEFAULT_PORT).takeIf { it in 1..65535 } ?: NtfyEndpoint.DEFAULT_PORT
         set(v) = prefs.edit().putInt("push_port", v).apply()
+
+    /**
+     * "ntfy server URL" (0.10). Empty = the legacy form: the gateway's host with [pushPort], in the scheme of the gateway. A
+     * stored URL is used as it is (https:// or a private http:// address; its path and port count).
+     */
+    var ntfyUrl: String
+        get() = prefs.getString("ntfy_url", null) ?: ""
+        set(v) = prefs.edit().putString("ntfy_url", v.trim()).apply()
+
+    /** The ntfy topic of reports and "Kiro ist fertig" (the inbox). Empty = nothing to listen to. */
+    var pushTopic: String
+        get() = prefs.getString("push_topic", null) ?: ""
+        set(v) = prefs.edit().putString("push_topic", NtfyEndpoint.cleanTopic(v)).apply()
+
+    /** The ntfy topic of the phone actions. Empty = none (then no action can arrive). */
+    var pushActionTopic: String
+        get() = prefs.getString("push_action_topic", null) ?: ""
+        set(v) = prefs.edit().putString("push_action_topic", NtfyEndpoint.cleanTopic(v)).apply()
+
+    /** What the assistant is called in the app (the default agent's name). "Hey Kiro" stays the wake phrase. */
+    var assistantName: String
+        get() = AgentDirectory.cleanAssistantName(prefs.getString("assistant_name", null))
+        set(v) = prefs.edit().putString("assistant_name", AgentDirectory.cleanAssistantName(v)).apply()
+
+    /**
+     * Show every agent (Hermes profile) of the server. Off only for an install that existed before 0.10: it keeps its three
+     * agents until the owner switches this on. A fresh install shows what the server lists.
+     */
+    var agentsAll: Boolean
+        get() = prefs.getBoolean("agents_all", true)
+        set(v) = prefs.edit().putBoolean("agents_all", v).apply()
+
+    /** The last agent list the server gave (JSON, see [ServerProfiles]): the offline fallback. */
+    var agentsCache: String?
+        get() = prefs.getString("agents_cache", null)
+        set(v) = prefs.edit().apply { if (v == null) remove("agents_cache") else putString("agents_cache", v) }.apply()
 
     /** Phone actions (0.4): Kiro may set timers, start navigation, ... Off: actions only appear in the inbox as "ignoriert". */
     var actionsEnabled: Boolean
@@ -155,6 +219,10 @@ class Settings(val prefs: SharedPreferences) : WakeConfig, UpdatePrefs {
         get() = prefs.getString("update_last_json", null)
         set(v) = prefs.edit().apply { if (v == null) remove("update_last_json") else putString("update_last_json", v) }.apply()
 
+    override var lastApkUrl: String?
+        get() = prefs.getString("update_last_apk_url", null)
+        set(v) = prefs.edit().apply { if (v == null) remove("update_last_apk_url") else putString("update_last_apk_url", v) }.apply()
+
     override var pendingCode: Long
         get() = prefs.getLong("update_pending_code", 0L).coerceAtLeast(0L)
         set(v) = prefs.edit().putLong("update_pending_code", v).apply()
@@ -182,14 +250,19 @@ class Settings(val prefs: SharedPreferences) : WakeConfig, UpdatePrefs {
         prefs.edit().apply { if (sessionId == null) remove("last_session_$profile") else putString("last_session_$profile", sessionId) }.apply()
 
     companion object {
-        const val DEFAULT_SERVER = "http://100.89.227.22:9120"
-
-        /** Normalises what the user typed; null if it is not a usable http(s) URL. */
+        /**
+         * Normalises what the user typed; null if it is not a usable http(s) URL. Without a scheme the address is `http://` when it
+         * is a private IP address (Tailscale, home network: the only places clear text is allowed to go) and `https://` for
+         * anything else, a host name included.
+         */
         fun normalizeServerUrl(input: String): String? {
             var s = input.trim()
             if (s.isEmpty() || s.endsWith("://")) return null
             s = s.trimEnd('/')
-            if (!s.contains("://")) s = "http://$s"
+            if (!s.contains("://")) {
+                val host = "http://$s".toHttpUrlOrNull()?.host ?: return null
+                s = (if (HostAddress.clearTextAllowed(host)) "http://" else "https://") + s
+            }
             val u = s.toHttpUrlOrNull() ?: return null
             if (u.scheme != "http" && u.scheme != "https") return null
             if (u.host.isBlank()) return null

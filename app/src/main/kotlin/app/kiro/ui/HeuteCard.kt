@@ -96,7 +96,8 @@ fun HeuteCard(
                         Modifier.heightIn(max = 260.dp).verticalScroll(rememberScrollState()).padding(horizontal = 14.dp).padding(bottom = 10.dp),
                         verticalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
-                        if (data != null) HeuteBody(data, hour) else if (!state.loading) Text(stringResource(R.string.heute_not_loaded), color = KiroColors.TextSoft, style = MaterialTheme.typography.bodyMedium)
+                        // A server without a `heute.json` is no error (0.10): no "not loaded" line, the card shows what it has (the last brief) or nothing.
+                        if (data != null) HeuteBody(data, hour)
                         if (brief != null) {
                             Section(stringResource(R.string.heute_brief)) {
                                 Text(

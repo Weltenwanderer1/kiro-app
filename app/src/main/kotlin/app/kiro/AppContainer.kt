@@ -17,7 +17,7 @@ import app.kiro.lock.AppLock
 import app.kiro.media.MediaCache
 import app.kiro.net.NetworkWatcher
 import app.kiro.net.SystemVpnState
-import app.kiro.net.VpnGuardInterceptor
+import app.kiro.net.addNetworkGuards
 import app.kiro.net.VpnState
 import app.kiro.outbox.EncryptedOutboxFiles
 import app.kiro.outbox.EncryptedOutboxStorage
@@ -82,7 +82,16 @@ import app.kiro.heute.EncryptedHeuteStorage
 import app.kiro.heute.HeuteRepository
 import app.kiro.update.AndroidApkInspector
 import app.kiro.update.AndroidApkInstaller
+import app.kiro.update.GitHubReleases
 import app.kiro.update.UpdateManager
+import app.kiro.update.forGitHub
+import app.kiro.net.InMemoryCookieJar
+import app.kiro.protocol.CleartextRefusedException
+import app.kiro.protocol.HostAddress
+import app.kiro.protocol.ServerCheck
+import app.kiro.protocol.ServerProfile
+import app.kiro.protocol.ServerProfiles
+import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import app.kiro.wake.AudioWakeProbe
 import app.kiro.wake.WakeTester
 import app.kiro.wake.AudioWakeListener
@@ -130,7 +139,7 @@ sealed interface AuthState {
 }
 
 /** Why a sign-in did not work. [vpnRequired] makes the login screen offer to open Tailscale. */
-data class LoginFailure(val message: String, val vpnRequired: Boolean = false)
+data class LoginFailure(val message: String, val vpnRequired: Boolean = false, val cleartextRefused: Boolean = false)
 
 /** Everything that exists only while signed in to one server. */
 class AppSession(
@@ -158,12 +167,20 @@ class AppContainer(
 ) {
     val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     val settings = Settings(app)
+
+    /** The agents of the app (see [AgentDirectory]): what the server last listed (or its cached copy), the assistant's name from the settings. */
+    private fun installAgents(server: List<ServerProfile> = ServerProfiles.decode(settings.agentsCache)) =
+        Contacts.install(AgentDirectory.contacts(server, settings.assistantName, settings.agentsAll))
+
+    init {
+        installAgents()
+    }
     val cookieJar = PersistentCookieJar(app.getSharedPreferences("kiro_session", android.content.Context.MODE_PRIVATE), box)
     val okHttp: OkHttpClient = OkHttpClient.Builder()
         .cookieJar(cookieJar)
-        // Before the cookie jar and before any socket: no VPN, no clear-text request (see VpnGuardInterceptor).
-        .addInterceptor(VpnGuardInterceptor(vpn))
-        .addNetworkInterceptor(VpnGuardInterceptor(vpn))
+        // Before the cookie jar and before any socket: no clear text to a public address, and none over Tailscale without the VPN
+        // (see CleartextGuardInterceptor, VpnGuardInterceptor).
+        .addNetworkGuards(vpn)
         .connectTimeout(10, TimeUnit.SECONDS)
         .readTimeout(30, TimeUnit.SECONDS)
         .writeTimeout(60, TimeUnit.SECONDS)
@@ -283,10 +300,15 @@ class AppContainer(
     // ---- the home server's static side (0.7): updates and the "Heute" card, port 8766 next to the gateway ----
     private val dist = DistHttp(okHttp.forDist())
     private fun distBase() = DistEndpoint.base(settings.serverUrl)
+
+    // The owner's own server first (port 8766, only when it answers); otherwise the GitHub release of the app (0.10).
+    private val gitHub = GitHubReleases()
+    private val gitHubHttp = DistHttp(okHttp.forGitHub())
     val updates = UpdateManager(
         scope = scope, http = { dist }, base = ::distBase, prefs = settings,
         inspector = AndroidApkInspector(app), installer = AndroidApkInstaller(app),
         dir = java.io.File(app.cacheDir, "update"), visible = { foreground },
+        github = gitHub, githubHttp = { gitHubHttp },
     )
     val heute = HeuteRepository(
         scope = scope, http = { dist }, base = ::distBase,
@@ -414,7 +436,8 @@ class AppContainer(
                 }
             }
         }
-        if (cookieJar.hasSession()) {
+        // No server stored (a fresh install, or a build without a legacy server and a session of nobody): the setup screen.
+        if (cookieJar.hasSession() && settings.serverUrl.isNotBlank()) {
             _auth.value = AuthState.SignedIn
             openSession(settings.serverUrl)
             scope.launch { verifySession() }
@@ -425,6 +448,7 @@ class AppContainer(
 
     private fun openSession(url: String) {
         _session.value?.let { closeSession(it) }
+        installAgents()
         val http = GatewayHttp(url, okHttp)
         // Own scope per sign-in, so signing out cancels every collector that belongs to it.
         val sessionScope = CoroutineScope(SupervisorJob(scope.coroutineContext[Job]) + Dispatchers.Main.immediate)
@@ -457,6 +481,37 @@ class AppContainer(
             client.start()
             network.start()
         }
+        if (settings.agentsAll) sessionScope.launch { refreshAgents(client, api) }
+    }
+
+    /**
+     * 0.10: the agents are the server's (`profiles.list`). Asked once the link is up; offline or an old server leaves the cached
+     * list as it is. A changed list is kept and the session is opened again, since the hub holds one controller per agent.
+     */
+    private suspend fun refreshAgents(client: GatewayClient, api: GatewayApi) {
+        client.state.first { it is ConnectionState.Connected }
+        val fresh = try {
+            api.serverProfiles()
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            return
+        }
+        if (fresh.isEmpty()) return
+        val encoded = ServerProfiles.encode(fresh)
+        if (encoded == settings.agentsCache) return
+        val before = Contacts.all.map { it.profile }
+        settings.agentsCache = encoded
+        installAgents(fresh)
+        // Same agents, other names or descriptions: the screens follow the list by themselves. Other agents: a new hub.
+        if (Contacts.all.map { it.profile } != before) _session.value?.let { openSession(it.baseUrl) }
+    }
+
+    /** The settings changed the assistant's name or the "all agents" switch: the list is built again, the session reopened if the agents differ. */
+    fun agentsSettingsChanged() {
+        val before = Contacts.all.map { it.profile }
+        Contacts.install(AgentDirectory.contacts(ServerProfiles.decode(settings.agentsCache), settings.assistantName, settings.agentsAll))
+        if (Contacts.all.map { it.profile } != before) _session.value?.let { openSession(it.baseUrl) }
     }
 
     private fun closeSession(s: AppSession) {
@@ -488,12 +543,14 @@ class AppContainer(
         // Another account or server than the one that wrote the queued messages: they must never go out under the new one.
         if (settings.username.isNotBlank() && (settings.username != user.trim() || settings.serverUrl != url)) clearOutbox()
         if (user.isBlank() || password.isEmpty()) return LoginFailure(Lang.s(R.string.container_enter_credentials))
-        // Clear text only over a VPN: ask before the password is even handed to the HTTP layer.
-        if (url.startsWith("http://") && !vpn.isActive()) return LoginFailure(VpnRequiredException.TEXT.text(), vpnRequired = true)
+        // Ask before the password is even handed to the HTTP layer: clear text only to private addresses, and over Tailscale only with the VPN.
+        clearTextFailure(url)?.let { return it }
         cookieJar.clear()
         val http = GatewayHttp(url, okHttp)
         return try {
             http.login(user.trim(), password)
+            // Another server: its agents are not the old server's.
+            if (settings.serverUrl != url) settings.agentsCache = null
             settings.serverUrl = url
             settings.username = user.trim()
             openSession(url)
@@ -506,6 +563,28 @@ class AppContainer(
         } catch (e: ServerUnreachableException) {
             LoginFailure(e.uiText(verbatim(Lang.s(R.string.container_server_unreachable))).text(), vpnRequired = e.isVpnRequired())
         }
+    }
+
+    /** Why plain HTTP to [url] must not even be tried (null: fine, or HTTPS). */
+    private fun clearTextFailure(url: String): LoginFailure? {
+        val u = url.toHttpUrlOrNull() ?: return null
+        if (u.isHttps) return null
+        if (!HostAddress.clearTextAllowed(u.host)) return LoginFailure(CleartextRefusedException.TEXT.text(), cleartextRefused = true)
+        if (HostAddress.vpnRequiredForClearText(u.host) && !vpn.isActive()) return LoginFailure(VpnRequiredException.TEXT.text(), vpnRequired = true)
+        return null
+    }
+
+    /**
+     * The setup screen's "Test connection": reaches the server without signing the app in (own cookie jar, ended again). A password
+     * is optional: without one only "is this Hermes" is answered. The password is not kept anywhere.
+     */
+    suspend fun testConnection(urlInput: String, user: String, password: String): ServerCheck {
+        val url = Settings.normalizeServerUrl(urlInput) ?: return ServerCheck.Failed(verbatim(Lang.s(R.string.container_bad_server_address)))
+        clearTextFailure(url)?.let { f ->
+            return ServerCheck.Unreachable(verbatim(f.message), vpnRequired = f.vpnRequired, cleartextRefused = f.cleartextRefused)
+        }
+        val client = okHttp.newBuilder().cookieJar(InMemoryCookieJar()).build()
+        return GatewayHttp(url, client).checkServer(user.trim(), password)
     }
 
     fun logout() {

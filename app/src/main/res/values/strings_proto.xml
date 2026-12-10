@@ -114,6 +114,7 @@
     <string name="p_update_done">Hermes updated.</string>
     <string name="p_update_done_versions">Hermes updated: v%1$s → v%2$s.</string>
     <string name="p_vpn_off">Tailscale is off – please turn it on</string>
+    <string name="p_cleartext_refused">Plain HTTP is only allowed to private addresses (Tailscale, your home network). Use an https:// address for this server.</string>
     <string name="p_not_connected">Not connected</string>
     <string name="p_connection_lost">Connection lost</string>
     <string name="p_connection_ended">Connection ended</string>
