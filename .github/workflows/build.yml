@@ -66,9 +66,6 @@ jobs:
           KIRO_KEYSTORE_PASSWORD: ${{ secrets.KIRO_KEYSTORE_PASSWORD }}
           KIRO_KEY_ALIAS: ${{ secrets.KIRO_KEY_ALIAS }}
           KIRO_KEY_PASSWORD: ${{ secrets.KIRO_KEY_PASSWORD }}
-          # The server of installs that were made before 0.10 and never stored its address. It lives in a secret, never in the
-          # repository; a build without it has no legacy default and shows the setup screen to such an install.
-          KIRO_LEGACY_SERVER: ${{ secrets.KIRO_LEGACY_SERVER }}
         run: ./gradlew --no-daemon :app:assembleRelease
 
       - name: Verify the APK and write latest.json (tags only)

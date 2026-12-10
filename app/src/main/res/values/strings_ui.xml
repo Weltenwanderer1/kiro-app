@@ -381,7 +381,7 @@
     <string name="main_mic_refused">To talk, Kiro needs the microphone. It is only open while talk mode is on screen.</string>
     <!-- 0.10: setup, agents, server extras -->
     <string name="setup_title">Connect Kiro to your Hermes server.</string>
-    <string name="setup_help">Kiro needs your own Hermes with the gateway web app listener, reachable over Tailscale. For an encrypted connection run “tailscale serve” on the server and enter its https:// address. Never expose Hermes to the public internet.</string>
+    <string name="setup_help">Kiro needs your own Hermes with the gateway web app listener, reachable over Tailscale. For an encrypted connection run “tailscale serve” on the server and enter its https:// address. Use plain http:// only in networks you trust. Never expose Hermes to the public internet.</string>
     <string name="setup_server_example">https://my-server.my-tailnet.ts.net</string>
     <string name="setup_test">Test connection</string>
     <string name="setup_check_ok">Connected. This is a Hermes server and the sign-in works.</string>

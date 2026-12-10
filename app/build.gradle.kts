@@ -66,11 +66,6 @@ android {
         targetSdk = 36
         versionCode = 1000
         versionName = "0.10.0"
-        // The server of installs that were made before 0.10 and never stored its address (they relied on the old built-in default).
-        // It comes from the build environment, never from the repository: `kiro.legacyServer` in ~/.gradle/gradle.properties, or the
-        // KIRO_LEGACY_SERVER secret of the tag build. A build without it has no legacy default and shows the setup screen.
-        val legacyServer = providers.gradleProperty("kiro.legacyServer").orElse(providers.environmentVariable("KIRO_LEGACY_SERVER")).orElse("").get().trim()
-        buildConfigField("String", "LEGACY_SERVER", "\"" + legacyServer.replace("\\", "\\\\").replace("\"", "\\\"") + "\"")
         // The keyword spotter ships for 64-bit ARM only (every phone of the last years); nothing else has native code.
         ndk { abiFilters += "arm64-v8a" }
     }

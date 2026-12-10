@@ -130,7 +130,7 @@
     <string name="car_reply_label">Reply to %1$s</string>
     <string name="car_action_reply">Reply</string>
     <string name="car_action_read">Read</string>
-    <string name="car_public_new_message">New message from %1$s</string>
+    <string name="car_public_new_message">New message</string>
     <string name="car_failed">That didn\'t work: %1$s</string>
     <string name="car_only_code">The answer is only code or a table. Have a look at it in the app.</string>
     <string name="car_code_in_app">You can see code and tables in the app.</string>

@@ -68,7 +68,7 @@ object CarNotifications {
             .setDeleteIntent(markRead)
             .addAction(replyAction(context, profile, sessionId))
             .addInvisibleAction(markReadAction(context, profile, markRead))
-            .also { NotificationFactory.hideOnLockScreen(it, context, PushChannels.REPLIES, Lang.s(R.string.car_public_new_message, contact.name)) }
+            .also { NotificationFactory.hideOnLockScreen(it, context, PushChannels.REPLIES, Lang.s(R.string.car_public_new_message)) }
             .build()
     }
 

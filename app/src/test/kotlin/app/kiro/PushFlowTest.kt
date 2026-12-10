@@ -182,7 +182,7 @@ class PushFlowTest {
         assertEquals("Kiro", title(n))
         assertEquals("Alles erledigt. Zweite Zeile.", text(n))
         assertEquals(Notification.VISIBILITY_PRIVATE, n.visibility)
-        assertEquals("Neue Nachricht von Kiro", title(n.publicVersion))
+        assertEquals("Neue Nachricht", title(n.publicVersion))
         assertNull(text(n.publicVersion))
         assertEquals("opens exactly that chat", "default", shadowOf(n.contentIntent).savedIntent.getStringExtra(MainActivity.EXTRA_PROFILE))
         assertFalse("hold is released after the turn", container.turns.holding.value)

@@ -116,7 +116,7 @@ object NotificationFactory {
             .setCategory(NotificationCompat.CATEGORY_MESSAGE)
             .setAutoCancel(true)
             .setContentIntent(tap)
-            .also { hideOnLockScreen(it, context, PushChannels.IMPORTANT, Lang.s(R.string.push_public_from, name)) }
+            .also { hideOnLockScreen(it, context, PushChannels.IMPORTANT, Lang.s(R.string.push_public_from)) }
             .build()
     }
 

@@ -60,7 +60,7 @@ class NotifierTest {
     @Test fun `a reply and needs-you notifications are private as well`() {
         val car = CarNotifications.conversation(app, "willie", "s1", listOf(CarLine(CarLine.Who.AGENT, "Der Preis ist gefallen", 1_796_454_285_000L)), alert = true)
         assertEquals(Notification.VISIBILITY_PRIVATE, car.visibility)
-        assertEquals("Neue Nachricht von Willie", title(car.publicVersion))
+        assertEquals("Neue Nachricht", title(car.publicVersion))
         assertNull(text(car.publicVersion))
         assertEquals("Willie", title(car))
         assertEquals("Der Preis ist gefallen", text(car))

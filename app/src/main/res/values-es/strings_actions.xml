@@ -130,7 +130,7 @@
     <string name="car_reply_label">Respuesta a %1$s</string>
     <string name="car_action_reply">Responder</string>
     <string name="car_action_read">Leído</string>
-    <string name="car_public_new_message">Mensaje nuevo de %1$s</string>
+    <string name="car_public_new_message">Nuevo mensaje</string>
     <string name="car_failed">No ha salido bien: %1$s</string>
     <string name="car_only_code">La respuesta es solo código o una tabla. Échale un vistazo en la app.</string>
     <string name="car_code_in_app">El código y las tablas los ves en la app.</string>

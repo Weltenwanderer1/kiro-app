@@ -436,7 +436,7 @@ class AppContainer(
                 }
             }
         }
-        // No server stored (a fresh install, or a build without a legacy server and a session of nobody): the setup screen.
+        // No server stored (a fresh install): the setup screen.
         if (cookieJar.hasSession() && settings.serverUrl.isNotBlank()) {
             _auth.value = AuthState.SignedIn
             openSession(settings.serverUrl)

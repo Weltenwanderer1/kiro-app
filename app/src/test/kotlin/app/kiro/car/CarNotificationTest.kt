@@ -145,7 +145,7 @@ class CarNotificationTest {
         assertEquals(Notification.VISIBILITY_PRIVATE, n.visibility)
         val pub = n.publicVersion
         assertNotNull(pub)
-        assertEquals("Neue Nachricht von Willie", pub.extras.getCharSequence(Notification.EXTRA_TITLE).toString())
+        assertEquals("Neue Nachricht", pub.extras.getCharSequence(Notification.EXTRA_TITLE).toString())
         assertNull(pub.extras.getCharSequence(Notification.EXTRA_TEXT))
         assertEquals(PushChannels.REPLIES, pub.channelId)
         assertEquals(Notification.VISIBILITY_PRIVATE, nm.getNotificationChannel(PushChannels.REPLIES).lockscreenVisibility)

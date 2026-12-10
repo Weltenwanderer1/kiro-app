@@ -9,7 +9,7 @@ import java.io.File
 /**
  * 0.10: no personal data in the APK. The source of the app must not hold an address of the Tailscale range (a literal
  * from `100.64.0.0` to `100.127.255.255`), no built-in server, and no clear-text exception for one host. A server for an install
- * from before 0.10 comes from a build property, never from the repository.
+ * from before 0.10 has its address stored by its sign-in; no server address is built in or injected at build time.
  */
 class NoPersonalDataTest {
     private val main: File = listOf("src/main", "app/src/main").map(::File).first { it.isDirectory }
@@ -43,10 +43,12 @@ class NoPersonalDataTest {
         assertFalse("DEFAULT_SERVER is gone", "DEFAULT_SERVER" in all)
     }
 
-    @Test fun `the legacy server comes from the build, not from the repository`() {
+    @Test fun `no legacy-server mechanism is left in the build`() {
         val gradle = File(main.parentFile.parentFile, "build.gradle.kts").readText()
-        assertTrue("kiro.legacyServer" in gradle)
-        assertTrue("KIRO_LEGACY_SERVER" in gradle)
+        assertFalse("kiro.legacyServer" in gradle)
+        assertFalse("LEGACY_SERVER" in gradle)
         assertFalse(tailscaleLiteral.containsMatchIn(gradle))
+        val all = sources().filter { it.extension == "kt" }.joinToString("\n") { it.readText() }
+        assertFalse("LEGACY_SERVER" in all)
     }
 }

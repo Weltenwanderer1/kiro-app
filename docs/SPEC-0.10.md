@@ -42,7 +42,7 @@ Request (Alex, 2026-12-09/10): friends who run their own Hermes should be able t
 
 ## 6. No personal data in the APK
 - Remove the author-specific defaults from the source: server IP, topics, names in texts. `Settings.DEFAULT_SERVER` and the IP entry in `network_security_config.xml` go away.
-- Existing installs must keep their server: if an install never stored its server URL (it relied on the old default), the legacy value comes from a build property (`kiro.legacyServer` in `~/.gradle/gradle.properties`, GitHub secret `KIRO_LEGACY_SERVER` for tag builds) into `BuildConfig`, never from the repository. Builds without the property have no legacy default and show the setup screen.
+- Existing installs keep their server: every sign-in has stored `server_url` since the first version, so the migration has nothing to write down for it. No legacy address is injected at build time (a `BuildConfig` value would sit in clear text in the public APK); an install that somehow never stored one shows the setup screen.
 - A test fails on any `100.64.0.0/10` address literal in `app/src/main`.
 
 ## 7. README

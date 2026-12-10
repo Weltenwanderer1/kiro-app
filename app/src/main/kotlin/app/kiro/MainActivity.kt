@@ -238,7 +238,7 @@ fun AppRoot(
             initialServer = container.settings.serverUrl,
             initialUser = container.settings.username,
             notice = a.message,
-            // No server stored: a fresh install (or an install without a legacy server). The address field starts empty.
+            // No server stored: a fresh install. The address field starts empty.
             setup = container.settings.serverUrl.isBlank(),
             onTest = { server, user, pw -> container.testConnection(server, user, pw) },
         ) { server, user, pw -> container.login(server, user, pw) }

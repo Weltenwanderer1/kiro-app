@@ -21,24 +21,21 @@ import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 /**
  * Non-secret preferences. The password is never stored; the session cookies live in [PersistentCookieJar].
  *
- * 0.10: nothing about a particular server is built in any more. [legacyServer] is the address that installs from before 0.10
- * relied on without ever storing it; it comes from the build environment (see `app/build.gradle.kts`), is blank in a build
- * without it, and is only ever used by [SettingsMigration] for an install that already existed.
+ * 0.10: nothing about a particular server is built in any more; the address comes from the setup screen (or, for an install
+ * from before 0.10, from what its sign-in stored).
  */
 class Settings(
     val prefs: SharedPreferences,
-    legacyServer: String = BuildConfig.LEGACY_SERVER,
     /** The sign-in session of an earlier version is there (its cookie file is not empty): an install that existed before 0.10. */
     hadSession: Boolean = false,
 ) : WakeConfig, UpdatePrefs {
     constructor(context: Context) : this(
         context.getSharedPreferences("kiro_settings", Context.MODE_PRIVATE),
-        BuildConfig.LEGACY_SERVER,
         hadSession = context.getSharedPreferences("kiro_session", Context.MODE_PRIVATE).all.isNotEmpty(),
     )
 
     init {
-        SettingsMigration.run(prefs, legacyServer, hadSession)
+        SettingsMigration.run(prefs, hadSession)
     }
 
     /** The address of the Hermes server; empty until the setup screen stored one (a fresh install has none). */

@@ -11,7 +11,7 @@
     <string name="push_channel_replies_name">Antworten</string>
     <string name="push_channel_replies_desc">Kiros Antworten, wenn die App im Hintergrund ist. Android Auto liest sie vor, du antwortest per Sprache.</string>
     <string name="push_public_kiro">Neue Nachricht von Kiro</string>
-    <string name="push_public_from">Neue Nachricht von %1$s</string>
+    <string name="push_public_from">Neue Nachricht</string>
     <string name="push_needs_you_title">%1$s braucht dich</string>
     <string name="push_needs_you_text">Eine Freigabe oder Rückfrage wartet.</string>
     <string name="push_scheduled_sent_title">Geplante Nachricht an %1$s gesendet</string>

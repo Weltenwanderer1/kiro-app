@@ -191,7 +191,7 @@ class UpgradeFrom0912Test {
         val s = app().container.settings
         s.pushEnabled = false
         s.agentsAll = true
-        val again = Settings(prefs, legacyServer = "http://other.invalid:1", hadSession = true)
+        val again = Settings(prefs, hadSession = true)
         assertFalse(again.pushEnabled)
         assertTrue(again.agentsAll)
         assertEquals(serverUrl, again.serverUrl)

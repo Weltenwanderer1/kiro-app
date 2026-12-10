@@ -41,7 +41,7 @@ Download `kiro-vX.Y.Z.apk` from [Releases](../../releases) and open it on the ph
 1. Install [Tailscale](https://tailscale.com/) on the server and on the phone and sign in to the same tailnet.
 2. Check that the phone reaches the server (the Tailscale app lists it, or open its address in a browser).
 3. **Recommended: HTTPS.** On the server run `tailscale serve --bg http://127.0.0.1:<gateway-port>` (the port of your Hermes gateway web app; see the `tailscale serve` documentation of your Tailscale version for the exact flags). It publishes the gateway inside your tailnet only, at `https://<machine>.<tailnet>.ts.net`, with a real certificate. Do **not** use `tailscale funnel`: that is the public internet.
-4. Without HTTPS the app also works over plain HTTP, but only to private addresses: the Tailscale range, your home network (10.x, 172.16–31.x, 192.168.x), link-local and loopback. Plain HTTP to any other address, or to any host name, is refused by the app before a single byte is sent. Over the Tailscale range it additionally needs the VPN to be active.
+4. Without HTTPS the app also works over plain HTTP, but only to private addresses: the Tailscale range, your home network (10.x, 172.16–31.x, 192.168.x), link-local and loopback. Plain HTTP to any other address, or to any host name, is refused by the app before a single byte is sent. Over the Tailscale range it additionally needs the VPN to be active. Use plain HTTP only in networks you trust; on anything else use `https://`.
 
 ### 3. Hermes on the server
 
@@ -88,7 +88,7 @@ export ANDROID_HOME=/path/to/android-sdk
 ./gradlew :protocol:test :app:testDebugUnitTest :app:assembleDebug
 ```
 
-The `protocol` module is a plain Kotlin/JVM module containing the Hermes gateway protocol (JSON-RPC over WebSocket, REST, session handling) and can be tested without Android. Signed release builds come from the GitHub Actions workflow on version tags. Builds from source have no server of their own built in. A maintainer who has to keep an install alive that predates 0.10 and never stored its server address can pass it at build time with the Gradle property `kiro.legacyServer` (or the environment variable `KIRO_LEGACY_SERVER`); it is never read from the repository.
+The `protocol` module is a plain Kotlin/JVM module containing the Hermes gateway protocol (JSON-RPC over WebSocket, REST, session handling) and can be tested without Android. Signed release builds come from the GitHub Actions workflow on version tags. No server address is built into the app, neither in the source nor in the released APK: every install gets it from its own setup screen (installs from before 0.10 keep the address their sign-in stored).
 
 ## Project layout
 
