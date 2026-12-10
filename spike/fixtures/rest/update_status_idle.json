@@ -6,10 +6,10 @@
   "lines": [
     "",
     "Fleet version check:",
-    "  ✓ default (pid 2816827) @ e0550c97 — up to date",
+    "  ✓ default (pid 0) @ e0550c97 — up to date",
     "",
     "  ℹ Left to the Desktop app (still on pre-update code until it is relaunched):",
-    "    • serve [default] pid 2814496 — owned by a Desktop connected over SSH; it picks up the update when that Desktop reconnects"
+    "    • serve [default] pid 0 — owned by a Desktop connected over SSH; it picks up the update when that Desktop reconnects"
   ],
   "waiting_for_idle": false,
   "can_cancel": false,

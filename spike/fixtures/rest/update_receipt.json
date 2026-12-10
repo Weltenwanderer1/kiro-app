@@ -8,7 +8,7 @@
       "update",
       "--yes"
     ],
-    "pid": 1590918,
+    "pid": 0,
     "outcome": "success",
     "pre_update": {
       "sha": "ba7b9d22ec7bf4e98d2075f9c1bdd3ed85cde9ce",
@@ -54,7 +54,7 @@
     "fleet": [
       {
         "profile": "default",
-        "pid": 1592366,
+        "pid": 0,
         "code_sha": "de69cdd79603bfeebed126d87c546e09e6011066",
         "code_version": "1.0.0",
         "state": "current",
@@ -62,12 +62,12 @@
         "source": "socket"
       }
     ],
-    "update_id": "ed4109ea2b914788aeb52b0bcd279443",
+    "update_id": "<private>",
     "correlation_id": null,
     "action_id": null,
-    "pid_create_time": 1796781920.54,
-    "boot_id": "f2984c43-cf03-4c93-921c-6193e1092697",
-    "pid_boot_start": 4515982.54,
+    "pid_create_time": 0,
+    "boot_id": "<private>",
+    "pid_boot_start": 0,
     "plan": {
       "install_method": "git",
       "updatable_in_place": true,
@@ -87,7 +87,7 @@
         {
           "kind": "gateway",
           "profile": "default",
-          "pid": 1067969,
+          "pid": 0,
           "supervisor": "systemd",
           "code_sha": "ba7b9d22ec7bf4e98d2075f9c1bdd3ed85cde9ce",
           "code_version": "0.23.6",
@@ -97,7 +97,7 @@
         {
           "kind": "dashboard",
           "profile": "default",
-          "pid": 983542,
+          "pid": 0,
           "supervisor": "systemd",
           "code_sha": null,
           "code_version": null,
@@ -150,14 +150,14 @@
       {
         "kind": "gateway",
         "profile": "default",
-        "pid": 1067969,
+        "pid": 0,
         "mechanism": "systemd",
         "outcome": "restarted"
       },
       {
         "kind": "dashboard",
         "profile": "default",
-        "pid": 983542,
+        "pid": 0,
         "mechanism": "systemd",
         "outcome": "restarted",
         "systemd_unit": "hermes-dashboard.service",
