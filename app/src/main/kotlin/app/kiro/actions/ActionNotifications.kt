@@ -16,6 +16,7 @@ import app.kiro.MainActivity
 import app.kiro.R
 import app.kiro.i18n.Lang
 import app.kiro.push.PushChannels
+import app.kiro.push.ServerNotifications
 
 /** "Kiro hat eine Aktion": what the lock screen shows (nothing but this line) and what the buttons do. */
 object ActionNotificationFactory {
@@ -57,6 +58,7 @@ object ActionNotificationFactory {
             .setVisibility(NotificationCompat.VISIBILITY_PRIVATE)
             .setPublicVersion(publicVersion)
             .addAction(run)
+            .also { ServerNotifications.mark(it, server, action = true) }
         if (confirm) {
             val declineIntent = Intent(ActionReceiver.ACTION_DECLINE)
                 .setComponent(ComponentName(context, ActionReceiver::class.java))

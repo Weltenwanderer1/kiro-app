@@ -354,6 +354,216 @@ class MultiServerTest {
         assertTrue("the setup screen starts empty", c.settings.serverUrl.isBlank())
     }
 
+
+    // ---- 0.11.0 review (Sentinel): P2-1 a check of a server that was left, P2-2 the sign-in keeps the identity, P2-3 notifications and ids ----
+
+    /** P2-1: the check of server A answers "expired" only after the owner switched to B: B stays signed in, with its cookies. */
+    @Test fun theCheckOfAServerThatWasLeftNeverSignsOutTheNewActiveServer() {
+        val c = boot(); c.onForeground()
+        c.switchServer("2")
+        a.meStatus = 401; a.meDelayMs = 1500
+        c.switchServer("1")
+        shadowOf(Looper.getMainLooper()).idleFor(java.time.Duration.ofMillis(300)); Thread.sleep(200)
+        c.switchServer("2")
+        val end = System.currentTimeMillis() + 4000
+        while (System.currentTimeMillis() < end) { shadowOf(Looper.getMainLooper()).idleFor(java.time.Duration.ofMillis(50)); Thread.sleep(30) }
+        assertEquals("2", c.activeId)
+        assertEquals("beta is still signed in", AuthState.SignedIn, c.auth.value)
+        assertTrue("and keeps its cookies", c.dataOf("2").cookieJar.hasSession())
+    }
+
+    /** P2-1: the same check of the server that IS on screen still ends its sign-in (the fix must not silence a real expiry). */
+    @Test fun theCheckOfTheActiveServerStillSignsItOutWhenItsLoginExpired() {
+        val c = boot()
+        a.meStatus = 401
+        c.onForeground()
+        c.switchServer("2"); c.switchServer("1")
+        waitFor("signed out") { c.auth.value is AuthState.SignedOut }
+        assertTrue(c.dataOf("2").cookieJar.hasSession())
+    }
+
+    /** P2-1: "Sign out" is slow (network); a switch in between signs out the server that was asked, not the one on screen. */
+    @Test fun aSignOutThatFinishesAfterASwitchEndsTheOldServerAndNotTheNewOne() {
+        val c = boot(); c.onForeground()
+        c.logout()
+        c.switchServer("2")
+        waitFor("alpha signed out") { !c.dataOf("1").cookieJar.hasSession() }
+        assertEquals("2", c.activeId)
+        assertEquals(AuthState.SignedIn, c.auth.value)
+        assertTrue(c.dataOf("2").cookieJar.hasSession())
+    }
+
+    private fun loginOf(c: AppContainer, url: String, user: String): LoginFailure? {
+        var r: LoginFailure? = LoginFailure("pending"); var done = false
+        c.scope.launch { r = c.login(url, user, "pw"); done = true }
+        waitFor("login") { done }
+        return r
+    }
+
+    private fun urlOf(s: MockWebServer) = s.url("/").toString().trimEnd('/')
+
+    /** P2-2: a signed-out server takes only the password. Another address or user is refused and nothing of the old server moves over. */
+    @Test fun theSignInOfAnExistingServerRefusesAnotherAddressOrUserAndInheritsNothing() {
+        val c = boot(); c.onForeground()
+        c.setPhoneActions("1", true); c.setUpdatesFrom("1", true)
+        c.settings.server("1").ntfyUrl = "http://100.64.0.9:2586"; c.settings.server("1").pushActionTopic = "t-act"
+        c.logout()
+        waitFor("signed out") { c.auth.value is AuthState.SignedOut }
+
+        assertTrue("another address is refused", loginOf(c, urlOf(beta), "carl") != null)
+        assertTrue("another user at the same address is refused", loginOf(c, urlOf(alpha), "carl") != null)
+        assertTrue(c.auth.value is AuthState.SignedOut)
+        assertTrue("no request went to beta", b.cookieHeaders.isEmpty() && b.log().isEmpty())
+        assertEquals(urlOf(alpha), c.settings.server("1").serverUrl)
+        assertEquals("alex", c.settings.server("1").username)
+        assertTrue("its trust is its own, untouched", c.settings.server("1").actionsEnabled && c.settings.updatesServerId == "1")
+        assertFalse("the new address got no session", c.dataOf("1").cookieJar.hasSession())
+
+        // The same address and user with the password works as before.
+        assertEquals(null, loginOf(c, urlOf(alpha), "alex"))
+        assertEquals(AuthState.SignedIn, c.auth.value)
+        assertEquals("1", c.activeId)
+    }
+
+    /** P2-2 (the way the owner really gets another server): "Add server" makes a new one that starts with everything off. */
+    @Test fun anotherAddressThroughAddServerIsANewServerWithPhoneActionsAndUpdateSourceOff() {
+        val c = boot(); c.onForeground()
+        c.setPhoneActions("1", true); c.setUpdatesFrom("1", true)
+        c.settings.server("1").ntfyUrl = "http://100.64.0.9:2586"
+        c.logout()
+        waitFor("signed out") { c.auth.value is AuthState.SignedOut }
+        c.removeServer("2")
+        var r: LoginFailure? = LoginFailure("pending"); var done = false
+        c.scope.launch { r = c.addServer(urlOf(beta), "carl", "pw"); done = true }
+        waitFor("add") { done }
+        assertEquals(null, r)
+        val id = c.activeId
+        assertEquals("3", id)
+        assertFalse(c.settings.server(id).actionsEnabled)
+        assertEquals("", c.settings.server(id).ntfyUrl)
+        assertEquals("the update source stays with the first server", "1", c.settings.updatesServerId)
+        assertTrue("the old server keeps its trust", c.settings.server("1").actionsEnabled)
+    }
+
+    /** P2-3 (c): ids are never reused, also not after the last server was removed and the setup runs again. */
+    @Test fun aServerIdIsNeverGivenTwiceEvenAfterTheLastServerWasRemoved() {
+        val c = boot(); c.onForeground()
+        assertTrue(c.removeServer("1")); assertTrue(c.removeServer("2"))
+        assertEquals(emptyList<String>(), c.settings.serverIds())
+        assertEquals("3", c.settings.nextServerId())
+        assertEquals("the setup after the last removal is a new server", null, loginOf(c, urlOf(alpha), "alex"))
+        assertEquals(listOf("3"), c.settings.serverIds())
+        assertEquals("3", c.activeId)
+        assertTrue(c.removeServer("3"))
+        assertEquals("4", c.settings.nextServerId())
+        var r: LoginFailure? = LoginFailure("pending"); var done = false
+        c.scope.launch { r = c.addServer(urlOf(beta), "bea", "pw"); done = true }
+        waitFor("add") { done }
+        assertEquals(null, r)
+        assertEquals(listOf("4"), c.settings.serverIds())
+    }
+
+    private fun post(c: AppContainer, id: String, server: String) =
+        c.notifier.message(app.kiro.push.InboxItem(id, 1L, "T", "Inhalt", 3, server = server))
+
+    private fun shade() = shadowOf(ctx.getSystemService(android.app.NotificationManager::class.java)).allNotifications
+
+    /** P2-3 (a): removing a server takes back its notifications only. */
+    @Test fun removingAServerTakesBackItsNotificationsAndLeavesTheOthers() {
+        val c = boot(); c.onForeground()
+        post(c, "m-a", "1"); post(c, "m-b", "2")
+        assertEquals(2, shade().size)
+        assertTrue(c.removeServer("2"))
+        assertEquals("only alpha's notification is left", 1, shade().size)
+        assertEquals("1", app.kiro.push.ServerNotifications.serverOf(shade().single()))
+    }
+
+    @Test fun signingOutOfAnotherServerTakesBackItsNotificationsToo() {
+        val c = boot(); c.onForeground()
+        post(c, "m-a", "1"); post(c, "m-b", "2")
+        c.signOutServer("2")
+        assertEquals(listOf("1"), shade().map { app.kiro.push.ServerNotifications.serverOf(it) })
+    }
+
+    /** P3-1: the sign-out of the active server no longer clears the notifications of the other ones. */
+    @Test fun signingOutOfTheActiveServerLeavesTheNotificationsOfTheOtherOnes() {
+        val c = boot(); c.onForeground()
+        post(c, "m-a", "1"); post(c, "m-b", "2")
+        c.logout()
+        waitFor("signed out") { c.auth.value is AuthState.SignedOut }
+        assertEquals(listOf("2"), shade().map { app.kiro.push.ServerNotifications.serverOf(it) })
+    }
+
+    @Test fun switchingPhoneActionsOffTakesBackOnlyThatServersActionQuestions() {
+        val c = boot(); c.onForeground()
+        c.setPhoneActions("1", true); c.setPhoneActions("2", true)
+        app.kiro.actions.AndroidActionNotifier(ctx, "1").ask("n-a", timer(), "Timer", confirm = true, expiresSec = System.currentTimeMillis() / 1000 + 300)
+        app.kiro.actions.AndroidActionNotifier(ctx, "2").ask("n-b", timer(), "Timer", confirm = true, expiresSec = System.currentTimeMillis() / 1000 + 300)
+        post(c, "m-b", "2")
+        assertEquals(3, shade().size)
+        c.setPhoneActions("2", false)
+        assertEquals("beta's action question is gone, its message and alpha's question stay", 2, shade().size)
+        assertEquals(setOf("1", "2"), shade().mapNotNull { app.kiro.push.ServerNotifications.serverOf(it) }.toSet())
+    }
+
+    /** P2-3 (b): "Ausführen" of a notification that was posted before the switch went off, or before the server was removed, runs nothing. */
+    @Test fun approveAfterSwitchingOffOrRemovingTheServerRunsNothing() {
+        val c = boot(); c.onForeground()
+        c.setPhoneActions("2", true)
+        c.setPhoneActions("2", false)
+        val r1 = c.actions.approve("n9", timer(), app.kiro.actions.AndroidPhone(ctx), "2")
+        assertEquals("no run after switch off", null, r1)
+        assertEquals(null, shadowOf(ctx as Application).nextStartedActivity)
+        c.setPhoneActions("2", true)
+        c.removeServer("2")
+        val raw2 = ActionFixtures.make("timer", """{"seconds": 600, "label": "Nudeln"}""", id = "t2", expires = System.currentTimeMillis() / 1000 + 300)
+        assertEquals("no run for a removed server", null, c.actions.approve("n10", raw2, app.kiro.actions.AndroidPhone(ctx), "2"))
+        assertEquals(null, shadowOf(ctx as Application).nextStartedActivity)
+        // The dialog's "Ausführen" of a question that waits in the app counts the same.
+        c.setPhoneActions("1", true); c.settings.actionsDirect = false // everything asks
+        c.actions.handle(ActionFixtures.message("ask-1", ActionFixtures.make("timer", """{"seconds": 60}""", id = "ask-1", expires = System.currentTimeMillis() / 1000 + 300), time = System.currentTimeMillis() / 1000), "1")
+        assertEquals("the question waits in the app dialog", 1, c.actions.asks.value.size)
+        c.setPhoneActions("1", false)
+        assertTrue("the waiting question is withdrawn with the switch", c.actions.asks.value.isEmpty())
+        assertEquals(null, c.actions.approve("ask-1"))
+        assertEquals(null, shadowOf(ctx as Application).nextStartedActivity)
+    }
+
+    /** P2-3 (c): an old notification that names a removed server finds no server: nothing switches, nothing is sent to the one that took its place. */
+    @Test fun aLateReplyOrActionOfARemovedServerIsDroppedAndTheNewServerNeverGetsIt() {
+        val c = boot(); c.onForeground()
+        assertTrue(c.removeServer("1"))
+        var r: LoginFailure? = LoginFailure("pending"); var done = false
+        c.scope.launch { r = c.addServer(urlOf(alpha), "carl", "pw"); done = true }
+        waitFor("add") { done }
+        assertEquals(null, r)
+        val fresh = c.activeId
+        assertEquals("the new server is not called 1", "3", fresh)
+        var sent: Boolean? = null
+        c.scope.launch { sent = c.replyFromNotification("default", null, "FUER-DEN-ALTEN", "1") }
+        waitFor("reply answered") { sent != null }
+        assertEquals(false, sent)
+        assertTrue("nothing was sent to anybody", a.submits().isEmpty() && b.submits().isEmpty())
+        assertEquals("nothing switched", fresh, c.activeId)
+        assertEquals(null, c.actions.approve("n1", timer(), app.kiro.actions.AndroidPhone(ctx), "1"))
+        c.actions.handle(ActionFixtures.message("late", timer(), time = System.currentTimeMillis() / 1000), "1")
+        assertEquals(listOf("2", "3"), c.settings.serverIds())
+    }
+
+    /** P3-5: asking for the data of an id that is not a server creates nothing (no files, no entry, nothing remembered). */
+    @Test fun theDataOfAnUnknownIdIsNotCreated() {
+        val c = boot(); c.onForeground()
+        assertTrue(c.removeServer("2"))
+        val before = (File(ctx.applicationInfo.dataDir, "shared_prefs").list()?.toSet().orEmpty()) + (ctx.filesDir.list()?.toSet().orEmpty())
+        val d = c.dataOf("2")
+        d.inbox.items.value
+        c.dataOf("7")
+        assertTrue("not remembered", c.dataOf("2") !== d)
+        assertEquals(listOf("1"), c.settings.serverIds())
+        val after = (File(ctx.applicationInfo.dataDir, "shared_prefs").list()?.toSet().orEmpty()) + (ctx.filesDir.list()?.toSet().orEmpty())
+        assertEquals("no file appeared", before, after)
+    }
+
     // ---- notification tap ----
 
     @Test fun aTapOnANotificationOfTheOtherServerSwitchesToItAndOpensItsConversation() {
@@ -391,8 +601,10 @@ class MultiServerTest {
         val sockets = Collections.synchronizedList(mutableListOf<WebSocket>())
         @Volatile var up = true
         @Volatile var closed = 0
+        @Volatile var meStatus = 200
+        @Volatile var meDelayMs = 0L
 
-        fun reset() { log.clear(); cookieHeaders.clear(); sockets.forEach { runCatching { it.cancel() } }; sockets.clear(); up = true; closed = 0 }
+        fun reset() { log.clear(); cookieHeaders.clear(); sockets.forEach { runCatching { it.cancel() } }; sockets.clear(); up = true; closed = 0; meStatus = 200; meDelayMs = 0 }
         fun log(): List<String> = synchronized(log) { log.map { it.take(140) } }
         fun submits(): List<String> = synchronized(log) { log.filter { "\"method\":\"prompt.submit\"" in it } }
 
@@ -406,7 +618,9 @@ class MultiServerTest {
             override fun dispatch(request: RecordedRequest): MockResponse {
                 request.getHeader("Cookie")?.let { cookieHeaders += it }
                 return when (request.path!!.substringBefore('?')) {
-                    "/api/auth/me" -> if (up) json("""{"user":"admin"}""") else MockResponse().setResponseCode(503)
+                    "/api/auth/me" -> if (meStatus != 200) MockResponse().setResponseCode(meStatus).setHeadersDelay(meDelayMs, java.util.concurrent.TimeUnit.MILLISECONDS) else if (up) json("""{"user":"admin"}""") else MockResponse().setResponseCode(503)
+                    "/api/auth/providers" -> json("""{"providers":[{"name":"basic","supports_password":true}]}""")
+                    "/api/auth/password-login" -> MockResponse().setHeader("Set-Cookie", "hermes_session_at=new-$name; Path=/; Max-Age=3600").addHeader("Set-Cookie", "hermes_session_rt=newrt-$name; Path=/; Max-Age=3600").setBody("{}")
                     "/api/auth/ws-ticket" -> if (up) json("""{"ticket":"tk","ttl_seconds":30}""") else MockResponse().setResponseCode(503)
                     "/api/ws" -> if (!up) MockResponse().setResponseCode(503) else MockResponse().withWebSocketUpgrade(object : WebSocketListener() {
                         override fun onOpen(webSocket: WebSocket, response: Response) {

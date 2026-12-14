@@ -9,6 +9,7 @@ import app.kiro.push.InboxItem
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
+import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.Robolectric
@@ -22,6 +23,12 @@ import org.robolectric.annotation.Config
 class ActionActivityTest {
     private val app: KiroApplication = ApplicationProvider.getApplicationContext()
     private val container get() = app.container
+
+    /** The notification buttons belong to a server that is set up and has phone actions on (0.11: a removed or switched-off server runs nothing). */
+    @Before fun serverWithPhoneActions() {
+        container.settings.addServer("1", "http://100.64.0.1:8642", "alex")
+        container.settings.server("1").actionsEnabled = true
+    }
 
     private fun fresh(type: String, params: String, id: String, expires: Long) =
         ActionFixtures.make(type, params, id = id, expires = expires)

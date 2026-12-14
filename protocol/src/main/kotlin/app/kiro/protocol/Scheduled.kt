@@ -147,6 +147,13 @@ class ScheduledStore(
         persist()
     }
 
+    /** Waits until every change made so far is on disk (before the files of a removed server are deleted, so no late write brings one back). */
+    fun sync(timeoutMs: Long = 2_000): Boolean {
+        val done = java.util.concurrent.CountDownLatch(1)
+        writer.execute { done.countDown() }
+        return done.await(timeoutMs, java.util.concurrent.TimeUnit.MILLISECONDS)
+    }
+
     private fun persist() {
         if (!_loaded.value) return
         val snapshot = synchronized(lock) { ScheduledState(_items.value, _sent.value) }

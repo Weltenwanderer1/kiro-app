@@ -94,6 +94,8 @@ class ServerData(val id: String, private val app: Application, box: SecureBox, b
         scheduled.clear()
         inbox.clear()
         runCatching { ledger.clear() }
+        // The stores write on their own threads: what they still have queued (even the empty list just written) lands first, then the files go.
+        runCatching { inbox.sync(); outbox.sync(1_000); scheduled.sync() }
         deleteStorage()
     }
 

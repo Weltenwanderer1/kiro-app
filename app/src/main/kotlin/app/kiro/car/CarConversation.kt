@@ -17,6 +17,14 @@ class CarConversation(private val context: Context, val log: ConversationLog = C
 
     private fun id(profile: String) = NotificationFactory.turnNotificationId(profile, false)
 
+    /** Which server each conversation notification was last posted for (one notification per contact; the newest answer owns it). */
+    private val serverOf = java.util.concurrent.ConcurrentHashMap<String, String>()
+
+    /** 0.11: a server is removed, signed out of or switched off: its conversation lines and notifications go, other servers' stay. */
+    fun dropServer(server: String) {
+        for ((profile, owner) in serverOf.entries.toList()) if (owner == server) markRead(profile)
+    }
+
     /** Kiro's answer has arrived (the app is in the background): shown and, in the car, read aloud. */
     fun agentSaid(profile: String, sessionId: String?, rawText: String?) {
         val text = CarText.forNotification(rawText)
@@ -43,6 +51,7 @@ class CarConversation(private val context: Context, val log: ConversationLog = C
     /** Read in the car, swiped away, or the app is open: the lines are gone and so is the notification. */
     fun markRead(profile: String) {
         log.clear(profile)
+        serverOf.remove(profile)
         poster.cancel(id(profile))
     }
 
@@ -53,6 +62,8 @@ class CarConversation(private val context: Context, val log: ConversationLog = C
     private fun show(profile: String, sessionId: String?, alert: Boolean) {
         val lines = log.lines(profile)
         if (lines.isEmpty()) return
-        poster.post(id(profile), CarNotifications.conversation(context, profile, sessionId, lines, alert))
+        val server = NotificationFactory.activeServer()
+        serverOf[profile] = server.ifBlank { app.kiro.data.ServerIds.FIRST }
+        poster.post(id(profile), CarNotifications.conversation(context, profile, sessionId, lines, alert, server))
     }
 }

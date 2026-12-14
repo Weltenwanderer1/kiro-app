@@ -45,6 +45,7 @@ import app.kiro.push.PushChannels
 import app.kiro.push.PushController
 import app.kiro.push.PushNotifier
 import app.kiro.push.PushService
+import app.kiro.push.ServerNotifications
 import app.kiro.push.TurnSnapshot
 import app.kiro.push.TurnTracker
 import app.kiro.voice.AndroidChime
@@ -180,9 +181,26 @@ class AppContainer(
     // 0.10's single ones (cookieJar, inbox, outbox, ...) are those of the ACTIVE server. ----
     private val serverData = HashMap<String, ServerData>()
 
-    /** What the phone stores for one server (opened on first use; the first server's files are those of 0.10). */
+    /** Ids of servers whose first sign-in is under way: they are not on the list yet, but their data may be opened. */
+    private val reserved = HashSet<String>()
+
+    /** The id is a server of this phone (on the list, or being added right now). Late intents and callbacks of a removed server are not. */
     @Synchronized
-    fun dataOf(id: String): ServerData = serverData.getOrPut(id) { ServerData(id, app, secureBox, baseHttp) }
+    private fun known(id: String): Boolean = id in reserved || id in settings.serverIds()
+
+    /**
+     * What the phone stores for one server (opened on first use; the first server's files are those of 0.10). An id that is not a server
+     * (removed, or never there) gets a detached object that is never remembered: nothing is created for it, so a late callback cannot bring
+     * the data of a removed server back. Callers that would write for such an id ask [known] first.
+     */
+    @Synchronized
+    fun dataOf(id: String): ServerData {
+        serverData[id]?.let { return it }
+        val d = ServerData(id, app, secureBox, baseHttp)
+        // Remembered: servers of the list and the one being added; and, while no server is set up, the slot the setup screen stands on.
+        if (known(id) || (id == activeId && settings.serverIds().isEmpty())) serverData[id] = d
+        return d
+    }
 
     /** The id of the active server: the one whose agents, conversations and bell are on screen. */
     val activeId: String get() = settings.activeId
@@ -390,6 +408,7 @@ class AppContainer(
             )
         },
         activeId = ::activeId,
+        exists = { id -> id in settings.serverIds() },
     )
 
     // ---- offline queue (0.5): written messages wait here while there is no connection ----
@@ -417,9 +436,8 @@ class AppContainer(
 
     /** The scheduler of one server (its own list and queue; the messages of a server never move into another's queue). */
     @Synchronized
-    fun schedulerOf(id: String): MessageScheduler = schedulers.getOrPut(id) {
-        val d = dataOf(id)
-        MessageScheduler(d.scheduled, d.outbox, d.outboxFiles, backend = { ServerAlarm(id) })
+    fun schedulerOf(id: String): MessageScheduler = schedulers[id] ?: dataOf(id).let { d ->
+        MessageScheduler(d.scheduled, d.outbox, d.outboxFiles, backend = { ServerAlarm(id) }).also { if (known(id)) schedulers[id] = it }
     }
 
     val scheduler: MessageScheduler get() = schedulerOf(activeId)
@@ -568,7 +586,8 @@ class AppContainer(
         watchJob?.cancel()
         watchJob = scope.launch {
             client.state.collect { st ->
-                if (st is ConnectionState.AuthRequired && _auth.value == AuthState.SignedIn) signOutLocal(st.reason.text())
+                // Only the session on screen may end the sign-in (a session of a server that was left says nothing about the active one).
+                if (st is ConnectionState.AuthRequired && _auth.value == AuthState.SignedIn && _session.value === s) signOutLocal(st.reason.text())
             }
         }
         if (foreground) {
@@ -592,6 +611,7 @@ class AppContainer(
             return
         }
         if (fresh.isEmpty()) return
+        if (_session.value?.client !== client) return // the answer of a server that was left must not rewrite the active server's agents
         val encoded = ServerProfiles.encode(fresh)
         if (encoded == settings.agentsCache) return
         val before = Contacts.all.map { it.profile }
@@ -623,35 +643,55 @@ class AppContainer(
     private suspend fun verifySession() {
         val s = _session.value ?: return
         try {
-            if (!s.http.isSignedIn()) signOutLocal(Lang.s(R.string.container_session_expired))
+            if (!s.http.isSignedIn()) expireSession(s)
         } catch (e: ServerUnreachableException) {
             // keep the session; the connection banner explains
         } catch (e: AuthException) {
-            signOutLocal(Lang.s(R.string.container_session_expired))
+            expireSession(s)
         }
     }
 
-    /** Returns what the login screen should show, or null on success. */
+    /**
+     * The check of [s] found the login expired. This runs after a network call, and the owner may have switched servers meanwhile:
+     * then [s] belongs to a server that is no longer on screen, and the active server must not be signed out because of it.
+     * (The old server is checked again when it is entered.)
+     */
+    private fun expireSession(s: AppSession) {
+        if (_session.value?.serverId != s.serverId || activeId != s.serverId) return
+        signOutLocal(Lang.s(R.string.container_session_expired))
+    }
+
+    /**
+     * Returns what the login screen should show, or null on success. A server on the list keeps its address and user: the sign-in of a
+     * signed-out server only takes the password, and another address or user is refused (0.11: that is a different server, which comes
+     * through "Add server" with its own settings, so it cannot inherit the phone actions, update source or push topics of this one).
+     * With no server on the list this is the first setup: a new server with a new id.
+     */
     suspend fun login(urlInput: String, user: String, password: String): LoginFailure? {
         val url = Settings.normalizeServerUrl(urlInput) ?: return LoginFailure(Lang.s(R.string.container_bad_server_address))
-        // Another account or server than the one that wrote the queued messages: they must never go out under the new one.
-        if (settings.username.isNotBlank() && (settings.username != user.trim() || settings.serverUrl != url)) clearOutbox()
         if (user.isBlank() || password.isEmpty()) return LoginFailure(Lang.s(R.string.container_enter_credentials))
+        val id = activeId
+        if (id !in settings.serverIds()) return addServer(urlInput, user, password) // the first setup (or the one after the last was removed)
+        val stored = settings.server(id)
+        if (stored.serverUrl != url || stored.username != user.trim()) return LoginFailure(Lang.s(R.string.login_identity_locked))
         // Ask before the password is even handed to the HTTP layer: clear text only to private addresses, and over Tailscale only with the VPN.
         clearTextFailure(url)?.let { return it }
-        cookieJar.clear()
-        val http = GatewayHttp(url, okHttp)
+        val d = dataOf(id)
+        d.cookieJar.clear()
+        val http = GatewayHttp(url, d.okHttp)
         return try {
             http.login(user.trim(), password)
-            // Another server: its agents are not the old server's.
-            if (settings.serverUrl != url) settings.agentsCache = null
-            settings.serverUrl = url
-            settings.username = user.trim()
-            settings.serverIds() // a first sign-in makes this server number 1 (see Settings.serverIds)
+            // The answer came after a network call: the owner may have switched or removed the server meanwhile. Then this sign-in is only
+            // kept for its own server (its cookies are in its own jar) and the screen is left alone.
+            if (id != activeId || id !in settings.serverIds()) {
+                if (id !in settings.serverIds()) d.cookieJar.clear()
+                refreshServers()
+                return null
+            }
             openSession(url)
             _auth.value = AuthState.SignedIn
             refreshServers()
-            if (dataOf(activeId).inbox.items.value.isEmpty()) loadServer(activeId)
+            if (d.inbox.items.value.isEmpty()) loadServer(id)
             if (pushWanted) pushStarter()
             wake.refresh()
             null
@@ -689,9 +729,14 @@ class AppContainer(
         val id = activeId
         scope.launch {
             runCatching { s?.http?.logout() }
-            signOutLocal(null)
-            clearPush(id)
-            clearOutbox(id)
+            // After the network call: if the owner switched servers meanwhile, the one on screen stays signed in; only [id] is signed out.
+            if (activeId == id) {
+                signOutLocal(null)
+                clearPush(id)
+                clearOutbox(id)
+            } else {
+                signOutInactive(id)
+            }
         }
     }
 
@@ -719,6 +764,11 @@ class AppContainer(
     fun setPhoneActions(id: String, on: Boolean) {
         if (id !in settings.serverIds()) return
         settings.server(id).actionsEnabled = on
+        if (!on) {
+            // What this server already asked for must not stay runnable: its questions and its action notifications are taken back.
+            runCatching { actions.withdraw(id) }
+            runCatching { ServerNotifications.cancelOf(app, id, onlyActions = true) }
+        }
         refreshServers()
     }
 
@@ -786,23 +836,27 @@ class AppContainer(
             return LoginFailure(Lang.s(R.string.servers_already_added))
         }
         clearTextFailure(url)?.let { return it }
-        val id = settings.nextServerId()
+        val id = settings.nextServerId() // a number never used before (see Settings.nextServerId)
+        synchronized(this) { reserved += id }
         val d = dataOf(id)
         d.cookieJar.clear()
+        var added = false
         return try {
             GatewayHttp(url, d.okHttp).login(user.trim(), password)
             leaveActive()
             settings.addServer(id, url, user.trim())
+            added = true
             settings.setActive(id)
             loadServer(id)
             enterActive()
             null
         } catch (e: AuthException) {
-            d.cookieJar.clear()
             LoginFailure(e.uiText(verbatim(Lang.s(R.string.container_login_failed))).text())
         } catch (e: ServerUnreachableException) {
-            d.cookieJar.clear()
             LoginFailure(e.uiText(verbatim(Lang.s(R.string.container_server_unreachable))).text(), vpnRequired = e.isVpnRequired())
+        } finally {
+            synchronized(this) { reserved -= id }
+            if (!added) { d.cookieJar.clear(); synchronized(this) { serverData.remove(id) } }
         }
     }
 
@@ -810,12 +864,25 @@ class AppContainer(
     fun signOutServer(id: String) {
         if (id !in settings.serverIds()) return
         if (id == activeId) { logout(); return }
+        signOutInactive(id)
+    }
+
+    /** The sign-out of a server that is not on screen: its login, lists and push cursor go, and so do its notifications; the screen is untouched. */
+    private fun signOutInactive(id: String) {
+        if (id !in settings.serverIds()) return
         runCatching { schedulerOf(id).clearAll() }
         dataOf(id).wipeData(scope)
         runCatching { push.drop(id) }
         runCatching { actions.clear(id) }
+        cancelNotificationsOf(id)
         refreshServers()
         if (!pushWanted) runCatching { pushStopper() }
+    }
+
+    /** What a server has in the notification shade (and the car conversation) is taken back; other servers' notifications stay. */
+    private fun cancelNotificationsOf(id: String) {
+        runCatching { ServerNotifications.cancelOf(app, id) }
+        runCatching { car.dropServer(id) }
     }
 
     /**
@@ -826,11 +893,12 @@ class AppContainer(
         if (id !in settings.serverIds()) return false
         val wasActive = id == activeId
         if (wasActive) leaveActive()
+        val d = dataOf(id) // before the id leaves the list: this is the object that holds its cookies and lists
         runCatching { schedulerOf(id).clearAll() }
         settings.removeServer(id)
         runCatching { push.drop(id) }
         runCatching { actions.remove(id) }
-        val d = dataOf(id)
+        cancelNotificationsOf(id)
         d.forget()
         synchronized(this) { serverData.remove(id); schedulers.remove(id) }
         synchronized(armTimes) { armTimes.remove(id) }
@@ -858,6 +926,7 @@ class AppContainer(
      * than [SchedulePolicy.LATE_AFTER_MS] after its time, and said: as a line in the open app, as a notification when nobody is looking.
      */
     private fun queuedDelivered(id: String, m: QueuedMessage) {
+        if (!known(id)) return // the server was removed while the message was on its way: nothing is written for it any more
         val due = m.scheduledForMs ?: return
         val now = System.currentTimeMillis()
         val late = SchedulePolicy.isLate(due, now)
@@ -913,7 +982,7 @@ class AppContainer(
     private suspend fun deliverViaSession(id: String, waitMs: Long): Boolean {
         val d = dataOf(id)
         val sched = schedulerOf(id)
-        val s = _session.value
+        val s = _session.value?.takeIf { it.serverId == id } // only this server's own session: never another server's
         if (_auth.value is AuthState.Checking) return false // not decided yet: the caller tries again
         if (s == null || _auth.value != AuthState.SignedIn) {
             reportStuck(id, signedIn = false)
@@ -976,6 +1045,7 @@ class AppContainer(
 
     /** Messages of the schedule that the server refused (they keep their error text in the queue): said once as a notification. Always true: nothing more to do. */
     private fun reportStuck(id: String, signedIn: Boolean = true): Boolean {
+        if (!known(id)) return true
         dataOf(id).outbox.items.value.filter { it.scheduledForMs != null && (it.error != null || !signedIn) }.forEach { m ->
             val why = if (!signedIn) Lang.s(R.string.container_sched_not_signed_in) else (m.error ?: Lang.s(R.string.container_send_failed))
             runCatching { notifier.scheduledStuckFor(id, m.profile, m.id, Lang.s(R.string.container_sched_waits, why)) }
@@ -991,10 +1061,9 @@ class AppContainer(
     private fun clearPush(id: String) {
         runCatching { push.drop(id) }
         if (!pushWanted) runCatching { pushStopper() } // another server with push on keeps the service
-        runCatching { androidx.core.app.NotificationManagerCompat.from(app).cancelAll() }
+        cancelNotificationsOf(id) // only this server's: the questions and replies of the others stay
         dataOf(id).inbox.clear()
         runCatching { actions.clear(id) }
-        runCatching { car.log.clearAll() }
         scope.launch(Dispatchers.IO) { runCatching { dataOf(id).pushState.reset() } }
     }
 
@@ -1072,6 +1141,7 @@ class AppContainer(
         val clean = text.trim()
         if (clean.isEmpty()) return false
         // 0.11: the notification names its server; the answer goes there, never to the one that happens to be active.
+        if (server != null && server !in settings.serverIds()) return false // a notification of a server that is gone is not answered
         if (server != null && server != activeId && !switchServer(server)) return false
         val s = _session.value
         if (s == null || _auth.value != AuthState.SignedIn) {

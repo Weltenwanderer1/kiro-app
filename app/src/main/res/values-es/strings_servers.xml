@@ -31,4 +31,5 @@
     <string name="servers_switch_to">Cambiar a %1$s</string>
     <string name="servers_switcher_label">Servidor: %1$s</string>
     <string name="servers_inbox_from">de %1$s</string>
+    <string name="login_identity_locked">La dirección y el usuario están fijados para este servidor. Para otra dirección u otro usuario, añade un servidor.</string>
 </resources>

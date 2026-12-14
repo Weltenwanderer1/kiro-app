@@ -118,6 +118,7 @@ object NotificationFactory {
             .setAutoCancel(true)
             .setContentIntent(tap)
             .setWhen(if (item.time > 0) item.time * 1000 else System.currentTimeMillis())
+            .also { ServerNotifications.mark(it, item.server) }
             .also { hideOnLockScreen(it, context, channel, PUBLIC_TEXT_KIRO) }
             .build()
     }
@@ -132,6 +133,7 @@ object NotificationFactory {
             .setCategory(NotificationCompat.CATEGORY_MESSAGE)
             .setAutoCancel(true)
             .setContentIntent(tap)
+            .also { ServerNotifications.mark(it, server) }
             .also { hideOnLockScreen(it, context, PushChannels.IMPORTANT, Lang.s(R.string.push_public_from)) }
             .build()
     }
@@ -180,6 +182,7 @@ object NotificationFactory {
             .setCategory(NotificationCompat.CATEGORY_STATUS)
             .setAutoCancel(true)
             .setContentIntent(tap)
+            .also { ServerNotifications.mark(it, server) }
             .also { hideOnLockScreen(it, context, PushChannels.REPORTS, Lang.s(R.string.push_scheduled_sent_public)) }
             .build()
     }
@@ -194,6 +197,7 @@ object NotificationFactory {
             .setCategory(NotificationCompat.CATEGORY_STATUS)
             .setAutoCancel(true)
             .setContentIntent(tap)
+            .also { ServerNotifications.mark(it, server) }
             .also { hideOnLockScreen(it, context, PushChannels.IMPORTANT, Lang.s(R.string.push_scheduled_stuck_public)) }
             .build()
     }

@@ -79,6 +79,10 @@ fun LoginScreen(
     /** 0.11: the other servers, so a signed-out one can be left for another; empty when there is only one. */
     otherServers: List<app.kiro.data.ServerInfo> = emptyList(),
     onSwitch: (String) -> Unit = {},
+    /** 0.11: the server is already set up (it only signed out): address and user stay as they are, only the password is typed. */
+    lockIdentity: Boolean = false,
+    /** With [lockIdentity]: another address or user is another server, set up through "Add server". */
+    onAddServer: (() -> Unit)? = null,
     onLogin: suspend (server: String, user: String, password: String) -> LoginFailure?,
 ) {
     if (onCancel != null) androidx.activity.compose.BackHandler(onBack = onCancel)
@@ -129,14 +133,15 @@ fun LoginScreen(
         if (addMode) Text(stringResource(R.string.servers_add_note), color = KiroColors.TextDim, style = MaterialTheme.typography.bodyMedium)
         if (setup) Text(stringResource(R.string.setup_help), color = KiroColors.TextDim, style = MaterialTheme.typography.bodyMedium)
         OutlinedTextField(
-            value = server, onValueChange = { server = it }, label = { Text(stringResource(R.string.login_server)) }, singleLine = true, modifier = Modifier.fillMaxWidth(),
+            value = server, onValueChange = { if (!lockIdentity) server = it }, readOnly = lockIdentity, label = { Text(stringResource(R.string.login_server)) }, singleLine = true, modifier = Modifier.fillMaxWidth(),
             placeholder = if (setup) ({ Text(stringResource(R.string.setup_server_example), color = KiroColors.TextDim) }) else null,
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri, imeAction = ImeAction.Next),
         )
         OutlinedTextField(
-            value = user, onValueChange = { user = it }, label = { Text(stringResource(R.string.login_user)) }, singleLine = true, modifier = Modifier.fillMaxWidth(),
+            value = user, onValueChange = { if (!lockIdentity) user = it }, readOnly = lockIdentity, label = { Text(stringResource(R.string.login_user)) }, singleLine = true, modifier = Modifier.fillMaxWidth(),
             keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next),
         )
+        if (lockIdentity) Text(stringResource(R.string.login_identity_locked), color = KiroColors.TextDim, style = MaterialTheme.typography.labelMedium)
         OutlinedTextField(
             value = password, onValueChange = { password = it }, label = { Text(stringResource(R.string.login_password)) }, singleLine = true, modifier = Modifier.fillMaxWidth(),
             visualTransformation = PasswordVisualTransformation(),
@@ -155,6 +160,7 @@ fun LoginScreen(
         PrimaryButton(onClick = ::submit, enabled = !busy, modifier = Modifier.fillMaxWidth()) {
             if (busy) CircularProgressIndicator(Modifier.padding(2.dp), strokeWidth = 2.dp, color = KiroColors.Ground) else Text(stringResource(R.string.login_submit))
         }
+        if (lockIdentity && onAddServer != null) TextButton(onClick = onAddServer, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.servers_add)) }
         if (onCancel != null) TextButton(onClick = onCancel, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.servers_cancel)) }
         otherServers.forEach { o ->
             TextButton(onClick = { onSwitch(o.id) }, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.servers_switch_to, o.label)) }

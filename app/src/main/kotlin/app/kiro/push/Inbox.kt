@@ -145,6 +145,13 @@ class Inbox(
         writer.execute { runCatching { storage.save(snapshot) } }
     }
 
+    /** Waits until every change made so far is on disk (before the files of a removed server are deleted, so no late write brings one back). */
+    fun sync(timeoutMs: Long = 2_000): Boolean {
+        val done = java.util.concurrent.CountDownLatch(1)
+        writer.execute { done.countDown() }
+        return done.await(timeoutMs, java.util.concurrent.TimeUnit.MILLISECONDS)
+    }
+
     /** Adds [m]; false when its id is already in the inbox (a replay). */
     fun add(m: NtfyMessage): Boolean {
         var added = false

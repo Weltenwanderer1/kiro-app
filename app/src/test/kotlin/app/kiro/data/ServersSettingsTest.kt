@@ -103,7 +103,24 @@ class ServersSettingsTest {
         assertEquals("3", settings.activeId)
         settings.removeServer("3")
         assertEquals(emptyList<String>(), settings.serverIds())
+        assertEquals("ids are never used twice: after 1, 2 and 3 comes 4", "4", settings.nextServerId())
+    }
+
+    @Test fun `the server of a migrated 0_10 setup is 1 and its id is not handed out again after its removal`() {
+        prefs.edit().clear().putString("server_url", "http://100.64.0.1:8642").putString("username", "a").commit()
+        settings = Settings(prefs, hadSession = true)
+        assertEquals(listOf("1"), settings.serverIds())
+        assertEquals("2", settings.nextServerId())
+        settings.removeServer("1")
+        assertEquals(emptyList<String>(), settings.serverIds())
+        assertEquals("the migrated server's number is gone for good", "2", settings.nextServerId())
+    }
+
+    @Test fun `a fresh install starts at 1 and the counter survives the removal of the only server`() {
         assertEquals("1", settings.nextServerId())
+        assertTrue(settings.addServer("1", "http://100.64.0.1:8642", "a"))
+        settings.removeServer("1")
+        assertEquals("2", settings.nextServerId())
     }
 
     @Test fun `a label defaults to the host and can be set`() {

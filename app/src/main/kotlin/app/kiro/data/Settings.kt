@@ -47,7 +47,8 @@ class Settings(
         val stored = prefs.getString(KEY_SERVER_IDS, null)?.split(',')?.filter { ServerIds.valid(it) }.orEmpty()
         if (stored.isNotEmpty()) return stored.distinct()
         if (prefs.getString("server_url", null).isNullOrBlank()) return emptyList()
-        prefs.edit().putString(KEY_SERVER_IDS, ServerIds.FIRST).apply()
+        // The migrated 0.10 setup is server 1; from here on no id up to 1 is ever handed out again.
+        prefs.edit().putString(KEY_SERVER_IDS, ServerIds.FIRST).putInt(KEY_SEQ, maxOf(prefs.getInt(KEY_SEQ, 0), 1)).apply()
         return listOf(ServerIds.FIRST)
     }
 
@@ -74,12 +75,15 @@ class Settings(
         return ServerInfo(id, s.label, s.serverUrl, s.username, s.actionsEnabled, updatesServerId == id, signedIn)
     }
 
-    /** The id a server added now would get: the free first slot, else the next number never used before. */
+    /**
+     * The id a server added now would get: the next number never used before. An id is never handed out twice (not after a removal, not
+     * after the last server was removed), so a late notification or intent that still names a removed server cannot reach a new one.
+     * "1" is only ever the server of a fresh install's first setup or of the migrated 0.10 setup.
+     */
     @Synchronized
     fun nextServerId(): String {
         val ids = serverIds()
-        if (ServerIds.FIRST !in ids) return ServerIds.FIRST
-        val top = maxOf(prefs.getInt(KEY_SEQ, 1), ids.maxOf { it.toInt() })
+        val top = maxOf(prefs.getInt(KEY_SEQ, 0), ids.maxOfOrNull { it.toInt() } ?: 0)
         return (top + 1).toString()
     }
 
@@ -91,7 +95,7 @@ class Settings(
         val s = server(id)
         s.serverUrl = url
         s.username = user
-        val e = prefs.edit().putString(KEY_SERVER_IDS, (ids + id).joinToString(",")).putInt(KEY_SEQ, maxOf(prefs.getInt(KEY_SEQ, 1), id.toInt()))
+        val e = prefs.edit().putString(KEY_SERVER_IDS, (ids + id).joinToString(",")).putInt(KEY_SEQ, maxOf(prefs.getInt(KEY_SEQ, 0), id.toInt()))
         if (ids.isEmpty()) e.putString(KEY_ACTIVE, id)
         e.commit()
         return true
@@ -107,7 +111,8 @@ class Settings(
         val ids = serverIds()
         if (id !in ids) return
         val rest = ids - id
-        val e = prefs.edit().putString(KEY_SERVER_IDS, rest.joinToString(","))
+        // The counter keeps the removed id: it is never given to another server.
+        val e = prefs.edit().putString(KEY_SERVER_IDS, rest.joinToString(",")).putInt(KEY_SEQ, maxOf(prefs.getInt(KEY_SEQ, 0), ids.maxOf { it.toInt() }))
         if (prefs.getString(KEY_ACTIVE, null) == id) { if (rest.isEmpty()) e.remove(KEY_ACTIVE) else e.putString(KEY_ACTIVE, rest.first()) }
         if (prefs.getString(KEY_UPDATES, null) == id) e.remove(KEY_UPDATES)
         e.commit()

@@ -252,16 +252,28 @@ fun AppRoot(
     val servers by container.servers.collectAsStateWithLifecycle()
     when (val a = auth) {
         AuthState.Checking -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator(color = KiroColors.Accent) }
-        is AuthState.SignedOut -> LoginScreen(
-            initialServer = container.settings.serverUrl,
-            initialUser = container.settings.username,
-            notice = a.message,
-            // No server stored: a fresh install. The address field starts empty.
-            setup = container.settings.serverUrl.isBlank(),
-            onTest = { server, user, pw -> container.testConnection(server, user, pw) },
-            otherServers = servers.filter { it.id != container.activeId },
-            onSwitch = { container.switchServer(it) },
-        ) { server, user, pw -> container.login(server, user, pw) }
+        is AuthState.SignedOut -> {
+            var addingFromLogin by remember { mutableStateOf(false) }
+            // 0.11: a server that is set up keeps its address and user (only the password is typed); another one comes through "Add server".
+            val existing = container.settings.serverUrl.isNotBlank()
+            if (addingFromLogin) {
+                LoginScreen(
+                    initialServer = "", initialUser = "", notice = null, setup = true, addMode = true, onCancel = { addingFromLogin = false },
+                    onTest = { server, user, pw -> container.testConnection(server, user, pw) },
+                ) { server, user, pw -> container.addServer(server, user, pw) }
+            } else key(container.activeId) { LoginScreen(
+                initialServer = container.settings.serverUrl,
+                initialUser = container.settings.username,
+                notice = a.message,
+                // No server stored: a fresh install. The address field starts empty.
+                setup = !existing,
+                onTest = { server, user, pw -> container.testConnection(server, user, pw) },
+                otherServers = servers.filter { it.id != container.activeId },
+                onSwitch = { container.switchServer(it) },
+                lockIdentity = existing,
+                onAddServer = { addingFromLogin = true },
+            ) { server, user, pw -> container.login(server, user, pw) } }
+        }
         AuthState.SignedIn -> {
             val canLock = remember { BiometricGate.available(activity) }
             if (locked && container.settings.lockEnabled && !canLock) container.lock.unlock() // never lock out a phone without a screen lock

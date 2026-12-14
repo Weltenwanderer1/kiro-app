@@ -71,6 +71,7 @@ object CarNotifications {
             .setDeleteIntent(markRead)
             .addAction(replyAction(context, profile, sessionId, server))
             .addInvisibleAction(markReadAction(context, profile, markRead))
+            .also { app.kiro.push.ServerNotifications.mark(it, server) }
             .also { NotificationFactory.hideOnLockScreen(it, context, PushChannels.REPLIES, Lang.s(R.string.car_public_new_message)) }
             .build()
     }

@@ -21,6 +21,8 @@ class ActionHub(
     private val scope: CoroutineScope,
     private val create: (server: String) -> ActionEngine,
     private val activeId: () -> String,
+    /** 0.11: the server is still set up. A late message, tap or intent that names a removed (or never existing) server is dropped, never answered. */
+    private val exists: (server: String) -> Boolean = { true },
 ) {
     private val engines = LinkedHashMap<String, ActionEngine>()
     private val jobs = HashMap<String, List<kotlinx.coroutines.Job>>()
@@ -49,7 +51,9 @@ class ActionHub(
     private fun serverOr(server: String?): String = server?.takeIf { ServerIds.valid(it) } ?: ServerIds.FIRST
 
     /** One message of a server's action topic. */
-    fun handle(m: NtfyMessage, server: String = activeId()) = engine(server).handle(m)
+    fun handle(m: NtfyMessage, server: String = activeId()) {
+        if (exists(server)) engine(server).handle(m)
+    }
 
     /** The dialog's "Ausführen": the question knows which server it came from. */
     fun approve(inboxId: String): ActionOutcome? {
@@ -58,14 +62,25 @@ class ActionHub(
     }
 
     /** "Ausführen" of a notification: [server] is the one the notification names (none: the first server, as before 0.11). */
-    fun approve(inboxId: String, raw: String, on: PhoneControl, server: String?): ActionOutcome? = engine(serverOr(server)).approve(inboxId, raw, on)
+    fun approve(inboxId: String, raw: String, on: PhoneControl, server: String?): ActionOutcome? {
+        val id = serverOr(server)
+        return if (exists(id)) engine(id).approve(inboxId, raw, on) else null
+    }
 
     fun decline(inboxId: String) {
         val e = synchronized(this) { engines.values.firstOrNull { en -> en.asks.value.any { it.inboxId == inboxId } } } ?: return
         e.decline(inboxId)
     }
 
-    fun decline(inboxId: String, raw: String?, server: String?) = engine(serverOr(server)).decline(inboxId, raw)
+    fun decline(inboxId: String, raw: String?, server: String?) {
+        val id = serverOr(server)
+        if (exists(id)) engine(id).decline(inboxId, raw)
+    }
+
+    /** The phone actions of [server] went off: its waiting questions in the dialog are withdrawn (its notifications are taken back by the app). */
+    fun withdraw(server: String) {
+        synchronized(this) { engines[server] }?.dropAsks()
+    }
 
     fun isBlocked(): Boolean = engine(activeId()).isBlocked()
 
@@ -74,7 +89,9 @@ class ActionHub(
     fun sweepExpired() = synchronized(this) { engines.values.toList() }.forEach { it.sweepExpired() }
 
     /** Sign-out of one server: its pending questions and its ledger go. */
-    fun clear(server: String = activeId()) = engine(server).clear()
+    fun clear(server: String = activeId()) {
+        if (exists(server)) engine(server).clear()
+    }
 
     /** The server is gone: its engine goes with it. */
     fun remove(server: String) {

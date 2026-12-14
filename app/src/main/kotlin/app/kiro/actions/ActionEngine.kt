@@ -115,6 +115,7 @@ class ActionEngine(
 
     /** The dialog's "Ausführen". Returns what happened, or null if there is nothing (anymore) to run. */
     fun approve(inboxId: String): ActionOutcome? {
+        if (!allowed(inboxId)) return null
         if (blockedWhileLocked()) return null
         val ask = _asks.value.firstOrNull { it.inboxId == inboxId } ?: return null
         _asks.update { list -> list.filterNot { it.inboxId == inboxId } }
@@ -123,12 +124,28 @@ class ActionEngine(
 
     /** "Ausführen" of a notification (or any other holder of the original message) on [on]: re-checked in full, runs at most once. */
     fun approve(inboxId: String, raw: String, on: PhoneControl = phone): ActionOutcome? = try {
-        if (blockedWhileLocked()) null else when (val p = ActionParser.parse(raw)) {
+        if (!allowed(inboxId)) null else if (blockedWhileLocked()) null else when (val p = ActionParser.parse(raw)) {
             is ParsedAction.Invalid -> { update(inboxId, ActionStatus.Invalid, Lang.s(R.string.act_inbox_discarded, p.reason)); null }
             is ParsedAction.Valid -> finish(inboxId, p.envelope, on)
         }
     } catch (e: Exception) {
         null
+    }
+
+    /**
+     * 0.11: a yes only counts while the server's phone actions are on. A notification or dialog that was posted before the owner switched
+     * them off (or removed the server) runs nothing; what is left of it goes away.
+     */
+    private fun allowed(inboxId: String): Boolean {
+        if (enabled()) return true
+        _asks.update { list -> list.filterNot { it.inboxId == inboxId } }
+        notifier.cancel(inboxId)
+        return false
+    }
+
+    /** The phone actions of this server went off: the questions that wait in the dialog are withdrawn. */
+    fun dropAsks() {
+        _asks.value = emptyList()
     }
 
     /** Phone locked or the app's lock would ask: a yes does nothing now. For callers that have no screen to show the notice on. */
