@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- 0.11: several Hermes servers -->
+    <string name="servers_title">Servers</string>
+    <string name="servers_row_hint">%1$s, %2$d servers</string>
+    <string name="servers_add">Add server</string>
+    <string name="servers_add_title">Add a server</string>
+    <string name="servers_add_note">The new server starts with phone actions off.</string>
+    <string name="servers_cancel">Cancel</string>
+    <string name="servers_active">Active</string>
+    <string name="servers_make_active">Make active</string>
+    <string name="servers_rename">Rename</string>
+    <string name="servers_rename_hint">Name</string>
+    <string name="servers_save">Save</string>
+    <string name="servers_sign_out">Sign out</string>
+    <string name="servers_sign_in">Sign in</string>
+    <string name="servers_remove">Remove</string>
+    <string name="servers_signed_out">Signed out</string>
+    <string name="servers_phone_actions">Phone actions allowed</string>
+    <string name="servers_phone_actions_warning">This server can then set timers, alarms and similar on this phone.</string>
+    <string name="servers_updates">Updates from this server</string>
+    <string name="servers_updates_note">Only one server can be the update source.</string>
+    <string name="servers_remove_title">Remove %1$s?</string>
+    <string name="servers_remove_body">The login and everything stored for this server will be deleted from this phone.</string>
+    <string name="servers_remove_waiting">%1$d scheduled or unsent messages for this server will be dropped.</string>
+    <string name="servers_remove_confirm">Remove</string>
+    <string name="servers_sign_out_title">Sign out of %1$s?</string>
+    <string name="servers_sign_out_body">Messages that wait for this server are dropped.</string>
+    <string name="servers_limit_reached">At most 5 servers can be set up.</string>
+    <string name="servers_already_added">This server and user are already set up.</string>
+    <string name="servers_switch_to">Switch to %1$s</string>
+    <string name="servers_switcher_label">Server: %1$s</string>
+    <string name="servers_inbox_from">from %1$s</string>
+</resources>

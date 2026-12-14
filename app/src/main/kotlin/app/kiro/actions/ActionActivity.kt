@@ -46,7 +46,7 @@ class ActionActivity : Activity() {
         if (id.isBlank() || raw.isBlank()) return
         // The phone is locked or the app's own lock would ask: nothing runs, the question stays open. Nobody sees the app here.
         if (container.actions.isBlocked()) { toast(Lang.s(R.string.act_toast_unlock_first)); return }
-        when (val r = container.actions.approve(id, raw, AndroidPhone(this))) {
+        when (val r = container.actions.approve(id, raw, AndroidPhone(this), i?.getStringExtra(ActionReceiver.EXTRA_SERVER))) {
             is ActionOutcome.Done -> toast(r.text)
             is ActionOutcome.Failed -> toast(r.text)
             ActionOutcome.NeedsDndAccess -> {

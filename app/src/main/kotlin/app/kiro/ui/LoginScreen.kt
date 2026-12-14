@@ -28,6 +28,7 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -72,8 +73,15 @@ fun LoginScreen(
     notice: String?,
     setup: Boolean = false,
     onTest: (suspend (server: String, user: String, password: String) -> ServerCheck)? = null,
+    /** 0.11: the screen adds another server (title, note and a way back) instead of signing in to the active one. */
+    addMode: Boolean = false,
+    onCancel: (() -> Unit)? = null,
+    /** 0.11: the other servers, so a signed-out one can be left for another; empty when there is only one. */
+    otherServers: List<app.kiro.data.ServerInfo> = emptyList(),
+    onSwitch: (String) -> Unit = {},
     onLogin: suspend (server: String, user: String, password: String) -> LoginFailure?,
 ) {
+    if (onCancel != null) androidx.activity.compose.BackHandler(onBack = onCancel)
     val context = LocalContext.current
     // No screenshots or recent-apps thumbnail of the login form (password field). Only here: chat screenshots stay possible.
     DisposableEffect(Unit) {
@@ -117,7 +125,8 @@ fun LoginScreen(
         verticalArrangement = Arrangement.spacedBy(14.dp, androidx.compose.ui.Alignment.CenterVertically),
     ) {
         Text("Kiro", style = MaterialTheme.typography.displayMedium, color = KiroColors.Accent)
-        Text(stringResource(if (setup) R.string.setup_title else R.string.login_intro), color = KiroColors.TextDim)
+        Text(stringResource(if (addMode) R.string.servers_add_title else if (setup) R.string.setup_title else R.string.login_intro), color = KiroColors.TextDim)
+        if (addMode) Text(stringResource(R.string.servers_add_note), color = KiroColors.TextDim, style = MaterialTheme.typography.bodyMedium)
         if (setup) Text(stringResource(R.string.setup_help), color = KiroColors.TextDim, style = MaterialTheme.typography.bodyMedium)
         OutlinedTextField(
             value = server, onValueChange = { server = it }, label = { Text(stringResource(R.string.login_server)) }, singleLine = true, modifier = Modifier.fillMaxWidth(),
@@ -145,6 +154,10 @@ fun LoginScreen(
         if (onTest != null) SecondaryButton(onClick = ::test, enabled = !busy, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.setup_test)) }
         PrimaryButton(onClick = ::submit, enabled = !busy, modifier = Modifier.fillMaxWidth()) {
             if (busy) CircularProgressIndicator(Modifier.padding(2.dp), strokeWidth = 2.dp, color = KiroColors.Ground) else Text(stringResource(R.string.login_submit))
+        }
+        if (onCancel != null) TextButton(onClick = onCancel, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.servers_cancel)) }
+        otherServers.forEach { o ->
+            TextButton(onClick = { onSwitch(o.id) }, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.servers_switch_to, o.label)) }
         }
         Text(
             stringResource(R.string.login_privacy),

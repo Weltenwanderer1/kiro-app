@@ -53,6 +53,12 @@ class ActionEngine(
      * then, whoever got the phone to listen (0.6: a conversation by "Hey Kiro" on a locked phone). It stays pending.
      */
     private val locked: () -> Boolean = { false },
+    /**
+     * 0.11: an action from a server whose phone actions are off is dropped without a trace in the inbox or a notification ([onDropped]
+     * is told, so the app can log it locally). False keeps the 0.10 behaviour (an entry "ignoriert").
+     */
+    private val dropWhenDisabled: Boolean = false,
+    private val onDropped: () -> Unit = {},
 ) {
     private val _notices = MutableSharedFlow<ActionNotice>(extraBufferCapacity = 16, onBufferOverflow = BufferOverflow.DROP_OLDEST)
     val notices: SharedFlow<ActionNotice> = _notices.asSharedFlow()
@@ -69,6 +75,10 @@ class ActionEngine(
     /** One message of the `kiro-act` topic. */
     fun handle(m: NtfyMessage) {
         try {
+            if (dropWhenDisabled && !enabled()) {
+                onDropped()
+                return
+            }
             sweepExpired()
             when (val p = ActionParser.parse(m.message)) {
                 is ParsedAction.Invalid -> note(m, Lang.s(R.string.act_inbox_title_plain), Lang.s(R.string.act_inbox_discarded, p.reason), ActionStatus.Invalid, 0)

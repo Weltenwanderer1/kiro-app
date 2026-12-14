@@ -69,6 +69,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -122,6 +123,10 @@ import app.kiro.ui.ModelSheet
 import app.kiro.ui.ChatListActions
 import app.kiro.ui.ChatListPanel
 import app.kiro.ui.SettingsSheet
+import app.kiro.ui.ServerSwitcher
+import app.kiro.ui.ServersEntry
+import app.kiro.ui.ServersScreen
+import app.kiro.ui.ServersUi
 import kotlinx.coroutines.launch
 import java.io.File
 import java.util.UUID
@@ -148,12 +153,14 @@ class MainActivity : FragmentActivity() {
             statusBarStyle = SystemBarStyle.dark(android.graphics.Color.BLACK),
             navigationBarStyle = SystemBarStyle.dark(android.graphics.Color.BLACK),
         )
+        val container = (application as KiroApplication).container
+        // 0.11: a tapped notification names its server; the app is on that server before the agent and the message are looked up.
+        if (savedInstanceState == null) switchToServerOf(container, intent)
         requestedProfile = Contacts.sanitize(intent?.getStringExtra(EXTRA_PROFILE))
         // Only a fresh start counts: a rotation re-delivers the old intent and must not reopen the microphone.
         if (savedInstanceState == null && wantsTalk(intent)) requestedTalk = true
         if (savedInstanceState == null && WriteIntent.isWrite(intent)) requestedWrite = true
         if (savedInstanceState == null) requestedInbox = intent?.getStringExtra(EXTRA_INBOX)
-        val container = (application as KiroApplication).container
         TalkIntent.publishShortcut(applicationContext)
         setContent {
             KiroTheme {
@@ -185,6 +192,7 @@ class MainActivity : FragmentActivity() {
 
     /** What an intent asks for: a contact (notification-style extra) and/or the talk mode (shortcut, tile). */
     internal fun handleIntent(intent: Intent) {
+        switchToServerOf((application as KiroApplication).container, intent)
         requestedProfile = Contacts.sanitize(intent.getStringExtra(EXTRA_PROFILE))
         if (wantsTalk(intent)) requestedTalk = true
         if (WriteIntent.isWrite(intent)) requestedWrite = true
@@ -203,16 +211,25 @@ class MainActivity : FragmentActivity() {
         return AssistPolicy.decide(phoneLocked = c.deviceLocked(), appNeedsUnlock = c.lock.needsUnlock()) == AssistAction.TALK
     }
 
+    /** 0.11: the server a notification belongs to becomes the active one (nothing happens for none, the active one, or one that is gone). */
+    private fun switchToServerOf(container: AppContainer, intent: Intent?) {
+        val server = intent?.getStringExtra(EXTRA_SERVER)?.takeIf { it.isNotBlank() } ?: return
+        if (server != container.activeId) container.switchServer(server)
+    }
+
     companion object {
         const val EXTRA_PROFILE = "app.kiro.PROFILE"
         const val EXTRA_INBOX = "app.kiro.INBOX"
 
-        /** Tap on a push notification: open the app (fingerprint lock first) on that message in the inbox. */
-        fun inboxIntent(context: Context, messageId: String) =
-            Intent(context, MainActivity::class.java).putExtra(EXTRA_INBOX, messageId).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
+        /** 0.11: the server a notification belongs to; the app switches to it before it shows the message or the chat. */
+        const val EXTRA_SERVER = "app.kiro.SERVER"
 
-        fun intentFor(context: Context, profile: String) =
-            Intent(context, MainActivity::class.java).putExtra(EXTRA_PROFILE, profile).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
+        /** Tap on a push notification: open the app (fingerprint lock first) on that message in the inbox. */
+        fun inboxIntent(context: Context, messageId: String, server: String = "") =
+            Intent(context, MainActivity::class.java).putExtra(EXTRA_INBOX, messageId).putExtra(EXTRA_SERVER, server).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
+
+        fun intentFor(context: Context, profile: String, server: String = "") =
+            Intent(context, MainActivity::class.java).putExtra(EXTRA_PROFILE, profile).putExtra(EXTRA_SERVER, server).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
     }
 }
 
@@ -232,6 +249,7 @@ fun AppRoot(
     val auth by container.auth.collectAsStateWithLifecycle()
     val locked by container.lock.locked.collectAsStateWithLifecycle()
     val session by container.session.collectAsStateWithLifecycle()
+    val servers by container.servers.collectAsStateWithLifecycle()
     when (val a = auth) {
         AuthState.Checking -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator(color = KiroColors.Accent) }
         is AuthState.SignedOut -> LoginScreen(
@@ -241,6 +259,8 @@ fun AppRoot(
             // No server stored: a fresh install. The address field starts empty.
             setup = container.settings.serverUrl.isBlank(),
             onTest = { server, user, pw -> container.testConnection(server, user, pw) },
+            otherServers = servers.filter { it.id != container.activeId },
+            onSwitch = { container.switchServer(it) },
         ) { server, user, pw -> container.login(server, user, pw) }
         AuthState.SignedIn -> {
             val canLock = remember { BiometricGate.available(activity) }
@@ -251,7 +271,8 @@ fun AppRoot(
                 LaunchedEffect(Unit) { ask() }
                 LockScreen(onUnlock = { ask() }, hint = hint)
             } else {
-                session?.let { HomeRoot(container, it, requestedProfile, requestedTalk, onTalkHandled, requestedInbox, onInboxHandled, requestedWrite, onWriteHandled, onRequestHandled) }
+                // Keyed by server: a switch builds the screen anew (its own agent, conversation, bell), nothing of the other one stays on it.
+                session?.let { s -> key(s.serverId) { HomeRoot(container, s, requestedProfile, requestedTalk, onTalkHandled, requestedInbox, onInboxHandled, requestedWrite, onWriteHandled, onRequestHandled) } }
             }
         }
     }
@@ -321,6 +342,9 @@ private fun HomeRoot(
     }
 
     // Inbox "Mitteilungen": opened from the bell, or by a tapped push notification (then on that message).
+    val servers by container.servers.collectAsStateWithLifecycle()
+    var showServers by remember { mutableStateOf(false) }
+    var addingServer by remember { mutableStateOf(false) }
     val inboxItems by container.inbox.items.collectAsStateWithLifecycle()
     val unread by container.inbox.unread.collectAsStateWithLifecycle()
     var showInbox by remember { mutableStateOf(false) }
@@ -735,6 +759,7 @@ private fun HomeRoot(
                         }
                     },
                 )
+                ServerSwitcher(servers, session.serverId, onSwitch = { container.switchServer(it) })
                 ConnectionBanner(connection, { session.client.nudge() }, restarting = restartState is RestartState.Requesting || restartState is RestartState.Restarting)
             },
             snackbarHost = { SnackbarHost(snackbar) },
@@ -758,7 +783,29 @@ private fun HomeRoot(
                 onRead = container.inbox::markRead, onDelete = container.inbox::delete, onAllRead = container.inbox::markAllRead,
                 onBack = { showInbox = false; inboxFocus = null },
                 onSearch = { showSearch = true },
+                serverLabels = if (servers.size > 1) servers.associate { it.id to it.label } else emptyMap(),
             )
+        }
+        if (showServers) {
+            ServersScreen(
+                ServersUi(
+                    servers = servers, activeId = session.serverId,
+                    onSwitch = { id -> showServers = false; container.switchServer(id) },
+                    onRename = container::renameServer, onSignOut = { id -> showServers = false; container.signOutServer(id) },
+                    onRemove = { id -> showServers = false; container.removeServer(id) },
+                    onPhoneActions = container::setPhoneActions, onUpdates = container::setUpdatesFrom,
+                    onAdd = { showServers = false; addingServer = true }, waitingFor = container::waitingFor,
+                ),
+                onBack = { showServers = false },
+            )
+        }
+        if (addingServer) {
+            Box(Modifier.fillMaxSize().background(KiroColors.Ground)) {
+                LoginScreen(
+                    initialServer = "", initialUser = "", notice = null, setup = true, addMode = true, onCancel = { addingServer = false },
+                    onTest = { server, user, pw -> container.testConnection(server, user, pw) },
+                ) { server, user, pw -> container.addServer(server, user, pw) }
+            }
         }
         if (showScheduled) {
             ScheduledScreen(
@@ -925,6 +972,7 @@ private fun HomeRoot(
             onLockChange = { lockOn = it; container.settings.lockEnabled = it; container.lock.settingChanged() },
             onLogout = { showSettings = false; container.logout() },
             onDismiss = { showSettings = false },
+            servers = ServersEntry(servers.firstOrNull { it.id == session.serverId }?.label.orEmpty(), servers.size) { showSettings = false; showServers = true },
             chat = ChatDisplaySettingsUi(showToolCalls) { on -> showToolCalls = on; container.settings.showToolCalls = on },
             scheduled = ScheduledSettingsUi(scheduledAll.size, exactAllowed) { showSettings = false; showScheduled = true },
             speech = SpeechSettingsUi(
@@ -981,7 +1029,7 @@ private fun HomeRoot(
             ),
             actions = ActionSettingsUi(
                 enabled = actionsOn, direct = actionsDirect, dndAccess = dndAccess, pushOff = !pushOn,
-                onEnabled = { actionsOn = it; container.settings.actionsEnabled = it },
+                onEnabled = { actionsOn = it; container.setPhoneActions(session.serverId, it) },
                 onDirect = { actionsDirect = it; container.settings.actionsDirect = it },
                 onOpenDndSettings = { openDndAccessSettings(context) },
             ),

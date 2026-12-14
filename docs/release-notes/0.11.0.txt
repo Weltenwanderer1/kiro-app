@@ -1,0 +1,1 @@
+Several Hermes servers: add up to 5, switch between them like mail accounts, and keep logins, agents, conversations, bell, scheduled messages, queue, push and live model separate per server. New servers start with phone actions off. Your existing setup becomes server 1 without a new login.

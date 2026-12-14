@@ -17,6 +17,8 @@ class PushProcessor(
     private val actions: (NtfyMessage) -> Unit = {},
     /** The topic that carries phone actions (settings, 0.10); empty = none. */
     private val actionTopic: () -> String = { NtfyEndpoint.ACTION_TOPIC },
+    /** 0.11: the server whose stream this is; the notification of a message carries it, so a tap opens that server. */
+    private val server: String = "",
 ) {
     fun handle(m: NtfyMessage) {
         if (state.hasSeen(m.id)) return
@@ -31,7 +33,7 @@ class PushProcessor(
             return
         }
         if (inbox.add(m)) {
-            notifier.message(InboxItem(m.id, m.time, m.title ?: "Kiro", m.message, m.priority, tags = m.tags))
+            notifier.message(InboxItem(m.id, m.time, m.title ?: "Kiro", m.message, m.priority, tags = m.tags, server = server))
         }
         state.markSeen(m, clock())
     }

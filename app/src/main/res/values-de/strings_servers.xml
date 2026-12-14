@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- 0.11: mehrere Hermes-Server -->
+    <string name="servers_title">Server</string>
+    <string name="servers_row_hint">%1$s, %2$d Server</string>
+    <string name="servers_add">Server hinzufügen</string>
+    <string name="servers_add_title">Server hinzufügen</string>
+    <string name="servers_add_note">Der neue Server startet mit ausgeschalteten Handy-Aktionen.</string>
+    <string name="servers_cancel">Abbrechen</string>
+    <string name="servers_active">Aktiv</string>
+    <string name="servers_make_active">Aktiv schalten</string>
+    <string name="servers_rename">Umbenennen</string>
+    <string name="servers_rename_hint">Name</string>
+    <string name="servers_save">Speichern</string>
+    <string name="servers_sign_out">Abmelden</string>
+    <string name="servers_sign_in">Anmelden</string>
+    <string name="servers_remove">Entfernen</string>
+    <string name="servers_signed_out">Abgemeldet</string>
+    <string name="servers_phone_actions">Handy-Aktionen erlaubt</string>
+    <string name="servers_phone_actions_warning">Dieser Server kann dann Timer, Wecker und Ähnliches auf diesem Handy stellen.</string>
+    <string name="servers_updates">Updates von diesem Server</string>
+    <string name="servers_updates_note">Nur ein Server kann die Update-Quelle sein.</string>
+    <string name="servers_remove_title">%1$s entfernen?</string>
+    <string name="servers_remove_body">Die Anmeldung und alles, was zu diesem Server gespeichert ist, wird von diesem Handy gelöscht.</string>
+    <string name="servers_remove_waiting">%1$d geplante oder nicht gesendete Nachrichten für diesen Server gehen verloren.</string>
+    <string name="servers_remove_confirm">Entfernen</string>
+    <string name="servers_sign_out_title">Von %1$s abmelden?</string>
+    <string name="servers_sign_out_body">Nachrichten, die auf diesen Server warten, gehen verloren.</string>
+    <string name="servers_limit_reached">Es lassen sich höchstens 5 Server einrichten.</string>
+    <string name="servers_already_added">Dieser Server mit diesem Benutzer ist schon eingerichtet.</string>
+    <string name="servers_switch_to">Zu %1$s wechseln</string>
+    <string name="servers_switcher_label">Server: %1$s</string>
+    <string name="servers_inbox_from">von %1$s</string>
+</resources>

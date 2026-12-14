@@ -4,13 +4,14 @@ import app.kiro.i18n.text
 import app.kiro.i18n.Lang
 import android.app.Application
 import app.kiro.actions.ActionEngine
+import app.kiro.actions.ActionHub
 import app.kiro.actions.AndroidActionNotifier
 import app.kiro.actions.AndroidPhone
-import app.kiro.actions.PrefsActionLedger
 import app.kiro.attach.AttachmentReader
 import app.kiro.car.CarConversation
 import app.kiro.data.KeystoreSecureBox
-import app.kiro.data.PersistentCookieJar
+import app.kiro.data.ServerIds
+import app.kiro.data.ServerInfo
 import app.kiro.data.SecureBox
 import app.kiro.data.Settings
 import app.kiro.lock.AppLock
@@ -19,8 +20,6 @@ import app.kiro.net.NetworkWatcher
 import app.kiro.net.SystemVpnState
 import app.kiro.net.addNetworkGuards
 import app.kiro.net.VpnState
-import app.kiro.outbox.EncryptedOutboxFiles
-import app.kiro.outbox.EncryptedOutboxStorage
 import app.kiro.protocol.uiText
 import app.kiro.protocol.verbatim
 import app.kiro.protocol.Outbox
@@ -30,8 +29,6 @@ import app.kiro.protocol.SchedulePolicy
 import app.kiro.protocol.ScheduledOutcome
 import app.kiro.protocol.ScheduledStore
 import app.kiro.schedule.AndroidScheduleBackend
-import app.kiro.schedule.EncryptedScheduledStorage
-import app.kiro.data.EncryptedSeenSessionStorage
 import app.kiro.schedule.MessageScheduler
 import app.kiro.schedule.ScheduleBackend
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -41,9 +38,9 @@ import kotlinx.coroutines.withContext
 import app.kiro.voice.TalkIntent
 import app.kiro.widget.KiroWidget
 import app.kiro.push.AndroidNotifier
-import app.kiro.push.FileInboxStorage
-import app.kiro.push.Inbox
-import app.kiro.push.PrefsPushState
+import app.kiro.push.NotificationFactory
+import app.kiro.push.NtfyEndpoint
+import app.kiro.push.PushHub
 import app.kiro.push.PushChannels
 import app.kiro.push.PushController
 import app.kiro.push.PushNotifier
@@ -143,6 +140,8 @@ data class LoginFailure(val message: String, val vpnRequired: Boolean = false, v
 
 /** Everything that exists only while signed in to one server. */
 class AppSession(
+    /** 0.11: the server this session belongs to (see [app.kiro.data.ServerIds]). */
+    val serverId: String,
     val baseUrl: String,
     val http: GatewayHttp,
     val client: GatewayClient,
@@ -175,11 +174,46 @@ class AppContainer(
     init {
         installAgents()
     }
-    val cookieJar = PersistentCookieJar(app.getSharedPreferences("kiro_session", android.content.Context.MODE_PRIVATE), box)
-    val okHttp: OkHttpClient = OkHttpClient.Builder()
-        .cookieJar(cookieJar)
-        // Before the cookie jar and before any socket: no clear text to a public address, and none over Tailscale without the VPN
-        // (see CleartextGuardInterceptor, VpnGuardInterceptor).
+    private val secureBox = box
+
+    // ---- 0.11: several servers. Everything that belongs to one server lives in its own [ServerData]; the members below that look like
+    // 0.10's single ones (cookieJar, inbox, outbox, ...) are those of the ACTIVE server. ----
+    private val serverData = HashMap<String, ServerData>()
+
+    /** What the phone stores for one server (opened on first use; the first server's files are those of 0.10). */
+    @Synchronized
+    fun dataOf(id: String): ServerData = serverData.getOrPut(id) { ServerData(id, app, secureBox, baseHttp) }
+
+    /** The id of the active server: the one whose agents, conversations and bell are on screen. */
+    val activeId: String get() = settings.activeId
+    private val activeData: ServerData get() = dataOf(activeId)
+    val cookieJar: app.kiro.data.PersistentCookieJar get() = activeData.cookieJar
+
+    /** The HTTP client of the active server (its own cookie jar; the pool and the guards are shared by all). */
+    val okHttp: OkHttpClient get() = activeData.okHttp
+
+    private val _servers = MutableStateFlow<List<ServerInfo>>(emptyList())
+
+    /** The servers as the servers screen and the quick switch show them. */
+    val servers: StateFlow<List<ServerInfo>> = _servers.asStateFlow()
+
+    private val _activeServer = MutableStateFlow(settings.activeId)
+
+    /** The id of the active server as a flow (the screens follow a switch). */
+    val activeServer: StateFlow<String> = _activeServer.asStateFlow()
+
+    private fun refreshServers() {
+        _servers.value = settings.serverIds().map { settings.serverInfo(it, signedIn = isSignedIn(it)) }
+        _activeServer.value = settings.activeId
+    }
+
+    /** The server has a login (for the active one: the session state, for the others: a valid cookie). */
+    private fun isSignedIn(id: String): Boolean =
+        if (id == activeId) _auth.value == AuthState.SignedIn else dataOf(id).cookieJar.hasSession() && settings.server(id).serverUrl.isNotBlank()
+
+    private val baseHttp: OkHttpClient = OkHttpClient.Builder()
+        // Before any socket: no clear text to a public address, and none over Tailscale without the VPN
+        // (see CleartextGuardInterceptor, VpnGuardInterceptor). The cookie jar is added per server ([ServerData.okHttp]).
         .addNetworkGuards(vpn)
         .connectTimeout(10, TimeUnit.SECONDS)
         .readTimeout(30, TimeUnit.SECONDS)
@@ -298,12 +332,17 @@ class AppContainer(
     )
 
     // ---- the home server's static side (0.7): updates and the "Heute" card, port 8766 next to the gateway ----
-    private val dist = DistHttp(okHttp.forDist())
-    private fun distBase() = DistEndpoint.base(settings.serverUrl)
+    private val dist = DistHttp(baseHttp.forDist())
+
+    /** The own update source (0.11): only the server with "Updates from this server" on; otherwise GitHub alone. */
+    private fun distBase() = DistEndpoint.base(settings.updatesServerUrl)
+
+    /** The "Heute" card comes from the same static side (port 8766): only while that server is the active one. */
+    private fun heuteBase() = if (settings.updatesServerId == activeId) DistEndpoint.base(settings.serverUrl) else null
 
     // The owner's own server first (port 8766, only when it answers); otherwise the GitHub release of the app (0.10).
     private val gitHub = GitHubReleases()
-    private val gitHubHttp = DistHttp(okHttp.forGitHub())
+    private val gitHubHttp = DistHttp(baseHttp.forGitHub())
     val updates = UpdateManager(
         scope = scope, http = { dist }, base = ::distBase, prefs = settings,
         inspector = AndroidApkInspector(app), installer = AndroidApkInstaller(app),
@@ -311,7 +350,7 @@ class AppContainer(
         github = gitHub, githubHttp = { gitHubHttp },
     )
     val heute = HeuteRepository(
-        scope = scope, http = { dist }, base = ::distBase,
+        scope = scope, http = { dist }, base = ::heuteBase,
         storage = EncryptedHeuteStorage(java.io.File(app.filesDir, "heute.bin"), box),
     )
 
@@ -323,49 +362,93 @@ class AppContainer(
 
     val media = MediaCache(app) { _session.value?.http }
 
-    // ---- push (0.3): ntfy stream, inbox, "Kiro ist fertig" ----
-    val pushState = PrefsPushState(app.getSharedPreferences("kiro_push", android.content.Context.MODE_PRIVATE))
-    private val inboxStorage = FileInboxStorage(java.io.File(app.filesDir, "inbox.json"))
-    val inbox = Inbox(inboxStorage)
+    // ---- push (0.3): ntfy stream, inbox, "Kiro ist fertig". 0.11: one stream and one inbox per server ----
+    val pushState get() = activeData.pushState
+    val inbox get() = activeData.inbox
+
     /** Kiro's replies as conversation notifications (0.9.3): what Android Auto reads aloud and lets the user answer by voice. */
     val car = CarConversation(app)
     val notifier: PushNotifier = AndroidNotifier(app, car)
 
-    // ---- phone actions (0.4): the `kiro-act` topic of the same stream ----
+    // ---- phone actions (0.4): the `kiro-act` topic of the same stream. 0.11: an engine, a ledger and a switch per server ----
 
     /** The app is on screen and not behind its own fingerprint lock: then Kiro's actions may run in front of the user. */
     val visibleToUser: Boolean get() = foreground && !lock.locked.value
-    val actions = ActionEngine(
-        enabled = { settings.actionsEnabled }, direct = { settings.actionsDirect },
-        ledger = PrefsActionLedger(app.getSharedPreferences("kiro_actions", android.content.Context.MODE_PRIVATE)),
-        inbox = inbox, notifier = AndroidActionNotifier(app), phone = AndroidPhone(app), visible = { visibleToUser },
-        // A locked phone approves nothing: the buttons of a notification want the unlock anyway, this is the second lock.
-        // The app's own fingerprint lock counts the same (also after its grace time in the background).
-        locked = { DeviceState.locked(app) || lock.needsUnlock() },
+    val actions = ActionHub(
+        scope = scope,
+        create = { id ->
+            ActionEngine(
+                enabled = { settings.server(id).actionsEnabled }, direct = { settings.actionsDirect },
+                ledger = dataOf(id).ledger,
+                inbox = dataOf(id).inbox, notifier = AndroidActionNotifier(app, id), phone = AndroidPhone(app), visible = { visibleToUser },
+                // A locked phone approves nothing: the buttons of a notification want the unlock anyway, this is the second lock.
+                // The app's own fingerprint lock counts the same (also after its grace time in the background).
+                locked = { DeviceState.locked(app) || lock.needsUnlock() },
+                // A server without the permission is not heard at all (0.11): no entry, no notification, only a line in the local log.
+                dropWhenDisabled = true,
+                onDropped = { android.util.Log.i("Kiro", "phone action from server $id dropped: phone actions are off for it") },
+            )
+        },
+        activeId = ::activeId,
     )
 
     // ---- offline queue (0.5): written messages wait here while there is no connection ----
-    private val outboxStorage = EncryptedOutboxStorage(java.io.File(app.filesDir, "outbox.bin"), box)
-    val outbox = Outbox(outboxStorage)
-    val outboxFiles = EncryptedOutboxFiles(java.io.File(app.filesDir, "outbox"), box, java.io.File(app.cacheDir, "outgoing"))
+    val outbox get() = activeData.outbox
+    val outboxFiles get() = activeData.outboxFiles
 
     // ---- scheduled messages (0.9.4): "Senden planen" on the send button; due ones move into the queue above ----
-    private val scheduledStorage = EncryptedScheduledStorage(java.io.File(app.filesDir, "scheduled.bin"), box)
-    val scheduled = ScheduledStore(scheduledStorage)
-
-    /** 0.9.5: the rows "Gespräche" has seen (metadata only), so a conversation the gateway stops listing stays in the list. */
-    private val seenSessions = EncryptedSeenSessionStorage(java.io.File(app.filesDir, "seen-sessions"), box)
+    val scheduled get() = activeData.scheduled
 
     /** The alarm and the WorkManager jobs; tests swap in a recorder. */
     var scheduleBackend: ScheduleBackend = AndroidScheduleBackend(app)
-    val scheduler = MessageScheduler(scheduled, outbox, outboxFiles, backend = { scheduleBackend })
+
+    private val schedulers = HashMap<String, MessageScheduler>()
+    private val armTimes = HashMap<String, Long?>()
+
+    /** There is ONE alarm: it points at the soonest message of any server. Each server's scheduler arms through this. */
+    private inner class ServerAlarm(private val id: String) : ScheduleBackend {
+        override fun canScheduleExact() = scheduleBackend.canScheduleExact()
+        override fun arm(atMs: Long?) {
+            val soonest = synchronized(armTimes) { armTimes[id] = atMs; armTimes.values.filterNotNull().minOrNull() }
+            scheduleBackend.arm(soonest)
+        }
+        override fun requestDelivery() = scheduleBackend.requestDelivery()
+    }
+
+    /** The scheduler of one server (its own list and queue; the messages of a server never move into another's queue). */
+    @Synchronized
+    fun schedulerOf(id: String): MessageScheduler = schedulers.getOrPut(id) {
+        val d = dataOf(id)
+        MessageScheduler(d.scheduled, d.outbox, d.outboxFiles, backend = { ServerAlarm(id) })
+    }
+
+    val scheduler: MessageScheduler get() = schedulerOf(activeId)
 
     /** One line per scheduled message that went out while the app was open ("Geplante Nachricht gesendet" / "… verspätet gesendet"). */
     private val _scheduledNotices = MutableSharedFlow<String>(extraBufferCapacity = 8)
     val scheduledNotices: SharedFlow<String> = _scheduledNotices.asSharedFlow()
     private var scheduledSentInPass = java.util.concurrent.atomic.AtomicInteger(0)
 
-    val push = PushController(app, settings, pushState, inbox, notifier, vpn, CoroutineScope(SupervisorJob() + Dispatchers.IO), actions = actions::handle)
+    private val pushScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+
+    /** The ntfy streams, one per server with push on that is signed in (identical streams are opened once). */
+    val push = PushHub(
+        scope = pushScope,
+        ids = { settings.serverIds() },
+        wanted = { id -> settings.server(id).pushEnabled && isSignedIn(id) },
+        streamKey = { id -> streamKeyOf(id) },
+        build = { id ->
+            val d = dataOf(id)
+            PushController(app, settings.server(id), d.pushState, d.inbox, notifier, vpn, pushScope, actions = { m -> actions.handle(m, id) })
+        },
+        activeId = ::activeId,
+    )
+
+    /** What a server's stream would read; two servers with the same value share one stream. Null: nothing to read. */
+    private fun streamKeyOf(id: String): String? {
+        val s = settings.server(id)
+        return NtfyEndpoint.streamUrl(s.serverUrl, s.ntfyUrl, s.pushPort, PushController.topicsOf(s))?.toString()
+    }
 
     /** Watches the running turns while the app is in the background; only with push switched on (the service keeps the process alive). */
     val turns = TurnTracker(
@@ -385,7 +468,7 @@ class AppContainer(
     var pushStopper: () -> Unit = { PushService.stop(app) }
 
     /** Push runs only while signed in and switched on: after a sign-out the phone no longer shows anything from Kiro. */
-    val pushWanted: Boolean get() = settings.pushEnabled && _auth.value == AuthState.SignedIn
+    val pushWanted: Boolean get() = settings.serverIds().any { settings.server(it).pushEnabled && isSignedIn(it) }
 
     private var stopJob: Job? = null
     private var watchJob: Job? = null
@@ -409,19 +492,9 @@ class AppContainer(
             runCatching { TalkIntent.publishShortcut(app) }
             runCatching { KiroWidget.refresh(app) }
         }
-        // The inbox file is read off the main thread; messages that arrive before that stay (see Inbox.load).
-        scope.launch(Dispatchers.IO) {
-            inbox.load(inboxStorage.load())
-            // The widget shows only the number of unread messages; it follows the inbox, there is no timer.
-            // Started after the load, so the start-up 0 never replaces the real count on the home screen.
-            inbox.unread.collect { n -> KiroWidget.refresh(app, n) }
-        }
-        scope.launch(Dispatchers.IO) { outbox.load(outboxStorage.load()) }
-        // Scheduled messages: read, then look at once whether one came due while the app was not running (a lost alarm, a reboot).
-        scope.launch(Dispatchers.IO) {
-            scheduled.load(scheduledStorage.load())
-            withContext(Dispatchers.Main) { runCatching { scheduleTick(waitMs = 0, deliver = false) } }
-        }
+        NotificationFactory.activeServer = { activeId }
+        // The stored lists of every server are read off the main thread; what arrives before that stays (see Inbox.load).
+        for (id in settings.serverIds()) loadServer(id)
         updates.cleanup()
         heute.loadSaved()
         speechModels.refresh()
@@ -444,24 +517,45 @@ class AppContainer(
         } else {
             _auth.value = AuthState.SignedOut()
         }
+        refreshServers()
+    }
+
+    private var widgetJob: Job? = null
+
+    /** The widget shows the unread messages of the active server's inbox. */
+    private fun followWidget() {
+        widgetJob?.cancel()
+        widgetJob = scope.launch(Dispatchers.IO) { activeData.inbox.unread.collect { n -> KiroWidget.refresh(app, n) } }
+    }
+
+    private fun loadServer(id: String) {
+        dataOf(id).load(
+            scope,
+            // The widget follows the inbox once it is loaded, so the start-up 0 never replaces the real count on the home screen.
+            afterInbox = { if (id == activeId) followWidget() },
+            // Scheduled messages: read, then look at once whether one came due while the app was not running (a lost alarm, a reboot).
+            afterScheduled = { withContext(Dispatchers.Main) { runCatching { scheduleTick(waitMs = 0, deliver = false) } } },
+        )
     }
 
     private fun openSession(url: String) {
         _session.value?.let { closeSession(it) }
         installAgents()
-        val http = GatewayHttp(url, okHttp)
+        val id = activeId
+        val d = dataOf(id)
+        val http = GatewayHttp(url, d.okHttp)
         // Own scope per sign-in, so signing out cancels every collector that belongs to it.
         val sessionScope = CoroutineScope(SupervisorJob(scope.coroutineContext[Job]) + Dispatchers.Main.immediate)
         val client = GatewayClient({ WsLink.open(http) }, sessionScope)
         val api = GatewayApi(client, BuildConfig.VERSION_NAME)
         val hub = ChatHub(
-            api, client.events, client.state, sessionScope, settings,
-            outbox = outbox, outboxFiles = outboxFiles, restoreFile = outboxFiles::restore, onQueueSent = ::queueSent,
-            scheduled = scheduled, onDelivered = ::queuedDelivered, seen = seenSessions,
+            api, client.events, client.state, sessionScope, settings.server(id),
+            outbox = d.outbox, outboxFiles = d.outboxFiles, restoreFile = d.outboxFiles::restore, onQueueSent = ::queueSent,
+            scheduled = d.scheduled, onDelivered = { m -> queuedDelivered(id, m) }, seen = d.seenSessions, draftStore = d.drafts,
         )
         val restart = RestartTracker(sessionScope, client.state, ServerRestarter { http.restartGateway() })
         val update = HermesUpdateTracker(sessionScope, HttpHermesUpdate(http))
-        val s = AppSession(url, http, client, api, hub, sessionScope, restart, update)
+        val s = AppSession(id, url, http, client, api, hub, sessionScope, restart, update)
         _session.value = s
         hub.bell.setForeground(foreground)
         hub.start()
@@ -553,8 +647,11 @@ class AppContainer(
             if (settings.serverUrl != url) settings.agentsCache = null
             settings.serverUrl = url
             settings.username = user.trim()
+            settings.serverIds() // a first sign-in makes this server number 1 (see Settings.serverIds)
             openSession(url)
             _auth.value = AuthState.SignedIn
+            refreshServers()
+            if (dataOf(activeId).inbox.items.value.isEmpty()) loadServer(activeId)
             if (pushWanted) pushStarter()
             wake.refresh()
             null
@@ -589,20 +686,165 @@ class AppContainer(
 
     fun logout() {
         val s = _session.value
+        val id = activeId
         scope.launch {
             runCatching { s?.http?.logout() }
             signOutLocal(null)
-            clearPush()
-            clearOutbox()
+            clearPush(id)
+            clearOutbox(id)
         }
     }
 
     /** Explicit sign-out: the queued messages and their files go with it (an expired session keeps them for the same account). */
-    private fun clearOutbox() {
-        outbox.clear()
-        runCatching { scheduler.clearAll() } // the planned messages are the old account's as well; the alarm goes with them
-        scope.launch(Dispatchers.IO) { runCatching { outboxFiles.deleteAll() } }
-        scope.launch(Dispatchers.IO) { runCatching { seenSessions.clearAll() } } // the remembered conversation titles are the old account's too
+    private fun clearOutbox(id: String = activeId) {
+        val d = dataOf(id)
+        d.outbox.clear()
+        runCatching { schedulerOf(id).clearAll() } // the planned messages are the old account's as well; the alarm goes with them
+        scope.launch(Dispatchers.IO) { runCatching { d.outboxFiles.deleteAll() } }
+        scope.launch(Dispatchers.IO) { runCatching { d.seenSessions.clearAll() } } // the remembered conversation titles are the old account's too
+    }
+
+    // ---- 0.11: the servers screen ----
+
+    /** The server's own name; blank = the host name again. */
+    fun renameServer(id: String, label: String) {
+        if (id !in settings.serverIds()) return
+        val s = settings.server(id)
+        if (label.isBlank()) { app.getSharedPreferences("kiro_settings", android.content.Context.MODE_PRIVATE).edit().remove(ServerIds.key("server_label", id)).apply() }
+        else s.label = label
+        refreshServers()
+    }
+
+    /** "Phone actions allowed" of one server. */
+    fun setPhoneActions(id: String, on: Boolean) {
+        if (id !in settings.serverIds()) return
+        settings.server(id).actionsEnabled = on
+        refreshServers()
+    }
+
+    /** "Updates from this server": the own update source of the home server; at most one server has it. */
+    fun setUpdatesFrom(id: String, on: Boolean) {
+        if (id !in settings.serverIds()) return
+        settings.setUpdatesFrom(id, on)
+        refreshServers()
+        heute.clear()
+        if (_auth.value == AuthState.SignedIn) heute.refresh()
+    }
+
+    /** How many messages would be lost by removing the server: the planned and the unsent ones. */
+    fun waitingFor(id: String): Int = dataOf(id).waitingCount()
+
+    /**
+     * Makes [id] the active server: the connection to the old one is closed, the new one is opened, and the screens show the new one's
+     * agents and its last conversation. Nothing is signed out; both keep their data. False when there is no such server.
+     */
+    fun switchServer(id: String): Boolean {
+        if (id == activeId || id !in settings.serverIds()) return false
+        leaveActive()
+        settings.setActive(id)
+        enterActive()
+        return true
+    }
+
+    /** The active server is left (not signed out): its connection and everything that belongs to the open session go. */
+    private fun leaveActive() {
+        _session.value?.let { closeSession(it) }
+        _session.value = null
+        clearCaches()
+        wakeTester.stop()
+        heute.clear()
+        runCatching { car.markAllRead() } // announcements of the old server's chats must not be answered into the new one
+    }
+
+    /** The (new) active server is entered: its agents, its login (or the sign-in screen), its connection. */
+    private fun enterActive() {
+        installAgents()
+        if (cookieJar.hasSession() && settings.serverUrl.isNotBlank()) {
+            _auth.value = AuthState.SignedIn
+            openSession(settings.serverUrl)
+            scope.launch { verifySession() }
+            heute.refresh()
+        } else {
+            _auth.value = AuthState.SignedOut()
+        }
+        refreshServers()
+        followWidget()
+        runCatching { push.activeChanged() }
+        runCatching { wake.refresh() }
+        if (pushWanted) runCatching { pushStarter() }
+    }
+
+    /**
+     * Sets up another server and makes it the active one. Null on success; the login failure otherwise (and nothing is stored). The
+     * new server starts with "Phone actions allowed" off and without the own update source.
+     */
+    suspend fun addServer(urlInput: String, user: String, password: String): LoginFailure? {
+        if (settings.serverIds().size >= ServerIds.MAX) return LoginFailure(Lang.s(R.string.servers_limit_reached))
+        val url = Settings.normalizeServerUrl(urlInput) ?: return LoginFailure(Lang.s(R.string.container_bad_server_address))
+        if (user.isBlank() || password.isEmpty()) return LoginFailure(Lang.s(R.string.container_enter_credentials))
+        if (settings.serverIds().any { settings.server(it).serverUrl == url && settings.server(it).username == user.trim() }) {
+            return LoginFailure(Lang.s(R.string.servers_already_added))
+        }
+        clearTextFailure(url)?.let { return it }
+        val id = settings.nextServerId()
+        val d = dataOf(id)
+        d.cookieJar.clear()
+        return try {
+            GatewayHttp(url, d.okHttp).login(user.trim(), password)
+            leaveActive()
+            settings.addServer(id, url, user.trim())
+            settings.setActive(id)
+            loadServer(id)
+            enterActive()
+            null
+        } catch (e: AuthException) {
+            d.cookieJar.clear()
+            LoginFailure(e.uiText(verbatim(Lang.s(R.string.container_login_failed))).text())
+        } catch (e: ServerUnreachableException) {
+            d.cookieJar.clear()
+            LoginFailure(e.uiText(verbatim(Lang.s(R.string.container_server_unreachable))).text(), vpnRequired = e.isVpnRequired())
+        }
+    }
+
+    /** "Sign out" of one server: login, queue, planned messages, inbox and push state of that server go; the server stays in the list. */
+    fun signOutServer(id: String) {
+        if (id !in settings.serverIds()) return
+        if (id == activeId) { logout(); return }
+        runCatching { schedulerOf(id).clearAll() }
+        dataOf(id).wipeData(scope)
+        runCatching { push.drop(id) }
+        runCatching { actions.clear(id) }
+        refreshServers()
+        if (!pushWanted) runCatching { pushStopper() }
+    }
+
+    /**
+     * "Remove": everything of the server is deleted from the phone (login, caches, planned and unsent messages, inbox, push cursor, ledger);
+     * its stream is closed. Another server is untouched. Removing the active server switches to the next one; removing the last one leads to the setup.
+     */
+    fun removeServer(id: String): Boolean {
+        if (id !in settings.serverIds()) return false
+        val wasActive = id == activeId
+        if (wasActive) leaveActive()
+        runCatching { schedulerOf(id).clearAll() }
+        settings.removeServer(id)
+        runCatching { push.drop(id) }
+        runCatching { actions.remove(id) }
+        val d = dataOf(id)
+        d.forget()
+        synchronized(this) { serverData.remove(id); schedulers.remove(id) }
+        synchronized(armTimes) { armTimes.remove(id) }
+        if (wasActive) {
+            if (settings.serverIds().isEmpty()) {
+                installAgents()
+                _auth.value = AuthState.SignedOut()
+                refreshServers()
+                followWidget()
+                runCatching { wake.refresh() }
+            } else enterActive()
+        } else refreshServers()
+        if (!pushWanted) runCatching { pushStopper() }
+        return true
     }
 
     /** The offline queue sent [n] messages; a notice only when nobody was looking at the app. Scheduled ones have their own notice. */
@@ -612,51 +854,69 @@ class AppContainer(
     }
 
     /**
-     * A queued message went out. One that came from the schedule is recorded ("Zuletzt gesendet"), marked late when it was more than
-     * [SchedulePolicy.LATE_AFTER_MS] after its time, and said: as a line in the open app, as a notification when nobody is looking.
+     * A queued message of server [id] went out. One that came from the schedule is recorded ("Zuletzt gesendet"), marked late when it was more
+     * than [SchedulePolicy.LATE_AFTER_MS] after its time, and said: as a line in the open app, as a notification when nobody is looking.
      */
-    private fun queuedDelivered(m: QueuedMessage) {
+    private fun queuedDelivered(id: String, m: QueuedMessage) {
         val due = m.scheduledForMs ?: return
         val now = System.currentTimeMillis()
         val late = SchedulePolicy.isLate(due, now)
         scheduledSentInPass.incrementAndGet()
-        scheduled.recordSent(ScheduledOutcome(m.id, m.profile, m.sessionId, m.text.take(80), due, now, late))
+        dataOf(id).scheduled.recordSent(ScheduledOutcome(m.id, m.profile, m.sessionId, m.text.take(80), due, now, late))
         if (foreground) _scheduledNotices.tryEmit(ScheduleText.sentNote(due, now, late).text())
-        else runCatching { notifier.scheduledSent(m.profile, due, now, late) }
+        else runCatching { notifier.scheduledSentFor(id, m.profile, due, now, late) }
     }
 
     // ---- scheduled messages: what an alarm, the safety net, a reboot or the app start does ----
 
     /**
-     * Moves what is due into the queue, points the alarm at the next message, and delivers what came due: the receiver of the alarm
-     * waits [waitMs] for the connection here, then hands over to the delivery worker. True when nothing is left to deliver.
+     * Moves what is due into the queue (of every server: a message always stays with the server it was written for), points the alarm at
+     * the next message, and delivers what came due: the receiver of the alarm waits [waitMs] for the connection here, then hands over
+     * to the delivery worker. True when nothing is left to deliver.
      */
     suspend fun scheduleTick(waitMs: Long, deliver: Boolean = true): Boolean {
-        withTimeoutOrNull(LOAD_WAIT_MS) { scheduled.loaded.first { it } }
-        if (!scheduled.loaded.value) return false
-        val moved = scheduler.fireDue()
-        if (moved.isNotEmpty() || scheduled.items.value.isNotEmpty()) scheduler.rearm()
+        val ids = settings.serverIds()
+        withTimeoutOrNull(LOAD_WAIT_MS) { ids.forEach { dataOf(it).scheduled.loaded.first { it } } }
+        if (ids.any { !dataOf(it).scheduled.loaded.value }) return false
+        for (id in ids) {
+            val sched = schedulerOf(id)
+            val moved = sched.fireDue()
+            if (moved.isNotEmpty() || dataOf(id).scheduled.items.value.isNotEmpty()) sched.rearm()
+        }
         // The app start and "app comes to the front" only move: the open app's own queue sends by itself as soon as it is connected.
         if (!deliver) return true
-        withContext(Dispatchers.IO) { outbox.awaitLoaded(LOAD_WAIT_MS) }
-        if (!scheduler.hasUndelivered()) return true
-        val done = deliverScheduled(waitMs)
-        if (!done) scheduleBackend.requestDelivery()
-        return done
+        return deliverScheduled(waitMs, requestLater = true)
     }
 
     /**
-     * Gets the scheduled messages that are in the queue to the gateway: holds the connection, waits up to [waitMs] for it, hands the queue
-     * over. False while something is still on its way (the caller tries again later); true when nothing is left that could go out now.
-     * What cannot go out at all (not signed in, refused by the server) is said as a notification: nothing is lost silently.
+     * Gets the scheduled messages that are in the queues to their gateways: for the active server over its open connection (held, waited
+     * for up to [waitMs]), for every other server over a short connection of its own. False while something is still on its way (the caller
+     * tries again later); true when nothing is left that could go out now. What cannot go out at all (not signed in, refused by the
+     * server) is said as a notification: nothing is lost silently.
      */
-    suspend fun deliverScheduled(waitMs: Long): Boolean {
-        withContext(Dispatchers.IO) { outbox.awaitLoaded(LOAD_WAIT_MS) }
-        if (!scheduler.hasUndelivered()) return true
+    suspend fun deliverScheduled(waitMs: Long, requestLater: Boolean = false): Boolean {
+        val ids = settings.serverIds()
+        withContext(Dispatchers.IO) { ids.forEach { dataOf(it).outbox.awaitLoaded(LOAD_WAIT_MS) } }
+        var done = true
+        // The active server first: its connection is the one that is open anyway.
+        for (id in ids.sortedBy { if (it == activeId) 0 else 1 }) {
+            if (!schedulerOf(id).hasUndelivered()) continue
+            if (!deliverScheduledFor(id, waitMs)) done = false
+        }
+        if (!done && requestLater) scheduleBackend.requestDelivery()
+        return done
+    }
+
+    private suspend fun deliverScheduledFor(id: String, waitMs: Long): Boolean =
+        if (id == activeId) deliverViaSession(id, waitMs) else deliverViaShortConnection(id, waitMs)
+
+    private suspend fun deliverViaSession(id: String, waitMs: Long): Boolean {
+        val d = dataOf(id)
+        val sched = schedulerOf(id)
         val s = _session.value
         if (_auth.value is AuthState.Checking) return false // not decided yet: the caller tries again
         if (s == null || _auth.value != AuthState.SignedIn) {
-            reportStuck(signedIn = false)
+            reportStuck(id, signedIn = false)
             return true // only a new sign-in helps; the messages wait in the queue and go out then
         }
         gatewayHold.hold()
@@ -664,19 +924,61 @@ class AppContainer(
             withTimeoutOrNull(waitMs) {
                 s.client.state.first { it is ConnectionState.Connected }
                 s.hub.controllers.values.forEach { it.kickOutbox() }
-                outbox.items.first { !scheduler.hasUndelivered() }
+                d.outbox.items.first { !sched.hasUndelivered() }
             }
         } finally {
             gatewayHold.release()
         }
-        return if (scheduler.hasUndelivered()) false else reportStuck()
+        return if (sched.hasUndelivered()) false else reportStuck(id)
+    }
+
+    /**
+     * 0.11: the queue of a server that is not the active one. A connection to THAT server is opened just for this (its own cookies, its own
+     * queue), the queue is handed over, and the connection is closed again. Never another server's: the hub here is built from this
+     * server's data only.
+     */
+    private suspend fun deliverViaShortConnection(id: String, waitMs: Long): Boolean {
+        val d = dataOf(id)
+        val sched = schedulerOf(id)
+        val url = settings.server(id).serverUrl
+        if (url.isBlank() || !d.cookieJar.hasSession()) {
+            reportStuck(id, signedIn = false)
+            return true
+        }
+        val sc = CoroutineScope(SupervisorJob(scope.coroutineContext[Job]) + Dispatchers.Main.immediate)
+        val http = GatewayHttp(url, d.okHttp)
+        val client = GatewayClient({ WsLink.open(http) }, sc)
+        val api = GatewayApi(client, BuildConfig.VERSION_NAME)
+        val profiles = d.outbox.items.value.map { it.profile }.distinct()
+        val hub = ChatHub(
+            api, client.events, client.state, sc, settings.server(id),
+            outbox = d.outbox, outboxFiles = d.outboxFiles, restoreFile = d.outboxFiles::restore, onQueueSent = ::queueSent,
+            scheduled = d.scheduled, onDelivered = { m -> queuedDelivered(id, m) }, seen = d.seenSessions, profiles = profiles, draftStore = d.drafts,
+        )
+        var authFailed = false
+        try {
+            hub.controllers.values.forEach { it.attach() }
+            client.start()
+            withTimeoutOrNull(waitMs) {
+                val st = client.state.first { it is ConnectionState.Connected || it is ConnectionState.AuthRequired }
+                if (st is ConnectionState.AuthRequired) { authFailed = true; return@withTimeoutOrNull }
+                hub.controllers.values.forEach { it.kickOutbox() }
+                d.outbox.items.first { !sched.hasUndelivered() }
+            }
+        } finally {
+            client.stop()
+            hub.reset()
+            sc.cancel()
+        }
+        if (authFailed) { reportStuck(id, signedIn = false); return true }
+        return if (sched.hasUndelivered()) false else reportStuck(id)
     }
 
     /** Messages of the schedule that the server refused (they keep their error text in the queue): said once as a notification. Always true: nothing more to do. */
-    private fun reportStuck(signedIn: Boolean = true): Boolean {
-        outbox.items.value.filter { it.scheduledForMs != null && (it.error != null || !signedIn) }.forEach { m ->
+    private fun reportStuck(id: String, signedIn: Boolean = true): Boolean {
+        dataOf(id).outbox.items.value.filter { it.scheduledForMs != null && (it.error != null || !signedIn) }.forEach { m ->
             val why = if (!signedIn) Lang.s(R.string.container_sched_not_signed_in) else (m.error ?: Lang.s(R.string.container_send_failed))
-            runCatching { notifier.scheduledStuck(m.profile, m.id, Lang.s(R.string.container_sched_waits, why)) }
+            runCatching { notifier.scheduledStuckFor(id, m.profile, m.id, Lang.s(R.string.container_sched_waits, why)) }
         }
         return true
     }
@@ -686,14 +988,14 @@ class AppContainer(
      * the service, drop the inbox, the cursor and every notification already posted. Back on the login screen no
      * further message shows up.
      */
-    private fun clearPush() {
-        runCatching { push.stop() }
-        runCatching { pushStopper() }
+    private fun clearPush(id: String) {
+        runCatching { push.drop(id) }
+        if (!pushWanted) runCatching { pushStopper() } // another server with push on keeps the service
         runCatching { androidx.core.app.NotificationManagerCompat.from(app).cancelAll() }
-        inbox.clear()
-        runCatching { actions.clear() }
+        dataOf(id).inbox.clear()
+        runCatching { actions.clear(id) }
         runCatching { car.log.clearAll() }
-        scope.launch(Dispatchers.IO) { runCatching { pushState.reset() } }
+        scope.launch(Dispatchers.IO) { runCatching { dataOf(id).pushState.reset() } }
     }
 
     private fun signOutLocal(message: String?) {
@@ -704,6 +1006,7 @@ class AppContainer(
         wakeTester.stop()
         heute.clear() // calendar and tasks are not for the login screen, nor for the next account
         _auth.value = AuthState.SignedOut(message)
+        refreshServers()
         wake.refresh() // nobody signed in: "Hey Kiro" goes quiet and the microphone service ends
     }
 
@@ -765,9 +1068,11 @@ class AppContainer(
      * short and sayable. The turn is watched like one that was running when the app left, so Kiro's answer comes back as the next
      * message of the same notification. Whatever goes wrong is said as a message in that conversation, never dropped silently.
      */
-    suspend fun replyFromNotification(profile: String, sessionId: String?, text: String): Boolean {
+    suspend fun replyFromNotification(profile: String, sessionId: String?, text: String, server: String? = null): Boolean {
         val clean = text.trim()
         if (clean.isEmpty()) return false
+        // 0.11: the notification names its server; the answer goes there, never to the one that happens to be active.
+        if (server != null && server != activeId && !switchServer(server)) return false
         val s = _session.value
         if (s == null || _auth.value != AuthState.SignedIn) {
             car.failed(profile, sessionId, Lang.s(R.string.container_car_not_signed_in))

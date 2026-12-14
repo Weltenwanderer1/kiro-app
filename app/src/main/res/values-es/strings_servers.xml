@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- 0.11: varios servidores Hermes -->
+    <string name="servers_title">Servidores</string>
+    <string name="servers_row_hint">%1$s, %2$d servidores</string>
+    <string name="servers_add">Añadir servidor</string>
+    <string name="servers_add_title">Añadir un servidor</string>
+    <string name="servers_add_note">El servidor nuevo empieza con las acciones del móvil desactivadas.</string>
+    <string name="servers_cancel">Cancelar</string>
+    <string name="servers_active">Activo</string>
+    <string name="servers_make_active">Activar</string>
+    <string name="servers_rename">Cambiar nombre</string>
+    <string name="servers_rename_hint">Nombre</string>
+    <string name="servers_save">Guardar</string>
+    <string name="servers_sign_out">Cerrar sesión</string>
+    <string name="servers_sign_in">Iniciar sesión</string>
+    <string name="servers_remove">Quitar</string>
+    <string name="servers_signed_out">Sesión cerrada</string>
+    <string name="servers_phone_actions">Acciones del móvil permitidas</string>
+    <string name="servers_phone_actions_warning">Este servidor podrá entonces poner temporizadores, alarmas y cosas similares en este móvil.</string>
+    <string name="servers_updates">Actualizaciones de este servidor</string>
+    <string name="servers_updates_note">Solo un servidor puede ser la fuente de actualizaciones.</string>
+    <string name="servers_remove_title">¿Quitar %1$s?</string>
+    <string name="servers_remove_body">El inicio de sesión y todo lo guardado de este servidor se borrarán de este móvil.</string>
+    <string name="servers_remove_waiting">Se perderán %1$d mensajes programados o sin enviar para este servidor.</string>
+    <string name="servers_remove_confirm">Quitar</string>
+    <string name="servers_sign_out_title">¿Cerrar sesión en %1$s?</string>
+    <string name="servers_sign_out_body">Los mensajes que esperan a este servidor se perderán.</string>
+    <string name="servers_limit_reached">Se pueden configurar como máximo 5 servidores.</string>
+    <string name="servers_already_added">Este servidor con este usuario ya está configurado.</string>
+    <string name="servers_switch_to">Cambiar a %1$s</string>
+    <string name="servers_switcher_label">Servidor: %1$s</string>
+    <string name="servers_inbox_from">de %1$s</string>
+</resources>

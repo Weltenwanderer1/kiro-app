@@ -295,6 +295,8 @@ fun SettingsSheet(
     liveModel: LiveModelSettingsUi? = null,
     scheduled: ScheduledSettingsUi? = null,
     agents: AgentSettingsUi? = null,
+    /** 0.11: the "Servers" entry at the top: the active server's name and a tap that opens the servers screen. */
+    servers: ServersEntry? = null,
 ) {
     var confirm by remember { mutableStateOf(false) }
     var licenses by remember { mutableStateOf(false) }
@@ -302,6 +304,17 @@ fun SettingsSheet(
     ModalBottomSheet(onDismissRequest = onDismiss, containerColor = KiroColors.Ground) {
         Column(Modifier.verticalScroll(rememberScrollState()).padding(horizontal = 20.dp).padding(bottom = 28.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Text(stringResource(R.string.settings_title), style = MaterialTheme.typography.titleMedium)
+            if (servers != null) {
+                Row(Modifier.fillMaxWidth().clickable(onClick = servers.onOpen).padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f)) {
+                        Text(stringResource(R.string.servers_title))
+                        Text(
+                            if (servers.count > 1) stringResource(R.string.servers_row_hint, servers.activeLabel, servers.count) else servers.activeLabel,
+                            color = KiroColors.TextDim, style = MaterialTheme.typography.labelMedium,
+                        )
+                    }
+                }
+            }
             InfoRow(stringResource(R.string.settings_server), serverUrl)
             InfoRow(stringResource(R.string.settings_user), username.ifBlank { "–" })
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -697,3 +710,6 @@ fun LanguageSetting() {
     }
     KiroDivider()
 }
+
+/** The "Servers" row of the settings (0.11). */
+data class ServersEntry(val activeLabel: String, val count: Int, val onOpen: () -> Unit)

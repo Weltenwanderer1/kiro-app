@@ -7,7 +7,7 @@ import android.net.ConnectivityManager
 import android.net.Network
 import android.net.NetworkCapabilities
 import android.net.NetworkRequest
-import app.kiro.data.Settings
+import app.kiro.data.ServerScope
 import app.kiro.net.NetworkWatcher
 import app.kiro.net.addNetworkGuards
 import app.kiro.net.VpnState
@@ -22,7 +22,7 @@ import java.util.concurrent.TimeUnit
  */
 class PushController(
     context: Context,
-    private val settings: Settings,
+    private val server: ServerScope,
     val state: PushState,
     inbox: Inbox,
     notifier: PushNotifier,
@@ -32,11 +32,11 @@ class PushController(
     actions: (NtfyMessage) -> Unit = {},
     client: OkHttpClient = defaultClient(vpn),
 ) {
-    private val processor = PushProcessor(state, inbox, notifier, actions = actions, actionTopic = { settings.pushActionTopic })
+    private val processor = PushProcessor(state, inbox, notifier, actions = actions, actionTopic = { server.pushActionTopic }, server = server.id)
     private val stream = NtfyStream(
         client = client,
         urlFor = { cursor ->
-            NtfyEndpoint.streamUrl(settings.serverUrl, settings.ntfyUrl, settings.pushPort, listOf(settings.pushTopic, settings.pushActionTopic).filter { it.isNotEmpty() }.distinct(), cursor)
+            NtfyEndpoint.streamUrl(server.serverUrl, server.ntfyUrl, server.pushPort, topicsOf(server), cursor)
         },
         state = state,
         scope = scope,
@@ -71,6 +71,9 @@ class PushController(
     }
 
     companion object {
+        /** The topics one server's stream reads: reports and phone actions, the ones that are set. */
+        fun topicsOf(s: ServerScope): List<String> = listOf(s.pushTopic, s.pushActionTopic).filter { it.isNotEmpty() }.distinct()
+
         /** The same clear-text rules as the gateway client and no cookie jar: the topic is anonymous. */
         fun defaultClient(vpn: VpnState): OkHttpClient = OkHttpClient.Builder()
             .addNetworkGuards(vpn)

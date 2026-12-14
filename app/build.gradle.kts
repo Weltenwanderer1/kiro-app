@@ -64,8 +64,8 @@ android {
         applicationId = "app.kiro"
         minSdk = 31
         targetSdk = 36
-        versionCode = 1000
-        versionName = "0.10.0"
+        versionCode = 1100
+        versionName = "0.11.0"
         // The keyword spotter ships for 64-bit ARM only (every phone of the last years); nothing else has native code.
         ndk { abiFilters += "arm64-v8a" }
     }

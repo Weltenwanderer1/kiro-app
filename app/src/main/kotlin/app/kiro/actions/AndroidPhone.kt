@@ -117,6 +117,7 @@ class ActionReceiver : BroadcastReceiver() {
                 ACTION_DECLINE -> container.actions.decline(
                     intent.getStringExtra(EXTRA_INBOX_ID).orEmpty(),
                     intent.getStringExtra(EXTRA_RAW).orEmpty(),
+                    server = intent.getStringExtra(EXTRA_SERVER),
                 )
                 ACTION_DND_END -> AndroidPhone(context.applicationContext).setDnd(false, null)
             }
@@ -130,5 +131,6 @@ class ActionReceiver : BroadcastReceiver() {
         const val ACTION_DND_END = "app.kiro.action.DND_END"
         const val EXTRA_INBOX_ID = "app.kiro.INBOX_ID"
         const val EXTRA_RAW = "app.kiro.ACTION_RAW"
+        const val EXTRA_SERVER = "app.kiro.SERVER"
     }
 }

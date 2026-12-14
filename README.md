@@ -17,6 +17,7 @@ Kiro is a native Android app (Kotlin, Jetpack Compose) for chatting and talking 
 - **Tool approvals and clarifying questions** as interactive cards.
 - **Privacy first:** biometric app lock, HTTPS everywhere, plain HTTP only to private addresses (Tailscale, your home network), no analytics, no trackers.
 - **Your agents, from your server.** The agent list is your Hermes profiles; the assistant's display name is a setting.
+- **Several Hermes servers** (up to 5, one active at a time, switched like mail accounts): each server keeps its own login, agents, conversations, bell, scheduled messages, offline queue, push, action log and live model. A new server starts with phone actions off; scheduled messages always go to the server they were written for. See [Servers](#servers).
 - **In-app updater** from GitHub Releases (or your own server), with SHA-256 and signing certificate checks.
 
 ## Requirements
@@ -58,6 +59,12 @@ On a fresh install Kiro shows the setup screen:
 - **Test connection** checks the address and, if you filled in the login, the sign-in as well, and tells you plainly what is wrong: nothing answers, it is not a Hermes server, Hermes is too old, the server offers no password sign-in, wrong username or password, or the address would need plain HTTP to a public host.
 
 Then press **Sign in**. The agent list comes from the server's profiles; the last list is kept for offline use. The default profile is shown as "Kiro" (rename it under Settings, Agents; the "Hey Kiro" wake word stays). Three profile names have a fixed look from earlier versions (`default`, `willie`, `batman`); every other agent gets its name and description from the server, a colour from a fixed palette and its first letter as avatar.
+
+### Servers
+
+Settings, **Servers** lists the servers (name, address, user, whether you are signed in). **Add server** runs the same setup with a connection test; the new server becomes active. With two or more servers the name of the active one shows on the home screen: tap it to switch. Per server you can rename it, sign out, remove it, allow or forbid **phone actions**, and choose whether it is the source for **updates from this server** (only one). Removing a server deletes its login and everything stored for it from the phone; messages that still wait for it are counted in the confirmation.
+
+What is kept separately per server: cookies (`kiro_session`, `kiro_session-<n>`), agent list and selected agent, last conversations, inbox/bell (`inbox.json`, `inbox-<n>.json`), scheduled messages (`scheduled.bin`, `scheduled-<n>.bin`), offline queue and its files (`outbox.bin`, `outbox-<n>.bin`, folder `outbox`, `outbox-<n>`), seen titles (`seen-sessions`, `seen-sessions-<n>`), push settings and cursor, action log, and live model. Server 1 keeps the names 0.10 used, so an upgrade moves nothing. Only one live connection is open at a time (plus the push streams); scheduled messages of another server go out over a short connection to that server. Notifications name their server internally and open it on tap; lock-screen text stays the fixed sentences.
 
 ### 5. Optional: push notifications with ntfy
 

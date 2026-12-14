@@ -3,7 +3,7 @@ package app.kiro
 import app.kiro.i18n.text
 import app.kiro.attach.DraftAttachment
 import app.kiro.done.DoneBell
-import app.kiro.data.Settings
+import app.kiro.protocol.LiveModelChoice
 import app.kiro.protocol.ChatBackend
 import app.kiro.protocol.ChatController
 import app.kiro.protocol.ConnectionState
@@ -36,13 +36,20 @@ import kotlinx.coroutines.withTimeoutOrNull
 /** Message the user is composing for one contact (text + staged attachments); survives rotation and share intents. */
 data class Draft(val text: String = "", val attachments: List<DraftAttachment> = emptyList())
 
+/** What the hub reads and writes about its server (0.11: per server; [app.kiro.data.ServerScope] is the real one). */
+interface ChatHubPrefs {
+    fun lastSession(profile: String): String?
+    fun setLastSession(profile: String, sessionId: String?)
+    fun liveChoice(): LiveModelChoice
+}
+
 /** Everything per contact: the conversation controller, the composer draft, the session list. */
 class ChatHub(
     private val backend: ChatBackend,
     private val events: Flow<IncomingFrame.Event>,
     private val connection: StateFlow<ConnectionState>,
     private val scope: CoroutineScope,
-    private val settings: Settings,
+    private val settings: ChatHubPrefs,
     /** Offline queue (0.5): messages written without a connection wait here and go out by themselves. */
     outbox: Outbox? = null,
     outboxFiles: OutboxFiles? = null,
@@ -54,30 +61,34 @@ class ChatHub(
     onDelivered: (QueuedMessage) -> Unit = {},
     /** 0.9.5: where the "Gespräche" list remembers the rows it has seen (metadata only); null = for this process only. */
     private val seen: SeenSessionStorage? = null,
+    /** The agents of this server (0.11); the hub of the active server takes the app's list. */
+    private val profiles: List<String> = Contacts.all.map { it.profile },
+    /** 0.11: where the drafts live; the container keeps one per server, so a draft is still there after a switch to another server and back. */
+    draftStore: MutableMap<String, MutableStateFlow<Draft>> = HashMap(),
 ) {
-    private val browsers = Contacts.all.associate { it.profile to SessionBrowser(it.profile, backend, seen = seen) }
+    private val browsers = profiles.associateWith { SessionBrowser(it, backend, seen = seen) }
 
     val controllers: Map<String, ChatController> =
-        Contacts.all.associate {
-            it.profile to ChatController(
-                it.profile, backend, scope, events, connection,
+        profiles.associateWith { profile ->
+            ChatController(
+                profile, backend, scope, events, connection,
                 outbox = outbox, outboxFiles = outboxFiles, onQueueSent = onQueueSent,
                 scheduled = scheduled, onDelivered = onDelivered,
                 // "Not found" on opening: the conversation is gone, so the list stops showing it.
-                onNotFound = { id -> scope.launch { runCatching { browsers.getValue(it.profile).forget(id) } } },
+                onNotFound = { id -> scope.launch { runCatching { browsers.getValue(profile).forget(id) } } },
             )
         }
 
     /** 0.9.6: the bell „Heute erledigt“, fed by the picker rows of every agent and the turns of the open chats. */
     val bell = DoneBell(
-        scope, Contacts.all.map { it.profile },
+        scope, profiles,
         rows = { p -> browsers.getValue(p).state.map { it.rows }.distinctUntilChanged() },
         viewed = { p -> browsers.getValue(p).viewed },
         markViewed = { p, id, at -> browsers.getValue(p).markViewed(id, at) },
         reload = { p -> browsers.getValue(p).refresh(quiet = true) },
     )
 
-    private val drafts = Contacts.all.associate { it.profile to MutableStateFlow(Draft()) }
+    private val drafts = profiles.associateWith { draftStore.getOrPut(it) { MutableStateFlow(Draft()) } }
     private val opened = mutableSetOf<String>()
 
     private val warming = java.util.concurrent.ConcurrentHashMap<String, Job>()
@@ -86,7 +97,7 @@ class ChatHub(
      * The controller of an agent. An agent the server has dropped since (the list is the server's, 0.10) falls back to the default
      * agent, like [Contacts.byProfile] does for what is drawn: never a crash, and never a request for a profile that is not there.
      */
-    fun controller(profile: String): ChatController = controllers[profile] ?: controllers.getValue(Contacts.all.first().profile)
+    fun controller(profile: String): ChatController = controllers[profile] ?: controllers.getValue(profiles.first())
     fun draft(profile: String): StateFlow<Draft> = drafts.getValue(profile).asStateFlow()
 
     /** The "Gespräche" list of one contact. */

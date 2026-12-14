@@ -19,6 +19,7 @@ import app.kiro.Contacts
 import app.kiro.MainActivity
 import app.kiro.R
 import app.kiro.car.CarConversation
+import app.kiro.data.ServerIds
 
 /** What the push code needs from the notification side; tests record calls instead of posting. */
 interface PushNotifier {
@@ -35,6 +36,10 @@ interface PushNotifier {
 
     /** 0.9.4: a scheduled message is due but cannot go out (not signed in, or the server refused it): it waits in the app, this says so. */
     fun scheduledStuck(profile: String, id: String, reason: String) {}
+
+    /** 0.11: the same two for a server that is not necessarily the active one; the tap on the notification opens that server. */
+    fun scheduledSentFor(server: String, profile: String, dueAtMs: Long, sentAtMs: Long, late: Boolean) = scheduledSent(profile, dueAtMs, sentAtMs, late)
+    fun scheduledStuckFor(server: String, profile: String, id: String, reason: String) = scheduledStuck(profile, id, reason)
 }
 
 object PushChannels {
@@ -77,6 +82,17 @@ object NotificationFactory {
 
     fun channelFor(priority: Int) = if (priority >= PRIORITY_IMPORTANT) PushChannels.IMPORTANT else PushChannels.REPORTS
 
+    /**
+     * 0.11: the server the notifications of the active session belong to (the app sets it). A tap on one of them opens that server,
+     * also when another one is active by then. Empty = no server named (the first one).
+     */
+    @Volatile var activeServer: () -> String = { "" }
+
+    /** Request codes must differ per server: a PendingIntent of the same code would be updated with the other server's extras. */
+    internal fun codeFor(base: Int, server: String) = base + ServerIds.slot(server.ifBlank { ServerIds.FIRST }) * SERVER_CODE_STEP
+
+    private const val SERVER_CODE_STEP = 10_000
+
     internal fun openApp(context: Context, intent: Intent, requestCode: Int): PendingIntent =
         PendingIntent.getActivity(context, requestCode, intent, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
 
@@ -92,7 +108,7 @@ object NotificationFactory {
 
     fun message(context: Context, item: InboxItem): Notification {
         val channel = channelFor(item.priority)
-        val tap = openApp(context, MainActivity.inboxIntent(context, item.id), item.id.hashCode())
+        val tap = openApp(context, MainActivity.inboxIntent(context, item.id, item.server), codeFor(item.id.hashCode(), item.server))
         return NotificationCompat.Builder(context, channel)
             .setSmallIcon(R.drawable.ic_stat_kiro)
             .setContentTitle(item.title.ifBlank { "Kiro" })
@@ -106,9 +122,9 @@ object NotificationFactory {
             .build()
     }
 
-    fun needsYou(context: Context, profile: String): Notification {
+    fun needsYou(context: Context, profile: String, server: String = activeServer()): Notification {
         val name = Contacts.byProfile(profile).name
-        val tap = openApp(context, MainActivity.intentFor(context, profile), TURN_REQUEST + indexOf(profile))
+        val tap = openApp(context, MainActivity.intentFor(context, profile, server), codeFor(TURN_REQUEST + indexOf(profile), server))
         return NotificationCompat.Builder(context, PushChannels.IMPORTANT)
             .setSmallIcon(R.drawable.ic_stat_kiro)
             .setContentTitle(Lang.s(R.string.push_needs_you_title, name))
@@ -154,9 +170,9 @@ object NotificationFactory {
      * 0.9.4: "Geplante Nachricht gesendet" / "… verspätet gesendet". Never the text of the message (it stays private, also on the lock
      * screen, where nothing but the headline of the public version shows).
      */
-    fun scheduledSent(context: Context, profile: String, dueAtMs: Long, sentAtMs: Long, late: Boolean): Notification {
+    fun scheduledSent(context: Context, profile: String, dueAtMs: Long, sentAtMs: Long, late: Boolean, server: String = activeServer()): Notification {
         val name = Contacts.byProfile(profile).name
-        val tap = openApp(context, MainActivity.intentFor(context, profile), SCHEDULED_REQUEST + indexOf(profile))
+        val tap = openApp(context, MainActivity.intentFor(context, profile, server), codeFor(SCHEDULED_REQUEST + indexOf(profile), server))
         return NotificationCompat.Builder(context, PushChannels.REPORTS)
             .setSmallIcon(R.drawable.ic_stat_kiro)
             .setContentTitle(Lang.s(if (late) R.string.push_scheduled_sent_late_title else R.string.push_scheduled_sent_title, name))
@@ -168,9 +184,9 @@ object NotificationFactory {
             .build()
     }
 
-    fun scheduledStuck(context: Context, profile: String, reason: String): Notification {
+    fun scheduledStuck(context: Context, profile: String, reason: String, server: String = activeServer()): Notification {
         val name = Contacts.byProfile(profile).name
-        val tap = openApp(context, MainActivity.intentFor(context, profile), SCHEDULED_REQUEST + indexOf(profile))
+        val tap = openApp(context, MainActivity.intentFor(context, profile, server), codeFor(SCHEDULED_REQUEST + indexOf(profile), server))
         return NotificationCompat.Builder(context, PushChannels.IMPORTANT)
             .setSmallIcon(R.drawable.ic_stat_kiro)
             .setContentTitle(Lang.s(R.string.push_scheduled_stuck_title, name))
@@ -231,6 +247,12 @@ class AndroidNotifier(private val context: Context, private val car: CarConversa
     private val poster = NotificationPoster(context)
 
     override fun message(item: InboxItem) = poster.post(item.id.hashCode(), NotificationFactory.message(context, item))
+
+    override fun scheduledSentFor(server: String, profile: String, dueAtMs: Long, sentAtMs: Long, late: Boolean) =
+        poster.post(NotificationFactory.scheduledNotificationId("$server:$profile:$dueAtMs"), NotificationFactory.scheduledSent(context, profile, dueAtMs, sentAtMs, late, server))
+
+    override fun scheduledStuckFor(server: String, profile: String, id: String, reason: String) =
+        poster.post(NotificationFactory.scheduledNotificationId(id), NotificationFactory.scheduledStuck(context, profile, reason, server))
 
     override fun turnDone(profile: String, done: TurnDone) = car.agentSaid(profile, done.sessionId, done.text)
 

@@ -21,7 +21,10 @@ class CarReplyReceiver : BroadcastReceiver() {
         try {
             if (intent == null) return
             val container = (context.applicationContext as? KiroApplication)?.container ?: return
-            val profile = Contacts.sanitize(intent.getStringExtra(CarNotifications.EXTRA_PROFILE)) ?: return
+            // 0.11: a notification of another server than the active one names it; its agent list is not the one in memory yet.
+            val server = intent.getStringExtra(CarNotifications.EXTRA_SERVER)?.takeIf { app.kiro.data.ServerIds.valid(it) && it != container.activeId }
+            val rawProfile = intent.getStringExtra(CarNotifications.EXTRA_PROFILE)
+            val profile = (if (server != null) rawProfile?.takeIf { it.isNotBlank() } else Contacts.sanitize(rawProfile)) ?: return
             when (intent.action) {
                 CarNotifications.ACTION_MARK_READ -> container.car.markRead(profile)
                 CarNotifications.ACTION_REPLY -> {
@@ -31,7 +34,7 @@ class CarReplyReceiver : BroadcastReceiver() {
                     handedOver = true
                     container.scope.launch {
                         try {
-                            container.replyFromNotification(profile, session, text)
+                            container.replyFromNotification(profile, session, text, server)
                         } catch (e: Exception) {
                             // The container reports what went wrong itself; a receiver must never crash the app.
                         } finally {

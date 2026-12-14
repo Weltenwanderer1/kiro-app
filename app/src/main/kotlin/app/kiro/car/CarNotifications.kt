@@ -25,6 +25,9 @@ object CarNotifications {
     const val EXTRA_PROFILE = "app.kiro.car.PROFILE"
     const val EXTRA_SESSION = "app.kiro.car.SESSION"
 
+    /** 0.11: the server the conversation belongs to; a reply from the notification goes to that server. */
+    const val EXTRA_SERVER = "app.kiro.car.SERVER"
+
     /** Key of the text in the reply's result bundle. */
     const val REPLY_KEY = "app.kiro.car.REPLY_TEXT"
 
@@ -38,7 +41,7 @@ object CarNotifications {
      * The conversation of [profile] with [lines] (oldest first, at least one). [sessionId] is the conversation the reply goes into.
      * [alert]: a new message (Android Auto shows and reads it); false for the update that only shows what the user just said.
      */
-    fun conversation(context: Context, profile: String, sessionId: String?, lines: List<CarLine>, alert: Boolean): Notification {
+    fun conversation(context: Context, profile: String, sessionId: String?, lines: List<CarLine>, alert: Boolean, server: String = NotificationFactory.activeServer()): Notification {
         val contact = Contacts.byProfile(profile)
         val me = user()
         val style = NotificationCompat.MessagingStyle(me).setGroupConversation(false)
@@ -63,10 +66,10 @@ object CarNotifications {
             .setOnlyAlertOnce(!alert)
             .setWhen(lines.last().time)
             .setShowWhen(true)
-            .setContentIntent(NotificationFactory.openApp(context, MainActivity.intentFor(context, profile), NotificationFactory.TURN_REQUEST + NotificationFactory.indexOf(profile)))
+            .setContentIntent(NotificationFactory.openApp(context, MainActivity.intentFor(context, profile, server), NotificationFactory.codeFor(NotificationFactory.TURN_REQUEST + NotificationFactory.indexOf(profile), server)))
             // Swiped away counts as read: the next answer starts a fresh conversation instead of repeating what was heard.
             .setDeleteIntent(markRead)
-            .addAction(replyAction(context, profile, sessionId))
+            .addAction(replyAction(context, profile, sessionId, server))
             .addInvisibleAction(markReadAction(context, profile, markRead))
             .also { NotificationFactory.hideOnLockScreen(it, context, PushChannels.REPLIES, Lang.s(R.string.car_public_new_message)) }
             .build()
@@ -74,13 +77,14 @@ object CarNotifications {
 
     private fun requestCode(profile: String, slot: Int) = REQUEST_BASE + NotificationFactory.indexOf(profile) * 2 + slot
 
-    private fun replyAction(context: Context, profile: String, sessionId: String?): NotificationCompat.Action {
+    private fun replyAction(context: Context, profile: String, sessionId: String?, server: String): NotificationCompat.Action {
         val intent = Intent(context, CarReplyReceiver::class.java)
             .setAction(ACTION_REPLY)
             .putExtra(EXTRA_PROFILE, profile)
+            .putExtra(EXTRA_SERVER, server)
             .also { if (sessionId != null) it.putExtra(EXTRA_SESSION, sessionId) }
         // Mutable on purpose: the system puts the spoken text into this very intent (RemoteInput). Explicit target, so it cannot be hijacked.
-        val pending = PendingIntent.getBroadcast(context, requestCode(profile, 0), intent, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_MUTABLE)
+        val pending = PendingIntent.getBroadcast(context, NotificationFactory.codeFor(requestCode(profile, 0), server), intent, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_MUTABLE)
         val input = RemoteInput.Builder(REPLY_KEY).setLabel(Lang.s(R.string.car_reply_label, Contacts.byProfile(profile).name)).build()
         return NotificationCompat.Action.Builder(R.drawable.ic_mic, Lang.s(R.string.car_action_reply), pending)
             .setSemanticAction(NotificationCompat.Action.SEMANTIC_ACTION_REPLY)

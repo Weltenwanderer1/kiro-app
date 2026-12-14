@@ -3,6 +3,7 @@ package app.kiro.data
 import android.content.Context
 import android.content.SharedPreferences
 import app.kiro.AgentDirectory
+import app.kiro.ChatHubPrefs
 import app.kiro.BuildConfig
 import app.kiro.protocol.LiveModel
 import app.kiro.protocol.LiveModelChoice
@@ -28,7 +29,7 @@ class Settings(
     val prefs: SharedPreferences,
     /** The sign-in session of an earlier version is there (its cookie file is not empty): an install that existed before 0.10. */
     hadSession: Boolean = false,
-) : WakeConfig, UpdatePrefs {
+) : WakeConfig, UpdatePrefs, ChatHubPrefs {
     constructor(context: Context) : this(
         context.getSharedPreferences("kiro_settings", Context.MODE_PRIVATE),
         hadSession = context.getSharedPreferences("kiro_session", Context.MODE_PRIVATE).all.isNotEmpty(),
@@ -38,14 +39,102 @@ class Settings(
         SettingsMigration.run(prefs, hadSession)
     }
 
+    // ---- 0.11: several servers. Everything that belongs to one server is read from the active one (see ServerScope). ----
+
+    /** The server ids in the order the owner sees them. A pre-0.11 server that no list names yet (its address is stored) is server 1. */
+    @Synchronized
+    fun serverIds(): List<String> {
+        val stored = prefs.getString(KEY_SERVER_IDS, null)?.split(',')?.filter { ServerIds.valid(it) }.orEmpty()
+        if (stored.isNotEmpty()) return stored.distinct()
+        if (prefs.getString("server_url", null).isNullOrBlank()) return emptyList()
+        prefs.edit().putString(KEY_SERVER_IDS, ServerIds.FIRST).apply()
+        return listOf(ServerIds.FIRST)
+    }
+
+    /** The id of the active server; with none set up, the slot a first server would take. */
+    val activeId: String
+        get() {
+            val ids = serverIds()
+            val wanted = prefs.getString(KEY_ACTIVE, null)
+            return when {
+                wanted != null && wanted in ids -> wanted
+                ids.isNotEmpty() -> ids.first()
+                else -> ServerIds.FIRST
+            }
+        }
+
+    /** The preferences of one server (any id, set up or not). */
+    fun server(id: String): ServerScope = ServerScope(prefs) { id }
+
+    /** The preferences of the active server; follows a switch. */
+    val active: ServerScope = ServerScope(prefs) { activeId }
+
+    fun serverInfo(id: String, signedIn: Boolean = true): ServerInfo {
+        val s = server(id)
+        return ServerInfo(id, s.label, s.serverUrl, s.username, s.actionsEnabled, updatesServerId == id, signedIn)
+    }
+
+    /** The id a server added now would get: the free first slot, else the next number never used before. */
+    @Synchronized
+    fun nextServerId(): String {
+        val ids = serverIds()
+        if (ServerIds.FIRST !in ids) return ServerIds.FIRST
+        val top = maxOf(prefs.getInt(KEY_SEQ, 1), ids.maxOf { it.toInt() })
+        return (top + 1).toString()
+    }
+
+    /** Adds [id] to the list (at the end) with its address and user; false when the list is full or [id] is there. */
+    @Synchronized
+    fun addServer(id: String, url: String, user: String): Boolean {
+        val ids = serverIds()
+        if (id in ids || ids.size >= ServerIds.MAX || !ServerIds.valid(id)) return false
+        val s = server(id)
+        s.serverUrl = url
+        s.username = user
+        val e = prefs.edit().putString(KEY_SERVER_IDS, (ids + id).joinToString(",")).putInt(KEY_SEQ, maxOf(prefs.getInt(KEY_SEQ, 1), id.toInt()))
+        if (ids.isEmpty()) e.putString(KEY_ACTIVE, id)
+        e.commit()
+        return true
+    }
+
+    fun setActive(id: String) {
+        if (id in serverIds()) prefs.edit().putString(KEY_ACTIVE, id).commit()
+    }
+
+    /** Takes [id] off the list and forgets its preferences; the update source moves on when it was this server's. */
+    @Synchronized
+    fun removeServer(id: String) {
+        val ids = serverIds()
+        if (id !in ids) return
+        val rest = ids - id
+        val e = prefs.edit().putString(KEY_SERVER_IDS, rest.joinToString(","))
+        if (prefs.getString(KEY_ACTIVE, null) == id) { if (rest.isEmpty()) e.remove(KEY_ACTIVE) else e.putString(KEY_ACTIVE, rest.first()) }
+        if (prefs.getString(KEY_UPDATES, null) == id) e.remove(KEY_UPDATES)
+        e.commit()
+        server(id).wipe()
+    }
+
+    /** The one server whose own update source is used (`:8766/latest.json`); none = GitHub only. */
+    var updatesServerId: String?
+        get() = prefs.getString(KEY_UPDATES, null)?.takeIf { it in serverIds() }
+        set(v) = prefs.edit().apply { if (v == null) remove(KEY_UPDATES) else putString(KEY_UPDATES, v) }.apply()
+
+    /** Turns the update source of [id] on (every other server's goes off) or off. */
+    fun setUpdatesFrom(id: String, on: Boolean) {
+        if (on) updatesServerId = id else if (updatesServerId == id) updatesServerId = null
+    }
+
+    /** The address of the server whose update source is used, or "" when there is none. */
+    val updatesServerUrl: String get() = updatesServerId?.let { server(it).serverUrl }.orEmpty()
+
     /** The address of the Hermes server; empty until the setup screen stored one (a fresh install has none). */
     var serverUrl: String
-        get() = prefs.getString("server_url", null) ?: ""
-        set(v) = prefs.edit().putString("server_url", v).apply()
+        get() = active.serverUrl
+        set(v) { active.serverUrl = v }
 
     var username: String
-        get() = prefs.getString("username", "") ?: ""
-        set(v) = prefs.edit().putString("username", v).apply()
+        get() = active.username
+        set(v) { active.username = v }
 
     var lockEnabled: Boolean
         get() = prefs.getBoolean("lock_enabled", true)
@@ -94,21 +183,18 @@ class Settings(
 
     /** The model a new live conversation starts with, as "provider|id"; null = never chosen (then Haiku, see [LiveModel]). */
     var liveModel: String?
-        get() = prefs.getString("live_model", null)?.takeIf { it.contains('|') }
-        set(v) = prefs.edit().apply { if (v == null) remove("live_model") else putString("live_model", v) }.apply()
+        get() = active.liveModel
+        set(v) { active.liveModel = v }
 
-    /** The thinking depth of a new live conversation: low (default), none = thinking off, medium or high. */
+    /** The thinking depth of a new live conversation: low (default), none = thinking off, medium or high. Per server (0.11). */
     var liveEffort: String
-        get() = LiveModel.effortOrDefault(prefs.getString("live_effort", null))
-        set(v) = prefs.edit().putString("live_effort", LiveModel.effortOrDefault(v)).apply()
+        get() = active.liveEffort
+        set(v) { active.liveEffort = v }
 
     /** [liveModel] and [liveEffort] as one value for [LiveModel.resolve]. */
-    fun liveChoice(): LiveModelChoice {
-        val parts = liveModel?.split('|', limit = 2)
-        return LiveModelChoice(provider = parts?.getOrNull(0), model = parts?.getOrNull(1), effort = liveEffort)
-    }
+    override fun liveChoice(): LiveModelChoice = active.liveChoice()
 
-    fun setLiveModel(option: ModelOption) { liveModel = "${option.provider}|${option.id}" }
+    fun setLiveModel(option: ModelOption) = active.setLiveModel(option)
 
     /** Chat: show the tool chips ("web_search · …") between the messages. Default OFF; hiding changes only what is drawn. */
     var showToolCalls: Boolean
@@ -121,31 +207,31 @@ class Settings(
      * until the owner has a ntfy server and switches it on.
      */
     var pushEnabled: Boolean
-        get() = prefs.getBoolean("push_enabled", false)
-        set(v) = prefs.edit().putBoolean("push_enabled", v).apply()
+        get() = active.pushEnabled
+        set(v) { active.pushEnabled = v }
 
     /** Port of the ntfy server on the gateway's host; used only while no [ntfyUrl] is set (the setting every install before 0.10 had). */
     var pushPort: Int
-        get() = prefs.getInt("push_port", NtfyEndpoint.DEFAULT_PORT).takeIf { it in 1..65535 } ?: NtfyEndpoint.DEFAULT_PORT
-        set(v) = prefs.edit().putInt("push_port", v).apply()
+        get() = active.pushPort
+        set(v) { active.pushPort = v }
 
     /**
      * "ntfy server URL" (0.10). Empty = the legacy form: the gateway's host with [pushPort], in the scheme of the gateway. A
      * stored URL is used as it is (https:// or a private http:// address; its path and port count).
      */
     var ntfyUrl: String
-        get() = prefs.getString("ntfy_url", null) ?: ""
-        set(v) = prefs.edit().putString("ntfy_url", v.trim()).apply()
+        get() = active.ntfyUrl
+        set(v) { active.ntfyUrl = v }
 
     /** The ntfy topic of reports and "Kiro ist fertig" (the inbox). Empty = nothing to listen to. */
     var pushTopic: String
-        get() = prefs.getString("push_topic", null) ?: ""
-        set(v) = prefs.edit().putString("push_topic", NtfyEndpoint.cleanTopic(v)).apply()
+        get() = active.pushTopic
+        set(v) { active.pushTopic = v }
 
     /** The ntfy topic of the phone actions. Empty = none (then no action can arrive). */
     var pushActionTopic: String
-        get() = prefs.getString("push_action_topic", null) ?: ""
-        set(v) = prefs.edit().putString("push_action_topic", NtfyEndpoint.cleanTopic(v)).apply()
+        get() = active.pushActionTopic
+        set(v) { active.pushActionTopic = v }
 
     /** What the assistant is called in the app (the default agent's name). "Hey Kiro" stays the wake phrase. */
     var assistantName: String
@@ -157,18 +243,21 @@ class Settings(
      * agents until the owner switches this on. A fresh install shows what the server lists.
      */
     var agentsAll: Boolean
-        get() = prefs.getBoolean("agents_all", true)
-        set(v) = prefs.edit().putBoolean("agents_all", v).apply()
+        get() = active.agentsAll
+        set(v) { active.agentsAll = v }
 
     /** The last agent list the server gave (JSON, see [ServerProfiles]): the offline fallback. */
     var agentsCache: String?
-        get() = prefs.getString("agents_cache", null)
-        set(v) = prefs.edit().apply { if (v == null) remove("agents_cache") else putString("agents_cache", v) }.apply()
+        get() = active.agentsCache
+        set(v) { active.agentsCache = v }
 
-    /** Phone actions (0.4): Kiro may set timers, start navigation, ... Off: actions only appear in the inbox as "ignoriert". */
+    /**
+     * Phone actions (0.4): Kiro may set timers, start navigation, ... Per server since 0.11 and off for a server that was just added;
+     * an install from before 0.11 keeps what it had (written down by [SettingsMigration]). Off: actions from that server are dropped.
+     */
     var actionsEnabled: Boolean
-        get() = prefs.getBoolean("actions_enabled", true)
-        set(v) = prefs.edit().putBoolean("actions_enabled", v).apply()
+        get() = active.actionsEnabled
+        set(v) { active.actionsEnabled = v }
 
     /** Phone actions: harmless ones run at once. Off: every action asks first. */
     var actionsDirect: Boolean
@@ -238,15 +327,19 @@ class Settings(
         set(v) = prefs.edit().putBoolean("exact_alarm_asked", v).apply()
 
     var selectedContact: String
-        get() = prefs.getString("selected_contact", "default") ?: "default"
-        set(v) = prefs.edit().putString("selected_contact", v).apply()
+        get() = active.selectedContact
+        set(v) { active.selectedContact = v }
 
-    fun lastSession(profile: String): String? = prefs.getString("last_session_$profile", null)
+    override fun lastSession(profile: String): String? = active.lastSession(profile)
 
-    fun setLastSession(profile: String, sessionId: String?) =
-        prefs.edit().apply { if (sessionId == null) remove("last_session_$profile") else putString("last_session_$profile", sessionId) }.apply()
+    override fun setLastSession(profile: String, sessionId: String?) = active.setLastSession(profile, sessionId)
 
     companion object {
+        const val KEY_SERVER_IDS = "server_ids"
+        const val KEY_ACTIVE = "active_server"
+        const val KEY_UPDATES = "updates_server"
+        const val KEY_SEQ = "server_seq"
+
         /**
          * Normalises what the user typed; null if it is not a usable http(s) URL. Without a scheme the address is `http://` when it
          * is a private IP address (Tailscale, home network: the only places clear text is allowed to go) and `https://` for

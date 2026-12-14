@@ -137,12 +137,14 @@ class ActionFlowTest {
         assertTrue("crashed: ${crashes.joinToString { it.stackTraceToString() }}", crashes.isEmpty())
     }
 
-    private fun signIn() {
+    /** [actions]: the server's "Phone actions allowed" switch. A newly added server has it off (0.11), so these flows turn it on. */
+    private fun signIn(actions: Boolean = true) {
         compose.onNodeWithText("Server").performTextReplacement(server.url("/").toString().trimEnd('/'))
         compose.onNodeWithText("Benutzername").performTextReplacement("admin")
         compose.onNodeWithText("Passwort").performTextReplacement("geheim")
         compose.onNodeWithText("Anmelden").performClick()
-        waitFor("login to finish") { !shown("Anmelden") }
+        waitFor("login to finish") { !shown("Anmelden") && container.auth.value == AuthState.SignedIn }
+        container.setPhoneActions(container.activeId, actions)
         container.pushStarter = { } // the service itself is tested in PushServiceTest
         compose.runOnUiThread { container.onForeground() }
         repeat(30) { Thread.sleep(100); compose.waitForIdle() }
@@ -245,17 +247,16 @@ class ActionFlowTest {
     }
 
     @Test
-    fun withActionsOffNothingRunsAndTheInboxShowsIgnoriert() {
-        container.settings.actionsEnabled = false
-        signIn()
+    fun withActionsOffNothingRunsAndNothingIsLeftBehind() {
+        signIn(actions = false)
         act(fresh("timer", """{"seconds": 60, "label": ""}"""))
         act(fresh("dial", """{"number": "112"}"""))
         compose.waitForIdle()
         assertNull(nextStarted())
         assertFalse(shown("Kiro möchte etwas tun"))
-        assertTrue(container.inbox.items.value.all { it.status == ActionStatus.Ignored.code })
-        openReports()
-        waitFor("inbox") { shown("Ignoriert") }
+        // 0.11: an action from a server without permission is dropped silently - no inbox entry, no notification.
+        assertTrue(container.inbox.items.value.isEmpty())
+        assertTrue(posted().isEmpty())
     }
 
     @Test

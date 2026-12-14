@@ -31,6 +31,8 @@ data class InboxItem(
     val expires: Long = 0L,
     /** ntfy tags (lower case). `bericht` = a report of a cron job (0.5): small report symbol and the "Berichte" filter. */
     val tags: List<String> = emptyList(),
+    /** 0.11: the server the message came from (set by the [Inbox] that holds it; not stored: every server has its own file). */
+    val server: String = "",
 ) {
     val isReport: Boolean get() = REPORT_TAG in tags
 
@@ -119,6 +121,8 @@ class Inbox(
     private val writer: Executor = Executors.newSingleThreadExecutor { r -> Thread(r, "inbox-writer").apply { isDaemon = true } },
     private val maxItems: Int = MAX_ITEMS,
     private val maxAgeDays: Int = MAX_AGE_DAYS,
+    /** 0.11: the id of the server this inbox belongs to; every item in it carries it. */
+    private val server: String = "",
 ) {
     private val lock = Any()
     private val _items = MutableStateFlow<List<InboxItem>>(emptyList())
@@ -177,6 +181,7 @@ class Inbox(
                 .filter { it.time * 1000 >= oldest }
                 .sortedByDescending { it.time }
                 .take(maxItems)
+                .map { if (it.server == server) it else it.copy(server = server) }
             if (next == _items.value) return
             _items.value = next
             _unread.value = next.count { !it.read }

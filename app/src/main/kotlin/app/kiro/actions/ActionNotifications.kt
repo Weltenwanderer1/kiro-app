@@ -26,7 +26,7 @@ object ActionNotificationFactory {
     /** One id per inbox entry, apart from the report notifications. */
     fun notificationId(inboxId: String) = ("act:$inboxId").hashCode()
 
-    fun build(context: Context, inboxId: String, raw: String, text: String, confirm: Boolean, expiresSec: Long, nowMs: Long = System.currentTimeMillis()): Notification {
+    fun build(context: Context, inboxId: String, raw: String, text: String, confirm: Boolean, expiresSec: Long, nowMs: Long = System.currentTimeMillis(), server: String = ""): Notification {
         val code = notificationId(inboxId)
         val flags = PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
 
@@ -34,12 +34,13 @@ object ActionNotificationFactory {
         val runIntent = Intent(context, ActionActivity::class.java)
             .putExtra(ActionReceiver.EXTRA_INBOX_ID, inboxId)
             .putExtra(ActionReceiver.EXTRA_RAW, raw)
+            .putExtra(ActionReceiver.EXTRA_SERVER, server)
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_NO_ANIMATION)
         val run = NotificationCompat.Action.Builder(0, Lang.s(R.string.act_notif_run), PendingIntent.getActivity(context, code, runIntent, flags))
             .setAuthenticationRequired(true) // on the lock screen: unlock first
             .build()
 
-        val tap = PendingIntent.getActivity(context, code + 1, MainActivity.inboxIntent(context, inboxId), flags)
+        val tap = PendingIntent.getActivity(context, code + 1, MainActivity.inboxIntent(context, inboxId, server), flags)
         val publicVersion = NotificationCompat.Builder(context, PushChannels.ACTIONS)
             .setSmallIcon(R.drawable.ic_stat_kiro)
             .setContentTitle(PUBLIC_TEXT)
@@ -61,6 +62,7 @@ object ActionNotificationFactory {
                 .setComponent(ComponentName(context, ActionReceiver::class.java))
                 .putExtra(ActionReceiver.EXTRA_INBOX_ID, inboxId)
                 .putExtra(ActionReceiver.EXTRA_RAW, raw)
+                .putExtra(ActionReceiver.EXTRA_SERVER, server)
             b.addAction(NotificationCompat.Action.Builder(0, Lang.s(R.string.act_notif_decline), PendingIntent.getBroadcast(context, code + 2, declineIntent, flags)).build())
         }
         val left = expiresSec * 1000 - nowMs
@@ -70,7 +72,7 @@ object ActionNotificationFactory {
 }
 
 /** Posts them. Without the notification permission nothing is shown (the inbox entry still waits); nothing crashes. */
-class AndroidActionNotifier(private val context: Context) : ActionNotifier {
+class AndroidActionNotifier(private val context: Context, private val server: String = "") : ActionNotifier {
     private val manager = NotificationManagerCompat.from(context)
 
     private fun allowed(): Boolean =
@@ -80,7 +82,7 @@ class AndroidActionNotifier(private val context: Context) : ActionNotifier {
     override fun ask(inboxId: String, raw: String, text: String, confirm: Boolean, expiresSec: Long) {
         if (!allowed()) return
         try {
-            manager.notify(ActionNotificationFactory.notificationId(inboxId), ActionNotificationFactory.build(context, inboxId, raw, text, confirm, expiresSec))
+            manager.notify(ActionNotificationFactory.notificationId(inboxId), ActionNotificationFactory.build(context, inboxId, raw, text, confirm, expiresSec, server = server))
         } catch (e: Exception) {
             // A notification that cannot be shown is not worth a crash.
         }

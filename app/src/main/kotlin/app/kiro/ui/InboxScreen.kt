@@ -67,6 +67,8 @@ fun InboxScreen(
     onBack: () -> Unit,
     /** The magnifier (0.7): the search over conversations and reports. */
     onSearch: () -> Unit = {},
+    /** 0.11: the name of each server by id; given only while there are several servers, then every entry says where it came from. */
+    serverLabels: Map<String, String> = emptyMap(),
 ) {
     BackHandler(onBack = onBack)
     val list = rememberLazyListState()
@@ -119,7 +121,7 @@ fun InboxScreen(
                 modifier = Modifier.fillMaxSize().navigationBarsPadding(),
             ) {
                 items(shown, key = { it.id }) { m ->
-                    MessageCard(m, highlighted = m.id == focusId, onRead = { onRead(m.id) }, onDelete = { onDelete(m.id) })
+                    MessageCard(m, serverLabel = serverLabels[m.server], highlighted = m.id == focusId, onRead = { onRead(m.id) }, onDelete = { onDelete(m.id) })
                     KiroDivider()
                 }
             }
@@ -128,7 +130,7 @@ fun InboxScreen(
 }
 
 @Composable
-private fun MessageCard(m: InboxItem, highlighted: Boolean, onRead: () -> Unit, onDelete: () -> Unit) {
+private fun MessageCard(m: InboxItem, serverLabel: String?, highlighted: Boolean, onRead: () -> Unit, onDelete: () -> Unit) {
     // Timeline row, flat on black (0.8): round symbol on the left; the unread dot and the bold title carry "new".
     Row(
         Modifier.fillMaxWidth()
@@ -151,6 +153,7 @@ private fun MessageCard(m: InboxItem, highlighted: Boolean, onRead: () -> Unit, 
                 Text(Format.whenShort(m.time.toDouble()), color = KiroColors.TextDim, style = MaterialTheme.typography.labelMedium)
                 IconButton(onClick = onDelete) { Icon(Icons.Default.Delete, contentDescription = stringResource(R.string.ui_delete), tint = KiroColors.TextDim) }
             }
+            if (serverLabel != null) Text(stringResource(R.string.servers_inbox_from, serverLabel), color = KiroColors.TextDim, style = MaterialTheme.typography.labelMedium)
             ActionStatus.of(m.status)?.let { st ->
                 // Phone actions: how the action ended up, in one word.
                 val color: Color = when (st) {
