@@ -28,6 +28,8 @@ Kiro is a native Android app (Kotlin, Jetpack Compose) for chatting and talking 
 
 ## Setup guide
 
+> **Let your Hermes do it:** [docs/HERMES-SETUP.md](docs/HERMES-SETUP.md) is a step-by-step instruction you can paste into a chat with your Hermes agent. It prepares the server side (Webapp listener, sign-in, optional ntfy) and tells you what to type into the app.
+
 ### 1. Install the app
 
 Download `kiro-vX.Y.Z.apk` from [Releases](../../releases) and open it on the phone (Android asks once to allow installs from your browser or file manager). Releases are signed with one fixed key, so later versions update in place. Certificate SHA-256 of the releases:
@@ -40,12 +42,12 @@ Download `kiro-vX.Y.Z.apk` from [Releases](../../releases) and open it on the ph
 
 1. Install [Tailscale](https://tailscale.com/) on the server and on the phone and sign in to the same tailnet.
 2. Check that the phone reaches the server (the Tailscale app lists it, or open its address in a browser).
-3. **Recommended: HTTPS.** On the server run `tailscale serve --bg http://127.0.0.1:<gateway-port>` (the port of your Hermes gateway web app; see the `tailscale serve` documentation of your Tailscale version for the exact flags). It publishes the gateway inside your tailnet only, at `https://<machine>.<tailnet>.ts.net`, with a real certificate. Do **not** use `tailscale funnel`: that is the public internet.
+3. **Optional: HTTPS.** Tailscale already encrypts all traffic inside the tailnet, so plain HTTP to the server's Tailscale address is fine. If you prefer HTTPS anyway, keep the Webapp listener on `127.0.0.1`, set `webapp.public_url` to `https://<machine>.<tailnet>.ts.net` (without it Hermes leaves a loopback listener without its sign-in gate, and Kiro needs that sign-in), and run `tailscale serve --bg <webapp-port>` (see the `tailscale serve` documentation of your Tailscale version for the exact flags). It publishes the gateway inside your tailnet only, with a real certificate. Do **not** use `tailscale funnel`: that is the public internet.
 4. Without HTTPS the app also works over plain HTTP, but only to private addresses: the Tailscale range, your home network (10.x, 172.16–31.x, 192.168.x), link-local and loopback. Plain HTTP to any other address, or to any host name, is refused by the app before a single byte is sent. Over the Tailscale range it additionally needs the VPN to be active. Use plain HTTP only in networks you trust; on anything else use `https://`.
 
 ### 3. Hermes on the server
 
-Kiro talks to the Hermes **gateway web app** (the same one the Hermes dashboard uses): it needs the web app listener and the dashboard login with a username and password. If the setup screen says "Hermes too old", update Hermes. Every Hermes profile on the server becomes an agent in the app.
+Kiro talks to the Hermes **gateway Webapp listener** (the API the browser Webapp uses, port 9120 by default) and signs in with the Webapp username and password. Turn it on with `hermes webapp --host <tailscale-ip> --no-open` and set the login with `hermes webapp password` (it prompts for the password), then `hermes gateway restart`. If the setup screen says "Hermes too old", update Hermes. Every Hermes profile on the server becomes an agent in the app.
 
 ### 4. First start
 
