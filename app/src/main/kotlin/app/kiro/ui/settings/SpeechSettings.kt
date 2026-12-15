@@ -1,5 +1,10 @@
-package app.kiro.ui
+package app.kiro.ui.settings
 
+import app.kiro.ui.KiroColors
+import app.kiro.ui.KiroDivider
+import app.kiro.ui.PrimaryButton
+import app.kiro.ui.SecondaryButton
+import app.kiro.ui.ModelSheetContent
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Arrangement
@@ -104,7 +109,6 @@ fun SpeechSettings(s: SpeechSettingsUi) {
         s.latencyLines.takeLast(6).forEach { Text(it, color = KiroColors.TextDim, style = MaterialTheme.typography.labelSmall) }
         TextButton(onClick = s.onClearLatency) { Text(stringResource(R.string.ui_speech_latency_clear)) }
     }
-    KiroDivider()
 
     askDelete?.let { m ->
         AlertDialog(

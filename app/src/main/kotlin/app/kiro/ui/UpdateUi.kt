@@ -54,36 +54,6 @@ object UpdateText {
         DateTimeFormatter.ofPattern(Lang.s(R.string.ui_date_stamp), Lang.locale()).format(Instant.ofEpochMilli(ms).atZone(zone))
 }
 
-@Composable
-fun UpdateSettings(u: UpdateUi) {
-    KiroDivider()
-    Text(stringResource(R.string.update_settings_title))
-    Text(
-        stringResource(R.string.update_settings_note),
-        color = KiroColors.TextDim, style = MaterialTheme.typography.labelMedium,
-    )
-    Text(UpdateText.line(u.state, u.lastCheckAtMs), color = if (u.state is UpdateState.Failed) KiroColors.Danger else KiroColors.TextDim, style = MaterialTheme.typography.bodyMedium)
-    when (val s = u.state) {
-        is UpdateState.Downloading -> {
-            LinearProgressIndicator(progress = { if (s.info.size > 0) (s.bytes.toFloat() / s.info.size).coerceIn(0f, 1f) else 0f }, modifier = Modifier.fillMaxWidth())
-            SecondaryButton(onClick = u.onCancel, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.ui_cancel)) }
-        }
-        is UpdateState.Verifying -> LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
-        is UpdateState.Available -> {
-            if (s.info.notes.isNotBlank()) Text(s.info.notes, style = MaterialTheme.typography.bodyMedium)
-            PrimaryButton(onClick = u.onInstall, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.update_download_install)) }
-        }
-        is UpdateState.Ready -> PrimaryButton(onClick = u.onInstall, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.update_install_now)) }
-        is UpdateState.Failed -> {
-            if (s.info != null) PrimaryButton(onClick = u.onInstall, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.update_retry_install)) }
-            SecondaryButton(onClick = u.onCheck, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.update_check)) }
-        }
-        UpdateState.Checking -> Unit
-        else -> SecondaryButton(onClick = u.onCheck, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.update_check)) }
-    }
-    KiroDivider()
-}
-
 /** The hint that shows up when the app opened and found a newer version. "Später" only hides it; the settings keep the button. */
 @Composable
 fun UpdateDialog(info: UpdateInfo, installed: String, onInstall: () -> Unit, onLater: () -> Unit) {

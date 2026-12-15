@@ -164,6 +164,18 @@ class GatewayHttp(val baseUrl: HttpUrl, val client: OkHttpClient) {
     suspend fun restPost(path: String, jsonBody: String): RestReply =
         exchange(Request.Builder().url(url(path)).post(jsonBody.toRequestBody(json)).build()) { r -> RestReply(r.code, parseObject(r.body.string())) }
 
+    /**
+     * 0.12: a dashboard REST call with any [method] (GET, POST, PUT, DELETE), URL-encoded [query] values and an optional JSON
+     * body (the admin pages: models and API keys). The body is only ever handed to OkHttp: it is not logged, not kept, and a
+     * transport failure never quotes it. A 401/403 is the caller's to judge, like in [restGet].
+     */
+    suspend fun restCall(method: String, path: String, query: Map<String, String> = emptyMap(), jsonBody: String? = null): RestReply {
+        val base = url(path).newBuilder()
+        query.forEach { (k, v) -> base.addQueryParameter(k, v) }
+        val body = if (method == "GET") null else (jsonBody ?: "").toRequestBody(json)
+        return exchange(Request.Builder().url(base.build()).method(method, body).build()) { r -> RestReply(r.code, parseObject(r.body.string())) }
+    }
+
     private fun parseObject(text: String): JsonObject? = runCatching { GatewayJson.parseToJsonElement(text) as? JsonObject }.getOrNull()
 
     suspend fun logout() {

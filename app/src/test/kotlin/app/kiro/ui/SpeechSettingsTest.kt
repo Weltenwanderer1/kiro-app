@@ -1,5 +1,7 @@
 package app.kiro.ui
 
+import app.kiro.ui.settings.SpeechSettingsUi
+import app.kiro.ui.settings.SpeechSettings
 import android.content.Context
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule

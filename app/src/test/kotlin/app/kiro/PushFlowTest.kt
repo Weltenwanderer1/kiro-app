@@ -14,6 +14,7 @@ import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performImeAction
 import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.printToString
@@ -325,7 +326,10 @@ class PushFlowTest {
     private fun openSettings() {
         compose.onAllNodesWithContentDescription("Menü")[0].performClick()
         compose.onNodeWithText("Einstellungen").performClick()
-        waitFor("settings sheet") { shown("Push-Nachrichten") }
+        waitFor("settings page") { shown("Benachrichtigungen") }
+        // 0.12: the push block lives on its own page, behind its row
+        compose.onNodeWithText("Benachrichtigungen").performScrollTo().performClick()
+        waitFor("push page") { shown("Push-Nachrichten") }
     }
 
     @Test
@@ -341,10 +345,10 @@ class PushFlowTest {
         assertTrue(container.settings.pushEnabled)
 
         // switch off: the setting changes, the port field disappears
-        compose.onAllNodes(androidx.compose.ui.test.isToggleable())[1].performClick()
+        compose.onAllNodes(androidx.compose.ui.test.isToggleable())[0].performClick()
         waitFor("push off") { !container.settings.pushEnabled }
         waitFor("port field gone") { !shown("Port des Push-Servers") }
-        compose.onAllNodes(androidx.compose.ui.test.isToggleable())[1].performClick()
+        compose.onAllNodes(androidx.compose.ui.test.isToggleable())[0].performClick()
         waitFor("push on") { container.settings.pushEnabled }
         waitFor("port field back") { shown("Port des Push-Servers") }
         assertTrue(crashes.isEmpty())

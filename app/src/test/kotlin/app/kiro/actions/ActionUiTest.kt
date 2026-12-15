@@ -7,10 +7,11 @@ import androidx.compose.ui.test.performClick
 import app.kiro.push.FileInboxStorage
 import app.kiro.push.InboxItem
 import app.kiro.ui.ActionAskDialog
-import app.kiro.ui.ActionSettingsUi
+import app.kiro.ui.settings.ActionSettingsUi
 import app.kiro.ui.InboxScreen
 import app.kiro.ui.KiroTheme
-import app.kiro.ui.SettingsSheet
+import app.kiro.ui.settings.SettingsDest
+import app.kiro.ui.settings.SettingsScreen
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -40,7 +41,7 @@ class ActionUiTest {
     }
 
     private fun sheet(ui: ActionSettingsUi) = compose.setContent {
-        KiroTheme { SettingsSheet("http://x", "u", true, true, "0.4.0", {}, {}, {}, null, ui) }
+        KiroTheme { SettingsScreen("http://x", "u", true, true, "0.4.0", {}, {}, {}, actions = ui, startAt = SettingsDest.Actions) }
     }
 
     private fun ui(enabled: Boolean = true, direct: Boolean = true, dnd: Boolean = false, pushOff: Boolean = false, log: MutableList<String> = mutableListOf()) =
@@ -49,7 +50,7 @@ class ActionUiTest {
     @Test fun `the settings show both switches, the hint and the button for the dnd access`() {
         val log = mutableListOf<String>()
         sheet(ui(log = log))
-        compose.onNodeWithText("Handy-Aktionen erlauben").assertExists()
+        assertTrue(compose.onAllNodesWithTextCount("Handy-Aktionen erlauben") >= 1)
         compose.onNodeWithText("Harmlose Aktionen direkt ausführen").assertExists()
         compose.onNodeWithText("„Nicht stören“-Zugriff erlauben").performClick()
         assertEquals(listOf("dnd"), log)
@@ -62,7 +63,7 @@ class ActionUiTest {
 
     @Test fun `with actions off the direct row is gone`() {
         sheet(ui(enabled = false))
-        compose.onNodeWithText("Handy-Aktionen erlauben").assertExists()
+        assertTrue(compose.onAllNodesWithTextCount("Handy-Aktionen erlauben") >= 1)
         assertEquals(0, compose.onAllNodesWithTextCount("Harmlose Aktionen direkt ausführen"))
     }
 

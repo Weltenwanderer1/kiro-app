@@ -1,5 +1,6 @@
 package app.kiro.ui
 
+import app.kiro.ui.settings.LanguageSetting
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.assertIsSelected
@@ -30,8 +31,7 @@ class LanguageSettingTest {
     @Test
     fun theFourOptionsAreShownInTheirOwnLanguage() {
         rule.setContent { KiroTheme { LanguageSetting() } }
-        // The test phone speaks German: the title and "system default" follow it, the three languages never do.
-        rule.onNodeWithText("App-Sprache").assertIsDisplayed()
+        // The test phone speaks German: "system default" follows it, the three languages never do. (The title "App-Sprache" is the settings page's.)
         rule.onNodeWithText("Systemstandard").assertIsDisplayed()
         rule.onNodeWithText("English").assertIsDisplayed()
         rule.onNodeWithText("Deutsch").assertIsDisplayed()

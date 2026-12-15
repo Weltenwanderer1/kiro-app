@@ -1,5 +1,11 @@
 package app.kiro.ui
 
+import app.kiro.ui.settings.AssistSettingsUi
+import app.kiro.ui.settings.ChatDisplaySettingsUi
+import app.kiro.ui.settings.SettingsDest
+import app.kiro.ui.settings.SettingsScreen
+import app.kiro.ui.settings.WakeSettingsUi
+
 import app.kiro.protocol.verbatim
 import android.content.Context
 import androidx.compose.runtime.mutableStateOf
@@ -110,14 +116,14 @@ class ToolCallsUiTest {
         val log = mutableListOf<Boolean>()
         compose.setContent {
             KiroTheme {
-                SettingsSheet("http://x", "u", true, true, "0.7.2", {}, {}, {}, chat = ChatDisplaySettingsUi(false) { log += it })
+                SettingsScreen("http://x", "u", true, true, "0.7.2", {}, {}, {}, chat = ChatDisplaySettingsUi(false) { log += it }, startAt = SettingsDest.Chat)
             }
         }
         assertTrue(shown("Werkzeug-Aufrufe anzeigen"))
-        // switches in the sheet: "App-Sperre" first, then ours
+        // the chat page holds this one switch
         val switches = compose.onAllNodes(isToggleable())
-        assertEquals(2, switches.fetchSemanticsNodes().size)
-        switches[1].assertIsOff().performClick()
+        assertEquals(1, switches.fetchSemanticsNodes().size)
+        switches[0].assertIsOff().performClick()
         assertEquals(listOf(true), log)
     }
 }

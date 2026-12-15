@@ -1,6 +1,11 @@
-package app.kiro.ui
+package app.kiro.ui.settings
 
 import app.kiro.i18n.text
+import app.kiro.ui.KiroColors
+import app.kiro.ui.KiroDivider
+import app.kiro.ui.PrimaryButton
+import app.kiro.ui.SecondaryButton
+import app.kiro.ui.ModelSheetContent
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -66,7 +71,6 @@ fun LiveModelSettings(l: LiveModelSettingsUi) {
         color = KiroColors.TextDim, style = MaterialTheme.typography.labelMedium,
     )
     resolved.notice?.let { Text(it.text(), color = KiroColors.Warn, style = MaterialTheme.typography.labelMedium) }
-    KiroDivider()
 
     if (sheet) {
         LaunchedEffect(Unit) { l.onRefresh() }

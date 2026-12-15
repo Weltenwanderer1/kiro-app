@@ -1,5 +1,12 @@
 package app.kiro.ui
 
+import app.kiro.ui.settings.UpdateSettings
+import app.kiro.ui.settings.AssistSettingsUi
+import app.kiro.ui.settings.ChatDisplaySettingsUi
+import app.kiro.ui.settings.SettingsDest
+import app.kiro.ui.settings.SettingsScreen
+import app.kiro.ui.settings.WakeSettingsUi
+
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -245,8 +252,8 @@ class Ui07Test {
         val log = mutableListOf<String>()
         compose.setContent {
             KiroTheme {
-                SettingsSheet(
-                    "http://x", "u", true, true, "0.6.0", {}, {}, {},
+                SettingsScreen(
+                    "http://x", "u", true, true, "0.6.0", {}, {}, {}, startAt = SettingsDest.Wake,
                     wake = WakeSettingsUi(
                         enabled = true, mode = WakeMode.CHARGING, whenLocked = false, threshold = WakeThreshold.MEDIUM, statusLine = "x", falseStarts = 0,
                         onEnabled = {}, onMode = {}, onWhenLocked = {}, onThreshold = {}, onOpenBatterySettings = {},

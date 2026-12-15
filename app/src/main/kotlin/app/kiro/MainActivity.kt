@@ -16,14 +16,14 @@ import app.kiro.actions.ActionText
 import app.kiro.actions.AndroidPhone
 import app.kiro.search.HitKind
 import app.kiro.search.SearchIndex
-import app.kiro.ui.AssistSettingsUi
-import app.kiro.ui.AgentSettingsUi
+import app.kiro.ui.settings.AssistSettingsUi
+import app.kiro.ui.settings.AgentSettingsUi
 import app.kiro.data.Settings
 import app.kiro.ui.ExactAlarmDialog
 import app.kiro.ui.HermesUpdateDialog
 import app.kiro.ui.ScheduleSheet
 import app.kiro.ui.ScheduledScreen
-import app.kiro.ui.ScheduledSettingsUi
+import app.kiro.ui.settings.ScheduledSettingsUi
 import app.kiro.ui.SearchScreen
 import app.kiro.ui.UpdateDialog
 import app.kiro.ui.UpdateProgressDialog
@@ -92,7 +92,7 @@ import app.kiro.protocol.HermesUpdateUi
 import app.kiro.protocol.RestartState
 import app.kiro.protocol.ConnectionState
 import app.kiro.protocol.chipText
-import app.kiro.ui.LiveModelSettingsUi
+import app.kiro.ui.settings.LiveModelSettingsUi
 import app.kiro.ui.ChatActions
 import app.kiro.ui.ChatScreen
 import app.kiro.ui.ConnectionBanner
@@ -100,12 +100,12 @@ import app.kiro.ui.Format
 import app.kiro.ui.DoneHint
 import app.kiro.ui.DoneScreen
 import app.kiro.ui.InboxScreen
-import app.kiro.ui.PushSettingsUi
+import app.kiro.ui.settings.PushSettingsUi
 import app.kiro.ui.ActionAskDialog
-import app.kiro.ui.ActionSettingsUi
-import app.kiro.ui.ChatDisplaySettingsUi
-import app.kiro.ui.WakeSettingsUi
-import app.kiro.ui.SpeechSettingsUi
+import app.kiro.ui.settings.ActionSettingsUi
+import app.kiro.ui.settings.ChatDisplaySettingsUi
+import app.kiro.ui.settings.WakeSettingsUi
+import app.kiro.ui.settings.SpeechSettingsUi
 import app.kiro.ui.KeyboardMicrophoneYield
 import app.kiro.voice.local.AutoDownload
 import app.kiro.voice.local.SpeechMode
@@ -122,9 +122,16 @@ import app.kiro.ui.LoginScreen
 import app.kiro.ui.ModelSheet
 import app.kiro.ui.ChatListActions
 import app.kiro.ui.ChatListPanel
-import app.kiro.ui.SettingsSheet
+import app.kiro.ui.settings.SettingsScreen
+import app.kiro.ui.settings.ModelsPageUi
+import app.kiro.ui.settings.KeysPageUi
+import app.kiro.protocol.HttpServerAdmin
+import app.kiro.protocol.ModelsController
+import app.kiro.protocol.KeysController
+import app.kiro.lock.WriteUnlock
+import app.kiro.ui.findActivity
 import app.kiro.ui.ServerSwitcher
-import app.kiro.ui.ServersEntry
+import app.kiro.ui.settings.ServersEntry
 import app.kiro.ui.ServersScreen
 import app.kiro.ui.ServersUi
 import kotlinx.coroutines.launch
@@ -978,7 +985,24 @@ private fun HomeRoot(
         val notificationsAllowed = remember { NotificationManagerCompat.from(context).areNotificationsEnabled() }
         val wakeDiag = notificationsAllowed
         val lastMessage = remember(inboxItems) { container.pushState.lastMessageAtMs()?.let { Format.whenShort(it / 1000.0) } }
-        SettingsSheet(
+        // 0.12: the models and API keys pages. They belong to this visit and to the active server: a new visit, or another server (which
+        // builds the whole screen anew), starts them again; nothing of them is stored. The scope ends with the visit.
+        val adminScope = rememberCoroutineScope()
+        val adminBackend = remember(session.serverId) { HttpServerAdmin(session.http) }
+        val writeUnlock = remember(session.serverId) { WriteUnlock(context.findActivity() as FragmentActivity, lockEnabled = { container.settings.lockEnabled }) }
+        val serverLabel = servers.firstOrNull { it.id == session.serverId }?.label.orEmpty().ifBlank { session.baseUrl }
+        val modelsCtl = remember(adminBackend) { ModelsController(adminScope, adminBackend, writeUnlock.gate) }
+        val keysCtl = remember(adminBackend) { KeysController(adminScope, adminBackend, writeUnlock.gate) }
+        val settingsAgents = Contacts.all
+        androidx.compose.runtime.LaunchedEffect(modelsCtl, connected, settingsAgents.map { it.profile }) {
+            if (connected) modelsCtl.load(settingsAgents.map { it.profile })
+        }
+        androidx.compose.runtime.LaunchedEffect(keysCtl, connected) { if (connected) keysCtl.load() }
+        Box(Modifier.fillMaxSize().background(KiroColors.Ground)) {
+        SettingsScreen(
+            online = connected,
+            models = ModelsPageUi(serverLabel, settingsAgents, modelsCtl),
+            keys = KeysPageUi(serverLabel, settingsAgents, keysCtl),
             serverUrl = session.baseUrl, username = container.settings.username, lockEnabled = lockOn,
             lockAvailable = remember { BiometricGate.available(context) }, version = BuildConfig.VERSION_NAME,
             onLockChange = { lockOn = it; container.settings.lockEnabled = it; container.lock.settingChanged() },
@@ -1084,6 +1108,7 @@ private fun HomeRoot(
                 onCancel = { container.updates.cancel() },
             ),
         )
+        }
     }
 }
 

@@ -279,17 +279,18 @@ class ActionFlowTest {
         signIn()
         compose.onAllNodesWithContentDescription("Menü")[0].performClick()
         compose.onNodeWithText("Einstellungen").performClick()
-        waitFor("settings sheet") { shown("Push-Nachrichten") }
-        compose.onNodeWithText("Handy-Aktionen erlauben").performScrollTo()
+        waitFor("settings page") { shown("Benachrichtigungen") }
+        // 0.12: the phone actions live on their own page, behind their row
+        compose.onNodeWithText("Handy-Aktionen erlauben").performScrollTo().performClick()
+        waitFor("actions page") { shown("Harmlose Aktionen direkt ausführen") }
         assertTrue(shown("Harmlose Aktionen direkt ausführen"))
         assertTrue("no access yet: the hint with the button", shown("„Nicht stören“-Zugriff erlauben"))
         assertTrue(container.settings.actionsEnabled && container.settings.actionsDirect)
         val toggles = compose.onAllNodes(androidx.compose.ui.test.isToggleable())
-        // order: app lock, push, actions, direct
-        // (0.10: the push block has three more fields, so the lower switches need a scroll before the click)
-        toggles[3].performScrollTo().performClick()
+        // order on this page: actions, direct
+        toggles[1].performScrollTo().performClick()
         waitFor("direct off") { !container.settings.actionsDirect }
-        toggles[2].performScrollTo().performClick()
+        toggles[0].performScrollTo().performClick()
         waitFor("actions off") { !container.settings.actionsEnabled }
         waitFor("direct switch gone") { !shown("Harmlose Aktionen direkt ausführen") }
     }

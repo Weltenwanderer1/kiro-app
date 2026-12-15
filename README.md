@@ -66,6 +66,10 @@ Settings, **Servers** lists the servers (name, address, user, whether you are si
 
 What is kept separately per server: cookies (`kiro_session`, `kiro_session-<n>`), agent list and selected agent, last conversations, inbox/bell (`inbox.json`, `inbox-<n>.json`), scheduled messages (`scheduled.bin`, `scheduled-<n>.bin`), offline queue and its files (`outbox.bin`, `outbox-<n>.bin`, folder `outbox`, `outbox-<n>`), seen titles (`seen-sessions`, `seen-sessions-<n>`), push settings and cursor, action log, and live model. Server 1 keeps the names 0.10 used, so an upgrade moves nothing. Only one live connection is open at a time (plus the push streams); scheduled messages of another server go out over a short connection to that server. Notifications name their server internally and open it on tap; lock-screen text stays the fixed sentences.
 
+### Settings, models and API keys
+
+Settings is a page with five groups (Hermes, Chat, Voice, Phone, App); each row shows a one-line summary and opens its own page. Under **Hermes**, **Models** sets the default model of each agent on the active server (it applies to new conversations of that agent on every channel; running ones keep their model, and an expensive model asks a second time with the server's own warning). **API keys** lists the provider keys of the active server with a masked preview only, and lets you check and save, replace or remove one. The app never asks the server for a stored key, blocks screenshots on that page, and with the app lock on asks for your fingerprint or PIN once per visit before it changes anything. A saved key applies to new conversations without restarting Hermes. Both pages need a connection and work on the active server only; they read the server's dashboard routes (`/api/model/*`, `/api/env`, `/api/providers/validate`) with your session.
+
 ### 5. Optional: push notifications with ntfy
 
 Push is **off** on a fresh install: no background service and no permanent notification until you switch it on.
