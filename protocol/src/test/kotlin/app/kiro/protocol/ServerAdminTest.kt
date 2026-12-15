@@ -481,6 +481,35 @@ class ServerAdminTest {
         assertTrue(f.calls.none { it.contains("CLAUDE_CODE_OAUTH_TOKEN") && it.startsWith("remove:") })
     }
 
+    /** An older server: no row carries `provider_primary`, and the OAuth token comes first in the group. */
+    private val noPrimaryFlagBody = """{
+      "CLAUDE_CODE_OAUTH_TOKEN":{"is_set":true,"redacted_value":"sk-ant-oat…9z","description":"Claude Code token","url":null,"category":"provider","is_password":true,"provider":"anthropic","provider_label":"Anthropic","advanced":false,"channel_managed":false,"custom":false},
+      "ANTHROPIC_API_KEY":{"is_set":true,"redacted_value":"sk-…a1b2","description":"Anthropic key","url":null,"category":"provider","is_password":true,"provider":"anthropic","provider_label":"Anthropic","advanced":false,"channel_managed":false,"custom":false}
+    }"""
+
+    @Test
+    fun withoutAProviderPrimaryFlagNothingCountsAsThePrimaryVarAndRemoveDeletesNothing() = runBlocking {
+        val f = Fake().apply { envRows = EnvRow.parseAll(obj(noPrimaryFlagBody)) }
+        val a = KeyCatalog.providers(f.envRows).single()
+        assertFalse(a.primaryKnown)
+        assertEquals("the first var names the row, as before", "CLAUDE_CODE_OAUTH_TOKEN", a.envVar)
+        assertTrue(a.isSet)
+        assertFalse("the primary var is unknown, so it is never 'set'", a.primarySet)
+        assertTrue(a.aliasOnly)
+        assertNull("no preview of a var that may be an alias", a.redacted)
+        val c = KeysController(scope, f)
+        c.load()
+        val p = await(c.state, "list") { !it.loading && it.providers.isNotEmpty() }.providers.single()
+        assertTrue("Remove is refused", c.remove(p) is KeyResult.Failed)
+        assertTrue("no DELETE was sent", f.calls.none { it.startsWith("remove:") })
+    }
+
+    @Test
+    fun aServerThatFlagsAPrimaryVarKeepsTheKnownPrimaryAndAllowsRemove() {
+        val a = KeyCatalog.providers(EnvRow.parseAll(obj(oauthBody))).single()
+        assertTrue(a.primaryKnown)
+    }
+
     @Test
     fun aPrimaryVarThatIsAlreadyGoneIsNotAnError() = runBlocking {
         val f = Fake().apply { removeFails["ANTHROPIC_API_KEY"] = AdminException(AdminFailure.NOT_OFFERED, 404) }

@@ -19,6 +19,10 @@ import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipe
+import androidx.compose.ui.test.assertWidthIsAtLeast
+import androidx.compose.ui.test.assertHeightIsAtLeast
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.test.core.app.ApplicationProvider
 import app.kiro.media.MediaCache
@@ -43,6 +47,7 @@ import org.robolectric.annotation.Config
 @OptIn(androidx.compose.ui.test.ExperimentalTestApi::class)
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34], qualifiers = "de-w411dp-h891dp-xxhdpi")
+@org.robolectric.annotation.GraphicsMode(org.robolectric.annotation.GraphicsMode.Mode.NATIVE)
 class BubbleCopyTest {
     @get:Rule val compose = createComposeRule()
     private val ctx: Context get() = ApplicationProvider.getApplicationContext()
@@ -86,15 +91,15 @@ class BubbleCopyTest {
 
 
     @Test fun aPartOfKirosAnswerCanBeSelectedAndCopiedNotOnlyEverything() {
-        show { AssistantBubble(ChatItem.Assistant("a", "Hallo Günther, das Wetter ist sonnig.", streaming = false), MediaCache(ctx) { null }) }
-        longPress("Hallo Günther, das Wetter ist sonnig.")
+        show { AssistantBubble(ChatItem.Assistant("a", "Hallo Anna, das Wetter ist sonnig.", streaming = false), MediaCache(ctx) { null }) }
+        longPress("Hallo Anna, das Wetter ist sonnig.")
         assertTrue("the selection toolbar is offered", selectionShown())
         assertNull("nothing is copied by the selection itself", clip())
         copyShortcut()
         val copied = clip()
         assertNotNull(copied)
-        assertTrue("a part, not the whole answer: $copied", copied!!.isNotEmpty() && copied.length < "Hallo Günther, das Wetter ist sonnig.".length)
-        assertTrue("Hallo Günther, das Wetter ist sonnig.".contains(copied.trim()))
+        assertTrue("a part, not the whole answer: $copied", copied!!.isNotEmpty() && copied.length < "Hallo Anna, das Wetter ist sonnig.".length)
+        assertTrue("Hallo Anna, das Wetter ist sonnig.".contains(copied.trim()))
     }
 
     @Test fun theUsersOwnBubbleIsSelectableToo() {
@@ -116,6 +121,62 @@ class BubbleCopyTest {
         compose.waitForIdle()
         assertEquals(listOf("https://example.org/doku"), opened)
         assertFalse("a tap is no selection", selectionShown())
+    }
+
+    private fun showLink() {
+        show { AssistantBubble(ChatItem.Assistant("a", "Siehe [die Doku](https://example.org/doku) dazu.", streaming = false), MediaCache(ctx) { null }) }
+    }
+
+    /** The centre of the link text "die Doku" of the sample answer, found through the text layout. */
+    private fun linkCenter(): androidx.compose.ui.geometry.Offset {
+        val layouts = mutableListOf<TextLayoutResult>()
+        compose.onNodeWithText("Siehe die Doku dazu.").fetchSemanticsNode().config[SemanticsActions.GetTextLayoutResult].action!!.invoke(layouts)
+        return layouts.single().getBoundingBox("Siehe die ".length + 2).center
+    }
+
+    @Test fun aLongPressOnALinkSelectsAndOpensNothing() {
+        showLink()
+        val at = linkCenter()
+        compose.onNodeWithText("Siehe die Doku dazu.").performTouchInput { longClick(at) }
+        compose.waitForIdle()
+        assertEquals("a long press never opens the link", emptyList<String>(), opened)
+        assertTrue("a long press on a link starts the selection", selectionShown())
+    }
+
+    @Test fun aTapAfterALongPressOnTheLinkStillOpensItExactlyOnce() {
+        showLink()
+        val at = linkCenter()
+        compose.onNodeWithText("Siehe die Doku dazu.").performTouchInput { longClick(at) }
+        compose.waitForIdle()
+        assertTrue(opened.isEmpty())
+        compose.onNodeWithText("Siehe die Doku dazu.").performTouchInput { click(at) }
+        compose.waitForIdle()
+        assertEquals(listOf("https://example.org/doku"), opened)
+    }
+
+    @Test fun theRightHalfOfTheLastLetterOfALinkOpensItToo() {
+        showLink()
+        val layouts = mutableListOf<TextLayoutResult>()
+        compose.onNodeWithText("Siehe die Doku dazu.").fetchSemanticsNode().config[SemanticsActions.GetTextLayoutResult].action!!.invoke(layouts)
+        val last = layouts.single().getBoundingBox("Siehe die Doku".length - 1) // the "u" of "Doku"
+        compose.onNodeWithText("Siehe die Doku dazu.").performTouchInput { click(androidx.compose.ui.geometry.Offset(last.right - 1f, last.center.y)) }
+        compose.waitForIdle()
+        assertEquals(listOf("https://example.org/doku"), opened)
+    }
+
+    @Test fun aSwipeStartingOnALinkOpensNothing() {
+        showLink()
+        val at = linkCenter()
+        compose.onNodeWithText("Siehe die Doku dazu.").performTouchInput { swipe(at, at + androidx.compose.ui.geometry.Offset(150f, 0f), 120) }
+        compose.waitForIdle()
+        assertEquals(emptyList<String>(), opened)
+    }
+
+    @Test fun aTapOnPlainTextNextToTheLinkOpensNothing() {
+        showLink()
+        compose.onNodeWithText("Siehe die Doku dazu.").performTouchInput { click(androidx.compose.ui.geometry.Offset(4f, centerY)) }
+        compose.waitForIdle()
+        assertEquals(emptyList<String>(), opened)
     }
 
     @Test fun codeBlocksAndMarkdownStillRenderInsideTheSelection() {
@@ -150,6 +211,16 @@ class BubbleCopyTest {
         compose.onNodeWithText("Ganze Nachricht kopieren").performClick()
         assertEquals("Wartende Nachricht", clip())
         assertTrue("copying is no send, edit or discard", log.isEmpty())
+    }
+
+    @Test fun theDotsOfAWaitingAndAPlannedMessageHaveATouchTargetOf48dp() {
+        show {
+            QueuedBubble(waiting("Wartende Nachricht"), {}, {}, {})
+            ScheduledBubble(app.kiro.protocol.ScheduledMessage("s", "default", "s1", "Geplante Nachricht", emptyList(), System.currentTimeMillis() + 3_600_000, 1L), System.currentTimeMillis(), {}, {}, {}, {})
+        }
+        val dots = compose.onAllNodesWithContentDescription("Nachrichten-Optionen")
+        assertEquals(2, dots.fetchSemanticsNodes().size)
+        for (i in 0 until 2) dots[i].assertWidthIsAtLeast(48.dp).assertHeightIsAtLeast(48.dp)
     }
 
     @Test fun aLongPressOnAPlannedMessageSelectsItsTextAndOnlyTheDotsOrATapOpenTheMenu() {

@@ -357,6 +357,24 @@ class SettingsScreenTest {
     }
 
     @Test
+    fun withoutAProviderPrimaryFlagFromTheServerThereIsNoRemoveAtAllSoNoAliasIsEverDeleted() {
+        // an older server: no var carries provider_primary, and the first var of the group is the OAuth token
+        val rows = listOf(
+            EnvRow("CLAUDE_CODE_OAUTH_TOKEN", true, "sk-ant-oat…9z", "Claude Code token", null, "provider", true, "anthropic", "Anthropic", false, false, false, false),
+            EnvRow("ANTHROPIC_API_KEY", true, "sk-ant…a1b2", "Anthropic key", null, "provider", true, "anthropic", "Anthropic", false, false, false, false),
+        )
+        val fake = Fake().apply { this.rows = rows }
+        val keys = KeysController(scope, fake)
+        keys.load()
+        screen(fake, startAt = SettingsDest.Keys, keys = keys)
+        compose.waitUntil(5_000) { shown("Anthropic") }
+        compose.onNodeWithText("Anthropic").performClick()
+        compose.waitUntil(5_000) { shown(s(R.string.st_keys_field_new)) }
+        assertTrue("no Remove when the server names no primary var", compose.onAllNodesWithText(s(R.string.st_keys_remove)).fetchSemanticsNodes().isEmpty())
+        assertTrue(fake.calls.none { it.startsWith("remove:") })
+    }
+
+    @Test
     fun removeNamesTheVariableAndDeletesOnlyThatOneNotTheOauthTokenNextToIt() {
         val fake = Fake().apply { rows = anthropicRows(primarySet = true) }
         val keys = KeysController(scope, fake)

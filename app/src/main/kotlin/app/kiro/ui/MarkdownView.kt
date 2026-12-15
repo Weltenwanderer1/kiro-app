@@ -20,17 +20,26 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalUriHandler
-import androidx.compose.ui.platform.UriHandler
-import androidx.compose.ui.text.LinkAnnotation
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.buildAnnotatedString
-import androidx.compose.ui.text.withLink
+import androidx.compose.ui.text.withAnnotation
+import androidx.compose.ui.text.TextLayoutResult
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.PointerInputChange
+import androidx.compose.ui.input.pointer.changedToUp
+import androidx.compose.ui.input.pointer.pointerInput
+import kotlinx.coroutines.withTimeoutOrNull
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontStyle
@@ -120,17 +129,55 @@ private fun TableView(t: Block.Table) {
 }
 
 /**
- * One text block. Links are [LinkAnnotation]s, not a tap handler of their own, so the block can sit inside a selection container
- * (long press selects, a tap on a link opens it). An address no app can open is ignored instead of crashing.
+ * One text block. A link is a tag on its range ([LINK_TAG]), not a [androidx.compose.ui.text.LinkAnnotation]: the click of a
+ * LinkAnnotation also fires when a long press ends and keeps the press from starting the selection of the container around it.
+ * Here the gesture is only watched (never consumed): a link opens when the finger lifts before the long-press time, without
+ * moving past the touch slop, on the link's own glyphs. A long press, a swipe or a second finger opens nothing, and the
+ * selection (long press) and scrolling (swipe) work as on any other text. An address no app can open is ignored instead of crashing.
  */
 @Composable
 private fun SpanText(spans: List<Span>, style: TextStyle, modifier: Modifier = Modifier) {
-    val base = LocalUriHandler.current
-    val safe = remember(base) { object : UriHandler { override fun openUri(uri: String) { runCatching { base.openUri(uri) } } } }
+    val uri = LocalUriHandler.current
     val annotated = remember(spans) { toAnnotated(spans) }
-    CompositionLocalProvider(LocalUriHandler provides safe) {
-        Text(text = annotated, style = style.copy(color = KiroColors.Text), modifier = modifier)
+    var layout by remember { mutableStateOf<TextLayoutResult?>(null) }
+    val hasLink = remember(annotated) { annotated.getStringAnnotations(LINK_TAG, 0, annotated.length).isNotEmpty() }
+    val tapModifier = if (!hasLink) Modifier else Modifier.pointerInput(annotated) {
+        awaitEachGesture {
+            val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
+            var up: PointerInputChange? = null
+            withTimeoutOrNull(viewConfiguration.longPressTimeoutMillis) {
+                while (true) {
+                    val event = awaitPointerEvent(PointerEventPass.Initial)
+                    if (event.changes.size > 1) break // a second finger: a zoom or a scroll, no tap
+                    val c = event.changes.firstOrNull { it.id == down.id } ?: break
+                    if ((c.position - down.position).getDistance() > viewConfiguration.touchSlop) break
+                    if (c.changedToUp()) { up = c; break }
+                    if (!c.pressed) break
+                }
+            }
+            up?.let { linkAt(layout, annotated, it.position) }?.let { url -> runCatching { uri.openUri(url) } }
+        }
     }
+    Text(text = annotated, style = style.copy(color = KiroColors.Text), onTextLayout = { layout = it }, modifier = modifier.then(tapModifier))
+}
+
+private const val LINK_TAG = "kiro-link"
+
+/**
+ * The address under [at], only when the finger is on a glyph of the link (not the gap after a line, a line's padding or the text beside it).
+ * [TextLayoutResult.getOffsetForPosition] returns the nearest cursor position, so the glyph before it is tried as well: that is the one
+ * hit on the right half of a character.
+ */
+private fun linkAt(layout: TextLayoutResult?, text: AnnotatedString, at: Offset): String? {
+    layout ?: return null
+    if (text.isEmpty()) return null
+    val cursor = layout.getOffsetForPosition(at)
+    for (i in intArrayOf(cursor, cursor - 1)) {
+        if (i !in 0 until text.length) continue
+        if (!layout.getBoundingBox(i).contains(at)) continue
+        return text.getStringAnnotations(LINK_TAG, i, i + 1).firstOrNull()?.item
+    }
+    return null
 }
 
 fun toAnnotated(spans: List<Span>): AnnotatedString = buildAnnotatedString {
@@ -147,7 +194,7 @@ fun toAnnotated(spans: List<Span>): AnnotatedString = buildAnnotatedString {
                 else -> null
             },
         )
-        if (s.link != null) withLink(LinkAnnotation.Url(s.link)) { withStyle(style) { append(s.text) } }
+        if (s.link != null) withAnnotation(LINK_TAG, s.link) { withStyle(style) { append(s.text) } }
         else withStyle(style) { append(s.text) }
     }
 }

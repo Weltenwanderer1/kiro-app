@@ -142,10 +142,10 @@ fun QueuedBubble(m: QueuedMessage, onSendNow: () -> Unit, onEdit: () -> Unit, on
     }
 }
 
-/** The small ⋮ beside a bubble that has a menu: the menu is no longer on the long press, which belongs to the text selection. */
+/** The ⋮ beside a bubble that has a menu (menu no longer on the long press, which belongs to the text selection): a 48 dp touch target around a small icon. */
 @Composable
 fun BubbleMenuButton(onClick: () -> Unit) {
-    IconButton(onClick = onClick, modifier = Modifier.size(36.dp)) {
+    IconButton(onClick = onClick, modifier = Modifier.size(48.dp)) {
         Icon(Icons.Default.MoreVert, contentDescription = stringResource(R.string.bubble_menu), tint = KiroColors.TextDim, modifier = Modifier.size(20.dp))
     }
 }

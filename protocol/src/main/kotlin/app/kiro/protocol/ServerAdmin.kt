@@ -136,9 +136,14 @@ data class KeyProvider(
     val hidden: Boolean,
     /** Keys outside the provider catalogue (tools, custom): grouped last. */
     val other: Boolean,
+    /**
+     * False when the server flagged no var of this provider as its primary one (`provider_primary` missing): [envVar] is then only the
+     * first var of the group and may be an alias such as an OAuth token, so nothing counts as the primary var and "Remove" is never offered.
+     */
+    val primaryKnown: Boolean = true,
 ) {
-    /** True when the var the app writes ([envVar]) holds a value: the only one "Remove" may delete and the one [redacted] describes. */
-    val primarySet: Boolean get() = envVar in setVars
+    /** True when the var the app writes ([envVar]) holds a value: the only one "Remove" may delete and the one [redacted] describes. Never true while the primary var is unknown. */
+    val primarySet: Boolean get() = primaryKnown && envVar in setVars
 
     /** Vars of this entry other than [envVar] that hold a value (e.g. `CLAUDE_CODE_OAUTH_TOKEN`): the app neither replaces nor removes them. */
     val aliasVars: List<String> get() = setVars.filter { it != envVar }
@@ -158,10 +163,11 @@ object KeyCatalog {
         val byProvider = secrets.filter { it.provider.isNotBlank() }.groupBy { it.provider }
         val out = mutableListOf<KeyProvider>()
         for ((slug, group) in byProvider) {
-            val main = group.firstOrNull { it.providerPrimary } ?: group.first()
+            val flagged = group.firstOrNull { it.providerPrimary }
+            val main = flagged ?: group.first() // no flag from the server: the first var names the row, but it is no safe "primary"
             val set = group.filter { it.isSet }
             // The preview belongs to the var that "Replace" writes and "Remove" deletes: the primary one, never an alias.
-            val shown = set.firstOrNull { it.envVar == main.envVar }
+            val shown = if (flagged == null) null else set.firstOrNull { it.envVar == main.envVar }
             val visible = group.any { !it.advanced && !it.channelManaged && (it.providerPrimary || it.isSet) }
             out += KeyProvider(
                 id = slug,
@@ -174,6 +180,7 @@ object KeyCatalog {
                 setVars = set.map { it.envVar },
                 hidden = !visible,
                 other = false,
+                primaryKnown = flagged != null,
             )
         }
         for (r in secrets.filter { it.provider.isBlank() }) {
