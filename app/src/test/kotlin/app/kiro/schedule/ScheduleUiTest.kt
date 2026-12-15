@@ -143,9 +143,10 @@ class ScheduleUiTest {
         assertEquals(listOf("delete:a"), log)
     }
 
-    @Test fun aLongPressOnAPlannedMessageOpensTheSameMenu() {
+    @Test fun theDotsOfAPlannedMessageOpenTheSameMenu() {
         chat(scheduled = listOf(msg("a", "Zwei", at(20, 0, 30))))
-        compose.onNodeWithText("Zwei").performTouchInput { longClick() }
+        compose.onNodeWithContentDescription("Nachrichten-Optionen").performClick()
+        assertTrue(compose.onAllNodesWithText("Ganze Nachricht kopieren").fetchSemanticsNodes().isNotEmpty())
         compose.onNodeWithText("Zeit ändern").performClick()
         assertEquals(listOf("time:a"), log)
     }

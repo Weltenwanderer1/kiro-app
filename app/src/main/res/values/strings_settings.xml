@@ -55,9 +55,11 @@
     <string name="st_keys_removed">%1$s: key removed.</string>
     <string name="st_keys_rejected">The provider rejected this key. Nothing was saved.</string>
     <string name="st_keys_unchecked">The key could not be checked right now. Save it anyway?</string>
+    <string name="st_keys_alias_only">Set via subscription/token – manage on the desktop</string>
+    <string name="st_keys_alias_note">Also set: %1$s. The app does not change these; manage them on the desktop.</string>
     <string name="st_keys_remove">Remove</string>
     <string name="st_keys_remove_title">Remove the %1$s key?</string>
-    <string name="st_keys_remove_text">The key is deleted on %1$s. Conversations that use it will stop working until you set a new one.</string>
+    <string name="st_keys_remove_text">The variable %2$s is deleted on %1$s. Conversations that use it will stop working until you set a new one.</string>
     <plurals name="st_keys_count">
         <item quantity="one">%1$d key set</item>
         <item quantity="other">%1$d keys set</item>

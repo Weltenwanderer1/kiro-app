@@ -16,18 +16,21 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.ClickableText
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.platform.UriHandler
+import androidx.compose.ui.text.LinkAnnotation
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.withLink
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontStyle
@@ -40,8 +43,6 @@ import app.kiro.markdown.Align
 import app.kiro.markdown.Block
 import app.kiro.markdown.Markdown
 import app.kiro.markdown.Span
-
-private const val LINK_TAG = "url"
 
 @Composable
 fun MarkdownView(text: String, modifier: Modifier = Modifier) {
@@ -118,18 +119,18 @@ private fun TableView(t: Block.Table) {
     }
 }
 
+/**
+ * One text block. Links are [LinkAnnotation]s, not a tap handler of their own, so the block can sit inside a selection container
+ * (long press selects, a tap on a link opens it). An address no app can open is ignored instead of crashing.
+ */
 @Composable
 private fun SpanText(spans: List<Span>, style: TextStyle, modifier: Modifier = Modifier) {
-    val uri = LocalUriHandler.current
+    val base = LocalUriHandler.current
+    val safe = remember(base) { object : UriHandler { override fun openUri(uri: String) { runCatching { base.openUri(uri) } } } }
     val annotated = remember(spans) { toAnnotated(spans) }
-    ClickableText(
-        text = annotated,
-        style = style.copy(color = KiroColors.Text),
-        modifier = modifier,
-        onClick = { offset ->
-            annotated.getStringAnnotations(LINK_TAG, offset, offset).firstOrNull()?.let { runCatching { uri.openUri(it.item) } }
-        },
-    )
+    CompositionLocalProvider(LocalUriHandler provides safe) {
+        Text(text = annotated, style = style.copy(color = KiroColors.Text), modifier = modifier)
+    }
 }
 
 fun toAnnotated(spans: List<Span>): AnnotatedString = buildAnnotatedString {
@@ -146,8 +147,7 @@ fun toAnnotated(spans: List<Span>): AnnotatedString = buildAnnotatedString {
                 else -> null
             },
         )
-        val start = length
-        withStyle(style) { append(s.text) }
-        if (s.link != null) addStringAnnotation(LINK_TAG, s.link, start, length)
+        if (s.link != null) withLink(LinkAnnotation.Url(s.link)) { withStyle(style) { append(s.text) } }
+        else withStyle(style) { append(s.text) }
     }
 }

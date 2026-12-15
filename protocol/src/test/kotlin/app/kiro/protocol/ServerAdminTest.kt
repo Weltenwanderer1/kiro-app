@@ -438,13 +438,70 @@ class ServerAdminTest {
         assertTrue(f.calls.isEmpty())
     }
 
+    private val oauthBody = """{
+      "ANTHROPIC_API_KEY":{"is_set":false,"redacted_value":null,"description":"Anthropic key","url":"https://console.anthropic.com/","category":"provider","is_password":true,"provider":"anthropic","provider_label":"Anthropic","provider_primary":true,"advanced":false,"channel_managed":false,"custom":false},
+      "ANTHROPIC_TOKEN":{"is_set":false,"redacted_value":null,"description":"Anthropic token","url":null,"category":"provider","is_password":true,"provider":"anthropic","provider_label":"Anthropic","provider_primary":false,"advanced":false,"channel_managed":false,"custom":false},
+      "CLAUDE_CODE_OAUTH_TOKEN":{"is_set":true,"redacted_value":"sk-ant-oat…9z","description":"Claude Code token","url":null,"category":"provider","is_password":true,"provider":"anthropic","provider_label":"Anthropic","provider_primary":false,"advanced":false,"channel_managed":false,"custom":false}
+    }"""
+
     @Test
-    fun removeClearsEveryVarThatHoldsAValueAndAnAlreadyGoneOneIsNotAnError() = runBlocking {
-        val f = Fake().apply { removeFails["B"] = AdminException(AdminFailure.NOT_OFFERED, 404) }
+    fun aProviderSetOnlyThroughAnAliasIsShownAsSuchWithoutAPreviewOfTheWrongVar() {
+        val a = KeyCatalog.providers(EnvRow.parseAll(obj(oauthBody))).single()
+        assertTrue(a.isSet)
+        assertFalse("the primary var holds nothing", a.primarySet)
+        assertTrue(a.aliasOnly)
+        assertEquals(listOf("CLAUDE_CODE_OAUTH_TOKEN"), a.aliasVars)
+        assertNull("no preview of a var that Replace does not write", a.redacted)
+        assertEquals("ANTHROPIC_API_KEY", a.envVar)
+    }
+
+    @Test
+    fun theOauthTokenIsNeverDeletedNotEvenWhenItIsTheOnlyThingSet() = runBlocking {
+        val f = Fake().apply { envRows = EnvRow.parseAll(obj(oauthBody)) }
         val c = KeysController(scope, f)
-        val p = anthropic().copy(isSet = true, setVars = listOf("A", "B"))
+        c.load()
+        val p = await(c.state, "list") { !it.loading && it.providers.isNotEmpty() }.providers.single()
+        assertTrue("nothing to remove here", c.remove(p) is KeyResult.Failed)
+        assertTrue(f.calls.none { it.startsWith("remove:") })
+    }
+
+    @Test
+    fun removeDeletesOnlyThePrimaryVarAndLeavesTheOauthTokenAlone() = runBlocking {
+        val both = oauthBody.replace(
+            """"ANTHROPIC_API_KEY":{"is_set":false,"redacted_value":null""", """"ANTHROPIC_API_KEY":{"is_set":true,"redacted_value":"sk-…a1b2"""",
+        )
+        val f = Fake().apply { envRows = EnvRow.parseAll(obj(both)) }
+        val c = KeysController(scope, f)
+        c.load()
+        val p = await(c.state, "list") { !it.loading && it.providers.isNotEmpty() }.providers.single()
+        assertEquals("sk-…a1b2", p.redacted)
+        assertEquals(listOf("CLAUDE_CODE_OAUTH_TOKEN"), p.aliasVars)
         assertEquals(KeyResult.Removed("Anthropic"), c.remove(p))
-        assertEquals(listOf("remove:default:A", "remove:default:B"), f.calls.filter { it.startsWith("remove:") })
+        assertEquals(listOf("remove:default:ANTHROPIC_API_KEY"), f.calls.filter { it.startsWith("remove:") })
+        assertTrue(f.calls.none { it.contains("CLAUDE_CODE_OAUTH_TOKEN") && it.startsWith("remove:") })
+    }
+
+    @Test
+    fun aPrimaryVarThatIsAlreadyGoneIsNotAnError() = runBlocking {
+        val f = Fake().apply { removeFails["ANTHROPIC_API_KEY"] = AdminException(AdminFailure.NOT_OFFERED, 404) }
+        val c = KeysController(scope, f)
+        val p = anthropic().copy(isSet = true, setVars = listOf("ANTHROPIC_API_KEY", "CLAUDE_CODE_OAUTH_TOKEN"))
+        assertEquals(KeyResult.Removed("Anthropic"), c.remove(p))
+        assertEquals(listOf("remove:default:ANTHROPIC_API_KEY"), f.calls.filter { it.startsWith("remove:") })
+    }
+
+    @Test
+    fun saveAnywayRefusedByTheLockKeepsTheKeyWaiting() = runBlocking {
+        var open = true
+        val f = Fake().apply { check = KeyCheck.Unchecked }
+        val c = KeysController(scope, f, gate = { open })
+        assertEquals(KeyResult.CouldNotCheck, c.submit(anthropic(), Secret(secret)))
+        open = false
+        assertEquals(KeyResult.Locked, c.saveAnyway())
+        assertTrue("still waiting, nothing was sent", c.hasPending)
+        assertTrue(f.calls.none { it.startsWith("save:") })
+        open = true
+        assertEquals(KeyResult.Saved("Anthropic"), c.saveAnyway())
     }
 
     @Test

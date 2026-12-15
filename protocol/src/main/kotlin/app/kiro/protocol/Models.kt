@@ -158,6 +158,8 @@ data class TranscriptRow(
     val timestamp: Double?,
     val rowKind: String,
     val displayKind: String?,
+    /** The client's `submission_id` the server stored on a user row (`display_metadata.submission_id`): lets a send be matched to its row. */
+    val submissionId: String? = null,
 ) {
     companion object {
         fun parse(o: JsonObject): TranscriptRow {
@@ -175,6 +177,7 @@ data class TranscriptRow(
                 timestamp = o.double("timestamp"),
                 rowKind = o.str("row_kind") ?: "message",
                 displayKind = o.str("display_kind"),
+                submissionId = ((o["display_metadata"] as? JsonObject)?.str("submission_id") ?: o.str("submission_id"))?.takeIf { it.isNotBlank() },
             )
         }
     }

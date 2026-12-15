@@ -2,10 +2,9 @@ package app.kiro.ui
 
 import app.kiro.i18n.text
 import androidx.activity.compose.BackHandler
-import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.combinedClickable
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -193,33 +192,37 @@ fun ExactAlarmDialog(onAllow: () -> Unit, onWithout: () -> Unit) {
 }
 
 /**
- * A scheduled message in the chat: like a waiting bubble (dimmed), with a clock and the time it goes out. A tap or a long press opens
- * Zeit ändern / Jetzt senden / Bearbeiten / Löschen.
+ * A scheduled message in the chat: like a waiting bubble (dimmed), with a clock and the time it goes out. A tap on the bubble or the
+ * small ⋮ opens Ganze Nachricht kopieren / Zeit ändern / Jetzt senden / Bearbeiten / Löschen; a long press on the text selects it (0.12).
  */
-@OptIn(ExperimentalFoundationApi::class, androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
 fun ScheduledBubble(m: ScheduledMessage, now: Long, onChangeTime: () -> Unit, onSendNow: () -> Unit, onEdit: () -> Unit, onDelete: () -> Unit) {
     var menu by remember { mutableStateOf(false) }
     val whenText = ScheduleText.waiting(m, now).text()
     val bubbleDescription = stringResource(R.string.sched_bubble_description, whenText)
+    val context = LocalContext.current
     Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.End) {
         Box {
-            Column(
-                Modifier.widthIn(max = 320.dp)
-                    .background(KiroColors.UserBubble.copy(alpha = 0.55f), RoundedCornerShape(20.dp, 20.dp, 4.dp, 20.dp))
-                    .combinedClickable(onClick = { menu = true }, onLongClick = { menu = true })
-                    .semantics { contentDescription = bubbleDescription }
-                    .padding(horizontal = 14.dp, vertical = 10.dp),
-            ) {
-                if (m.attachments.isNotEmpty()) {
-                    androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                        m.attachments.forEach { AttachmentChip(it.displayName) }
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                BubbleMenuButton { menu = true }
+                Column(
+                    Modifier.widthIn(max = 320.dp)
+                        .background(KiroColors.UserBubble.copy(alpha = 0.55f), RoundedCornerShape(20.dp, 20.dp, 4.dp, 20.dp))
+                        .clickable { menu = true } // the long press is the text selection's
+                        .semantics { contentDescription = bubbleDescription }
+                        .padding(horizontal = 14.dp, vertical = 10.dp),
+                ) {
+                    if (m.attachments.isNotEmpty()) {
+                        androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                            m.attachments.forEach { AttachmentChip(it.displayName) }
+                        }
+                        Spacer(Modifier.size(6.dp))
                     }
-                    Spacer(Modifier.size(6.dp))
+                    if (m.text.isNotBlank()) SelectableText(onFill = true) { Text(m.text, color = KiroColors.OnUser, style = MaterialTheme.typography.bodyLarge) }
                 }
-                if (m.text.isNotBlank()) Text(m.text, color = KiroColors.OnUser, style = MaterialTheme.typography.bodyLarge)
             }
-            ScheduledMenu(menu, { menu = false }, onChangeTime, onSendNow, onEdit, onDelete)
+            ScheduledMenu(menu, { menu = false }, m.text.takeIf { it.isNotBlank() }?.let { t -> { CopyText.toClipboard(context, t) } }, onChangeTime, onSendNow, onEdit, onDelete)
         }
         Row(Modifier.padding(top = 2.dp, end = 6.dp), verticalAlignment = Alignment.CenterVertically) {
             Icon(painterResource(R.drawable.ic_schedule), contentDescription = null, tint = KiroColors.TextDim, modifier = Modifier.size(12.dp))
@@ -229,8 +232,9 @@ fun ScheduledBubble(m: ScheduledMessage, now: Long, onChangeTime: () -> Unit, on
 }
 
 @Composable
-private fun ScheduledMenu(expanded: Boolean, onDismiss: () -> Unit, onChangeTime: () -> Unit, onSendNow: () -> Unit, onEdit: () -> Unit, onDelete: () -> Unit) {
+private fun ScheduledMenu(expanded: Boolean, onDismiss: () -> Unit, onCopy: (() -> Unit)?, onChangeTime: () -> Unit, onSendNow: () -> Unit, onEdit: () -> Unit, onDelete: () -> Unit) {
     DropdownMenu(expanded = expanded, onDismissRequest = onDismiss) {
+        if (onCopy != null) DropdownMenuItem(text = { Text(stringResource(R.string.bubble_copy_all)) }, onClick = { onDismiss(); onCopy() })
         DropdownMenuItem(text = { Text(stringResource(R.string.sched_change_time)) }, onClick = { onDismiss(); onChangeTime() })
         DropdownMenuItem(text = { Text(stringResource(R.string.bubble_send_now)) }, onClick = { onDismiss(); onSendNow() })
         DropdownMenuItem(text = { Text(stringResource(R.string.bubble_edit)) }, onClick = { onDismiss(); onEdit() })

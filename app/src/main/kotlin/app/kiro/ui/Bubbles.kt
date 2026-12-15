@@ -5,9 +5,7 @@ import android.graphics.Bitmap
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -27,6 +25,10 @@ import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
@@ -75,7 +77,8 @@ fun UserBubble(item: ChatItem.User, onRetry: () -> Unit) {
                 FlowRowOf(item.attachmentNames) { AttachmentChip(it) }
                 Spacer(Modifier.size(6.dp))
             }
-            if (item.text.isNotBlank()) Text(item.text, color = KiroColors.OnUser, style = MaterialTheme.typography.bodyLarge)
+            // Part of the text can be selected and copied (long press, handles, "Kopieren").
+            if (item.text.isNotBlank()) SelectableText(onFill = true) { Text(item.text, color = KiroColors.OnUser, style = MaterialTheme.typography.bodyLarge) }
         }
         when (item.sendState) {
             SendState.SENDING -> Hint(stringResource(R.string.bubble_sending))
@@ -92,28 +95,32 @@ fun UserBubble(item: ChatItem.User, onRetry: () -> Unit) {
 }
 
 /**
- * A message that waits for a connection (0.5): looks like a sent bubble, but dimmed and with its state below. Long press:
- * Jetzt senden / Bearbeiten / Verwerfen. One that is too old asks "Noch senden?" with Senden / Verwerfen at once.
+ * A message that waits for a connection (0.5): looks like a sent bubble, but dimmed and with its state below. 0.12: a long press on
+ * the text selects it (handles, "Kopieren"); the menu Ganze Nachricht kopieren / Jetzt senden / Bearbeiten / Verwerfen opens with
+ * the small ⋮ next to the bubble. One that is too old asks "Noch senden?" with Senden / Verwerfen at once.
  */
-@OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun QueuedBubble(m: QueuedMessage, onSendNow: () -> Unit, onEdit: () -> Unit, onDiscard: () -> Unit) {
     var menu by remember { mutableStateOf(false) }
+    val context = LocalContext.current
     Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.End) {
         Box {
-            Column(
-                Modifier.widthIn(max = 320.dp)
-                    .background(KiroColors.UserBubble.copy(alpha = 0.55f), RoundedCornerShape(20.dp, 20.dp, 4.dp, 20.dp))
-                    .combinedClickable(onClick = {}, onLongClick = { menu = true })
-                    .padding(horizontal = 14.dp, vertical = 10.dp),
-            ) {
-                if (m.attachments.isNotEmpty()) {
-                    FlowRowOf(m.attachments.map { it.displayName }) { AttachmentChip(it) }
-                    Spacer(Modifier.size(6.dp))
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                BubbleMenuButton { menu = true }
+                Column(
+                    Modifier.widthIn(max = 320.dp)
+                        .background(KiroColors.UserBubble.copy(alpha = 0.55f), RoundedCornerShape(20.dp, 20.dp, 4.dp, 20.dp))
+                        .padding(horizontal = 14.dp, vertical = 10.dp),
+                ) {
+                    if (m.attachments.isNotEmpty()) {
+                        FlowRowOf(m.attachments.map { it.displayName }) { AttachmentChip(it) }
+                        Spacer(Modifier.size(6.dp))
+                    }
+                    if (m.text.isNotBlank()) SelectableText(onFill = true) { Text(m.text, color = KiroColors.OnUser, style = MaterialTheme.typography.bodyLarge) }
                 }
-                if (m.text.isNotBlank()) Text(m.text, color = KiroColors.OnUser, style = MaterialTheme.typography.bodyLarge)
             }
             DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
+                if (m.text.isNotBlank()) DropdownMenuItem(text = { Text(stringResource(R.string.bubble_copy_all)) }, onClick = { menu = false; CopyText.toClipboard(context, m.text) })
                 DropdownMenuItem(text = { Text(stringResource(if (m.status == QueueStatus.ASK) R.string.chat_send else R.string.bubble_send_now)) }, onClick = { menu = false; onSendNow() })
                 if (m.status != QueueStatus.ASK) DropdownMenuItem(text = { Text(stringResource(R.string.bubble_edit)) }, onClick = { menu = false; onEdit() })
                 DropdownMenuItem(text = { Text(stringResource(R.string.bubble_discard), color = KiroColors.Danger) }, onClick = { menu = false; onDiscard() })
@@ -132,6 +139,14 @@ fun QueuedBubble(m: QueuedMessage, onSendNow: () -> Unit, onEdit: () -> Unit, on
                 m.error?.let { Text(it.text(), color = KiroColors.Danger, style = MaterialTheme.typography.labelSmall, modifier = Modifier.padding(end = 6.dp)) }
             }
         }
+    }
+}
+
+/** The small ⋮ beside a bubble that has a menu: the menu is no longer on the long press, which belongs to the text selection. */
+@Composable
+fun BubbleMenuButton(onClick: () -> Unit) {
+    IconButton(onClick = onClick, modifier = Modifier.size(36.dp)) {
+        Icon(Icons.Default.MoreVert, contentDescription = stringResource(R.string.bubble_menu), tint = KiroColors.TextDim, modifier = Modifier.size(20.dp))
     }
 }
 
@@ -169,7 +184,7 @@ fun AssistantBubble(item: ChatItem.Assistant, media: MediaCache) {
             Column(
                 Modifier.widthIn(max = 560.dp).padding(horizontal = 4.dp, vertical = 2.dp),
             ) {
-                MarkdownView(parsed.text)
+                SelectableText { MarkdownView(parsed.text) } // part of an answer can be selected and copied; links still open on a tap
             }
         } else if (item.streaming && parsed.media.isEmpty()) {
             Box(Modifier.padding(4.dp)) {

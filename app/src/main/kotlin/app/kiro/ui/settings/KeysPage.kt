@@ -104,8 +104,8 @@ fun KeysPageContent(ui: KeysPageUi) {
             Column(Modifier.weight(1f).padding(vertical = 8.dp)) {
                 Text(p.label, style = MaterialTheme.typography.bodyLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 Text(
-                    if (p.isSet) stringResource(R.string.st_keys_set_preview, p.redacted ?: "•••") else stringResource(R.string.st_keys_not_set),
-                    color = if (p.isSet) KiroColors.Ok else KiroColors.TextDim, style = MaterialTheme.typography.labelMedium, maxLines = 1,
+                    keyStatusText(p),
+                    color = if (p.isSet) KiroColors.Ok else KiroColors.TextDim, style = MaterialTheme.typography.labelMedium, maxLines = 2,
                 )
             }
         }
@@ -121,8 +121,16 @@ fun KeysPageContent(ui: KeysPageUi) {
         KeySheet(
             provider = live, working = s.working,
             onDismiss = { ui.controller.discardPending(); ui.controller.dismissResult(); editing = null },
-            result = s.result,
-            onSubmit = { value -> scope.launch { if (ui.controller.submit(live, value) is KeyResult.Saved) editing = null } },
+            result = s.result, canSaveAnyway = ui.controller.hasPending,
+            onSubmit = { value, restore ->
+                scope.launch {
+                    when (ui.controller.submit(live, value)) {
+                        is KeyResult.Saved -> editing = null
+                        KeyResult.Locked -> restore() // nothing was sent: the typed key stays in the field
+                        else -> {}
+                    }
+                }
+            },
             onSaveAnyway = { scope.launch { if (ui.controller.saveAnyway() is KeyResult.Saved) editing = null } },
             onRemove = { removing = live },
         )
@@ -131,13 +139,21 @@ fun KeysPageContent(ui: KeysPageUi) {
         AlertDialog(
             onDismissRequest = { removing = null },
             title = { Text(stringResource(R.string.st_keys_remove_title, p.label)) },
-            text = { Text(stringResource(R.string.st_keys_remove_text, ui.serverLabel)) },
+            text = { Text(stringResource(R.string.st_keys_remove_text, ui.serverLabel, p.envVar)) },
             confirmButton = {
                 TextButton(onClick = { removing = null; editing = null; scope.launch { ui.controller.remove(p) } }) { Text(stringResource(R.string.st_keys_remove)) }
             },
             dismissButton = { TextButton(onClick = { removing = null }) { Text(stringResource(R.string.ui_cancel)) } },
         )
     }
+}
+
+/** What the row says: the preview of the var the app writes, "set via token" when only an alias holds a value, or "not set". */
+@Composable
+private fun keyStatusText(p: KeyProvider): String = when {
+    p.primarySet -> stringResource(R.string.st_keys_set_preview, p.redacted ?: "•••")
+    p.aliasOnly -> stringResource(R.string.st_keys_alias_only)
+    else -> stringResource(R.string.st_keys_not_set)
 }
 
 @Composable
@@ -155,35 +171,27 @@ private fun KeyResultLine(r: KeyResult) {
 
 /**
  * Set, replace or remove one key. The typed text lives in this composable only (`remember`, not saved with the instance state);
- * it is wiped as soon as it has been handed to the controller as a [Secret].
+ * it is wiped as soon as it has been handed to the controller as a [Secret]; only when the app lock refuses (nothing was sent) it is put back.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun KeySheet(
-    provider: KeyProvider, working: Boolean, result: KeyResult?, onDismiss: () -> Unit,
-    onSubmit: (Secret) -> Unit, onSaveAnyway: () -> Unit, onRemove: () -> Unit,
+    provider: KeyProvider, working: Boolean, result: KeyResult?, canSaveAnyway: Boolean, onDismiss: () -> Unit,
+    onSubmit: (Secret, restore: () -> Unit) -> Unit, onSaveAnyway: () -> Unit, onRemove: () -> Unit,
 ) {
     var value by remember { mutableStateOf("") }
     var visible by remember { mutableStateOf(false) } // only while typing: gone with the sheet
     val uri = LocalUriHandler.current
-    // No password manager offer to save or fill: this window never takes part in autofill.
-    val view = LocalView.current
-    DisposableEffect(view) {
-        val before = view.importantForAutofill
-        view.importantForAutofill = View.IMPORTANT_FOR_AUTOFILL_NO_EXCLUDE_DESCENDANTS
-        onDispose { view.importantForAutofill = before }
-    }
     ModalBottomSheet(onDismissRequest = onDismiss, containerColor = KiroColors.Ground, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
+        NoAutofill()
         Column(Modifier.padding(horizontal = 20.dp).padding(bottom = 28.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Text(provider.label, style = MaterialTheme.typography.titleMedium)
-            SettingNote(
-                if (provider.isSet) stringResource(R.string.st_keys_set_preview, provider.redacted ?: "•••") else stringResource(R.string.st_keys_not_set),
-                if (provider.isSet) KiroColors.Ok else KiroColors.TextDim,
-            )
+            SettingNote(keyStatusText(provider), if (provider.isSet) KiroColors.Ok else KiroColors.TextDim)
+            if (provider.aliasVars.isNotEmpty()) SettingNote(stringResource(R.string.st_keys_alias_note, provider.aliasVars.joinToString(", ")))
             if (provider.description.isNotBlank()) SettingNote(provider.description)
             OutlinedTextField(
                 value = value, onValueChange = { value = it }, singleLine = true,
-                label = { Text(stringResource(if (provider.isSet) R.string.st_keys_field_replace else R.string.st_keys_field_new)) },
+                label = { Text(stringResource(if (provider.primarySet) R.string.st_keys_field_replace else R.string.st_keys_field_new)) },
                 visualTransformation = if (visible) VisualTransformation.None else PasswordVisualTransformation(),
                 trailingIcon = { TextButton(onClick = { visible = !visible }) { Text(stringResource(if (visible) R.string.st_keys_hide else R.string.st_keys_show)) } },
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, autoCorrectEnabled = false),
@@ -191,7 +199,7 @@ private fun KeySheet(
                 modifier = Modifier.fillMaxWidth(),
             )
             result?.let { KeyResultLine(it) }
-            if (result == KeyResult.CouldNotCheck) {
+            if (result == KeyResult.CouldNotCheck || (result == KeyResult.Locked && canSaveAnyway)) {
                 SecondaryButton(onClick = onSaveAnyway, enabled = !working, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.st_keys_save_anyway)) }
             }
             PrimaryButton(
@@ -199,17 +207,32 @@ private fun KeySheet(
                     val typed = value
                     value = "" // wiped the moment it is sent
                     visible = false
-                    onSubmit(Secret(typed))
+                    onSubmit(Secret(typed)) { value = typed }
                 },
                 enabled = value.isNotBlank() && !working, modifier = Modifier.fillMaxWidth(),
             ) { Text(stringResource(R.string.st_keys_check_save)) }
             provider.url?.let { link ->
                 TextButton(onClick = { runCatching { uri.openUri(link) } }) { Text(stringResource(R.string.st_keys_get_key)) }
             }
-            if (provider.isSet) {
+            if (provider.primarySet) { // an alias (OAuth token, ...) is never removed from here
                 SecondaryButton(onClick = onRemove, enabled = !working, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.st_keys_remove)) }
             }
         }
     }
 }
 
+
+/**
+ * No password manager offer to save or fill in this window. The flag has to sit on the view of the sheet's own window (the parent
+ * of the compose view inside it); the activity's view, which [LocalView] would give outside the sheet, is another window.
+ */
+@Composable
+private fun NoAutofill() {
+    val view = LocalView.current
+    DisposableEffect(view) {
+        val target = (view.parent as? View) ?: view
+        val before = target.importantForAutofill
+        target.importantForAutofill = View.IMPORTANT_FOR_AUTOFILL_NO_EXCLUDE_DESCENDANTS
+        onDispose { target.importantForAutofill = before }
+    }
+}

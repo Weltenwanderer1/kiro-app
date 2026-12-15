@@ -327,12 +327,97 @@ class SettingsScreenTest {
         compose.onNodeWithText("OpenRouter").performClick()
         compose.waitUntil(5_000) { shown(s(R.string.st_keys_remove)) }
         compose.onNodeWithText(s(R.string.st_keys_remove)).performClick()
-        compose.waitUntil(5_000) { shown(s(R.string.st_keys_remove_text, "Home")) }
+        compose.waitUntil(5_000) { shown(s(R.string.st_keys_remove_text, "Home", "OPENROUTER_API_KEY")) }
         assertTrue(fake.calls.none { it.startsWith("remove:") })
         compose.onAllNodesWithText(s(R.string.st_keys_remove)).fetchSemanticsNodes().let { assertTrue(it.size >= 2) }
         compose.onAllNodesWithText(s(R.string.st_keys_remove))[compose.onAllNodesWithText(s(R.string.st_keys_remove)).fetchSemanticsNodes().size - 1].performClick()
         compose.waitUntil(5_000) { fake.calls.any { it.startsWith("remove:") } }
         assertEquals("remove:default:OPENROUTER_API_KEY", fake.calls.last { it.startsWith("remove:") })
+    }
+
+    private fun anthropicRows(primarySet: Boolean) = listOf(
+        EnvRow("ANTHROPIC_API_KEY", primarySet, if (primarySet) "sk-ant…a1b2" else null, "Anthropic key", null, "provider", true, "anthropic", "Anthropic", true, false, false, false),
+        EnvRow("CLAUDE_CODE_OAUTH_TOKEN", true, "sk-ant-oat…9z", "Claude Code token", null, "provider", true, "anthropic", "Anthropic", false, false, false, false),
+    )
+
+    @Test
+    fun aProviderSetOnlyByAnOauthTokenSaysSoAndOffersNoRemoveAndNeverDeletesIt() {
+        val fake = Fake().apply { rows = anthropicRows(primarySet = false) }
+        val keys = KeysController(scope, fake)
+        keys.load()
+        screen(fake, startAt = SettingsDest.Keys, keys = keys)
+        compose.waitUntil(5_000) { shown("Anthropic") }
+        assertTrue(shown(s(R.string.st_keys_alias_only)))
+        assertFalse("no preview of the token on the row", shown("sk-ant-oat"))
+        compose.onNodeWithText("Anthropic").performClick()
+        compose.waitUntil(5_000) { shown(s(R.string.st_keys_field_new)) } // nothing of the primary var to replace yet
+        assertTrue(shown(s(R.string.st_keys_alias_note, "CLAUDE_CODE_OAUTH_TOKEN")))
+        assertTrue("no Remove for a var the app does not manage", compose.onAllNodesWithText(s(R.string.st_keys_remove)).fetchSemanticsNodes().isEmpty())
+        assertTrue(fake.calls.none { it.startsWith("remove:") })
+    }
+
+    @Test
+    fun removeNamesTheVariableAndDeletesOnlyThatOneNotTheOauthTokenNextToIt() {
+        val fake = Fake().apply { rows = anthropicRows(primarySet = true) }
+        val keys = KeysController(scope, fake)
+        keys.load()
+        screen(fake, startAt = SettingsDest.Keys, keys = keys)
+        compose.waitUntil(5_000) { shown("Anthropic") }
+        assertTrue("the row shows the preview of the var Replace writes", shown(s(R.string.st_keys_set_preview, "sk-ant…a1b2")))
+        compose.onNodeWithText("Anthropic").performClick()
+        compose.waitUntil(5_000) { shown(s(R.string.st_keys_remove)) }
+        compose.onNodeWithText(s(R.string.st_keys_remove)).performClick()
+        compose.waitUntil(5_000) { shown(s(R.string.st_keys_remove_text, "Home", "ANTHROPIC_API_KEY")) }
+        val buttons = compose.onAllNodesWithText(s(R.string.st_keys_remove))
+        buttons[buttons.fetchSemanticsNodes().size - 1].performClick()
+        compose.waitUntil(5_000) { fake.calls.any { it.startsWith("remove:") } }
+        assertEquals(listOf("remove:default:ANTHROPIC_API_KEY"), fake.calls.filter { it.startsWith("remove:") })
+    }
+
+    @Test
+    fun whenTheLockRefusesTheTypedKeyStaysInTheFieldAndNothingIsSent() {
+        val fake = Fake()
+        val keys = KeysController(scope, fake, { false })
+        openKeys(fake, keys)
+        compose.onNodeWithText("Mistral").performClick()
+        compose.waitUntil(5_000) { shown(s(R.string.st_keys_field_new)) }
+        compose.onNodeWithText(s(R.string.st_keys_field_new)).performTextInput(secret)
+        compose.onNodeWithText(s(R.string.st_keys_check_save)).performClick()
+        compose.waitUntil(5_000) { shown(s(R.string.st_locked)) }
+        assertTrue(fake.calls.none { it.startsWith("validate:") || it.startsWith("save:") })
+        // The field is masked (its semantics text is dots), so "still holds the key" is read from the button: it is only enabled for a non-empty field.
+        compose.waitUntil(5_000) { runCatching { compose.onNodeWithText(s(R.string.st_keys_check_save)).assertIsEnabled() }.isSuccess }
+        compose.onNodeWithText(s(R.string.st_keys_check_save)).assertIsEnabled() // still there to try again
+    }
+
+    @Test
+    fun theKeySheetsOwnWindowIsExcludedFromAutofill() {
+        val fake = Fake()
+        openKeys(fake)
+        compose.onNodeWithText("Mistral").performClick()
+        compose.waitUntil(5_000) { shown(s(R.string.st_keys_field_new)) }
+        val wm = Class.forName("android.view.WindowManagerGlobal")
+        val global = wm.getMethod("getInstance").invoke(null)
+        val f = wm.getDeclaredField("mViews").also { it.isAccessible = true }
+        @Suppress("UNCHECKED_CAST") val roots = f.get(global) as List<android.view.View>
+        val decor = compose.activity.window.decorView
+        fun composeViews(v: android.view.View, out: MutableList<android.view.View>) {
+            if (v.javaClass.simpleName == "AndroidComposeView") out += v
+            if (v is android.view.ViewGroup) for (i in 0 until v.childCount) composeViews(v.getChildAt(i), out)
+        }
+        val inSheet = mutableListOf<android.view.View>()
+        roots.filter { it !== decor }.forEach { composeViews(it, inSheet) }
+        inSheet.retainAll { it.parent?.javaClass?.simpleName == "ModalBottomSheetDialogLayout" } // the sheet, not another popup window
+        assertTrue("the sheet has its own window with a compose view", inSheet.isNotEmpty())
+        inSheet.forEach { v ->
+            var node: android.view.View? = v
+            var excluded = false
+            while (node != null) {
+                if (node.importantForAutofill == android.view.View.IMPORTANT_FOR_AUTOFILL_NO_EXCLUDE_DESCENDANTS) excluded = true
+                node = node.parent as? android.view.View
+            }
+            assertTrue("autofill ignores the sheet window", excluded)
+        }
     }
 
     @Test

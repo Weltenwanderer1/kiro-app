@@ -130,13 +130,22 @@ data class KeyProvider(
     val redacted: String?,
     val url: String?,
     val description: String,
-    /** Every var of this entry that holds a value: "Remove" clears all of them. */
+    /** Every var of this entry that holds a value (the primary [envVar] and/or aliases such as an OAuth token). */
     val setVars: List<String>,
     /** Hidden unless "Show all" (advanced, channel-managed, or a key nobody asked for). */
     val hidden: Boolean,
     /** Keys outside the provider catalogue (tools, custom): grouped last. */
     val other: Boolean,
-)
+) {
+    /** True when the var the app writes ([envVar]) holds a value: the only one "Remove" may delete and the one [redacted] describes. */
+    val primarySet: Boolean get() = envVar in setVars
+
+    /** Vars of this entry other than [envVar] that hold a value (e.g. `CLAUDE_CODE_OAUTH_TOKEN`): the app neither replaces nor removes them. */
+    val aliasVars: List<String> get() = setVars.filter { it != envVar }
+
+    /** Something is set, but only through an alias: the row says so and offers no "Remove". */
+    val aliasOnly: Boolean get() = isSet && !primarySet
+}
 
 object KeyCatalog {
     /**
@@ -151,7 +160,8 @@ object KeyCatalog {
         for ((slug, group) in byProvider) {
             val main = group.firstOrNull { it.providerPrimary } ?: group.first()
             val set = group.filter { it.isSet }
-            val shown = (set.firstOrNull { it.envVar == main.envVar } ?: set.firstOrNull())
+            // The preview belongs to the var that "Replace" writes and "Remove" deletes: the primary one, never an alias.
+            val shown = set.firstOrNull { it.envVar == main.envVar }
             val visible = group.any { !it.advanced && !it.channelManaged && (it.providerPrimary || it.isSet) }
             out += KeyProvider(
                 id = slug,

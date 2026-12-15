@@ -213,6 +213,9 @@
     <string name="bubble_send_now">Jetzt senden</string>
     <string name="bubble_edit">Bearbeiten</string>
     <string name="bubble_discard">Verwerfen</string>
+    <string name="bubble_copy_all">Ganze Nachricht kopieren</string>
+    <string name="bubble_menu">Nachrichten-Optionen</string>
+    <string name="bubble_copied">Kopiert</string>
     <string name="bubble_queued_ask">Noch senden? Die Nachricht ist über 12 Stunden alt.</string>
     <string name="bubble_waiting">⏳ wartet auf Verbindung</string>
     <string name="bubble_sending_now">⏳ wird gesendet …</string>

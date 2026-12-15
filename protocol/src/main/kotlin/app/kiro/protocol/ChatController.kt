@@ -146,8 +146,11 @@ class ChatController(
     /** 0.12: local bubbles whose delivery is running right now; a "Wird gesendet …" bubble that is not in here has nobody who would ever settle it. */
     private val inFlight: MutableSet<String> = java.util.concurrent.ConcurrentHashMap.newKeySet()
 
-    /** 0.12: local bubbles the server has shown to have the message (a turn started, or the reloaded history holds it) before the answer to `prompt.submit` came. */
+    /** 0.12: local bubbles the server has shown to have the message (the reloaded history holds it, by submission id or text) before the answer to `prompt.submit` came. A turn that started is NOT proof. */
     private val arrived: MutableSet<String> = java.util.concurrent.ConcurrentHashMap.newKeySet()
+
+    /** 0.12: local bubbles whose `prompt.submit` has been called (set right before the call): only these can be the cause of a turn that starts. */
+    private val submitted: MutableSet<String> = java.util.concurrent.ConcurrentHashMap.newKeySet()
 
     val sessionId: String? get() = _state.value.sessionId
 
@@ -296,7 +299,10 @@ class ChatController(
      * the same sentence sent twice stays two bubbles.
      */
     private fun withoutArrived(prior: List<ChatItem>, server: List<ChatItem>): List<ChatItem> {
-        val free = server.filterIsInstance<ChatItem.User>().toMutableList()
+        val serverUsers = server.filterIsInstance<ChatItem.User>()
+        // A server row that carries the submission id is matched by it (exact); only rows without one are matched by text.
+        val storedIds = serverUsers.mapNotNull { it.submissionId }.toSet()
+        val free = serverUsers.filter { it.submissionId == null }.toMutableList()
         fun take(local: ChatItem.User): Boolean {
             val t = local.text.trim()
             val i = free.indexOfFirst { val st = it.text.trim(); st == t || st.startsWith(t + "\n") }
@@ -304,13 +310,14 @@ class ChatController(
             free.removeAt(i)
             return true
         }
+        fun stored(local: ChatItem.User) = local.id.startsWith("l:") && local.id.removePrefix("l:") in storedIds
         // What was already delivered and shown before takes its server copy first.
-        prior.filterIsInstance<ChatItem.User>().filter { it.sendState == SendState.SENT || it.sendState == SendState.QUEUED }.forEach { take(it) }
+        prior.filterIsInstance<ChatItem.User>().filter { (it.sendState == SendState.SENT || it.sendState == SendState.QUEUED) && !stored(it) }.forEach { take(it) }
         return prior.mapNotNull { item ->
             when {
                 item is ChatItem.System -> item
                 item is ChatItem.User && (item.sendState == SendState.SENDING || item.sendState == SendState.FAILED) ->
-                    if (take(item)) {
+                    if (stored(item) || take(item)) {
                         arrived += item.id
                         retryable.remove(item.id)
                         null
@@ -329,9 +336,13 @@ class ChatController(
 
     private fun notSent(u: ChatItem.User) = u.copy(sendState = SendState.FAILED, error = msg(MsgId.SEND_FAILED))
 
-    /** The turn began on an idle chat: the oldest message still on "Wird gesendet …" is the one that started it. */
+    /**
+     * The turn began on an idle chat: the oldest message that is on "Wird gesendet …" AND whose `prompt.submit` has been called is
+     * the likeliest cause, so it shows "sent" (provisional: this is a guess, not proof, see [arrived]; the answer or the failure of
+     * its own submit still decides). A message whose upload is still running cannot have started a turn.
+     */
     private fun settleOnTurnStart(c: ChatState): ChatState {
-        val i = c.items.indexOfFirst { it is ChatItem.User && it.id.startsWith("l:") && it.sendState == SendState.SENDING }
+        val i = c.items.indexOfFirst { it is ChatItem.User && it.id.startsWith("l:") && it.sendState == SendState.SENDING && it.id in submitted }
         if (i < 0) return c
         val u = c.items[i] as ChatItem.User
         return c.copy(items = c.items.toMutableList().also { it[i] = u.copy(sendState = SendState.SENT, error = null) })
@@ -453,7 +464,7 @@ class ChatController(
                 val sid = ensureSession()
                 // A model/depth picked before the first message of a new chat goes in before the prompt does.
                 if (_state.value.pending != null) flushPicks()
-                submitTo(sid, text, attachments, submissionId, voice, queued)
+                submitTo(sid, text, attachments, submissionId, voice, queued) { submitted += localId }
             }
             retryable.remove(localId)
             setUserState(localId, if (adm.queued && _state.value.chat.running) SendState.QUEUED else SendState.SENT, null)
@@ -472,6 +483,7 @@ class ChatController(
         } finally {
             inFlight -= localId
             arrived -= localId
+            submitted -= localId
             // Whatever ended this delivery, the bubble must not stay on "Wird gesendet …".
             _state.update { s ->
                 if (s.chat.items.none { it.id == localId && it is ChatItem.User && it.sendState == SendState.SENDING }) s
@@ -481,9 +493,9 @@ class ChatController(
     }
 
     private suspend fun undelivered(localId: String, text: String, attachments: List<OutgoingAttachment>, submissionId: String, voice: VoiceTurn?, e: Exception, connectionProblem: Boolean): Boolean {
-        // The server showed that it has the message (a turn started, or the history holds it) while the answer was on its way: delivered.
-        val item = _state.value.chat.items.firstOrNull { it.id == localId } as? ChatItem.User
-        if (localId in arrived || (item != null && (item.sendState == SendState.SENT || item.sendState == SendState.QUEUED))) {
+        // Only proof counts: the stored history holds the message (by submission id or text) while the answer was on its way. A bubble
+        // that merely turned "sent" because some turn started is not proof: the upload or the submit may still have been lost.
+        if (localId in arrived) {
             retryable.remove(localId)
             return true
         }
@@ -499,14 +511,16 @@ class ChatController(
     }
 
     /** Uploads the attachments and submits the prompt; the one place where a message goes to the gateway. */
-    private suspend fun submitTo(sid: String, text: String, attachments: List<OutgoingAttachment>, submissionId: String, voice: VoiceTurn?, queued: Boolean = false): Admission =
-        submitTo(sid, text, attachments.size, { attachments[it] }, submissionId, voice, queued)
+    private suspend fun submitTo(
+        sid: String, text: String, attachments: List<OutgoingAttachment>, submissionId: String, voice: VoiceTurn?, queued: Boolean = false,
+        beforeSubmit: () -> Unit = {},
+    ): Admission = submitTo(sid, text, attachments.size, { attachments[it] }, submissionId, voice, queued, beforeSubmit)
 
     /**
      * Same, with the attachments fetched one at a time by [attachmentAt]: a queued message reads its (encrypted) file, uploads
      * it and lets go of it before the next one, so its images are never all in memory together.
      */
-    private suspend fun submitTo(sid: String, text: String, count: Int, attachmentAt: suspend (Int) -> OutgoingAttachment, submissionId: String, voice: VoiceTurn?, queued: Boolean = false): Admission {
+    private suspend fun submitTo(sid: String, text: String, count: Int, attachmentAt: suspend (Int) -> OutgoingAttachment, submissionId: String, voice: VoiceTurn?, queued: Boolean = false, beforeSubmit: () -> Unit = {}): Admission {
         val images = mutableListOf<StagedImage>()
         val refs = mutableListOf<String>()
         for (i in 0 until count) {
@@ -517,6 +531,7 @@ class ChatController(
         }
         val body = listOf(text).plus(refs).filter { it.isNotBlank() }.joinToString("\n")
             .ifBlank { "Siehe Anhang." }
+        beforeSubmit() // from here the prompt may reach the server: a turn that starts can be this message's
         return backend.submit(profile, sid, body, submissionId, images, voice, queued)
     }
 

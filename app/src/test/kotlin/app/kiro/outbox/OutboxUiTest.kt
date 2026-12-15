@@ -5,11 +5,11 @@ import android.content.Context
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.isFocused
 import androidx.compose.ui.test.junit4.createComposeRule
-import androidx.compose.ui.test.longClick
+import androidx.compose.ui.test.onAllNodesWithContentDescription
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.performClick
-import androidx.compose.ui.test.performTouchInput
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.setValue
@@ -66,9 +66,10 @@ class OutboxUiTest {
         compose.onNodeWithText("Anhang nicht mehr lesbar").assertIsDisplayed()
     }
 
-    @Test fun longPressOffersSendNowEditAndDiscard() {
+    @Test fun theDotsOfAWaitingMessageOfferCopySendNowEditAndDiscard() {
         show(listOf(q("a", "Lang drücken")))
-        compose.onNodeWithText("Lang drücken").performTouchInput { longClick() }
+        compose.onNodeWithContentDescription("Nachrichten-Optionen").performClick()
+        compose.onNodeWithText("Ganze Nachricht kopieren").assertIsDisplayed()
         compose.onNodeWithText("Jetzt senden").assertIsDisplayed()
         compose.onNodeWithText("Bearbeiten").assertIsDisplayed()
         compose.onNodeWithText("Verwerfen").assertIsDisplayed()
@@ -78,9 +79,9 @@ class OutboxUiTest {
 
     @Test fun sendNowAndDiscardFromTheMenu() {
         show(listOf(q("a", "Eins"), q("b", "Zwei")))
-        compose.onNodeWithText("Eins").performTouchInput { longClick() }
+        compose.onAllNodesWithContentDescription("Nachrichten-Optionen")[0].performClick()
         compose.onNodeWithText("Jetzt senden").performClick()
-        compose.onNodeWithText("Zwei").performTouchInput { longClick() }
+        compose.onAllNodesWithContentDescription("Nachrichten-Optionen")[1].performClick()
         compose.onNodeWithText("Verwerfen").performClick()
         assertEquals(listOf("now:a", "discard:b"), log)
     }

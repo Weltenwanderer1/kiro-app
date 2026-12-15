@@ -296,6 +296,7 @@ class KeysController(
         val profile = _state.value.profile
         val result: KeyResult = try {
             if (!gate.allow()) {
+                if (!check) pending = provider to value // "Save anyway" refused by the lock: the key is still waiting for the user
                 KeyResult.Locked
             } else {
                 when (val c = if (check) checkOf(provider.envVar, value) else KeyCheck.Accepted) {
@@ -327,21 +328,23 @@ class KeysController(
         KeyCheck.Unchecked // the check itself failed: that says nothing about the key
     }
 
-    /** "Remove" after the page's confirmation: clears every var of this entry that holds a value. */
+    /**
+     * "Remove" after the page's confirmation: deletes the primary var ([KeyProvider.envVar], the one the app can also write) and
+     * nothing else. Alias vars (an OAuth token set on the desktop, say) are never touched; a provider that is set only through an
+     * alias has nothing here to remove.
+     */
     suspend fun remove(provider: KeyProvider): KeyResult {
-        if (_state.value.working) return KeyResult.Failed(AdminProblem(AdminProblem.Kind.REJECTED))
+        if (_state.value.working || !provider.primarySet) return KeyResult.Failed(AdminProblem(AdminProblem.Kind.REJECTED))
         _state.update { it.copy(working = true) }
         val profile = _state.value.profile
         val result: KeyResult = try {
             if (!gate.allow()) {
                 KeyResult.Locked
             } else {
-                for (v in provider.setVars) {
-                    try {
-                        backend.removeKey(profile, v)
-                    } catch (e: AdminException) {
-                        if (e.code != 404) throw e // 404: already gone
-                    }
+                try {
+                    backend.removeKey(profile, provider.envVar)
+                } catch (e: AdminException) {
+                    if (e.code != 404) throw e // 404: already gone
                 }
                 KeyResult.Removed(provider.label)
             }

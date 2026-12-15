@@ -55,9 +55,11 @@
     <string name="st_keys_removed">%1$s: clave eliminada.</string>
     <string name="st_keys_rejected">El proveedor rechazó esta clave. No se guardó nada.</string>
     <string name="st_keys_unchecked">Ahora no se pudo comprobar la clave. ¿Guardarla igualmente?</string>
+    <string name="st_keys_alias_only">Definida por suscripción/token – gestiónala en el escritorio</string>
+    <string name="st_keys_alias_note">También definida: %1$s. La app no la modifica; gestiónala en el escritorio.</string>
     <string name="st_keys_remove">Eliminar</string>
     <string name="st_keys_remove_title">¿Eliminar la clave de %1$s?</string>
-    <string name="st_keys_remove_text">La clave se borra en %1$s. Las conversaciones que la usan dejarán de funcionar hasta que pongas una nueva.</string>
+    <string name="st_keys_remove_text">La variable %2$s se borra en %1$s. Las conversaciones que la usan dejarán de funcionar hasta que pongas una clave nueva.</string>
     <plurals name="st_keys_count">
         <item quantity="one">%1$d clave guardada</item>
         <item quantity="other">%1$d claves guardadas</item>

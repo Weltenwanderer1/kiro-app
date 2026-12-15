@@ -35,6 +35,9 @@ class SendSettlesTest {
         var replay = ReplayResult(emptyList(), snapshotRequired = true, truncated = false)
         val submitted = mutableListOf<String>() // submission ids, one entry per call
 
+        /** `image.attach_bytes` waits for this (the upload is slow); completing it exceptionally is a failed upload. */
+        var uploadGate: CompletableDeferred<Unit>? = null
+
         override suspend fun createSession(profile: String) = snapshot
         override suspend fun resumeSession(profile: String, sessionId: String) = snapshot
         override suspend fun listSessions(profile: String, limit: Int) = emptyList<SessionRow>()
@@ -48,7 +51,10 @@ class SendSettlesTest {
         override suspend fun steer(profile: String, sessionId: String, generation: Long, text: String) = "queued"
         override suspend fun answerClarify(profile: String, sessionId: String, p: ChatItem.Prompt, answer: String) {}
         override suspend fun answerApproval(profile: String, sessionId: String, p: ChatItem.Prompt, choice: String) {}
-        override suspend fun attachImage(profile: String, sessionId: String, base64: String, filename: String) = StagedImage(filename, "/up/$filename", "image/png")
+        override suspend fun attachImage(profile: String, sessionId: String, base64: String, filename: String): StagedImage {
+            uploadGate?.await()
+            return StagedImage(filename, "/up/$filename", "image/png")
+        }
         override suspend fun attachFile(profile: String, sessionId: String, dataUrl: String, name: String) = StagedFile(name, "/att/$name", "@file:/att/$name")
         override suspend fun eventsSince(profile: String, sessionId: String, lastSeq: Long, epoch: String?) = replay
         override suspend fun modelOptions(profile: String) = ModelCatalog(null, null, emptyList())
@@ -74,7 +80,8 @@ class SendSettlesTest {
         """{"jsonrpc":"2.0","method":"event","params":{"type":"$type","session_id":"local-1","seq":$seq,"execution_generation":2,"replay_epoch":"e1","admission_id":"adm","payload":{}}}""",
     ) as IncomingFrame.Event
 
-    private fun serverUser(text: String, id: Long = 7) = TranscriptRow("user", text, null, null, null, id, id.toDouble(), "message", null)
+    private fun serverUser(text: String, id: Long = 7, submissionId: String? = null) =
+        TranscriptRow("user", text, null, null, null, id, id.toDouble(), "message", null, submissionId)
 
     @Test
     fun aCallerThatIsCancelledMidSendDoesNotTakeTheMessageWithIt() = runTest {
@@ -129,7 +136,8 @@ class SendSettlesTest {
     }
 
     @Test
-    fun aSubmitThatFailsAfterTheTurnStartedDoesNotMakeItFailedOrQueuedAgain() = runTest {
+    fun aSubmitThatFailsAfterAGuessedTurnStartIsNotSentAndKeepsItsRetry() = runTest {
+        // The turn start is a guess, not proof: when the submit of that very message then fails, the user must be able to retry (same id).
         val r = Rig(this)
         r.controller.open(null)
         r.backend.gate = CompletableDeferred()
@@ -137,10 +145,64 @@ class SendSettlesTest {
         runCurrent()
         r.events.emit(ev("message.start", 2))
         runCurrent()
+        assertEquals(SendState.SENT, r.users.single().sendState) // provisional
         r.backend.gate!!.completeExceptionally(ConnectionLostException("weg"))
         runCurrent()
+        val u = r.users.single()
+        assertEquals(SendState.FAILED, u.sendState)
+        assertNotNull(u.error)
+        r.backend.gate = null
+        r.controller.retry(u.id)
         assertEquals(SendState.SENT, r.users.single().sendState)
-        assertNull(r.users.single().error)
+        assertEquals(listOf("sub-1", "sub-1"), r.backend.submitted) // idempotent: the same submission id
+    }
+
+    @Test
+    fun aTurnStartDoesNotSettleAMessageWhoseUploadIsStillRunningAndItsFailureLeavesFailedWithRetry() = runTest {
+        // Sentinel's probe: A with an image (long upload), B text only, a turn starts (B's), then A's upload fails.
+        val r = Rig(this)
+        r.controller.open(null)
+        r.backend.uploadGate = CompletableDeferred()
+        launch { r.controller.send("A mit Bild", listOf(OutgoingAttachment.Image("a.jpg", "QUJD"))) }
+        runCurrent()
+        r.backend.uploadGate = r.backend.uploadGate // A is held inside attachImage
+        val b = CompletableDeferred<Admission>()
+        r.backend.gate = b
+        launch { r.controller.send("B nur Text") }
+        runCurrent()
+        assertEquals(listOf("sub-2"), r.backend.submitted) // only B reached prompt.submit
+        r.events.emit(ev("message.start", 2))
+        runCurrent()
+        assertEquals(listOf(SendState.SENDING, SendState.SENT), r.users.map { it.sendState }) // A is NOT settled by B's turn
+        r.backend.uploadGate!!.completeExceptionally(java.io.IOException("upload broke"))
+        runCurrent()
+        val a = r.users.first()
+        assertEquals("A mit Bild", a.text)
+        assertEquals(SendState.FAILED, a.sendState)
+        assertNotNull(a.error)
+        b.complete(Admission("adm-2", "streaming", 1))
+        runCurrent()
+        assertEquals(listOf(SendState.FAILED, SendState.SENT), r.users.map { it.sendState })
+        // Retry (same submission id) once the upload works.
+        r.backend.uploadGate = null
+        r.controller.retry(a.id)
+        assertEquals(SendState.SENT, r.users.first().sendState)
+        assertEquals(listOf("sub-2", "sub-1"), r.backend.submitted)
+    }
+
+    @Test
+    fun theOldestSubmittedMessageIsTheOneThatTheTurnStartSettles() = runTest {
+        val r = Rig(this)
+        r.controller.open(null)
+        r.backend.gate = CompletableDeferred()
+        launch { r.controller.send("erste") }
+        runCurrent()
+        launch { r.controller.send("zweite") }
+        runCurrent()
+        assertEquals(listOf("sub-1", "sub-2"), r.backend.submitted)
+        r.events.emit(ev("message.start", 2))
+        runCurrent()
+        assertEquals(listOf(SendState.SENT, SendState.SENDING), r.users.map { it.sendState })
     }
 
     @Test
@@ -254,5 +316,48 @@ class SendSettlesTest {
         r.controller.retry(u.id)
         assertEquals(SendState.SENT, r.users.single().sendState)
         assertEquals(listOf("sub-1", "sub-1"), r.backend.submitted)
+    }
+
+    @Test
+    fun aRebuildMatchesTheServerRowBySubmissionIdEvenWhenTheTextDiffers() = runTest {
+        val r = Rig(this)
+        r.controller.open(null)
+        r.backend.gate = CompletableDeferred()
+        launch { r.controller.send("Tuts noch?") }
+        runCurrent()
+        // The server stored the row under another text (a command shown differently, an attachment note) but with our submission id.
+        r.backend.rows = listOf(serverUser("[Kontext] Tuts noch? (umformuliert)", 7, submissionId = "sub-1"))
+        r.controller.reload()
+        runCurrent()
+        assertEquals(listOf("h:u:7"), r.users.map { it.id })
+        r.backend.gate!!.completeExceptionally(ConnectionLostException("weg")) // the late failure finds it delivered
+        runCurrent()
+        assertEquals(1, r.users.size)
+        assertEquals(SendState.SENT, r.users.single().sendState)
+    }
+
+    @Test
+    fun aRowWithAnotherSubmissionIdIsNotTakenForOurMessageJustBecauseTheTextIsTheSame() = runTest {
+        val r = Rig(this)
+        r.controller.open(null)
+        r.backend.gate = CompletableDeferred()
+        launch { r.controller.send("ok") }
+        runCurrent()
+        r.backend.rows = listOf(serverUser("ok", 7, submissionId = "someone-else")) // another client said "ok"
+        r.controller.reload()
+        runCurrent()
+        assertEquals(listOf("h:u:7", "l:sub-1"), r.users.map { it.id })
+        assertEquals(SendState.SENDING, r.users.last().sendState)
+    }
+
+    @Test
+    fun theTranscriptRowReadsTheSubmissionIdOfTheStoredUserRow() {
+        val o = kotlinx.serialization.json.Json.parseToJsonElement(
+            """{"role":"user","text":"hi","row_id":3,"display_metadata":{"submission_id":"sub-9"}}""",
+        ) as JsonObject
+        assertEquals("sub-9", TranscriptRow.parse(o).submissionId)
+        val plain = kotlinx.serialization.json.Json.parseToJsonElement("""{"role":"user","text":"hi","row_id":3}""") as JsonObject
+        assertNull(TranscriptRow.parse(plain).submissionId)
+        assertEquals("sub-9", (ChatReducer.fromTranscript(listOf(TranscriptRow.parse(o))).single() as ChatItem.User).submissionId)
     }
 }

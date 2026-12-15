@@ -213,6 +213,9 @@
     <string name="bubble_send_now">Send now</string>
     <string name="bubble_edit">Edit</string>
     <string name="bubble_discard">Discard</string>
+    <string name="bubble_copy_all">Copy whole message</string>
+    <string name="bubble_menu">Message options</string>
+    <string name="bubble_copied">Copied</string>
     <string name="bubble_queued_ask">Send anyway? The message is over 12 hours old.</string>
     <string name="bubble_waiting">⏳ waiting for connection</string>
     <string name="bubble_sending_now">⏳ sending …</string>

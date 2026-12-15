@@ -19,6 +19,8 @@ sealed interface ChatItem {
         val error: UiText? = null,
         /** 0.9.4: a short line under the bubble, e.g. that a scheduled message went out late. */
         val note: UiText? = null,
+        /** 0.12: the submission id the server stored with this row (history only); a local bubble is matched to its row by it. */
+        val submissionId: String? = null,
     ) : ChatItem
 
     data class Assistant(
@@ -359,7 +361,7 @@ object ChatReducer {
         rows.forEachIndexed { i, r ->
             val key = r.rowId?.toString() ?: "i$i"
             when (r.role) {
-                "user" -> if (r.text.isNotBlank()) out += ChatItem.User("h:u:$key", shownUserText(r.text))
+                "user" -> if (r.text.isNotBlank()) out += ChatItem.User("h:u:$key", shownUserText(r.text), submissionId = r.submissionId)
                 "assistant" -> if (r.text.isNotBlank()) out += ChatItem.Assistant("h:a:$key", r.text, streaming = false)
                 "tool" -> out += ChatItem.Tool(
                     id = "h:t:${r.toolCallId ?: key}",

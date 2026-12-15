@@ -55,9 +55,11 @@
     <string name="st_keys_removed">%1$s: Key entfernt.</string>
     <string name="st_keys_rejected">Der Anbieter hat diesen Key abgelehnt. Es wurde nichts gespeichert.</string>
     <string name="st_keys_unchecked">Der Key konnte gerade nicht geprüft werden. Trotzdem speichern?</string>
+    <string name="st_keys_alias_only">Über Abo/Token gesetzt – am Desktop verwalten</string>
+    <string name="st_keys_alias_note">Zusätzlich gesetzt: %1$s. Die App ändert diese nicht; verwalte sie am Desktop.</string>
     <string name="st_keys_remove">Entfernen</string>
     <string name="st_keys_remove_title">Key von %1$s entfernen?</string>
-    <string name="st_keys_remove_text">Der Key wird auf %1$s gelöscht. Unterhaltungen, die ihn brauchen, funktionieren nicht mehr, bis du einen neuen setzt.</string>
+    <string name="st_keys_remove_text">Die Variable %2$s wird auf %1$s gelöscht. Unterhaltungen, die sie brauchen, funktionieren nicht mehr, bis du einen neuen Key setzt.</string>
     <plurals name="st_keys_count">
         <item quantity="one">%1$d Key gesetzt</item>
         <item quantity="other">%1$d Keys gesetzt</item>
