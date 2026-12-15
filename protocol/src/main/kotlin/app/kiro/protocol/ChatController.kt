@@ -3,6 +3,8 @@ package app.kiro.protocol
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.TimeoutCancellationException
+import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -15,6 +17,7 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withTimeout
 import java.util.UUID
 
 /** What the user attaches to a message; bytes are already read and size-checked by the UI layer. */
@@ -96,6 +99,8 @@ class ChatController(
     private val onDelivered: (QueuedMessage) -> Unit = {},
     /** 0.9.5: opening a conversation was answered with "not found" (it is gone): the list forgets it. Called with the session id, quickly and without blocking. */
     private val onNotFound: (sessionId: String) -> Unit = {},
+    /** 0.12: the longest a message may stay on "Wird gesendet …" (uploads and the answer to `prompt.submit` together); then it shows as not sent, with retry. */
+    private val sendDeadlineMs: Long = 300_000,
     private val newRequestId: () -> String = { UUID.randomUUID().toString() },
     private val newSubmissionId: () -> String = { UUID.randomUUID().toString() },
 ) {
@@ -137,6 +142,12 @@ class ChatController(
     private data class Retry(val text: String, val attachments: List<OutgoingAttachment>, val submissionId: String, val voice: VoiceTurn?, val queued: Boolean = false)
 
     private val retryable = mutableMapOf<String, Retry>()
+
+    /** 0.12: local bubbles whose delivery is running right now; a "Wird gesendet …" bubble that is not in here has nobody who would ever settle it. */
+    private val inFlight: MutableSet<String> = java.util.concurrent.ConcurrentHashMap.newKeySet()
+
+    /** 0.12: local bubbles the server has shown to have the message (a turn started, or the reloaded history holds it) before the answer to `prompt.submit` came. */
+    private val arrived: MutableSet<String> = java.util.concurrent.ConcurrentHashMap.newKeySet()
 
     val sessionId: String? get() = _state.value.sessionId
 
@@ -233,7 +244,11 @@ class ChatController(
         // UNDISPATCHED: subscribe before this returns, so the first events of a turn started right after are not lost.
         eventsJob = scope.launch(start = kotlinx.coroutines.CoroutineStart.UNDISPATCHED) {
             events.filter { it.sessionId == sessionId }.collect { ev ->
-                _state.update { s -> s.copy(chat = ChatReducer.reduce(s.chat, ev)) }
+                _state.update { s ->
+                    val next = ChatReducer.reduce(s.chat, ev)
+                    // A turn that starts on an idle chat is proof that the prompt arrived, whatever happened to its answer.
+                    s.copy(chat = if (ev.type == "message.start" && !s.chat.running) settleOnTurnStart(next) else next)
+                }
             }
         }
     }
@@ -250,7 +265,7 @@ class ChatController(
         if (replayed != null && !replayed.snapshotRequired && !replayed.truncated) {
             _state.update { s ->
                 val folded = ChatReducer.reduceAll(s.chat, replayed.events.filter { it.sessionId.isBlank() || it.sessionId == sessionId })
-                s.copy(chat = ChatReducer.applySnapshot(folded, snap), loading = false, syncing = false)
+                s.copy(chat = settleStale(ChatReducer.applySnapshot(folded, snap)), loading = false, syncing = false)
             }
         } else {
             val page = backend.transcript(profile, sessionId)
@@ -258,10 +273,9 @@ class ChatController(
                 val history = ChatReducer.fromTranscript(page.rows)
                 val queued = snap.pending.filter { it.status == "queued" && it.text.isNotBlank() }
                     .map { ChatItem.User("q:${it.admissionId}", it.text, sendState = SendState.QUEUED) }
-                // Local sends that never made it (or are still in flight) stay visible after the rebuild.
-                val localOpen = s.chat.items.filter {
-                    (it is ChatItem.User && (it.sendState == SendState.SENDING || it.sendState == SendState.FAILED)) || it is ChatItem.System
-                }
+                // Local sends that never made it (or are still in flight) stay visible after the rebuild, unless the
+                // server copy is in the history now: then that one stands and the local bubble goes (no double, no stuck "Wird gesendet").
+                val localOpen = withoutArrived(s.chat.items, history + queued)
                 val base = ChatState(
                     items = history + queued + localOpen,
                     running = snap.running,
@@ -273,6 +287,54 @@ class ChatController(
                 s.copy(chat = ChatReducer.applySnapshot(base, snap), loading = false, syncing = false, historyCursor = page.nextCursor)
             }
         }
+    }
+
+    /**
+     * The local bubbles of [prior] that are still open (not sent / in flight / system lines) after the server's own rows
+     * ([server]) were loaded. A local user bubble that has a server copy beyond the ones already accounted for is dropped
+     * (its delivery is then known to have arrived); the same holds for a failed one. Matching is by text, in order, so
+     * the same sentence sent twice stays two bubbles.
+     */
+    private fun withoutArrived(prior: List<ChatItem>, server: List<ChatItem>): List<ChatItem> {
+        val free = server.filterIsInstance<ChatItem.User>().toMutableList()
+        fun take(local: ChatItem.User): Boolean {
+            val t = local.text.trim()
+            val i = free.indexOfFirst { val st = it.text.trim(); st == t || st.startsWith(t + "\n") }
+            if (i < 0) return false
+            free.removeAt(i)
+            return true
+        }
+        // What was already delivered and shown before takes its server copy first.
+        prior.filterIsInstance<ChatItem.User>().filter { it.sendState == SendState.SENT || it.sendState == SendState.QUEUED }.forEach { take(it) }
+        return prior.mapNotNull { item ->
+            when {
+                item is ChatItem.System -> item
+                item is ChatItem.User && (item.sendState == SendState.SENDING || item.sendState == SendState.FAILED) ->
+                    if (take(item)) {
+                        arrived += item.id
+                        retryable.remove(item.id)
+                        null
+                    } else if (item.sendState == SendState.SENDING && item.id !in inFlight) {
+                        notSent(item) // nobody is delivering it any more
+                    } else item
+                else -> null
+            }
+        }
+    }
+
+    /** A message on "Wird gesendet …" that nobody delivers any more must not stay that way. */
+    private fun settleStale(c: ChatState): ChatState =
+        if (c.items.none { it is ChatItem.User && it.sendState == SendState.SENDING && it.id !in inFlight }) c
+        else c.copy(items = c.items.map { if (it is ChatItem.User && it.sendState == SendState.SENDING && it.id !in inFlight) notSent(it) else it })
+
+    private fun notSent(u: ChatItem.User) = u.copy(sendState = SendState.FAILED, error = msg(MsgId.SEND_FAILED))
+
+    /** The turn began on an idle chat: the oldest message still on "Wird gesendet …" is the one that started it. */
+    private fun settleOnTurnStart(c: ChatState): ChatState {
+        val i = c.items.indexOfFirst { it is ChatItem.User && it.id.startsWith("l:") && it.sendState == SendState.SENDING }
+        if (i < 0) return c
+        val u = c.items[i] as ChatItem.User
+        return c.copy(items = c.items.toMutableList().also { it[i] = u.copy(sendState = SendState.SENT, error = null) })
     }
 
     /** After a reconnect: new socket, new subscription; catch up on what streamed while we were away. */
@@ -348,7 +410,12 @@ class ChatController(
      * "send during streaming" path. Returns when the gateway accepted (or refused) the prompt: true = accepted, false =
      * not sent (the bubble shows the error and a retry). [voice] marks a spoken turn (`voice_turn`, optional `interrupted`).
      */
-    suspend fun send(text: String, attachments: List<OutgoingAttachment> = emptyList(), voice: VoiceTurn? = null, shownAs: String? = null, queued: Boolean = false): Boolean {
+    suspend fun send(text: String, attachments: List<OutgoingAttachment> = emptyList(), voice: VoiceTurn? = null, shownAs: String? = null, queued: Boolean = false): Boolean =
+        // 0.12: the delivery belongs to the controller, not to whoever asked: leaving the screen (or a recreated activity) cancels
+        // the caller, never the message on its way. The caller still gets the answer while it waits.
+        scope.async { sendNow(text, attachments, voice, shownAs, queued) }.await()
+
+    private suspend fun sendNow(text: String, attachments: List<OutgoingAttachment>, voice: VoiceTurn?, shownAs: String?, queued: Boolean): Boolean {
         val clean = text.trim()
         if (clean.isEmpty() && attachments.isEmpty()) return false
         if (_state.value.readOnly != null) return false
@@ -358,6 +425,7 @@ class ChatController(
             if (enqueue(submissionId, clean, attachments)) return true
         }
         val localId = "l:$submissionId"
+        inFlight += localId
         _state.update { s ->
             s.copy(
                 chat = s.chat.copy(
@@ -372,37 +440,62 @@ class ChatController(
 
     suspend fun retry(localId: String) {
         val r = retryable[localId] ?: return
+        inFlight += localId
         setUserState(localId, SendState.SENDING, null)
-        deliver(localId, r.text, r.attachments, r.submissionId, r.voice, r.queued)
+        scope.async { deliver(localId, r.text, r.attachments, r.submissionId, r.voice, r.queued) }.await()
     }
 
     private suspend fun deliver(localId: String, text: String, attachments: List<OutgoingAttachment>, submissionId: String, voice: VoiceTurn?, queued: Boolean = false): Boolean {
         retryable[localId] = Retry(text, attachments, submissionId, voice, queued)
+        inFlight += localId
         try {
-            val sid = ensureSession()
-            // A model/depth picked before the first message of a new chat goes in before the prompt does.
-            if (_state.value.pending != null) flushPicks()
-            val adm = submitTo(sid, text, attachments, submissionId, voice, queued)
+            val adm = withTimeout(sendDeadlineMs) {
+                val sid = ensureSession()
+                // A model/depth picked before the first message of a new chat goes in before the prompt does.
+                if (_state.value.pending != null) flushPicks()
+                submitTo(sid, text, attachments, submissionId, voice, queued)
+            }
             retryable.remove(localId)
             setUserState(localId, if (adm.queued && _state.value.chat.running) SendState.QUEUED else SendState.SENT, null)
             return true
+        } catch (e: TimeoutCancellationException) {
+            // The answer did not come in time: like a lost connection (the message may have arrived; the id makes a repeat harmless).
+            return undelivered(localId, text, attachments, submissionId, voice, e, connectionProblem = true)
         } catch (e: CancellationException) {
-            throw e
+            throw e // the finally below leaves "nicht gesendet" + retry instead of "Wird gesendet …"
         } catch (e: Exception) {
-            // The connection broke on the way: the message is kept in the queue (same submission id, so the gateway
-            // recognises it if it had arrived after all) instead of ending as a red bubble.
-            if (outbox != null && voice == null && e.isConnectionProblem() && enqueue(submissionId, text, attachments)) {
-                retryable.remove(localId)
-                _state.update { s -> s.copy(chat = s.chat.copy(items = s.chat.items.filterNot { it.id == localId })) }
-                return true
-            }
-            setUserState(localId, SendState.FAILED, describe(e, msg(MsgId.SEND_FAILED)))
-            return false
+            return undelivered(localId, text, attachments, submissionId, voice, e, connectionProblem = e.isConnectionProblem())
         } catch (e: OutOfMemoryError) {
             // An Error, not an Exception: the bubble turns red (with retry) instead of the app dying.
             setUserState(localId, SendState.FAILED, TOO_MANY_IMAGES)
             return false
+        } finally {
+            inFlight -= localId
+            arrived -= localId
+            // Whatever ended this delivery, the bubble must not stay on "Wird gesendet …".
+            _state.update { s ->
+                if (s.chat.items.none { it.id == localId && it is ChatItem.User && it.sendState == SendState.SENDING }) s
+                else s.copy(chat = s.chat.copy(items = s.chat.items.map { if (it.id == localId && it is ChatItem.User) notSent(it) else it }))
+            }
         }
+    }
+
+    private suspend fun undelivered(localId: String, text: String, attachments: List<OutgoingAttachment>, submissionId: String, voice: VoiceTurn?, e: Exception, connectionProblem: Boolean): Boolean {
+        // The server showed that it has the message (a turn started, or the history holds it) while the answer was on its way: delivered.
+        val item = _state.value.chat.items.firstOrNull { it.id == localId } as? ChatItem.User
+        if (localId in arrived || (item != null && (item.sendState == SendState.SENT || item.sendState == SendState.QUEUED))) {
+            retryable.remove(localId)
+            return true
+        }
+        // The connection broke on the way: the message is kept in the queue (same submission id, so the gateway
+        // recognises it if it had arrived after all) instead of ending as a red bubble.
+        if (outbox != null && voice == null && connectionProblem && enqueue(submissionId, text, attachments)) {
+            retryable.remove(localId)
+            _state.update { s -> s.copy(chat = s.chat.copy(items = s.chat.items.filterNot { it.id == localId })) }
+            return true
+        }
+        setUserState(localId, SendState.FAILED, describe(e, msg(MsgId.SEND_FAILED)))
+        return false
     }
 
     /** Uploads the attachments and submits the prompt; the one place where a message goes to the gateway. */
