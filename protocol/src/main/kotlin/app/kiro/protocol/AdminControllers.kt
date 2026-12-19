@@ -73,6 +73,9 @@ class ModelsController(
         data class Locked(val profile: String) : Outcome
     }
 
+    /** 0.13 "Offer in chat": the authenticated providers of the server (from `api/model/options`), one switch each. */
+    data class OfferProviders(val groups: List<ProviderGroup> = emptyList(), val loading: Boolean = true, val problem: AdminProblem? = null)
+
     data class State(
         val rows: List<Row> = emptyList(),
         val loading: Boolean = false,
@@ -80,12 +83,30 @@ class ModelsController(
         val confirm: Confirm? = null,
         val working: Boolean = false,
         val outcome: Outcome? = null,
+        val offer: OfferProviders? = null,
     )
 
     private val _state = MutableStateFlow(State())
     val state: StateFlow<State> = _state.asStateFlow()
     private var loadJob: Job? = null
     private var pickerJob: Job? = null
+    private var offerJob: Job? = null
+
+    /** Reads the authenticated providers of the server (for [profile], the default agent) for the "Offer in chat" switches. Read-only. */
+    fun loadOfferProviders(profile: String) {
+        offerJob?.cancel()
+        _state.update { it.copy(offer = (it.offer ?: OfferProviders()).copy(loading = true, problem = null)) }
+        offerJob = scope.launch {
+            val next = try {
+                OfferProviders(backend.modelOptions(profile, refresh = false).groups, loading = false)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                OfferProviders(_state.value.offer?.groups.orEmpty(), loading = false, problem = AdminProblem.of(e))
+            }
+            _state.update { it.copy(offer = next) }
+        }
+    }
 
     /** (Re)reads the default model of every agent in [profiles]. */
     fun load(profiles: List<String>) {

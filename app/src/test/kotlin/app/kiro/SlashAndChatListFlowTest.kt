@@ -150,7 +150,9 @@ class SlashAndChatListFlowTest {
 
     private fun waitFor(what: String, timeoutMs: Long = 15_000, cond: () -> Boolean) {
         try {
-            compose.waitUntil(timeoutMs) { crashes.isNotEmpty() || cond() }
+            // The main looper is paused under Robolectric and waitUntil does not run it: a condition that only reads the scripted
+            // gateway (not the UI) would never let a reply that resumes on Dispatchers.Main through. Run what is due on each check.
+            compose.waitUntil(timeoutMs) { shadowOf(android.os.Looper.getMainLooper()).idle(); crashes.isNotEmpty() || cond() }
         } catch (e: androidx.compose.ui.test.ComposeTimeoutException) {
             throw AssertionError(
                 "timeout waiting for $what; rpc so far: ${synchronized(rpc) { rpc.map { it.take(80) } }}; http: ${synchronized(http) { http.toList() }}\n" +

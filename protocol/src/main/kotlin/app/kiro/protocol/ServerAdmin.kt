@@ -12,6 +12,7 @@ import kotlinx.serialization.json.put
  *
  *   GET  api/model/info?profile=       the default model of an agent (public on the listener)
  *   GET  api/model/options?profile=    providers with their model lists (`&refresh=true` busts the server's cache)
+ *   GET  api/model/recommended-default?provider=&profile=   0.13: the server's cost-safe default of a provider (quick picker)
  *   POST api/model/set?profile=        {scope:"main", provider, model[, confirm_expensive_model]} -> {ok} | {ok:false, confirm_required, confirm_message}
  *   GET  api/env?profile=              every known env var with `is_set` and a REDACTED preview
  *   POST api/providers/validate        {key, value} -> {ok, reachable, message}
@@ -211,6 +212,12 @@ interface ServerAdminBackend {
     /** The only call that changes a model. Never sends an endpoint or a key: provider and model id only. */
     suspend fun setModel(profile: String, provider: String, model: String, confirmExpensive: Boolean): ModelSetResult
 
+    /**
+     * 0.13: `GET api/model/recommended-default?provider=&profile=`, the server's cost-safe default for a provider (never a frontier
+     * tier). Read-only. Blank = none; a server without the route answers 404 ([AdminFailure.NOT_OFFERED]).
+     */
+    suspend fun recommendedDefault(profile: String, provider: String): String = ""
+
     suspend fun envRows(profile: String): List<EnvRow>
     suspend fun validateKey(key: String, value: Secret): KeyCheck
     suspend fun saveKey(profile: String, key: String, value: Secret)
@@ -273,6 +280,9 @@ class HttpServerAdmin(private val http: GatewayHttp) : ServerAdminBackend {
             else -> ModelSetResult.Saved
         }
     }
+
+    override suspend fun recommendedDefault(profile: String, provider: String): String =
+        ok(http.restCall("GET", "api/model/recommended-default", mapOf("provider" to provider, "profile" to profile))).str("model")?.trim().orEmpty()
 
     override suspend fun envRows(profile: String): List<EnvRow> =
         EnvRow.parseAll(ok(http.restCall("GET", "api/env", mapOf("profile" to profile))))

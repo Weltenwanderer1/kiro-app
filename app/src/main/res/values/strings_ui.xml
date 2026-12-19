@@ -405,4 +405,10 @@
     <string name="settings_push_topic_note">Reports and “done” notices arrive here.</string>
     <string name="settings_push_action_topic">Topic for phone actions</string>
     <string name="settings_push_action_topic_note">Only the server user may write to it. Empty: no phone actions.</string>
+    <string name="quick_title">Model for this chat</string>
+    <string name="quick_recent">Recent</string>
+    <string name="quick_recommended">Recommended</string>
+    <string name="quick_new">New</string>
+    <string name="quick_more">More models…</string>
+    <string name="quick_entry_a11y">%1$s, %2$s, %3$s</string>
 </resources>

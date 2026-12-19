@@ -46,7 +46,7 @@ interface ChatBackend {
     suspend fun attachFile(profile: String, sessionId: String, dataUrl: String, name: String): StagedFile
     suspend fun eventsSince(profile: String, sessionId: String, lastSeq: Long, epoch: String?): ReplayResult
 
-    /** The profile's model catalogue (already filtered to the providers we offer). */
+    /** The profile's model catalogue: every authenticated provider (0.13; the chat narrows it with [ChatOffer]). */
     suspend fun modelOptions(profile: String): ModelCatalog
 
     /** The agents of the server (`profiles.list`, read-only). A fake that does not know them reports none. */
@@ -187,7 +187,7 @@ class GatewayApi(private val client: GatewayClient, private val appVersion: Stri
     }
 
     override suspend fun modelOptions(profile: String): ModelCatalog =
-        ModelCatalog.parse(obj(Rpc.Method.MODEL_OPTIONS, Rpc.modelOptions(profile), 45_000))
+        AdminModels.catalog(obj(Rpc.Method.MODEL_OPTIONS, Rpc.modelOptions(profile), 45_000))
 
     override suspend fun serverProfiles(): List<ServerProfile> =
         ServerProfiles.parse(obj(Rpc.Method.PROFILES_LIST, Rpc.profilesList(), 20_000))

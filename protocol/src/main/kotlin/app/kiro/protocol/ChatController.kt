@@ -101,7 +101,12 @@ class ChatController(
     private val onNotFound: (sessionId: String) -> Unit = {},
     /** 0.12: the longest a message may stay on "Wird gesendet …" (uploads and the answer to `prompt.submit` together); then it shows as not sent, with retry. */
     private val sendDeadlineMs: Long = 300_000,
+    /** 0.13: narrows the server's catalogue (every authenticated provider) to the providers this server offers in the chat. */
+    private val offer: (ModelCatalog) -> ModelCatalog = { it },
+    /** 0.13: a turn of this chat ended with [ModelSelection] as the server confirmed it (the quick picker's "recent" list). */
+    private val onTurnDone: (ModelSelection) -> Unit = {},
     private val newRequestId: () -> String = { UUID.randomUUID().toString() },
+    // Stays last: tests pass it as a trailing lambda.
     private val newSubmissionId: () -> String = { UUID.randomUUID().toString() },
 ) {
     private val _state = MutableStateFlow(ChatScreenState())
@@ -119,7 +124,12 @@ class ChatController(
     private var drain: OutboxDrain? = null
 
     private val _catalog = MutableStateFlow(CatalogState())
+
+    /** The catalogue as the chat offers it (narrowed by [offer]). */
     val catalog: StateFlow<CatalogState> = _catalog.asStateFlow()
+
+    /** The catalogue as the server sent it, kept so a changed "Offer in chat" applies without a new request. */
+    @Volatile private var rawCatalog: ModelCatalog? = null
     private val catalogLock = Mutex()
     private val slashLock = Mutex()
     private val _slash = MutableStateFlow(SlashCatalogState())
@@ -247,10 +257,16 @@ class ChatController(
         // UNDISPATCHED: subscribe before this returns, so the first events of a turn started right after are not lost.
         eventsJob = scope.launch(start = kotlinx.coroutines.CoroutineStart.UNDISPATCHED) {
             events.filter { it.sessionId == sessionId }.collect { ev ->
+                var fresh = false
                 _state.update { s ->
                     val next = ChatReducer.reduce(s.chat, ev)
+                    fresh = ev.seq == null || next.lastSeq == ev.seq && s.chat.lastSeq != ev.seq
                     // A turn that starts on an idle chat is proof that the prompt arrived, whatever happened to its answer.
                     s.copy(chat = if (ev.type == "message.start" && !s.chat.running) settleOnTurnStart(next) else next)
+                }
+                // 0.13: a turn that ran (not one that failed, not a replayed duplicate) counts for the model it ran with.
+                if (ev.type == "message.complete" && fresh && !failedTurn(ev)) {
+                    runCatching { onTurnDone(_state.value.chat.selection) }
                 }
             }
         }
@@ -363,6 +379,12 @@ class ChatController(
                 _state.update { it.copy(syncing = false, error = describe(e, msg(MsgId.SYNC_FAILED))) }
             }
         }
+    }
+
+    private fun failedTurn(ev: IncomingFrame.Event): Boolean {
+        val status = ev.payload.str("status")
+        val outcome = ev.payload.str("outcome")
+        return status == "error" || outcome == "failed" || outcome == "error"
     }
 
     /** Pull-to-refresh / "Neu laden". */
@@ -939,7 +961,8 @@ class ChatController(
             _catalog.update { it.copy(loading = true, error = null) }
             try {
                 val c = backend.modelOptions(profile)
-                _catalog.value = CatalogState(catalog = c)
+                rawCatalog = c
+                _catalog.value = CatalogState(catalog = offer(c))
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
@@ -948,6 +971,12 @@ class ChatController(
         } finally {
             catalogLock.unlock()
         }
+    }
+
+    /** 0.13: "Offer in chat" changed: the loaded catalogue is narrowed again (no request). */
+    fun reapplyOffer() {
+        val raw = rawCatalog ?: return
+        _catalog.update { it.copy(catalog = offer(raw)) }
     }
 
     /** Picks [option] for this chat only. Applied at once, queued behind a running turn, or held until the first message. */

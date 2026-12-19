@@ -23,6 +23,7 @@ import app.kiro.net.VpnState
 import app.kiro.protocol.uiText
 import app.kiro.protocol.verbatim
 import app.kiro.protocol.Outbox
+import app.kiro.protocol.HttpServerAdmin
 import app.kiro.protocol.QueuedMessage
 import app.kiro.protocol.ScheduleText
 import app.kiro.protocol.SchedulePolicy
@@ -570,6 +571,8 @@ class AppContainer(
             api, client.events, client.state, sessionScope, settings.server(id),
             outbox = d.outbox, outboxFiles = d.outboxFiles, restoreFile = d.outboxFiles::restore, onQueueSent = ::queueSent,
             scheduled = d.scheduled, onDelivered = { m -> queuedDelivered(id, m) }, seen = d.seenSessions, draftStore = d.drafts,
+            // 0.13: the quick picker's state and "Offer in chat" are this server's; the recommendation is read from this server only.
+            quickStore = settings.server(id), recommend = HttpServerAdmin(http)::recommendedDefault,
         )
         val restart = RestartTracker(sessionScope, client.state, ServerRestarter { http.restartGateway() })
         val update = HermesUpdateTracker(sessionScope, HttpHermesUpdate(http))

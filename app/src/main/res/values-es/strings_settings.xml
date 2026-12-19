@@ -66,4 +66,7 @@
     </plurals>
     <string name="st_keys_show">Mostrar</string>
     <string name="st_keys_hide">Ocultar</string>
+    <string name="st_offer_title">Ofrecer en el chat</string>
+    <string name="st_offer_note">Proveedores cuyos modelos ofrece el chat en este servidor (selector de modelo, selección rápida, recomendación). Solo se muestran los proveedores con sesión iniciada.</string>
+    <string name="st_offer_none">Ningún proveedor con sesión iniciada.</string>
 </resources>

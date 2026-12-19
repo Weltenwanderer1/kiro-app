@@ -36,6 +36,8 @@ import app.kiro.Contact
 import app.kiro.R
 import app.kiro.i18n.text
 import app.kiro.protocol.AgentModelInfo
+import app.kiro.protocol.ChatOffer
+import androidx.compose.runtime.LaunchedEffect
 import app.kiro.protocol.ModelCatalog
 import app.kiro.protocol.ModelNames
 import app.kiro.protocol.ModelOption
@@ -47,7 +49,15 @@ import app.kiro.ui.SecondaryButton
 import androidx.compose.runtime.collectAsState
 
 /** What the Models page needs: the server it talks to (named in the header), the agents, and the controller that holds the state. */
-class ModelsPageUi(val serverLabel: String, val agents: List<Contact>, val controller: ModelsController)
+class ModelsPageUi(
+    val serverLabel: String,
+    val agents: List<Contact>,
+    val controller: ModelsController,
+    /** 0.13 "Offer in chat" of this server (as stored; a pending decision of the update is shown resolved). */
+    val chatOffer: ChatOffer = ChatOffer.DEFAULT,
+    /** A switch changed: the new offer of this server (stored per server, applied to the chat at once). */
+    val onChatOffer: ((ChatOffer) -> Unit)? = null,
+)
 
 /** The friendly "Model · Provider" line of an agent's default (blank while nothing is known). */
 internal fun modelLine(info: AgentModelInfo, notSet: String): String {
@@ -89,8 +99,38 @@ fun ModelsPageContent(ui: ModelsPageUi) {
         KiroDivider()
     }
 
+    if (ui.onChatOffer != null) OfferInChat(ui, s.offer)
+
     s.picker?.let { p -> ModelPickerSheet(ui, p, s.rows.firstOrNull { it.profile == p.profile }?.info) }
     s.confirm?.let { c -> ModelConfirmDialog(ui, c, working = s.working) }
+}
+
+/**
+ * 0.13 "Offer in chat": one switch per authenticated provider of the server. What is switched on is what the chat's model sheet, the
+ * quick picker and its recommendation offer on this server. Changing it never touches the server.
+ */
+@Composable
+private fun OfferInChat(ui: ModelsPageUi, offer: ModelsController.OfferProviders?) {
+    val profile = ui.agents.firstOrNull()?.profile ?: "default"
+    LaunchedEffect(ui.controller, profile) { ui.controller.loadOfferProviders(profile) }
+    SettingsGroupLabel(stringResource(R.string.st_offer_title))
+    SettingNote(stringResource(R.string.st_offer_note))
+    val groups = offer?.groups.orEmpty()
+    val problem = offer?.problem
+    when {
+        groups.isEmpty() && (offer == null || offer.loading) -> CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp, color = KiroColors.Accent)
+        groups.isEmpty() && problem != null -> Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Text(adminProblemText(problem), color = KiroColors.Danger, style = MaterialTheme.typography.labelLarge, modifier = Modifier.weight(1f))
+            TextButton(onClick = { ui.controller.loadOfferProviders(profile) }) { Text(stringResource(R.string.ui_retry)) }
+        }
+        groups.isEmpty() -> SettingNote(stringResource(R.string.st_offer_none))
+        else -> {
+            val resolved = ui.chatOffer.resolve(groups.map { it.slug })
+            groups.forEach { g ->
+                SettingToggleRow(g.title.text(), null, resolved.allows(g.slug), onChange = { on -> ui.onChatOffer?.invoke(resolved.with(g.slug, on)) })
+            }
+        }
+    }
 }
 
 @Composable

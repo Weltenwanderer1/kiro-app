@@ -34,6 +34,8 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
@@ -217,6 +219,8 @@ fun ChatScreen(
     topBar: @Composable ColumnScope.() -> Unit = {},
     /** 0.8.1: where the snackbar sits: directly above the composer bar (and above it the "to the newest message" button). */
     snackbarHost: @Composable () -> Unit = {},
+    /** 0.13: the model quick picker; drawn only while this is an empty new chat (no session, no message yet). */
+    quickPick: QuickPickUi? = null,
 ) {
     val chat = screen.chat
     val rows = remember(chat.items, showToolCalls) { groupRows(chat.items, showToolCalls) }
@@ -320,7 +324,10 @@ fun ChatScreen(
         Box(Modifier.fillMaxSize().hazeSource(haze).pointerInput(Unit) { detectTapGestures { } }) {
             when {
                 screen.loading -> CircularProgressIndicator(Modifier.align(Alignment.Center), color = KiroColors.Accent)
-                !listShown -> EmptyState(contact, Modifier.padding(top = topDp, bottom = bottomDp))
+                !listShown -> EmptyState(
+                    contact, Modifier.padding(top = topDp, bottom = bottomDp),
+                    quickPick = quickPick?.takeIf { screen.sessionId == null && readOnly == null && !it.state.isEmpty },
+                )
                 else -> LazyColumn(
                     state = listState,
                     modifier = Modifier.fillMaxSize(),
@@ -477,13 +484,20 @@ private fun SlashSuggestions(commands: SlashCatalogState, typed: String, onPick:
 }
 
 @Composable
-private fun EmptyState(contact: Contact, modifier: Modifier = Modifier) {
-    Column(modifier.fillMaxSize().padding(32.dp), verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally) {
+private fun EmptyState(contact: Contact, modifier: Modifier = Modifier, quickPick: QuickPickUi? = null) {
+    // Centred in the free space; scrolls when the picker does not fit (small screen, keyboard open).
+    androidx.compose.foundation.layout.BoxWithConstraints(modifier.fillMaxSize()) {
+    Column(
+        Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).heightIn(min = maxHeight).padding(horizontal = 24.dp, vertical = 32.dp),
+        verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
         Box(Modifier.size(72.dp).background(contact.color.copy(alpha = 0.18f), CircleShape), contentAlignment = Alignment.Center) {
             Text(contact.initial, style = MaterialTheme.typography.headlineMedium, color = contact.color)
         }
         Text(contact.name, style = MaterialTheme.typography.titleLarge, modifier = Modifier.padding(top = 12.dp))
         Text(stringResource(R.string.chat_empty), color = KiroColors.TextDim, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(top = 4.dp))
+        if (quickPick != null) QuickModelPicker(quickPick, Modifier.padding(top = 24.dp))
+    }
     }
 }
 

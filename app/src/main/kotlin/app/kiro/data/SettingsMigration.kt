@@ -2,6 +2,7 @@ package app.kiro.data
 
 import android.content.SharedPreferences
 import app.kiro.i18n.Lang
+import app.kiro.protocol.ChatOffer
 import app.kiro.push.NtfyEndpoint
 
 /**
@@ -18,12 +19,17 @@ import app.kiro.push.NtfyEndpoint
  * is written down: the list of servers, a label, the phone-actions switch (it was on unless the owner had switched it off; for a
  * new server it is off) and "updates from this server" (the owner's own update source was used before, so it stays).
  *
+ * Schema 3 (0.13): the chat offers every authenticated provider of a server ("Offer in chat"), not only the old allow-list. Every
+ * server that is set up at this moment existed before the update: it is marked "pending", and its first model catalogue decides
+ * (an allow-listed provider is signed in: exactly the old allow-list stays; none is: every provider). Servers added later and fresh
+ * installs have no mark and offer every authenticated provider.
+ *
  * "An install that existed" is: the settings file holds something other than the language layer's own keys (which the app
  * writes before anything else, on every start), or the sign-in cookie file is not empty. A fresh install has neither.
  */
 object SettingsMigration {
     const val KEY_SCHEMA = "settings_schema"
-    const val SCHEMA = 2
+    const val SCHEMA = 3
 
     /** Keys the app writes by itself on every first start; they say nothing about an earlier install. */
     private val OWN_KEYS = setOf(KEY_SCHEMA, Lang.KEY_LANGUAGE, "app_language_migrated", "app_language_mirrored")
@@ -35,7 +41,18 @@ object SettingsMigration {
         val schema = prefs.getInt(KEY_SCHEMA, 0)
         if (schema >= SCHEMA) return
         if (schema < 1) toSchema1(prefs, hadSession)
-        toSchema2(prefs)
+        if (schema < 2) toSchema2(prefs)
+        toSchema3(prefs)
+    }
+
+    private fun toSchema3(prefs: SharedPreferences) {
+        val e = prefs.edit()
+        val ids = prefs.getString(Settings.KEY_SERVER_IDS, null)?.split(',')?.filter { ServerIds.valid(it) }.orEmpty()
+        for (id in ids) {
+            val key = ServerIds.key(ChatOffer.KEY, id)
+            if (!prefs.contains(key)) e.putString(key, ChatOffer(ChatOffer.Base.PENDING).encode())
+        }
+        e.putInt(KEY_SCHEMA, SCHEMA).apply()
     }
 
     private fun toSchema1(prefs: SharedPreferences, hadSession: Boolean) {
@@ -65,6 +82,6 @@ object SettingsMigration {
             if (!prefs.contains("actions_enabled")) e.putBoolean("actions_enabled", true) // the 0.10 default; a stored choice stays
             if (!prefs.contains(Settings.KEY_UPDATES)) e.putString(Settings.KEY_UPDATES, ServerIds.FIRST)
         }
-        e.putInt(KEY_SCHEMA, SCHEMA).apply()
+        e.putInt(KEY_SCHEMA, 2).apply()
     }
 }

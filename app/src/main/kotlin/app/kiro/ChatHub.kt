@@ -16,6 +16,11 @@ import app.kiro.protocol.IncomingFrame
 import app.kiro.protocol.LiveModel
 import app.kiro.protocol.LiveModelResolution
 import app.kiro.protocol.ModelOption
+import app.kiro.protocol.ChatOffer
+import app.kiro.protocol.MemoryQuickPickStore
+import app.kiro.protocol.ModelCatalog
+import app.kiro.protocol.QuickPickStore
+import app.kiro.protocol.QuickPicker
 import app.kiro.protocol.SeenSessionStorage
 import app.kiro.protocol.SessionBrowser
 import app.kiro.protocol.SessionListState
@@ -65,8 +70,31 @@ class ChatHub(
     private val profiles: List<String> = Contacts.all.map { it.profile },
     /** 0.11: where the drafts live; the container keeps one per server, so a draft is still there after a switch to another server and back. */
     draftStore: MutableMap<String, MutableStateFlow<Draft>> = HashMap(),
+    /** 0.13: this server's store of the quick picker (recent models, recommendation, "New" badge) and of "Offer in chat". */
+    private val quickStore: QuickPickStore = MemoryQuickPickStore(),
+    /** 0.13: `GET api/model/recommended-default` of this server (agent, provider) -> model id; null = no recommendation. */
+    recommend: (suspend (profile: String, provider: String) -> String)? = null,
 ) {
     private val browsers = profiles.associateWith { SessionBrowser(it, backend, seen = seen) }
+
+    /** 0.13: the quick picker of an empty new chat, one per agent. */
+    private val quickPickers: Map<String, QuickPicker> = profiles.associateWith { p ->
+        QuickPicker(p, quickStore, recommend?.let { r -> { provider: String -> r(p, provider) } })
+    }
+
+    fun quick(profile: String): QuickPicker = quickPickers[profile] ?: quickPickers.getValue(profiles.first())
+
+    /** The catalogue of the server narrowed to what this server offers in the chat (a pending decision of 0.13 is taken here). */
+    private fun offered(all: ModelCatalog): ModelCatalog = ChatOffer.settle(quickStore, all).filter(all)
+
+    /** "Offer in chat" of this server as it is stored now. */
+    fun chatOffer(): ChatOffer = ChatOffer.load(quickStore)
+
+    /** The switches changed: stored, and every loaded catalogue is narrowed again. */
+    fun setChatOffer(offer: ChatOffer) {
+        ChatOffer.save(quickStore, offer)
+        controllers.values.forEach { it.reapplyOffer() }
+    }
 
     val controllers: Map<String, ChatController> =
         profiles.associateWith { profile ->
@@ -76,6 +104,8 @@ class ChatHub(
                 scheduled = scheduled, onDelivered = onDelivered,
                 // "Not found" on opening: the conversation is gone, so the list stops showing it.
                 onNotFound = { id -> scope.launch { runCatching { browsers.getValue(profile).forget(id) } } },
+                offer = ::offered,
+                onTurnDone = { sel -> quick(profile).recordTurn(sel, controllers[profile]?.catalog?.value?.catalog) },
             )
         }
 

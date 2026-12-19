@@ -10,6 +10,8 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.assertIsOn
+import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.graphics.Color
 import androidx.test.core.app.ApplicationProvider
@@ -82,7 +84,7 @@ class SettingsScreenTest {
             EnvRow("OPENROUTER_API_KEY", true, "sk-or…ab12", "OpenRouter key", "https://openrouter.ai/keys", "provider", true, "openrouter", "OpenRouter", true, false, false, false),
             EnvRow("MISTRAL_API_KEY", false, null, "Mistral key", null, "provider", true, "mistral", "Mistral", true, false, false, false),
         )
-        val catalog = ModelCatalog(
+        var catalog = ModelCatalog(
             "claude-sonnet-5-5[1m]", "claude-subscription-directsdk-experimental",
             listOf(ProviderGroup("claude-subscription-directsdk-experimental", verbatim("Claude"), listOf(ModelOption("claude-subscription-directsdk-experimental", "claude-opus-5-5[1m]"), ModelOption("claude-subscription-directsdk-experimental", "claude-sonnet-5-5[1m]")), emptyList())),
         )
@@ -107,6 +109,8 @@ class SettingsScreenTest {
         models: ModelsController = ModelsController(scope, fake, { lock() }),
         keys: KeysController = KeysController(scope, fake, { lock() }),
         closed: () -> Unit = {},
+        chatOffer: app.kiro.protocol.ChatOffer = app.kiro.protocol.ChatOffer.DEFAULT,
+        onChatOffer: ((app.kiro.protocol.ChatOffer) -> Unit)? = null,
     ) {
         compose.setContent {
             KiroTheme {
@@ -121,7 +125,7 @@ class SettingsScreenTest {
                     speech = SpeechSettingsUi(SpeechMode.LOCAL, SpeechModels.default.id, 1200, emptyMap(), emptyList(), {}, {}, {}, {}, {}, {}, {}, {}),
                     updates = UpdateUi("0.12.0", UpdateState.Idle, null, {}, {}, {}),
                     servers = ServersEntry("Home", 1) {},
-                    models = ModelsPageUi("Home", agents, models), keys = KeysPageUi("Home", agents, keys),
+                    models = ModelsPageUi("Home", agents, models, chatOffer, onChatOffer), keys = KeysPageUi("Home", agents, keys),
                 )
             }
         }
@@ -203,6 +207,28 @@ class SettingsScreenTest {
         assertTrue(shown("Kiro") && shown("Willie"))
         assertTrue(shown("Claude Sonnet 5.5"))
         assertTrue("an agent without a model says so", shown(s(R.string.st_models_not_set)))
+    }
+
+    @Test
+    fun offerInChatHasASwitchPerSignedInProviderAndAPendingServerStartsWithTheOldAllowList() {
+        val fake = Fake().apply {
+            catalog = catalog.copy(groups = catalog.groups + ProviderGroup("openrouter", verbatim("OpenRouter"), listOf(ModelOption("openrouter", "x/y")), emptyList()))
+        }
+        var offer = app.kiro.protocol.ChatOffer(app.kiro.protocol.ChatOffer.Base.PENDING)
+        val models = ModelsController(scope, fake)
+        models.load(agents.map { it.profile })
+        screen(fake, startAt = SettingsDest.Models, models = models, chatOffer = offer, onChatOffer = { offer = it })
+        compose.waitUntil(5_000) { shownExact("OpenRouter") }
+        assertTrue(shown(s(R.string.st_offer_title)))
+        assertTrue(fake.calls.contains("options:default:false"))
+        val switches = compose.onAllNodes(androidx.compose.ui.test.isToggleable())
+        switches[0].assertIsOn() // Claude: allow-listed, signed in
+        switches[1].assertIsOff() // OpenRouter: signed in, but not offered on a server from before 0.13
+        switches[1].performScrollTo().performClick()
+        compose.waitUntil(5_000) { offer.base != app.kiro.protocol.ChatOffer.Base.PENDING }
+        assertEquals(app.kiro.protocol.ChatOffer.Base.ALLOW_LIST, offer.base)
+        assertTrue(offer.allows("openrouter") && offer.allows(claude) && !offer.allows("nous"))
+        assertTrue("nothing is written to the server", fake.calls.none { it.startsWith("set:") || it.startsWith("save:") || it.startsWith("remove:") })
     }
 
     @Test

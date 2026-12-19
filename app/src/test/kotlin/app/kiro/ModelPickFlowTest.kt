@@ -55,6 +55,10 @@ class ModelPickFlowTest {
             setLastSession("default", "local-1")
             lockEnabled = false // delivering the foreground callback below would otherwise raise the fingerprint lock
         }
+        // 0.13: an owner from before the update. The first start of 0.13 marked the server; with Claude signed in it keeps exactly
+        // the old allow-list, so the other signed-in providers stay out of the chat.
+        ctx.getSharedPreferences("kiro_settings", Context.MODE_PRIVATE).edit()
+            .putString(app.kiro.protocol.ChatOffer.KEY, app.kiro.protocol.ChatOffer(app.kiro.protocol.ChatOffer.Base.PENDING).encode()).commit()
     }
 
     @get:Rule val compose = createAndroidComposeRule<MainActivity>()

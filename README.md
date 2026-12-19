@@ -70,6 +70,12 @@ What is kept separately per server: cookies (`kiro_session`, `kiro_session-<n>`)
 
 Settings is a page with five groups (Hermes, Chat, Voice, Phone, App); each row shows a one-line summary and opens its own page. Under **Hermes**, **Models** sets the default model of each agent on the active server (it applies to new conversations of that agent on every channel; running ones keep their model, and an expensive model asks a second time with the server's own warning). **API keys** lists the provider keys of the active server with a masked preview only, and lets you check and save, replace or remove one. The app never asks the server for a stored key, blocks screenshots on that page, and with the app lock on asks for your fingerprint or PIN once per visit before it changes anything. A saved key applies to new conversations without restarting Hermes. Both pages need a connection and work on the active server only; they read the server's dashboard routes (`/api/model/*`, `/api/env`, `/api/providers/validate`) with your session.
 
+**Models** also has **Offer in chat**: one switch per signed-in provider of the server, deciding which providers the chat's model picker offers. A server you add (or a fresh install) offers every signed-in provider; a server that was already set up before 0.13 keeps the Claude subscription and Mistral only, as before, unless it has neither signed in.
+
+### Model quick picker
+
+An empty new chat shows **Model for this chat** above the composer: up to three models you used recently on this server and agent (on a fresh install the agent's default), and one **Recommended** model from the server's own curation (`GET /api/model/recommended-default`, never an Opus/Fable tier; a newly recommended model carries **New** for 14 days or until you use it). A tap sets the model for this conversation only, like the model sheet; **More models…** opens the sheet. The agent's default model is never changed from here. The picker disappears with the first message. Recent models, the recommendation (cached 12 hours) and the offer switches are stored per server.
+
 ### 5. Optional: push notifications with ntfy
 
 Push is **off** on a fresh install: no background service and no permanent notification until you switch it on.

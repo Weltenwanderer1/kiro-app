@@ -405,4 +405,10 @@
     <string name="settings_push_topic_note">Aquí llegan los informes y los avisos de “listo”.</string>
     <string name="settings_push_action_topic">Tema para acciones del teléfono</string>
     <string name="settings_push_action_topic_note">Solo el usuario del servidor puede escribir ahí. Vacío: sin acciones del teléfono.</string>
+    <string name="quick_title">Modelo para esta conversación</string>
+    <string name="quick_recent">Reciente</string>
+    <string name="quick_recommended">Recomendado</string>
+    <string name="quick_new">Nuevo</string>
+    <string name="quick_more">Más modelos…</string>
+    <string name="quick_entry_a11y">%1$s, %2$s, %3$s</string>
 </resources>

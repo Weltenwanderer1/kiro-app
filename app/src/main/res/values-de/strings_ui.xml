@@ -405,4 +405,10 @@
     <string name="settings_push_topic_note">Hier kommen Berichte und „fertig“-Meldungen an.</string>
     <string name="settings_push_action_topic">Topic für Handy-Aktionen</string>
     <string name="settings_push_action_topic_note">Nur der Server-Benutzer darf dort schreiben. Leer: keine Handy-Aktionen.</string>
+    <string name="quick_title">Modell für dieses Gespräch</string>
+    <string name="quick_recent">Zuletzt</string>
+    <string name="quick_recommended">Empfohlen</string>
+    <string name="quick_new">Neu</string>
+    <string name="quick_more">Weitere Modelle …</string>
+    <string name="quick_entry_a11y">%1$s, %2$s, %3$s</string>
 </resources>

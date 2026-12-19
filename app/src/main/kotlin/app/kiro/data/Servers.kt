@@ -6,6 +6,7 @@ import app.kiro.ChatHubPrefs
 import app.kiro.protocol.LiveModel
 import app.kiro.protocol.LiveModelChoice
 import app.kiro.protocol.ModelOption
+import app.kiro.protocol.QuickPickStore
 import app.kiro.push.NtfyEndpoint
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 
@@ -50,7 +51,7 @@ data class ServerInfo(
  * The preferences that belong to one server, as a view on the shared preferences file: [id] picks the keys. The view of the
  * first server reads and writes the keys of 0.10 as they were.
  */
-class ServerScope(private val prefs: SharedPreferences, private val idOf: () -> String) : ChatHubPrefs {
+class ServerScope(private val prefs: SharedPreferences, private val idOf: () -> String) : ChatHubPrefs, QuickPickStore {
     val id: String get() = idOf()
     private fun k(base: String) = ServerIds.key(base, id)
 
@@ -126,12 +127,19 @@ class ServerScope(private val prefs: SharedPreferences, private val idOf: () -> 
         prefs.edit().apply { if (sessionId == null) remove(k("last_session_$profile")) else putString(k("last_session_$profile"), sessionId) }.apply()
     }
 
+    /** 0.13: the quick picker's recent models, recommendation cache and "New" badge, and "Offer in chat" ([app.kiro.protocol.QuickPicker]). */
+    override fun read(name: String): String? = prefs.getString(k(name), null)
+
+    override fun write(name: String, value: String?) {
+        prefs.edit().apply { if (value == null) remove(k(name)) else putString(k(name), value) }.apply()
+    }
+
     /** Forgets everything stored for this server (removal). */
     fun wipe() {
         val suffix = if (id == ServerIds.FIRST) null else "@$id"
         val e = prefs.edit()
         for (key in prefs.all.keys) {
-            val mine = if (suffix == null) key in LEGACY_KEYS || (key.startsWith("last_session_") && '@' !in key) else key.endsWith(suffix)
+            val mine = if (suffix == null) key in LEGACY_KEYS || ('@' !in key && FIRST_SERVER_PREFIXES.any { key.startsWith(it) }) else key.endsWith(suffix)
             if (mine) e.remove(key)
         }
         e.commit()
@@ -145,6 +153,9 @@ class ServerScope(private val prefs: SharedPreferences, private val idOf: () -> 
             "server_url", "username", "server_label", "actions_enabled", "push_enabled", "push_port", "ntfy_url", "push_topic", "push_action_topic",
             "agents_all", "agents_cache", "selected_contact", "live_model", "live_effort",
         )
+
+        /** Per-agent (and 0.13) keys of the first server: the name starts with one of these and has no `@<id>`. */
+        val FIRST_SERVER_PREFIXES = listOf("last_session_", "quick_", "chat_offer")
 
         fun hostOf(url: String): String = url.toHttpUrlOrNull()?.host ?: url
     }

@@ -66,4 +66,7 @@
     </plurals>
     <string name="st_keys_show">Zeigen</string>
     <string name="st_keys_hide">Verbergen</string>
+    <string name="st_offer_title">Im Chat anbieten</string>
+    <string name="st_offer_note">Anbieter, deren Modelle der Chat auf diesem Server anbietet (Modellauswahl, Schnellauswahl, Empfehlung). Nur angemeldete Anbieter werden gezeigt.</string>
+    <string name="st_offer_none">Kein angemeldeter Anbieter.</string>
 </resources>

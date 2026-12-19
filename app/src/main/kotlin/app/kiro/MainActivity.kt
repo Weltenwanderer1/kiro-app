@@ -126,6 +126,7 @@ import app.kiro.ui.settings.SettingsScreen
 import app.kiro.ui.settings.ModelsPageUi
 import app.kiro.ui.settings.KeysPageUi
 import app.kiro.protocol.HttpServerAdmin
+import app.kiro.ui.QuickPickUi
 import app.kiro.protocol.ModelsController
 import app.kiro.protocol.KeysController
 import app.kiro.lock.WriteUnlock
@@ -598,6 +599,18 @@ private fun HomeRoot(
         screen.modelNotice?.let { snackbar.showSnackbar(it.text()); controller.dismissModelNotice() }
     }
 
+    // 0.13 quick picker: only in an empty new chat (no session, nothing sent, queued or planned yet), never in the live mode. A pick is
+    // the same per-session pick as in the model sheet; the agent's default model is never changed from here.
+    val quickPicker = hub.quick(selected)
+    val quickState by quickPicker.state.collectAsStateWithLifecycle()
+    val quickCatalog = catalogState.catalog
+    val emptyNewChat = screen.sessionId == null && screen.readOnly == null && !screen.loading && screen.chat.items.isEmpty() &&
+        queued.isEmpty() && scheduledHere.isEmpty() && !talking
+    LaunchedEffect(quickPicker, emptyNewChat, quickCatalog) { if (emptyNewChat) quickPicker.refresh(quickCatalog) }
+    val quickUi = if (emptyNewChat && quickCatalog != null) {
+        QuickPickUi(quickState, quickCatalog, screen.shownSelection, onPick = { o -> scope.launch { controller.pickModel(o) } }, onMore = { showModel = true })
+    } else null
+
     fun stageAll(uris: List<Uri>) {
         scope.launch {
             // Each file on its own: one broken or too large file never stops the others (up to 10 photos per message).
@@ -782,6 +795,7 @@ private fun HomeRoot(
                 ConnectionBanner(connection, { session.client.nudge() }, restarting = restartState is RestartState.Requesting || restartState is RestartState.Restarting)
             },
             snackbarHost = { SnackbarHost(snackbar) },
+            quickPick = quickUi,
         )
         if (showBell) {
             DoneScreen(
@@ -993,6 +1007,7 @@ private fun HomeRoot(
         val serverLabel = servers.firstOrNull { it.id == session.serverId }?.label.orEmpty().ifBlank { session.baseUrl }
         val modelsCtl = remember(adminBackend) { ModelsController(adminScope, adminBackend, writeUnlock.gate) }
         val keysCtl = remember(adminBackend) { KeysController(adminScope, adminBackend, writeUnlock.gate) }
+        var chatOffer by remember(session.serverId) { mutableStateOf(hub.chatOffer()) }
         val settingsAgents = Contacts.all
         androidx.compose.runtime.LaunchedEffect(modelsCtl, connected, settingsAgents.map { it.profile }) {
             if (connected) modelsCtl.load(settingsAgents.map { it.profile })
@@ -1001,7 +1016,7 @@ private fun HomeRoot(
         Box(Modifier.fillMaxSize().background(KiroColors.Ground)) {
         SettingsScreen(
             online = connected,
-            models = ModelsPageUi(serverLabel, settingsAgents, modelsCtl),
+            models = ModelsPageUi(serverLabel, settingsAgents, modelsCtl, chatOffer = chatOffer, onChatOffer = { o -> hub.setChatOffer(o); chatOffer = o }),
             keys = KeysPageUi(serverLabel, settingsAgents, keysCtl),
             serverUrl = session.baseUrl, username = container.settings.username, lockEnabled = lockOn,
             lockAvailable = remember { BiometricGate.available(context) }, version = BuildConfig.VERSION_NAME,
