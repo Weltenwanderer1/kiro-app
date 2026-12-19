@@ -115,11 +115,20 @@ fun ContactBar(
     onScheduled: () -> Unit = {},
     /** 0.9.5: "Gespräch komprimieren" (the same as `/compress`). */
     onCompress: () -> Unit = {},
+    /** 0.13.1: the server's update check says a Hermes update is there; the icon runs the same flow as `/update`. */
+    hermesUpdate: Boolean = false,
+    onHermesUpdate: () -> Unit = {},
 ) {
     var menu by remember { mutableStateOf(false) }
     // No background of its own: the host draws the glass bar behind it (ChatScreen, 0.8.1). Icons use TextSoft: 4.3:1 even over pure white.
     Row(Modifier.fillMaxWidth().statusBarsPadding().padding(start = 8.dp, end = 4.dp, top = 6.dp, bottom = 6.dp), verticalAlignment = Alignment.CenterVertically) {
         AgentSwitcher(selected, busy, unseen, onSelect, Modifier.weight(1f))
+        // Left of the fixed buttons, so they keep their places; no space at all while there is nothing to update.
+        if (hermesUpdate) {
+            IconButton(onClick = onHermesUpdate) {
+                Icon(painterResource(R.drawable.ic_hermes_update), contentDescription = stringResource(R.string.home_hermes_update), tint = KiroColors.Accent)
+            }
+        }
         LiveTalkButton(onLive)
         IconButton(onClick = onChats) {
             Icon(painterResource(R.drawable.ic_chats), contentDescription = stringResource(R.string.home_chats), tint = KiroColors.TextSoft)

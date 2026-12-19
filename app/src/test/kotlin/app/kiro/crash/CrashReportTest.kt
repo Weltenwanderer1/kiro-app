@@ -111,6 +111,27 @@ class CrashReportTest {
         assertNull(CrashReport.traceExcerpt(ByteArrayInputStream(ByteArray(300) { (it % 7).toByte() })))
     }
 
+    @Test fun `a trace is read up to its byte limit only, even from an endless stream`() {
+        var read = 0L
+        val endless = object : java.io.InputStream() {
+            override fun read(): Int { read++; return 'a'.code }
+            override fun read(b: ByteArray, off: Int, len: Int): Int {
+                java.util.Arrays.fill(b, off, off + len, 'a'.code.toByte()); read += len; return len
+            }
+        }
+        val excerpt = CrashReport.traceExcerpt(endless)
+        assertEquals(CrashReport.MAX_TRACE_BYTES.toLong(), read)
+        assertEquals(200, excerpt!!.length) // one line, cut to MAX_LINE
+        // A short stream that delivers in small pieces is read to its end.
+        val pieces = object : java.io.InputStream() {
+            private val data = "first line\nsecond line".toByteArray()
+            private var pos = 0
+            override fun read(): Int = if (pos < data.size) data[pos++].toInt() else -1
+            override fun read(b: ByteArray, off: Int, len: Int): Int = if (pos >= data.size) -1 else { b[off] = data[pos++]; 1 }
+        }
+        assertEquals("first line\nsecond line", CrashReport.traceExcerpt(pieces))
+    }
+
     @Test fun `collect reads last-crash and Androids exit history, newest five, native with trace`() {
         CrashReport.file(ctx).writeText("Kiro 0.9.1\n\njava.lang.RuntimeException: von der Datei")
         val am = ctx.getSystemService(ActivityManager::class.java)

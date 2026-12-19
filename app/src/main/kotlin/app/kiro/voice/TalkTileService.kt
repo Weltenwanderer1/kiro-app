@@ -31,7 +31,8 @@ class TalkTileService : TileService() {
             if (Build.VERSION.SDK_INT >= 34) {
                 startActivityAndCollapse(PendingIntent.getActivity(this, 0, intent, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT))
             } else {
-                @Suppress("DEPRECATION")
+                // Android 12/13 only (below 34): the Intent overload is the one these versions have.
+                @Suppress("DEPRECATION", "StartActivityAndCollapseDeprecated")
                 startActivityAndCollapse(intent)
             }
         } catch (t: Throwable) {

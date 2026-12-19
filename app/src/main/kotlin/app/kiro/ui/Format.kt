@@ -17,7 +17,7 @@ object Format {
     fun whenShort(epochSeconds: Double?, now: Instant = Instant.now(), zone: ZoneId = ZoneId.systemDefault()): String {
         if (epochSeconds == null || epochSeconds <= 0) return ""
         val t = Instant.ofEpochMilli((epochSeconds * 1000).toLong()).atZone(zone)
-        val today = LocalDate.ofInstant(now, zone)
+        val today = now.atZone(zone).toLocalDate() // not LocalDate.ofInstant: that is API 34, the app runs from Android 12 (API 31)
         val d = t.toLocalDate()
         val diff = today.toEpochDay() - d.toEpochDay()
         return when {

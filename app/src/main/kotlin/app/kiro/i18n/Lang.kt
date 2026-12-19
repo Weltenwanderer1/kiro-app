@@ -7,6 +7,7 @@ import android.content.res.Configuration
 import android.os.Build
 import android.os.LocaleList
 import androidx.annotation.PluralsRes
+import androidx.annotation.RequiresApi
 import androidx.annotation.StringRes
 import java.util.Locale
 import java.util.concurrent.CopyOnWriteArrayList
@@ -19,6 +20,11 @@ interface SystemLocales {
     fun set(language: AppLanguage)
 }
 
+/**
+ * Only created on Android 13+ ([Lang.init] checks the version), so [LocaleManager] (API 33) is never loaded on Android 12/12L; there the
+ * stored in-app choice ([Lang.KEY_LANGUAGE], applied by [Lang.wrap]) is the only language setting.
+ */
+@RequiresApi(33)
 private class AndroidSystemLocales(context: Context) : SystemLocales {
     private val manager: LocaleManager? = context.getSystemService(LocaleManager::class.java)
 

@@ -122,6 +122,7 @@
     <string name="home_agent_new_answer">respuesta nueva</string>
     <string name="home_agent_item">%1$s, %2$s</string>
     <string name="home_agent_item_selected">%1$s, %2$s, seleccionado</string>
+    <string name="home_hermes_update">Actualización de Hermes disponible</string>
     <string name="home_live_start">Iniciar conversación en vivo</string>
     <string name="home_banner_restarting">El servidor se está reiniciando …</string>
     <string name="home_banner_connecting">Conectando …</string>

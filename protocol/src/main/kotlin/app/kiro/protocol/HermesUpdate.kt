@@ -8,6 +8,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.launch
 import kotlinx.serialization.json.JsonObject
 
@@ -348,5 +349,99 @@ class HermesUpdateTracker(
 
         /** `UPDATE_EXIT_CONCURRENT`: another updater holds the install ("Another Hermes update is already running"). */
         const val LOCK_HELD_EXIT = 2L
+    }
+}
+
+/**
+ * 0.13.1: the small "Hermes update available" icon of the top bar. It shows what the active server's last (non-forced, so cached on the
+ * server) `GET api/hermes/update/check` said: [available] is true only for `update_available: true`. Errors, a server that does not
+ * offer the route (401/403/404) and no connection all mean no icon, silently: nothing here writes a line, a notification or the bell.
+ *
+ * [store] is the server's own preference slot, so a check of one server never shows on another. One entry keeps the time and the
+ * answer (`<epoch ms>|<0|1>`); a non-forced [refresh] within [intervalMs] uses it and does not ask the server.
+ */
+class HermesUpdateHint(
+    private val scope: CoroutineScope,
+    private val backend: HermesUpdateBackend,
+    private val store: QuickPickStore,
+    private val clock: () -> Long = System::currentTimeMillis,
+    private val intervalMs: Long = INTERVAL_MS,
+) {
+    private val _available = MutableStateFlow(cached()?.second ?: false)
+
+    /** The last answer said an update is there. The icon also needs the tracker to be idle ([shown]). */
+    val available: StateFlow<Boolean> = _available.asStateFlow()
+    private var job: Job? = null
+
+    /** The run in progress (tests wait for it). */
+    internal val current: Job? get() = job
+
+    /** Asks the server unless [force] is false and this server was asked less than [intervalMs] ago. Never throws. */
+    fun refresh(force: Boolean = false) {
+        synchronized(this) {
+            if (job?.isActive == true) {
+                if (!force) return
+                job?.cancel()
+            }
+            if (!force) {
+                val c = cached()
+                if (c != null && clock() - c.first in 0 until intervalMs) {
+                    _available.value = c.second
+                    return
+                }
+            }
+            job = scope.launch { ask() }
+        }
+    }
+
+    private suspend fun ask() {
+        val answer = try {
+            backend.check().updateAvailable
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: HermesUpdateNotOffered) {
+            false // a server without the route: remembered like an answer, so it is not asked on every start
+        } catch (e: Exception) {
+            // No connection or a server error: no icon, and nothing remembered, so the next connect asks again.
+            _available.value = false
+            store.write(KEY, null)
+            return
+        }
+        store.write(KEY, "${clock()}|${if (answer) 1 else 0}")
+        _available.value = answer
+    }
+
+    /**
+     * Follows the `/update` [tracker]: once a run that started (or followed) an update is over, the server is asked again (forced on
+     * the phone's side; the server's own check stays the non-forced one), so the icon goes away after a successful update.
+     */
+    fun follow(tracker: StateFlow<HermesUpdateUi>): Job = scope.launch {
+        var ran = false
+        tracker.collect { s ->
+            when (s) {
+                HermesUpdateUi.Starting, HermesUpdateUi.Watching -> ran = true
+                HermesUpdateUi.Idle -> if (ran) { ran = false; refresh(force = true) }
+                else -> Unit
+            }
+        }
+    }
+
+    /** The icon: an update is there and no `/update` run is under way (no double start). */
+    fun shown(tracker: StateFlow<HermesUpdateUi>) = combine(_available, tracker) { a, t -> a && t == HermesUpdateUi.Idle }
+
+    private fun cached(): Pair<Long, Boolean>? {
+        val v = store.read(KEY) ?: return null
+        val at = v.substringBefore('|').toLongOrNull() ?: return null
+        return when (v.substringAfter('|', "")) {
+            "1" -> at to true
+            "0" -> at to false
+            else -> null
+        }
+    }
+
+    companion object {
+        /** Preference name (per server: `@<id>` for every server but the first). */
+        const val KEY = "hermes_update_check"
+        const val INTERVAL_MS = 6 * 60 * 60_000L
     }
 }

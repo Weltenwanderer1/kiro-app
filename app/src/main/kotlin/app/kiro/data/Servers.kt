@@ -127,7 +127,10 @@ class ServerScope(private val prefs: SharedPreferences, private val idOf: () -> 
         prefs.edit().apply { if (sessionId == null) remove(k("last_session_$profile")) else putString(k("last_session_$profile"), sessionId) }.apply()
     }
 
-    /** 0.13: the quick picker's recent models, recommendation cache and "New" badge, and "Offer in chat" ([app.kiro.protocol.QuickPicker]). */
+    /**
+     * 0.13: the quick picker's recent models, recommendation cache and "New" badge, and "Offer in chat" ([app.kiro.protocol.QuickPicker]).
+     * 0.13.1: also the last Hermes update check ([app.kiro.protocol.HermesUpdateHint]).
+     */
     override fun read(name: String): String? = prefs.getString(k(name), null)
 
     override fun write(name: String, value: String?) {
@@ -154,8 +157,8 @@ class ServerScope(private val prefs: SharedPreferences, private val idOf: () -> 
             "agents_all", "agents_cache", "selected_contact", "live_model", "live_effort",
         )
 
-        /** Per-agent (and 0.13) keys of the first server: the name starts with one of these and has no `@<id>`. */
-        val FIRST_SERVER_PREFIXES = listOf("last_session_", "quick_", "chat_offer")
+        /** Per-agent (and 0.13, 0.13.1) keys of the first server: the name starts with one of these and has no `@<id>`. */
+        val FIRST_SERVER_PREFIXES = listOf("last_session_", "quick_", "chat_offer", "hermes_update_")
 
         fun hostOf(url: String): String = url.toHttpUrlOrNull()?.host ?: url
     }

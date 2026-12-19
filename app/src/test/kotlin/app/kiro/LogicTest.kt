@@ -156,6 +156,15 @@ class FormatTest {
     }
 
     @Test
+    fun todayIsTheDayInTheGivenZoneNotInUtc() {
+        // 23:30 UTC on 4.12. is already 5.12. in Vienna: a message from 00:10 local time is "today", one from 23:50 local "yesterday".
+        val lateNow = Instant.parse("2026-12-04T23:30:00Z")
+        assertEquals("00:10", Format.whenShort(secs("2026-12-04T23:10:00Z"), lateNow, zone))
+        assertEquals("gestern", Format.whenShort(secs("2026-12-04T22:50:00Z"), lateNow, zone))
+        assertEquals("gestern", Format.whenShort(secs("2026-12-04T23:50:00Z"), Instant.parse("2026-12-05T00:30:00Z"), ZoneId.of("UTC")))
+    }
+
+    @Test
     fun approvalLabelsKeepUnknownServerWords() {
         assertEquals("Einmal erlauben", Format.approvalLabel("once"))
         assertEquals("Ablehnen", Format.approvalLabel("deny"))

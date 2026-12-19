@@ -583,6 +583,8 @@ private fun HomeRoot(
     val drawer = rememberDrawerState(DrawerValue.Closed)
     val listState by hub.sessions(selected).collectAsStateWithLifecycle()
     val restartState by session.restart.state.collectAsStateWithLifecycle()
+    // 0.13.1: the "Hermes update available" icon: this server's last check said so and no `/update` run is under way.
+    val hermesUpdateShown by remember(session) { session.updateHint.shown(session.update.state) }.collectAsStateWithLifecycle(false)
     val slashState by controller.slash.collectAsStateWithLifecycle()
     // The list is fetched when the drawer opens (never in the background): the newest chats are what the user came for.
     LaunchedEffect(drawer.currentValue, selected) { if (drawer.currentValue == DrawerValue.Open) hub.refreshSessions(selected) }
@@ -654,6 +656,12 @@ private fun HomeRoot(
         }
     }
 
+    // `/update` and the top bar's update icon: check, question and update run in the session's tracker; its lines come back as
+    // local system lines of this chat.
+    fun startHermesUpdate() {
+        session.update.begin({ title, line, isError -> controller.note(title, line, isError) }, screen.sessionId, screen.chat.running)
+    }
+
     fun send() {
         val d = draft
         val text = d.text
@@ -668,11 +676,7 @@ private fun HomeRoot(
                     CommandResult.Handled -> return@launch
                     CommandResult.NewChat -> { hub.openSession(selected, null); return@launch }
                     CommandResult.RestartRequested -> { confirmRestart = true; return@launch }
-                    CommandResult.UpdateRequested -> {
-                        // Check, question and update run in the session's tracker; its lines come back as local system lines of this chat.
-                        session.update.begin({ title, line, isError -> controller.note(title, line, isError) }, screen.sessionId, screen.chat.running)
-                        return@launch
-                    }
+                    CommandResult.UpdateRequested -> { startHermesUpdate(); return@launch }
                     is CommandResult.Prefill -> { hub.setDraftText(selected, r.text); return@launch }
                     is CommandResult.Unknown -> {
                         hub.setDraftText(selected, text) // nothing was sent: the line stays for editing
@@ -784,6 +788,7 @@ private fun HomeRoot(
                     unread = done.unseen, onInbox = { showBell = true },
                     unseen = unseen, onLive = ::startLive,
                     scheduledCount = scheduledAll.size, onScheduled = { showScheduled = true },
+                    hermesUpdate = hermesUpdateShown, onHermesUpdate = ::startHermesUpdate,
                     onCompress = {
                         scope.launch {
                             val r = compressHint { controller.compress() }

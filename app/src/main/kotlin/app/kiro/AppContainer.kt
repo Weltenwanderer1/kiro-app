@@ -104,6 +104,7 @@ import app.kiro.protocol.ChatItem
 import app.kiro.protocol.ChatScreenState
 import app.kiro.protocol.ConnectionState
 import app.kiro.protocol.PromptState
+import app.kiro.protocol.HermesUpdateHint
 import app.kiro.protocol.HermesUpdateTracker
 import app.kiro.protocol.HttpHermesUpdate
 import app.kiro.protocol.RestartTracker
@@ -154,6 +155,8 @@ class AppSession(
     val restart: RestartTracker,
     /** `/update`: Hermes updates itself on the server (dashboard routes), followed until the receipt says how it ended. */
     val update: HermesUpdateTracker,
+    /** 0.13.1: the top bar's "Hermes update available" icon of this server (last check, cached per server for 6 h). */
+    val updateHint: HermesUpdateHint,
 )
 
 /**
@@ -575,8 +578,15 @@ class AppContainer(
             quickStore = settings.server(id), recommend = HttpServerAdmin(http)::recommendedDefault,
         )
         val restart = RestartTracker(sessionScope, client.state, ServerRestarter { http.restartGateway() })
-        val update = HermesUpdateTracker(sessionScope, HttpHermesUpdate(http))
-        val s = AppSession(id, url, http, client, api, hub, sessionScope, restart, update)
+        val updateRoutes = HttpHermesUpdate(http)
+        val update = HermesUpdateTracker(sessionScope, updateRoutes)
+        // 0.13.1: the icon asks this server's (non-forced) update check once connected, at most every 6 h, and again after a run.
+        val updateHint = HermesUpdateHint(sessionScope, updateRoutes, settings.server(id))
+        updateHint.follow(update.state)
+        sessionScope.launch {
+            client.state.map { it is ConnectionState.Connected }.distinctUntilChanged().collect { if (it) updateHint.refresh() }
+        }
+        val s = AppSession(id, url, http, client, api, hub, sessionScope, restart, update, updateHint)
         _session.value = s
         hub.bell.setForeground(foreground)
         hub.start()
@@ -1104,6 +1114,7 @@ class AppContainer(
         lock.onForegrounded()
         if (_auth.value == AuthState.SignedIn) {
             updates.checkOnOpen() // at most every 6 h, quiet when the server does not answer
+            _session.value?.updateHint?.refresh() // 0.13.1: the Hermes update icon, likewise at most every 6 h per server
             heute.refresh()
         }
         _session.value?.let {

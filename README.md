@@ -12,7 +12,7 @@ Kiro is a native Android app (Kotlin, Jetpack Compose) for chatting and talking 
 - **Notifications** through a self-hosted [ntfy](https://ntfy.sh/) server: “agent finished” notices, reports and approvals. Lock-screen notifications never show message content.
 - **Phone actions** requested by the agent: timers, alarms, navigation, flashlight, media control, do-not-disturb, opening apps and links, and drafts for calls and texts. Every action type can be turned off.
 - **Android Auto** messaging integration: listen to and reply to your agents in the car.
-- **Scheduled messages** (long-press send), message queueing, `/compress`, slash commands from the server, and `/update` to update Hermes from your phone (in progress).
+- **Scheduled messages** (long-press send), message queueing, `/compress`, slash commands from the server, and `/update` to update Hermes from your phone (in progress); since 0.13.1 a small update icon in the top bar shows when the server reports a Hermes update and starts the same `/update` flow.
 - **Attachments:** photos (up to 10 per message), documents and files from the share sheet. Images are compressed on the device.
 - **Tool approvals and clarifying questions** as interactive cards.
 - **Privacy first:** biometric app lock, HTTPS everywhere, plain HTTP only to private addresses (Tailscale, your home network), no analytics, no trackers.

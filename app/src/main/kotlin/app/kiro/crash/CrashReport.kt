@@ -27,7 +27,7 @@ object CrashReport {
     const val STARTUP_WINDOW_MS = 15_000L
 
     const val MAX_EXITS = 5
-    private const val MAX_TRACE_BYTES = 256 * 1024
+    internal const val MAX_TRACE_BYTES = 256 * 1024
     private const val MAX_EXCERPT_LINES = 40
     private const val MAX_EXCERPT_CHARS = 3_000
     private const val MAX_LINE = 200
@@ -144,8 +144,20 @@ object CrashReport {
      * out, and only the ones that look like a crash location, so no memory dump content can slip into the report. Null when
      * nothing readable is left.
      */
+    /** Up to [max] bytes of [stream] (InputStream.readNBytes is API 33; the app runs from Android 12, API 31). */
+    internal fun readAtMost(stream: InputStream, max: Int): ByteArray {
+        val out = java.io.ByteArrayOutputStream()
+        val buf = ByteArray(8 * 1024)
+        while (out.size() < max) {
+            val n = stream.read(buf, 0, minOf(buf.size, max - out.size()))
+            if (n < 0) break
+            out.write(buf, 0, n)
+        }
+        return out.toByteArray()
+    }
+
     fun traceExcerpt(stream: InputStream): String? {
-        val bytes = stream.readNBytes(MAX_TRACE_BYTES)
+        val bytes = readAtMost(stream, MAX_TRACE_BYTES)
         if (bytes.isEmpty()) return null
         // Text only if it really is text: a protobuf tombstone always carries NULs and other control bytes.
         val printable = bytes.count { b -> b.toInt().let { it in 0x20..0x7e || it == 0x0a || it == 0x09 || it == 0x0d } }
