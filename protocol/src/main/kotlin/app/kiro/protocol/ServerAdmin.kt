@@ -241,22 +241,24 @@ object AdminModels {
     }
 }
 
+private fun adminDetail(r: RestReply): String? = (r.body?.get("detail") as? JsonPrimitive)?.contentOrNull?.trim()?.takeIf { it.isNotEmpty() }
+
+/** The body of a 2xx answer; any other status becomes an [AdminException]. Shared by every admin route (models, keys, voice). */
+internal fun adminReply(r: RestReply): JsonObject {
+    when {
+        r.code in 200..299 -> return r.body ?: throw ServerUnreachableException(msg(MsgId.NOT_JSON))
+        r.code == 401 || r.code == 403 || r.code == 404 -> throw AdminException(AdminFailure.NOT_OFFERED, r.code)
+        r.code == 503 && adminDetail(r)?.startsWith("Restart required", ignoreCase = true) == true ->
+            throw AdminException(AdminFailure.RESTART_REQUIRED, r.code, adminDetail(r))
+        r.code == 400 || r.code == 409 || r.code == 422 -> throw AdminException(AdminFailure.REJECTED, r.code, adminDetail(r))
+        else -> throw AdminException(AdminFailure.SERVER_ERROR, r.code)
+    }
+}
+
 /** The dashboard routes over the signed-in [GatewayHttp] (cookie login, IO dispatcher, never the main thread). */
 class HttpServerAdmin(private val http: GatewayHttp) : ServerAdminBackend {
 
-    private fun detail(r: RestReply): String? = (r.body?.get("detail") as? JsonPrimitive)?.contentOrNull?.trim()?.takeIf { it.isNotEmpty() }
-
-    /** The body of a 2xx answer; any other status becomes an [AdminException]. */
-    private fun ok(r: RestReply): JsonObject {
-        when {
-            r.code in 200..299 -> return r.body ?: throw ServerUnreachableException(msg(MsgId.NOT_JSON))
-            r.code == 401 || r.code == 403 || r.code == 404 -> throw AdminException(AdminFailure.NOT_OFFERED, r.code)
-            r.code == 503 && detail(r)?.startsWith("Restart required", ignoreCase = true) == true ->
-                throw AdminException(AdminFailure.RESTART_REQUIRED, r.code, detail(r))
-            r.code == 400 || r.code == 409 || r.code == 422 -> throw AdminException(AdminFailure.REJECTED, r.code, detail(r))
-            else -> throw AdminException(AdminFailure.SERVER_ERROR, r.code)
-        }
-    }
+    private fun ok(r: RestReply): JsonObject = adminReply(r)
 
     override suspend fun modelInfo(profile: String): AgentModelInfo =
         AgentModelInfo.parse(ok(http.restCall("GET", "api/model/info", mapOf("profile" to profile))))

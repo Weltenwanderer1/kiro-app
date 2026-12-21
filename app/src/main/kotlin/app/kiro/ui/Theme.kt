@@ -12,6 +12,7 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonColors
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Shapes
@@ -19,6 +20,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.Typography
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
@@ -139,9 +141,17 @@ private val shapes = Shapes(
 
 val CodeStyle = TextStyle(fontFamily = FontFamily.Monospace, fontSize = 13.sp, lineHeight = 18.sp)
 
+/**
+ * Besides the Material theme this provides the base text colour (0.14). `MaterialTheme` does not set [LocalContentColor]; only a
+ * `Surface` does, and many pages sit in a plain `Box`/`Column` with a background. A `Text` without `color =` there fell back to
+ * Material's default (black) and vanished on the black ground. Buttons, chips, dialogs and surfaces set their own content colour
+ * for what they hold, so nothing of theirs changes.
+ */
 @Composable
 fun KiroTheme(content: @Composable () -> Unit) {
-    MaterialTheme(colorScheme = scheme, typography = typography, shapes = shapes, content = content)
+    MaterialTheme(colorScheme = scheme, typography = typography, shapes = shapes) {
+        CompositionLocalProvider(LocalContentColor provides KiroColors.Text, content = content)
+    }
 }
 
 /** The 1 px line between the rows of a list and under a bar. */

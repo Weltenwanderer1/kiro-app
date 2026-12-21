@@ -137,11 +137,13 @@ class WsSpeakConnection private constructor() : SpeakConnection {
          * subprotocols; the ticket alone is refused with 403. Text sent right away is queued by OkHttp until the
          * upgrade finishes, so there is no handshake to wait for here.
          */
-        suspend fun open(http: GatewayHttp): WsSpeakConnection {
+        suspend fun open(http: GatewayHttp, profile: String? = null): WsSpeakConnection {
             val ticket = http.mintTicket()
             val conn = WsSpeakConnection()
+            // 0.14: the voice sample names the agent (`?profile=`, like /api/pty): the server resolves its TTS from that profile's config.
+            val url = http.url("api/audio/speak-stream").let { u -> if (profile.isNullOrBlank()) u else u.newBuilder().addQueryParameter("profile", profile).build() }
             val req = Request.Builder()
-                .url(http.url("api/audio/speak-stream"))
+                .url(url)
                 .header("Sec-WebSocket-Protocol", "${WsLink.SUBPROTOCOL}, ${WsLink.TICKET_PREFIX}$ticket")
                 .build()
             conn.socket = http.client.newWebSocket(req, conn.listener)

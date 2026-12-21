@@ -69,4 +69,26 @@
     <string name="st_offer_title">Offer in chat</string>
     <string name="st_offer_note">Providers whose models the chat offers on this server (model sheet, quick picker, recommendation). Only signed-in providers are listed.</string>
     <string name="st_offer_none">No signed-in provider.</string>
+    <string name="st_tts_title">Voice</string>
+    <string name="st_tts_note">Changes the agent’s voice on this server, also for voice replies in Telegram and other chats.</string>
+    <string name="st_tts_default_voice">Default voice</string>
+    <string name="st_tts_row">%1$s · %2$s</string>
+    <string name="st_tts_provider_edge">Edge</string>
+    <string name="st_tts_provider_elevenlabs">ElevenLabs</string>
+    <string name="st_tts_desktop_only">%1$s: this provider’s voices can be changed in Hermes Desktop.</string>
+    <string name="st_tts_picker_title">Voice for %1$s</string>
+    <string name="st_tts_search">Search voices</string>
+    <string name="st_tts_all_languages">All languages</string>
+    <string name="st_tts_list_unreachable">The voice list is not reachable. Try again.</string>
+    <string name="st_tts_no_key">No ElevenLabs key on this server.</string>
+    <string name="st_tts_empty">No voice matches.</string>
+    <string name="st_tts_female">female</string>
+    <string name="st_tts_male">male</string>
+    <string name="st_tts_saved">%1$s now speaks with %2$s.</string>
+    <string name="st_tts_unchanged">%1$s already speaks with %2$s.</string>
+    <string name="st_tts_managed">This configuration is managed on the server. Nothing was changed.</string>
+    <string name="st_tts_listen">Listen</string>
+    <string name="st_tts_listening">Playing …</string>
+    <string name="st_tts_listen_failed">The sample could not be played.</string>
+    <string name="st_tts_sample">Hello, this is how I sound now.</string>
 </resources>

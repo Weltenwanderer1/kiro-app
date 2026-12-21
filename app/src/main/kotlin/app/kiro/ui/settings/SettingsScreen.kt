@@ -68,6 +68,7 @@ fun SettingsScreen(
     chat: ChatDisplaySettingsUi? = null,
     speech: SpeechSettingsUi? = null,
     liveModel: LiveModelSettingsUi? = null,
+    voiceChoice: VoiceChoiceUi? = null,
     scheduled: ScheduledSettingsUi? = null,
     agents: AgentSettingsUi? = null,
     servers: ServersEntry? = null,
@@ -102,7 +103,7 @@ fun SettingsScreen(
             if (scheduled != null) SettingsNavRow(stringResource(R.string.home_menu_scheduled), scheduledSummary(scheduled), { go(SettingsDest.Scheduled) })
 
             SettingsGroupLabel(stringResource(R.string.st_group_voice))
-            if (speech != null || liveModel != null) SettingsNavRow(stringResource(R.string.st_voice_title), stringResource(R.string.st_voice_summary), { go(SettingsDest.Voice) })
+            if (speech != null || liveModel != null || voiceChoice != null) SettingsNavRow(stringResource(R.string.st_voice_title), stringResource(R.string.st_voice_summary), { go(SettingsDest.Voice) })
             if (wake != null || assist != null) SettingsNavRow(stringResource(R.string.st_wake_title), if (wake != null) (if (wake.enabled) on else off) else stringResource(R.string.settings_assist_title), { go(SettingsDest.Wake) })
 
             SettingsGroupLabel(stringResource(R.string.st_group_phone))
@@ -122,7 +123,7 @@ fun SettingsScreen(
         SettingsDest.Agents -> SettingsPage(stringResource(R.string.settings_agents_title), back) { if (agents != null) AgentSettings(agents) }
         SettingsDest.Chat -> SettingsPage(stringResource(R.string.st_chat_title), back) { if (chat != null) ChatDisplaySettings(chat) }
         SettingsDest.Scheduled -> SettingsPage(stringResource(R.string.home_menu_scheduled), back) { if (scheduled != null) ScheduledSettings(scheduled) }
-        SettingsDest.Voice -> SettingsPage(stringResource(R.string.st_voice_title), back) { VoicePageContent(speech, liveModel) }
+        SettingsDest.Voice -> SettingsPage(stringResource(R.string.st_voice_title), back) { VoicePageContent(speech, liveModel, voiceChoice) }
         SettingsDest.Wake -> SettingsPage(stringResource(R.string.st_wake_title), back) {
             if (wake != null) WakeSettings(wake)
             if (assist != null) AssistSettings(assist)

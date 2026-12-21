@@ -129,6 +129,15 @@ import app.kiro.protocol.HttpServerAdmin
 import app.kiro.ui.QuickPickUi
 import app.kiro.protocol.ModelsController
 import app.kiro.protocol.KeysController
+import app.kiro.protocol.VoiceController
+import app.kiro.protocol.HttpVoiceBackend
+import app.kiro.protocol.EdgeVoiceList
+import app.kiro.protocol.WsSpeakConnection
+import app.kiro.ui.settings.VoiceChoiceUi
+import app.kiro.voice.SpeakerVoiceSampler
+import app.kiro.voice.StreamingSpeaker
+import app.kiro.voice.AudioTrackOut
+import app.kiro.voice.SpeechLanguage
 import app.kiro.lock.WriteUnlock
 import app.kiro.ui.findActivity
 import app.kiro.ui.ServerSwitcher
@@ -1012,8 +1021,21 @@ private fun HomeRoot(
         val serverLabel = servers.firstOrNull { it.id == session.serverId }?.label.orEmpty().ifBlank { session.baseUrl }
         val modelsCtl = remember(adminBackend) { ModelsController(adminScope, adminBackend, writeUnlock.gate) }
         val keysCtl = remember(adminBackend) { KeysController(adminScope, adminBackend, writeUnlock.gate) }
+        // 0.14: the voice of each agent. Same rules as the models page: one server (this session's), thrown away with the visit, the write
+        // asks the lock first, and a server switch while it waits sends nothing (`stillActive`). The Edge list is fetched by the phone itself
+        // and kept in memory only; the sample goes through the agent's own speak-stream (`?profile=`).
+        val edgeVoices = remember { EdgeVoiceList() }
+        val voiceCtl = remember(session.serverId) {
+            VoiceController(
+                adminScope, HttpVoiceBackend(session.http), edgeVoices, writeUnlock.gate, stillActive = { container.activeId == session.serverId },
+                sampler = SpeakerVoiceSampler { profile -> StreamingSpeaker(adminScope, { WsSpeakConnection.open(session.http, profile) }, { AudioTrackOut(context.applicationContext) }) },
+            )
+        }
         var chatOffer by remember(session.serverId) { mutableStateOf(hub.chatOffer()) }
         val settingsAgents = Contacts.all
+        androidx.compose.runtime.LaunchedEffect(voiceCtl, connected, settingsAgents.map { it.profile }) {
+            if (connected) voiceCtl.load(settingsAgents.map { it.profile })
+        }
         androidx.compose.runtime.LaunchedEffect(modelsCtl, connected, settingsAgents.map { it.profile }) {
             if (connected) modelsCtl.load(settingsAgents.map { it.profile })
         }
@@ -1023,6 +1045,7 @@ private fun HomeRoot(
             online = connected,
             models = ModelsPageUi(serverLabel, settingsAgents, modelsCtl, chatOffer = chatOffer, onChatOffer = { o -> hub.setChatOffer(o); chatOffer = o }),
             keys = KeysPageUi(serverLabel, settingsAgents, keysCtl),
+            voiceChoice = VoiceChoiceUi(settingsAgents, voiceCtl, SpeechLanguage.code(), stringResource(R.string.st_tts_sample)),
             serverUrl = session.baseUrl, username = container.settings.username, lockEnabled = lockOn,
             lockAvailable = remember { BiometricGate.available(context) }, version = BuildConfig.VERSION_NAME,
             onLockChange = { lockOn = it; container.settings.lockEnabled = it; container.lock.settingChanged() },

@@ -69,4 +69,26 @@
     <string name="st_offer_title">Ofrecer en el chat</string>
     <string name="st_offer_note">Proveedores cuyos modelos ofrece el chat en este servidor (selector de modelo, selección rápida, recomendación). Solo se muestran los proveedores con sesión iniciada.</string>
     <string name="st_offer_none">Ningún proveedor con sesión iniciada.</string>
+    <string name="st_tts_title">Voz</string>
+    <string name="st_tts_note">Cambia la voz del agente en este servidor, también para las respuestas de voz en Telegram y otros chats.</string>
+    <string name="st_tts_default_voice">Voz predeterminada</string>
+    <string name="st_tts_row">%1$s · %2$s</string>
+    <string name="st_tts_provider_edge">Edge</string>
+    <string name="st_tts_provider_elevenlabs">ElevenLabs</string>
+    <string name="st_tts_desktop_only">%1$s: las voces de este proveedor se pueden cambiar en Hermes Desktop.</string>
+    <string name="st_tts_picker_title">Voz de %1$s</string>
+    <string name="st_tts_search">Buscar voces</string>
+    <string name="st_tts_all_languages">Todos los idiomas</string>
+    <string name="st_tts_list_unreachable">La lista de voces no está disponible. Inténtalo de nuevo.</string>
+    <string name="st_tts_no_key">Este servidor no tiene clave de ElevenLabs.</string>
+    <string name="st_tts_empty">Ninguna voz coincide.</string>
+    <string name="st_tts_female">femenina</string>
+    <string name="st_tts_male">masculina</string>
+    <string name="st_tts_saved">%1$s ahora habla con %2$s.</string>
+    <string name="st_tts_unchanged">%1$s ya habla con %2$s.</string>
+    <string name="st_tts_managed">Esta configuración se gestiona en el servidor. No se cambió nada.</string>
+    <string name="st_tts_listen">Escuchar</string>
+    <string name="st_tts_listening">Reproduciendo …</string>
+    <string name="st_tts_listen_failed">No se pudo reproducir la muestra.</string>
+    <string name="st_tts_sample">Hola, así suena mi voz ahora.</string>
 </resources>
