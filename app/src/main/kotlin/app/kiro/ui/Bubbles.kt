@@ -252,7 +252,7 @@ fun PromptCard(item: ChatItem.Prompt, onAnswer: (String) -> Unit) {
         Modifier.fillMaxWidth().background(KiroColors.Surface, RoundedCornerShape(16.dp)).border(1.dp, if (open) border else KiroColors.Outline, RoundedCornerShape(16.dp)).padding(14.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-        Text(if (item.isApproval) "🔐 ${item.title}" else "❓ ${item.title}", style = MaterialTheme.typography.titleSmall, color = if (item.isApproval) KiroColors.Accent else KiroColors.Text)
+        Text(if (item.isApproval) "🔐 ${item.title.text()}" else "❓ ${item.title.text()}", style = MaterialTheme.typography.titleSmall, color = if (item.isApproval) KiroColors.Accent else KiroColors.Text)
         val detail = item.detail
         if (item.isApproval && detail != null) {
             val parts = detail.split("\n", limit = 2)

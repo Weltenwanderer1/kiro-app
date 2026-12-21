@@ -1,0 +1,1 @@
+Question cards in the chat showed an internal wrapper around the question ("Verbatim(text=...)") instead of just the question text. Answered and open questions as well as approval requests now show the plain text again.

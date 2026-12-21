@@ -2,7 +2,9 @@ package app.kiro
 
 import app.kiro.protocol.verbatim
 import android.content.Context
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.test.core.app.ApplicationProvider
@@ -66,8 +68,20 @@ class SmokeTest {
         val state = ChatScreenState(chat = ChatState(items = items), sessionId = "local-1")
         compose.setContent { KiroTheme { ChatScreen(Contacts.all.first(), state, app.kiro.Draft(), app.kiro.media.MediaCache(ctx) { null }, noActions) } }
         compose.onNodeWithText("Wie ist das Wetter?").assertIsDisplayed()
+        compose.onNodeWithText("🔐 Befehl ausführen?").assertIsDisplayed()
         compose.onNodeWithText("Einmal erlauben").assertIsDisplayed()
         compose.onNodeWithText("Ablehnen").assertIsDisplayed()
+    }
+
+    @Test
+    fun anAnsweredQuestionShowsItsTextNotTheInternalWrapper() {
+        val items = listOf(
+            ChatItem.Prompt("p2", "clarify", 1, verbatim("Welche Farbe?"), null, listOf("Blau", "Rot"), false, PromptState.ANSWERED, answer = "Blau"),
+        )
+        val state = ChatScreenState(chat = ChatState(items = items), sessionId = "local-1")
+        compose.setContent { KiroTheme { ChatScreen(Contacts.all.first(), state, app.kiro.Draft(), app.kiro.media.MediaCache(ctx) { null }, noActions) } }
+        compose.onNodeWithText("❓ Welche Farbe?").assertIsDisplayed()
+        compose.onAllNodesWithText("Verbatim", substring = true).assertCountEquals(0)
     }
 
     @Test
