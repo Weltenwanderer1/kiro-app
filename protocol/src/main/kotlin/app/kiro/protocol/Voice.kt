@@ -112,7 +112,48 @@ object EdgeVoices {
     const val MAX_VOICES = 2000
 
     private val LOCALE = Regex("[A-Za-z]{2,3}(-[A-Za-z0-9]{2,8}){0,3}")
-    private val FRIENDLY = Regex("^Microsoft\\s+(.+?)\\s+Online\\b")
+    private val WHITESPACE = Regex("\\s+")
+
+    /** The real list nests two levels deep; anything near this is hostile. Bounds the recursion of the JSON parser. */
+    const val MAX_DEPTH = 32
+
+    /** A `FriendlyName` is cut to this before it is looked at, so no input can make the extraction expensive. */
+    private const val MAX_FRIENDLY_CHARS = 200
+
+    /** True when [text] nests arrays or objects deeper than [MAX_DEPTH]. One linear pass; brackets inside strings do not count. */
+    private fun tooDeep(text: String): Boolean {
+        var depth = 0
+        var inString = false
+        var escaped = false
+        for (c in text) {
+            if (inString) {
+                when {
+                    escaped -> escaped = false
+                    c == '\\' -> escaped = true
+                    c == '"' -> inString = false
+                }
+            } else when (c) {
+                '"' -> inString = true
+                '[', '{' -> if (++depth > MAX_DEPTH) return true
+                ']', '}' -> if (depth > 0) depth--
+            }
+        }
+        return false
+    }
+
+    /**
+     * `Microsoft Katja Online (Natural) - German (Germany)` -> `Katja`: the words between `Microsoft` and the word `Online`.
+     * Linear on purpose (no backtracking regex): the text is cut to [MAX_FRIENDLY_CHARS] first and split on whitespace once.
+     */
+    private fun friendlyName(raw: String): String? {
+        val words = raw.take(MAX_FRIENDLY_CHARS).split(WHITESPACE)
+        if (words.size < 3 || words[0] != "Microsoft") return null
+        val online = (2 until words.size).firstOrNull { i ->
+            val w = words[i]
+            w.startsWith("Online") && (w.length == 6 || !(w[6].isLetterOrDigit() || w[6] == '_'))
+        } ?: return null
+        return words.subList(1, online).joinToString(" ").ifEmpty { null }
+    }
 
     /** `de-AT-JonasNeural` -> `Jonas`; `de-DE-FlorianMultilingualNeural` -> `Florian Multilingual`. */
     fun plainName(shortName: String): String {
@@ -131,10 +172,19 @@ object EdgeVoices {
 
     /**
      * Reads Microsoft's answer defensively: anything that is not an array of objects is an [IOException]; entries without a usable
-     * `ShortName` are skipped, text is cleaned and cut, the count is capped. The same voice is listed once.
+     * `ShortName` are skipped, text is cleaned and cut, the count is capped. The same voice is listed once. Nesting deeper than
+     * [MAX_DEPTH] is refused before the JSON parser sees it, and whatever the parser throws (a [StackOverflowError] included) is an
+     * [IOException] with a fixed text; only a cancellation passes through.
      */
     fun parse(text: String): List<VoiceChoice> {
-        val root = try { GatewayJson.parseToJsonElement(text) } catch (e: Exception) { throw IOException("voice list is not JSON") }
+        if (tooDeep(text)) throw IOException("voice list is not JSON")
+        val root = try {
+            GatewayJson.parseToJsonElement(text)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Throwable) {
+            throw IOException("voice list is not JSON")
+        }
         val array = root as? JsonArray ?: throw IOException("voice list is not an array")
         val out = LinkedHashMap<String, VoiceChoice>()
         for (e in array) {
@@ -143,7 +193,7 @@ object EdgeVoices {
             val id = o.str("ShortName")?.trim() ?: continue
             if (!TtsConfig.isValidVoice(id) || id in out) continue
             val locale = o.str("Locale")?.trim()?.takeIf { LOCALE.matches(it) } ?: localeOf(id)
-            val friendly = o.str("FriendlyName")?.let { FRIENDLY.find(it)?.groupValues?.get(1) }?.filter { !it.isISOControl() }?.trim()?.take(60)
+            val friendly = o.str("FriendlyName")?.let { friendlyName(it) }?.filter { !it.isISOControl() }?.trim()?.take(60)
             val gender = when (o.str("Gender")?.trim()?.lowercase()) {
                 "female" -> VoiceChoice.Gender.FEMALE
                 "male" -> VoiceChoice.Gender.MALE
@@ -191,7 +241,9 @@ class EdgeVoiceList(
 
     override suspend fun voices(): List<VoiceChoice> = lock.withLock {
         cached?.takeIf { now() - cachedAt in 0 until ttlMs }?.let { return it }
-        val list = EdgeVoices.parse(fetch())
+        val text = fetch()
+        // Off the caller's (main) thread: a big but valid answer must never block the UI while the lock is held.
+        val list = withContext(Dispatchers.Default) { EdgeVoices.parse(text) }
         if (list.isEmpty()) throw IOException("voice list is empty")
         cached = list
         cachedAt = now()
@@ -415,23 +467,18 @@ class VoiceController(
 
     fun dismissOutcome() = _state.update { it.copy(outcome = null) }
 
-    private var listenJob: Job? = null
-
-    /** "Listen": one fixed sample sentence in the voice the server now has for [profile]. One at a time; a second tap is ignored. */
+    /**
+     * "Listen": one fixed sample sentence in the voice the server now has for [profile]. One at a time; a second tap is ignored.
+     * Leaving the page cancels [scope], which stops the sample (the speaker stops on cancellation).
+     */
     fun listen(profile: String, text: String) {
         val player = sampler ?: return
         if (_state.value.listening != null) return
         _state.update { it.copy(listening = profile, listenFailed = false) }
-        listenJob = scope.launch {
+        scope.launch {
             val ok = try { player.play(profile, text) } catch (e: CancellationException) { throw e } catch (e: Exception) { false }
             _state.update { it.copy(listening = null, listenFailed = !ok) }
         }
-    }
-
-    /** The page is going away (or the user left): silence the sample. */
-    fun stopListening() {
-        listenJob?.cancel()
-        _state.update { it.copy(listening = null) }
     }
 
     /**
@@ -443,14 +490,14 @@ class VoiceController(
         val p = s.picker ?: return
         if (s.working) return
         val tts = s.rows.firstOrNull { it.profile == p.profile }?.tts ?: return
-        val known = voice == tts.voice || p.voices.orEmpty().any { it.id == voice }
-        if (!known || !TtsConfig.isValidVoice(voice)) {
-            _state.update { it.copy(outcome = Outcome.Failed(p.profile, AdminProblem(AdminProblem.Kind.REJECTED))) }
-            return
-        }
+        // The current voice first: nothing is written, so it needs no validation (the server may hold a name our pattern refuses).
         if (voice == tts.voice) {
             pickerJob?.cancel()
             _state.update { it.copy(picker = null, outcome = Outcome.Saved(p.profile, voice, voice, changed = false)) }
+            return
+        }
+        if (p.voices.orEmpty().none { it.id == voice } || !TtsConfig.isValidVoice(voice)) {
+            _state.update { it.copy(outcome = Outcome.Failed(p.profile, AdminProblem(AdminProblem.Kind.REJECTED))) }
             return
         }
         _state.update { it.copy(working = true, outcome = null) }

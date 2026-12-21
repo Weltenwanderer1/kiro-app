@@ -357,6 +357,40 @@ class VoicePickerTest {
     }
 
     @Test
+    fun aDeeplyNestedAnswerIsAnIoExceptionNeverAStackOverflow() {
+        // 1 MB of brackets is under MAX_BYTES; run on a small stack so an unguarded parser would overflow for sure.
+        for (bomb in listOf("[".repeat(1_000_000), "{\"a\":".repeat(200_000), "[".repeat(EdgeVoices.MAX_DEPTH + 1) + "]".repeat(EdgeVoices.MAX_DEPTH + 1))) {
+            var failure: Throwable? = null
+            val t = Thread(null, { failure = runCatching { EdgeVoices.parse(bomb) }.exceptionOrNull() }, "bomb", 256 * 1024)
+            t.start()
+            t.join(10_000)
+            assertFalse("parse must not hang", t.isAlive)
+            assertTrue("was $failure", failure is IOException)
+            assertEquals("voice list is not JSON", failure!!.message)
+        }
+        // Brackets inside a string are no nesting; ordinary depth still parses.
+        val ok = EdgeVoices.parse("""[{"ShortName":"de-AT-JonasNeural","FriendlyName":"[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[","Locale":"de-AT","Gender":"Male"}]""")
+        assertEquals(listOf("de-AT-JonasNeural"), ok.map { it.id })
+    }
+
+    @Test
+    fun aHugeWhitespaceFriendlyNameIsReadInUnderASecond() {
+        val evil = "Microsoft " + " ".repeat(2_000_000) + "x"
+        val body = """[{"ShortName":"de-AT-JonasNeural","FriendlyName":"$evil","Locale":"de-AT","Gender":"Male"}]"""
+        val start = System.nanoTime()
+        val list = EdgeVoices.parse(body)
+        val ms = (System.nanoTime() - start) / 1_000_000
+        assertTrue("took $ms ms", ms < 1_000)
+        assertEquals("Jonas", list.single().label) // no usable friendly name: the plain name stands in
+        // The normal shapes still resolve.
+        fun label(friendly: String) = EdgeVoices.parse("""[{"ShortName":"de-DE-KatjaNeural","FriendlyName":"$friendly"}]""").single().label
+        assertEquals("Katja", label("Microsoft Katja Online (Natural) - German (Germany)"))
+        assertEquals("Florian Multilingual", label("Microsoft Florian Multilingual Online (Natural) - German (Germany)"))
+        assertEquals("Katja", label("Microsoft Online"))
+        assertEquals("Katja", label("Microsoft Katja Onlinefoo"))
+    }
+
+    @Test
     fun theListIsNarrowedToTheAppLanguageUnlessAllLanguagesIsOn() {
         val list = EdgeVoices.parse(edgeFixture)
         assertEquals(listOf("de-AT-IngridNeural", "de-AT-JonasNeural", "de-DE-KatjaNeural"), EdgeVoices.shown(list, "", "de", allLanguages = false).map { it.id })
@@ -427,6 +461,47 @@ class VoicePickerTest {
     fun anOversizedEdgeAnswerIsRefused() = runBlocking {
         routes["GET voices/list"] = { json("[" + "0,".repeat((EdgeVoices.MAX_BYTES / 2 + 10).toInt()) + "0]") }
         assertTrue(runCatching { edgeList().voices() }.exceptionOrNull() is IOException)
+    }
+
+    @Test
+    fun theAppsEdgeClientHasATimeLimit() {
+        assertEquals(15_000, EdgeVoiceList.newClient().callTimeoutMillis)
+    }
+
+    @Test
+    fun aSlowEdgeAnswerRunsIntoTheTimeLimitAndTheNextTryStillWorks() = runBlocking {
+        // A body dripped at 20 bytes/s against a 700 ms call limit: the same mechanism as the app's 15 s, just faster.
+        routes["GET voices/list"] = { json(edgeFixture).throttleBody(20, 1, java.util.concurrent.TimeUnit.SECONDS) }
+        val quick = OkHttpClient.Builder().callTimeout(700, java.util.concurrent.TimeUnit.MILLISECONDS).build()
+        val list = EdgeVoiceList(quick, server.url("/voices/list"), requireHttps = false)
+        val start = System.nanoTime()
+        assertTrue(runCatching { list.voices() }.exceptionOrNull() is IOException)
+        assertTrue("took ${(System.nanoTime() - start) / 1_000_000} ms", (System.nanoTime() - start) / 1_000_000 < 5_000)
+        // The failure left no stuck lock and no cached answer.
+        routes["GET voices/list"] = { json(edgeFixture) }
+        assertEquals(5, list.voices().size)
+    }
+
+    @Test
+    fun anEdgeAnswerOfTheWrongShapeIsAnIoExceptionFromTheList() = runBlocking {
+        routes["GET voices/list"] = { json("[".repeat(500_000)) }
+        assertTrue(runCatching { edgeList().voices() }.exceptionOrNull() is IOException)
+    }
+
+    @Test
+    fun tappingTheCurrentVoiceIsUnchangedEvenWhenItsNameIsNotAPlainId() = runBlocking {
+        val odd = "some voice with spaces"
+        serveConfig("default", { odd })
+        val c = controller()
+        c.load(listOf("default"))
+        c.until("loaded") { it.rows[0].tts != null }
+        c.openPicker("default")
+        c.until("list") { it.picker?.voices != null }
+        c.pick(odd)
+        val s = c.until("done") { it.outcome != null }
+        val saved = s.outcome as VoiceController.Outcome.Saved
+        assertFalse(saved.changed)
+        assertTrue(seen.none { it.method == "PUT" })
     }
 
     @Test
