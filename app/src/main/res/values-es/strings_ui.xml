@@ -206,6 +206,9 @@
     <string name="chat_schedule_send">Programar envío</string>
     <string name="chat_queued">En cola</string>
     <string name="chat_send">Enviar</string>
+    <string name="chat_stop">Detener respuesta</string>
+    <string name="chat_attach_remove">Quitar %1$s</string>
+    <string name="chat_see_attachment">Ver adjunto.</string>
     <!-- Bubbles.kt -->
     <string name="bubble_sending">Enviando …</string>
     <string name="bubble_queued_hint">En cola: va después de la respuesta en curso</string>

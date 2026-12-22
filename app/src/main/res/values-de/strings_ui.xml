@@ -206,6 +206,9 @@
     <string name="chat_schedule_send">Senden planen</string>
     <string name="chat_queued">In Warteschlange</string>
     <string name="chat_send">Senden</string>
+    <string name="chat_stop">Antwort stoppen</string>
+    <string name="chat_attach_remove">%1$s entfernen</string>
+    <string name="chat_see_attachment">Siehe Anhang.</string>
     <!-- Bubbles.kt -->
     <string name="bubble_sending">Wird gesendet …</string>
     <string name="bubble_queued_hint">In Warteschlange – kommt nach der laufenden Antwort</string>

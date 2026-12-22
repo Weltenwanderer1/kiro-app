@@ -206,6 +206,9 @@
     <string name="chat_schedule_send">Schedule send</string>
     <string name="chat_queued">In queue</string>
     <string name="chat_send">Send</string>
+    <string name="chat_stop">Stop answer</string>
+    <string name="chat_attach_remove">Remove %1$s</string>
+    <string name="chat_see_attachment">See attachment.</string>
     <!-- Bubbles.kt -->
     <string name="bubble_sending">Sending …</string>
     <string name="bubble_queued_hint">In queue – comes after the current answer</string>

@@ -31,6 +31,10 @@ jobs:
       - name: Debug build
         run: ./gradlew --no-daemon :app:assembleDebug
 
+      # The unit tests run on one Android version only; lint is what sees calls that are too new for minSdk.
+      - name: Android lint
+        run: ./gradlew --no-daemon :app:lintDebug
+
   release:
     # Tags only: tests, signed APK, draft release. The only job with a write token.
     if: ${{ startsWith(github.ref, 'refs/tags/v') }}

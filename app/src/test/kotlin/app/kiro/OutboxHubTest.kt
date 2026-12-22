@@ -3,6 +3,7 @@ package app.kiro
 import android.content.Context
 import androidx.test.core.app.ApplicationProvider
 import app.kiro.attach.DraftAttachment
+import app.kiro.attach.Prepared
 import app.kiro.data.Settings
 import app.kiro.protocol.ChatBackend
 import app.kiro.protocol.ConnectionState
@@ -12,7 +13,9 @@ import app.kiro.protocol.OutboxFiles
 import app.kiro.protocol.OutgoingAttachment
 import app.kiro.protocol.QueuedAttachment
 import app.kiro.protocol.QueuedMessage
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.test.TestScope
@@ -67,5 +70,57 @@ class OutboxHubTest {
         val hub = ChatHub(backend, MutableSharedFlow(), MutableStateFlow<ConnectionState>(ConnectionState.Idle), backgroundScope, Settings(ctx), outbox = Outbox({ }, { it.run() }), outboxFiles = Files())
         hub.editQueued("default", "gibt-es-nicht")
         assertEquals(Draft(), hub.draft("default").value)
+    }
+
+    // ---- 0.14.3: text is never lost on the way out of the composer ----
+
+    private val photo = DraftAttachment("p1", "/x/a.jpg", "a.jpg", "image/jpeg")
+
+    private fun hubOn(scope: kotlinx.coroutines.CoroutineScope, outbox: Outbox) = ChatHub(
+        backend, MutableSharedFlow(), MutableStateFlow<ConnectionState>(ConnectionState.Idle), scope,
+        Settings(ApplicationProvider.getApplicationContext<Context>()), outbox = outbox, outboxFiles = Files(),
+    )
+
+    @Test fun aDraftWhosePhotosCannotBePreparedComesBackInFrontOfWhatWasWrittenSince() = runTest(UnconfinedTestDispatcher()) {
+        val hub = hubOn(backgroundScope, Outbox({ }, { it.run() }).also { it.load(emptyList()) })
+        hub.setDraftText("default", "Look")
+        hub.addAttachment("default", photo)
+        val gate = CompletableDeferred<Prepared>()
+        var why: String? = null
+        hub.sendDraft("default", { gate.await() }, { error("not sent, nothing to clean up") }) { why = it }
+        assertEquals(Draft(), hub.draft("default").value)
+        hub.setDraftText("default", "next")
+        gate.complete(Prepared.Failed("unreadable"))
+        assertEquals(Draft("Look\nnext", listOf(photo)), hub.draft("default").value)
+        assertEquals("unreadable", why)
+    }
+
+    @Test fun aDraftIsBackWhenTheHubEndsWhileItsPhotosArePrepared() = runTest(UnconfinedTestDispatcher()) {
+        val own = kotlinx.coroutines.CoroutineScope(UnconfinedTestDispatcher(testScheduler) + kotlinx.coroutines.SupervisorJob())
+        val hub = hubOn(own, Outbox({ }, { it.run() }).also { it.load(emptyList()) })
+        hub.setDraftText("default", "Look")
+        hub.addAttachment("default", photo)
+        hub.sendDraft("default", { CompletableDeferred<Prepared>().await() }, { }) { }
+        own.cancel()
+        assertEquals(Draft("Look", listOf(photo)), hub.draft("default").value)
+    }
+
+    @Test fun aPreparedDraftIsSentAndItsStagedFilesAreCleaned() = runTest(UnconfinedTestDispatcher()) {
+        val outbox = Outbox({ }, { it.run() }).also { it.load(emptyList()) }
+        val hub = hubOn(backgroundScope, outbox) // offline: a sent message is in the queue
+        hub.setDraftText("default", "Look")
+        hub.addAttachment("default", photo)
+        val cleaned = mutableListOf<String>()
+        hub.sendDraft("default", { Prepared.Ok(emptyList()) }, { cleaned += it.id }) { error("no failure: $it") }
+        assertEquals("Look", outbox.items.value.single().text)
+        assertEquals(listOf("p1"), cleaned)
+        assertEquals(Draft(), hub.draft("default").value)
+    }
+
+    @Test fun aCorrectionThatIsNotTakenIsBackInTheComposer() = runTest(UnconfinedTestDispatcher()) {
+        val hub = hubOn(backgroundScope, Outbox({ }, { it.run() }).also { it.load(emptyList()) })
+        hub.setDraftText("default", "Stop at 5")
+        hub.steerDraft("default") // no session: nobody can take it
+        assertEquals("Stop at 5", hub.draft("default").value.text)
     }
 }

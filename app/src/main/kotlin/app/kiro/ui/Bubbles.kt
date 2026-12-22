@@ -48,6 +48,8 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.kiro.R
@@ -172,7 +174,10 @@ fun AttachmentChip(name: String, onRemove: (() -> Unit)? = null) {
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text("📎 $name", color = KiroColors.OnUser, style = MaterialTheme.typography.labelMedium, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.widthIn(max = 200.dp))
-        if (onRemove != null) Text("  ✕", color = KiroColors.OnUser, modifier = Modifier.clickable(onClick = onRemove))
+        if (onRemove != null) {
+            val remove = stringResource(R.string.chat_attach_remove, name)
+            Text("  ✕", color = KiroColors.OnUser, modifier = Modifier.clickable(onClick = onRemove).semantics { contentDescription = remove })
+        }
     }
 }
 

@@ -563,7 +563,8 @@ private fun Composer(contact: Contact, draft: Draft, running: Boolean, actions: 
             }
             if (running && !hasContent) {
                 // Stop: a square on a blue disc, the usual "cancel generation" sign.
-                IconButton(onClick = actions.onStop, colors = IconButtonDefaults.iconButtonColors(containerColor = KiroColors.AccentFill)) {
+                val stop = stringResource(R.string.chat_stop)
+                IconButton(onClick = actions.onStop, modifier = Modifier.semantics { contentDescription = stop }, colors = IconButtonDefaults.iconButtonColors(containerColor = KiroColors.AccentFill)) {
                     Box(Modifier.size(14.dp).background(KiroColors.OnUser, RoundedCornerShape(2.dp)))
                 }
             } else if (!hasContent) {

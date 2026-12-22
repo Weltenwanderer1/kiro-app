@@ -674,54 +674,40 @@ private fun HomeRoot(
     fun send() {
         val d = draft
         val text = d.text
+        val profile = selected // the agent may be another one by the time an answer comes
         if (text.isBlank() && d.attachments.isEmpty()) return
-        hub.clearDraft(selected)
+        // A line that starts with "/<word>" is a command (not for messages with attachments: those are always messages).
+        val command = if (d.attachments.isEmpty()) parseSlashInput(text) else null
+        if (command == null) {
+            hub.sendDraft(profile, container.attachments::prepare, container.attachments::cleanup) { why -> scope.launch { snackbar.showSnackbar(why) } }
+            return
+        }
+        hub.clearDraft(profile)
         scope.launch {
-            // A line that starts with "/<word>" is a command (not for messages with attachments: those are always messages).
-            if (d.attachments.isEmpty()) {
-                val compressing = parseSlashInput(text)?.name?.let { it == "compress" || it == "compact" } == true
-                when (val r = if (compressing) compressHint { controller.command(text) } else controller.command(text)) {
-                    CommandResult.NotACommand -> Unit // falls through to the normal send below
-                    CommandResult.Handled -> return@launch
-                    CommandResult.NewChat -> { hub.openSession(selected, null); return@launch }
-                    CommandResult.RestartRequested -> { confirmRestart = true; return@launch }
-                    CommandResult.UpdateRequested -> { startHermesUpdate(); return@launch }
-                    is CommandResult.Prefill -> { hub.setDraftText(selected, r.text); return@launch }
-                    is CommandResult.Unknown -> {
-                        hub.setDraftText(selected, text) // nothing was sent: the line stays for editing
-                        snackbar.showSnackbar(Lang.s(R.string.main_unknown_command, r.name))
-                        return@launch
-                    }
-                    is CommandResult.Failed -> {
-                        hub.setDraftText(selected, text)
-                        snackbar.showSnackbar(r.text.text())
-                        return@launch
-                    }
+            val compressing = command.name == "compress" || command.name == "compact"
+            when (val r = if (compressing) compressHint { controller.command(text) } else controller.command(text)) {
+                CommandResult.NotACommand -> controller.send(text) // cannot happen: the line was parsed as a command above
+                CommandResult.Handled -> Unit
+                CommandResult.NewChat -> hub.openSession(profile, null)
+                CommandResult.RestartRequested -> confirmRestart = true
+                CommandResult.UpdateRequested -> startHermesUpdate()
+                is CommandResult.Prefill -> hub.setDraftText(profile, r.text)
+                is CommandResult.Unknown -> {
+                    hub.setDraftText(profile, text) // nothing was sent: the line stays for editing
+                    snackbar.showSnackbar(Lang.s(R.string.main_unknown_command, r.name))
+                }
+                is CommandResult.Failed -> {
+                    hub.setDraftText(profile, text)
+                    snackbar.showSnackbar(r.text.text())
                 }
             }
-            val out = when (val p = container.attachments.prepare(d.attachments)) {
-                is app.kiro.attach.Prepared.Ok -> p.items
-                is app.kiro.attach.Prepared.Failed -> {
-                    // The draft comes back as it was (text and every photo), and the user is told why.
-                    hub.setDraftText(selected, text)
-                    d.attachments.forEach { hub.addAttachment(selected, it) }
-                    snackbar.showSnackbar(p.text)
-                    return@launch
-                }
-            }
-            controller.send(text, out)
-            d.attachments.forEach { container.attachments.cleanup(it) }
         }
     }
 
     val actions = ChatActions(
         onSend = ::send,
         onStop = { scope.launch { controller.interrupt() } },
-        onSteer = {
-            val t = draft.text
-            hub.setDraftText(selected, "")
-            scope.launch { controller.steer(t) }
-        },
+        onSteer = { hub.steerDraft(selected) },
         onDraftText = { hub.setDraftText(selected, it) },
         onPickImage = { pickImage.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) },
         onPickFile = { pickFile.launch(arrayOf("*/*")) },

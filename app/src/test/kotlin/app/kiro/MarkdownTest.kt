@@ -52,6 +52,23 @@ class MarkdownTest {
         assertTrue(b.single() is Block.Paragraph)
     }
 
+    /** 0.14.3: a stream can stop right after the scheme; this used to crash the whole app (NullPointerException while drawing). */
+    @Test
+    fun aSchemeWithoutAnAddressIsPlainText() {
+        for (s in listOf("https://", "Siehe https://", "http:// davor", "(https://)", "[x](https://", "`https://", "a https://\nb", "https://<x>")) {
+            Markdown.parse(s)
+            assertTrue(s, Markdown.inline(s).none { it.link != null })
+        }
+        assertEquals("Siehe https://", Markdown.inline("Siehe https://").joinToString("") { it.text })
+        assertEquals("https://x.y", Markdown.inline("https:// und https://x.y.").single { it.link != null }.link)
+    }
+
+    @Test
+    fun everyPrefixOfAStreamedAnswerParses() {
+        val full = "# T\n\nText **fett** *k* `c` ~~s~~ [l](https://a.b/c) https://d.e/f?g=h, (http://i.j)\n\n| a | b |\n|:--|--:|\n| https://k.l | `m` |\n\n```kt\nval x = 1\n```\n> Zitat\n1. eins\n---\n\\*"
+        for (n in 0..full.length) Markdown.parse(full.substring(0, n))
+    }
+
     @Test
     fun inlineStyles() {
         val s = Markdown.inline("a **b** *c* `d` ~~e~~ [f](http://x.y/z) g")

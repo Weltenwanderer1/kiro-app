@@ -1,0 +1,3 @@
+Fixes a crash when a message contained the beginning of a web link without an address.
+Text is no longer lost: a correction the server does not take comes back into the input field, turning the phone while photos are being prepared keeps the message, and unsent drafts survive a restart or update of the app (stored encrypted, deleted on sign-out).
+Screen readers now announce the stop button and the button that removes an attachment. Messages with only an attachment use the app language.

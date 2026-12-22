@@ -4,6 +4,8 @@ import android.app.Application
 import android.content.Context
 import app.kiro.actions.ActionLedger
 import app.kiro.actions.PrefsActionLedger
+import app.kiro.data.DraftBook
+import app.kiro.data.EncryptedDraftStorage
 import app.kiro.data.EncryptedSeenSessionStorage
 import app.kiro.data.PersistentCookieJar
 import app.kiro.data.SecureBox
@@ -51,10 +53,10 @@ class ServerData(val id: String, private val app: Application, box: SecureBox, b
     private val scheduledStorage = EncryptedScheduledStorage(File(files, ServerIds.name("scheduled", id, ".bin")), box)
     val scheduled = ScheduledStore(scheduledStorage)
 
-    /** The rows "Gespräche" has seen (metadata only) and when each was looked at: the base of the bell. */
-    /** The composer drafts of this server's conversations, by agent; they live as long as the process. */
-    val drafts = HashMap<String, kotlinx.coroutines.flow.MutableStateFlow<app.kiro.Draft>>()
+    /** The composer drafts of this server's conversations, by agent; since 0.14.3 they survive the end of the process. */
+    val drafts = DraftBook(EncryptedDraftStorage(File(files, ServerIds.name("drafts", id, ".bin")), box))
 
+    /** The rows "Gespräche" has seen (metadata only) and when each was looked at: the base of the bell. */
     val seenSessions = EncryptedSeenSessionStorage(File(files, ServerIds.name("seen-sessions", id)), box)
 
     /** Reads the stored lists off the main thread; whatever arrived meanwhile stays (see the stores' own `load`). */
@@ -64,6 +66,7 @@ class ServerData(val id: String, private val app: Application, box: SecureBox, b
             afterInbox()
         }
         scope.launch(Dispatchers.IO) { outbox.load(outboxStorage.load()) }
+        scope.launch(Dispatchers.IO) { drafts.run() }
         scope.launch(Dispatchers.IO) {
             scheduled.load(scheduledStorage.load())
             afterScheduled()
@@ -81,6 +84,7 @@ class ServerData(val id: String, private val app: Application, box: SecureBox, b
         inbox.clear()
         runCatching { ledger.clear() }
         scope.launch(Dispatchers.IO) {
+            runCatching { drafts.clear() }
             runCatching { pushState.reset() }
             runCatching { outboxFiles.deleteAll() }
             runCatching { seenSessions.clearAll() }
@@ -94,6 +98,7 @@ class ServerData(val id: String, private val app: Application, box: SecureBox, b
         scheduled.clear()
         inbox.clear()
         runCatching { ledger.clear() }
+        runCatching { drafts.forget() }
         // The stores write on their own threads: what they still have queued (even the empty list just written) lands first, then the files go.
         runCatching { inbox.sync(); outbox.sync(1_000); scheduled.sync() }
         deleteStorage()

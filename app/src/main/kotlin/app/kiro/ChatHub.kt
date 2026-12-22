@@ -1,7 +1,10 @@
 package app.kiro
 
+import app.kiro.i18n.Lang
 import app.kiro.i18n.text
 import app.kiro.attach.DraftAttachment
+import app.kiro.attach.Prepared
+import app.kiro.data.DraftBook
 import app.kiro.done.DoneBell
 import app.kiro.protocol.LiveModelChoice
 import app.kiro.protocol.ChatBackend
@@ -25,6 +28,7 @@ import app.kiro.protocol.SeenSessionStorage
 import app.kiro.protocol.SessionBrowser
 import app.kiro.protocol.SessionListState
 import app.kiro.protocol.SessionRow
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.Flow
@@ -39,7 +43,13 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
 
 /** Message the user is composing for one contact (text + staged attachments); survives rotation and share intents. */
-data class Draft(val text: String = "", val attachments: List<DraftAttachment> = emptyList())
+data class Draft(val text: String = "", val attachments: List<DraftAttachment> = emptyList()) {
+    val isEmpty: Boolean get() = text.isBlank() && attachments.isEmpty()
+
+    /** This draft with [later] behind it: both texts, all files. */
+    operator fun plus(later: Draft) =
+        Draft(listOf(text, later.text).filter { it.isNotBlank() }.joinToString("\n"), attachments + later.attachments)
+}
 
 /** What the hub reads and writes about its server (0.11: per server; [app.kiro.data.ServerScope] is the real one). */
 interface ChatHubPrefs {
@@ -69,7 +79,7 @@ class ChatHub(
     /** The agents of this server (0.11); the hub of the active server takes the app's list. */
     private val profiles: List<String> = Contacts.all.map { it.profile },
     /** 0.11: where the drafts live; the container keeps one per server, so a draft is still there after a switch to another server and back. */
-    draftStore: MutableMap<String, MutableStateFlow<Draft>> = HashMap(),
+    draftBook: DraftBook = DraftBook(),
     /** 0.13: this server's store of the quick picker (recent models, recommendation, "New" badge) and of "Offer in chat". */
     private val quickStore: QuickPickStore = MemoryQuickPickStore(),
     /** 0.13: `GET api/model/recommended-default` of this server (agent, provider) -> model id; null = no recommendation. */
@@ -105,6 +115,7 @@ class ChatHub(
                 // "Not found" on opening: the conversation is gone, so the list stops showing it.
                 onNotFound = { id -> scope.launch { runCatching { browsers.getValue(profile).forget(id) } } },
                 offer = ::offered,
+                attachmentOnlyText = { Lang.s(R.string.chat_see_attachment) },
                 onTurnDone = { sel -> quick(profile).recordTurn(sel, controllers[profile]?.catalog?.value?.catalog) },
             )
         }
@@ -118,7 +129,7 @@ class ChatHub(
         reload = { p -> browsers.getValue(p).refresh(quiet = true) },
     )
 
-    private val drafts = profiles.associateWith { draftStore.getOrPut(it) { MutableStateFlow(Draft()) } }
+    private val drafts = profiles.associateWith { draftBook.of(it) }
     private val opened = mutableSetOf<String>()
 
     private val warming = java.util.concurrent.ConcurrentHashMap<String, Job>()
@@ -236,6 +247,54 @@ class ChatHub(
     fun clearDraft(profile: String) {
         drafts.getValue(profile).value = Draft()
     }
+
+    /**
+     * Sends what is in the composer as a message. Preparing the photos takes a moment, and the work belongs to the hub, not to the
+     * screen: turning the phone meanwhile does not lose the message. When it cannot be prepared ([onFailed] gets the reason) or the
+     * hub ends first (server switch, sign-out), text and files are back in the composer. [cleanup] drops a staged file once it is sent.
+     */
+    fun sendDraft(profile: String, prepare: suspend (List<DraftAttachment>) -> Prepared, cleanup: (DraftAttachment) -> Unit, onFailed: (String) -> Unit) {
+        val d = drafts.getValue(profile).value
+        if (d.isEmpty) return
+        clearDraft(profile)
+        scope.launch {
+            val prepared = try {
+                prepare(d.attachments)
+            } catch (e: CancellationException) {
+                restoreDraft(profile, d)
+                throw e
+            }
+            when (prepared) {
+                is Prepared.Ok -> {
+                    controller(profile).send(d.text, prepared.items)
+                    d.attachments.forEach(cleanup)
+                }
+                is Prepared.Failed -> {
+                    restoreDraft(profile, d)
+                    onFailed(prepared.text)
+                }
+            }
+        }
+    }
+
+    /** "Umlenken": the text of the composer goes into the running turn. When the server does not take it, it is back in the composer. */
+    fun steerDraft(profile: String) {
+        val text = drafts.getValue(profile).value.text
+        if (text.isBlank()) return
+        setDraftText(profile, "")
+        scope.launch {
+            val taken = try {
+                controller(profile).steer(text)
+            } catch (e: CancellationException) {
+                restoreDraft(profile, Draft(text))
+                throw e
+            }
+            if (!taken) restoreDraft(profile, Draft(text))
+        }
+    }
+
+    /** Puts [d] back in front of whatever was written since. */
+    private fun restoreDraft(profile: String, d: Draft) = drafts.getValue(profile).update { d + it }
 
     /** Share-sheet content lands in the chosen contact's composer, ready to edit and send. */
     fun receiveShare(profile: String, text: String, files: List<DraftAttachment>) {

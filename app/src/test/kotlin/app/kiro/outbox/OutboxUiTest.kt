@@ -86,6 +86,22 @@ class OutboxUiTest {
         assertEquals(listOf("now:a", "discard:b"), log)
     }
 
+    /** 0.14.3: both were silent for a screen reader. */
+    @Test fun theStopButtonAndTheRemoveCrossHaveNames() {
+        compose.setContent {
+            val ctx = ApplicationProvider.getApplicationContext<Context>()
+            KiroTheme {
+                androidx.compose.foundation.layout.Column {
+                    app.kiro.ui.AttachmentChip("plan.pdf") { log += "remove" }
+                    ChatScreen(Contacts.all.first(), ChatScreenState(chat = app.kiro.protocol.ChatState(running = true)), Draft(), MediaCache(ctx) { null }, actions)
+                }
+            }
+        }
+        compose.onNodeWithContentDescription("Antwort stoppen").assertIsDisplayed()
+        compose.onNodeWithContentDescription("plan.pdf entfernen").performClick()
+        assertEquals(listOf("remove"), log)
+    }
+
     @Test fun aTooOldMessageAsksWithTwoButtons() {
         show(listOf(q("a", "Von gestern", status = QueueStatus.ASK)))
         compose.onNodeWithText("Von gestern").assertIsDisplayed()

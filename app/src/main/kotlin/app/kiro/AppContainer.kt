@@ -573,7 +573,7 @@ class AppContainer(
         val hub = ChatHub(
             api, client.events, client.state, sessionScope, settings.server(id),
             outbox = d.outbox, outboxFiles = d.outboxFiles, restoreFile = d.outboxFiles::restore, onQueueSent = ::queueSent,
-            scheduled = d.scheduled, onDelivered = { m -> queuedDelivered(id, m) }, seen = d.seenSessions, draftStore = d.drafts,
+            scheduled = d.scheduled, onDelivered = { m -> queuedDelivered(id, m) }, seen = d.seenSessions, draftBook = d.drafts,
             // 0.13: the quick picker's state and "Offer in chat" are this server's; the recommendation is read from this server only.
             quickStore = settings.server(id), recommend = HttpServerAdmin(http)::recommendedDefault,
         )
@@ -758,6 +758,7 @@ class AppContainer(
         val d = dataOf(id)
         d.outbox.clear()
         runCatching { schedulerOf(id).clearAll() } // the planned messages are the old account's as well; the alarm goes with them
+        scope.launch(Dispatchers.IO) { runCatching { d.drafts.clear() } } // and what was half written
         scope.launch(Dispatchers.IO) { runCatching { d.outboxFiles.deleteAll() } }
         scope.launch(Dispatchers.IO) { runCatching { d.seenSessions.clearAll() } } // the remembered conversation titles are the old account's too
     }
@@ -1035,7 +1036,7 @@ class AppContainer(
         val hub = ChatHub(
             api, client.events, client.state, sc, settings.server(id),
             outbox = d.outbox, outboxFiles = d.outboxFiles, restoreFile = d.outboxFiles::restore, onQueueSent = ::queueSent,
-            scheduled = d.scheduled, onDelivered = { m -> queuedDelivered(id, m) }, seen = d.seenSessions, profiles = profiles, draftStore = d.drafts,
+            scheduled = d.scheduled, onDelivered = { m -> queuedDelivered(id, m) }, seen = d.seenSessions, profiles = profiles, draftBook = d.drafts,
         )
         var authFailed = false
         try {

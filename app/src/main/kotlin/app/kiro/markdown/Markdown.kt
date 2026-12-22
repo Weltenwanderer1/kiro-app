@@ -147,9 +147,10 @@ object Markdown {
                     } else { buf.append(c); i++ }
                 }
                 c == 'h' && (rest.startsWith("http://") || rest.startsWith("https://")) -> {
-                    val m = autoLink.find(rest)!!
-                    val url = m.value.trimEnd('.', ',', ';', ':', '!', '?')
-                    emit(); spans += Span(url, bold, italic, strike = strike, link = url); i += url.length
+                    // No match: a bare scheme with no address behind it ("https://" at the end of a streamed chunk). Plain text, never a crash.
+                    val url = autoLink.find(rest)?.value?.trimEnd('.', ',', ';', ':', '!', '?')
+                    if (url == null) { buf.append(c); i++ }
+                    else { emit(); spans += Span(url, bold, italic, strike = strike, link = url); i += url.length }
                 }
                 else -> { buf.append(c); i++ }
             }

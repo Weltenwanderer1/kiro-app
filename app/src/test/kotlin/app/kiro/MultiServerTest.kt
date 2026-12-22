@@ -318,6 +318,9 @@ class MultiServerTest {
         c.scope.launch { id = (c.schedulerOf("2").schedule("default", null, "Beta wartet", emptyList(), System.currentTimeMillis() + 3_600_000) as MessageScheduler.Result.Done).message.id }
         c.scope.launch { c.schedulerOf("1").schedule("default", null, "Alpha wartet", emptyList(), System.currentTimeMillis() + 3_600_000) }
         waitFor("both planned") { id != null && c.dataOf("1").scheduled.items.value.size == 1 }
+        c.dataOf("1").drafts.of("default").value = Draft("half a sentence for A")
+        c.dataOf("2").drafts.of("default").value = Draft("half a sentence for B")
+        waitFor("both drafts stored") { File(ctx.filesDir, "drafts.bin").exists() && File(ctx.filesDir, "drafts-2.bin").exists() }
         assertEquals(1, c.waitingFor("2"))
         c.dataOf("2").inbox.add(app.kiro.push.NtfyMessage("m-b", System.currentTimeMillis() / 1000, "Hallo", "Beta", 3))
         val sessionFile = File(ctx.applicationInfo.dataDir, "shared_prefs/kiro_session-2.xml")
@@ -330,6 +333,8 @@ class MultiServerTest {
         assertTrue("its planned messages are gone", c.dataOf("2").scheduled.items.value.isEmpty() && c.dataOf("2").outbox.items.value.isEmpty())
         assertTrue("its inbox is gone", c.dataOf("2").inbox.items.value.isEmpty())
         assertTrue("its settings are gone", c.settings.server("2").serverUrl.isEmpty() && c.settings.server("2").label.isEmpty())
+        assertFalse("its unsent draft is gone", File(ctx.filesDir, "drafts-2.bin").exists())
+        assertTrue("the other server's draft stays", File(ctx.filesDir, "drafts.bin").exists() && c.dataOf("1").drafts.of("default").value.text == "half a sentence for A")
         assertFalse("its files are gone", File(ctx.filesDir, "scheduled-2.bin").exists() || File(ctx.filesDir, "outbox-2.bin").exists() || File(ctx.filesDir, "inbox-2.json").exists())
         assertTrue(!sessionFile.exists() || sessionFile.length() < 200)
         // The other server is untouched: login, planned message, settings, connection.

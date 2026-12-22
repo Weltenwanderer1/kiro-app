@@ -105,6 +105,8 @@ class ChatController(
     private val offer: (ModelCatalog) -> ModelCatalog = { it },
     /** 0.13: a turn of this chat ended with [ModelSelection] as the server confirmed it (the quick picker's "recent" list). */
     private val onTurnDone: (ModelSelection) -> Unit = {},
+    /** 0.14.3: the message text when only files are sent (the app gives it in its own language). */
+    private val attachmentOnlyText: () -> String = { "See attachment." },
     private val newRequestId: () -> String = { UUID.randomUUID().toString() },
     // Stays last: tests pass it as a trailing lambda.
     private val newSubmissionId: () -> String = { UUID.randomUUID().toString() },
@@ -552,7 +554,7 @@ class ChatController(
             }
         }
         val body = listOf(text).plus(refs).filter { it.isNotBlank() }.joinToString("\n")
-            .ifBlank { "Siehe Anhang." }
+            .ifBlank { attachmentOnlyText() }
         beforeSubmit() // from here the prompt may reach the server: a turn that starts can be this message's
         return backend.submit(profile, sid, body, submissionId, images, voice, queued)
     }
@@ -912,23 +914,26 @@ class ChatController(
         }
     }
 
-    /** Redirect the running turn with a correction instead of queueing a new prompt. */
-    suspend fun steer(text: String) {
-        val sid = sessionId ?: return
+    /** Redirect the running turn with a correction instead of queueing a new prompt. False: not taken, the caller keeps the text. */
+    suspend fun steer(text: String): Boolean {
+        val sid = sessionId ?: return false
         val clean = text.trim()
-        if (clean.isEmpty()) return
-        try {
+        if (clean.isEmpty()) return false
+        return try {
             val verdict = backend.steer(profile, sid, _state.value.chat.executionGeneration, clean)
             if (verdict == "rejected") {
                 _state.update { it.copy(error = msg(MsgId.STEER_REJECTED)) }
+                false
             } else {
                 val id = "l:steer:${newSubmissionId()}"
                 _state.update { s -> s.copy(chat = s.chat.copy(items = s.chat.items + ChatItem.User(id, clean, sendState = SendState.SENT))) }
+                true
             }
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
             _state.update { it.copy(error = describe(e, msg(MsgId.STEER_FAILED))) }
+            false
         }
     }
 

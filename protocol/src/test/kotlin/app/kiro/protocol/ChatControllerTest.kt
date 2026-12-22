@@ -25,6 +25,8 @@ class ChatControllerTest {
         var replay = ReplayResult(emptyList(), snapshotRequired = false, truncated = false)
         var failSubmit: Exception? = null
         var failResume: Exception? = null
+        var failSteer: Exception? = null
+        var steerVerdict = "queued"
         var submitted = mutableListOf<Triple<String, String, List<StagedImage>>>()
         var answers = mutableListOf<String>()
 
@@ -42,7 +44,7 @@ class ChatControllerTest {
             return Admission("adm-${submitted.size}", "queued", 1)
         }
         override suspend fun interrupt(profile: String, sessionId: String, generation: Long) { log += "interrupt:$generation" }
-        override suspend fun steer(profile: String, sessionId: String, generation: Long, text: String): String { log += "steer:$generation"; return "queued" }
+        override suspend fun steer(profile: String, sessionId: String, generation: Long, text: String): String { log += "steer:$generation"; failSteer?.let { throw it }; return steerVerdict }
         override suspend fun answerClarify(profile: String, sessionId: String, p: ChatItem.Prompt, answer: String) { log += "clarify:$answer"; answers += answer }
         override suspend fun answerApproval(profile: String, sessionId: String, p: ChatItem.Prompt, choice: String) { log += "approval:$choice"; answers += choice }
         override suspend fun attachImage(profile: String, sessionId: String, base64: String, filename: String) =
@@ -166,7 +168,7 @@ class ChatControllerTest {
         val r = Rig(this)
         r.controller.open(null)
         r.controller.send("", listOf(OutgoingAttachment.Image("a.jpg", "QUJD")))
-        assertEquals("Siehe Anhang.", r.backend.submitted.single().second)
+        assertEquals("See attachment.", r.backend.submitted.single().second)
     }
 
     @Test
@@ -297,6 +299,22 @@ class ChatControllerTest {
         r.controller.open("local-2")
         assertEquals("detach", r.backend.log.first())
         assertEquals("local-2", r.controller.sessionId)
+    }
+
+    @Test
+    fun steerSaysWhetherTheTextWasTaken() = runTest {
+        val r = Rig(this)
+        r.controller.open(null)
+        assertFalse("no session yet", r.controller.steer("x"))
+        r.controller.send("zähl")
+        assertTrue(r.controller.steer("genommen"))
+        val before = r.controller.state.value.chat.items.size
+        r.backend.steerVerdict = "rejected"
+        assertFalse(r.controller.steer("abgelehnt"))
+        r.backend.failSteer = ConnectionLostException(msg(MsgId.SEND_FAILED))
+        assertFalse(r.controller.steer("weg"))
+        assertEquals(before, r.controller.state.value.chat.items.size)
+        assertNotNull(r.controller.state.value.error)
     }
 
     @Test
