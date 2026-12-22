@@ -126,10 +126,7 @@ private fun Picker(req: ShareRequest, onPick: (Contact) -> Unit) {
                 Box(Modifier.size(36.dp).background(c.color.copy(alpha = 0.2f), CircleShape), contentAlignment = Alignment.Center) {
                     Text(c.initial, color = c.color, style = MaterialTheme.typography.titleMedium)
                 }
-                Column(Modifier.padding(start = 12.dp)) {
-                    Text(c.name, style = MaterialTheme.typography.bodyLarge)
-                    Text(c.tagline, color = KiroColors.TextSoft, style = MaterialTheme.typography.labelMedium)
-                }
+                Text(c.name, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.padding(start = 12.dp))
             }
         }
     }

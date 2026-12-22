@@ -205,12 +205,14 @@ internal fun AgentSwitcher(current: String, busy: Set<String>, unseen: Set<Strin
         DropdownMenu(expanded = open, onDismissRequest = { open = false }, modifier = Modifier.widthIn(min = 232.dp)) {
             Contacts.all.forEach { a ->
                 val isSelected = a.profile == current
+                // Only a live status shows under the name; the role line stays out of the list (long server descriptions
+                // filled the menu) and is kept for the screen reader only.
                 val status = when {
                     a.profile in busy -> stringResource(R.string.home_agent_working_now)
                     a.profile in unseen && !isSelected -> stringResource(R.string.home_agent_new_answer)
-                    else -> a.tagline
+                    else -> null
                 }
-                val itemDescription = stringResource(if (isSelected) R.string.home_agent_item_selected else R.string.home_agent_item, a.name, status)
+                val itemDescription = stringResource(if (isSelected) R.string.home_agent_item_selected else R.string.home_agent_item, a.name, status ?: a.tagline)
                 DropdownMenuItem(
                     modifier = Modifier.semantics {
                         selected = isSelected
@@ -221,7 +223,7 @@ internal fun AgentSwitcher(current: String, busy: Set<String>, unseen: Set<Strin
                     text = {
                         Column {
                             Text(a.name, color = KiroColors.Text, style = MaterialTheme.typography.bodyLarge)
-                            Text(status, color = KiroColors.TextSoft, style = MaterialTheme.typography.labelMedium)
+                            if (status != null) Text(status, color = KiroColors.TextSoft, style = MaterialTheme.typography.labelMedium)
                         }
                     },
                     trailingIcon = {

@@ -1,0 +1,1 @@
+Agent picker and share picker show only the agent names; the long role descriptions are gone (live status like "working right now" still shows).
