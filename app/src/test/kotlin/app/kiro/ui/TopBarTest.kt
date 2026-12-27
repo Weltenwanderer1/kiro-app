@@ -7,6 +7,7 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertHeightIsAtLeast
 import androidx.compose.ui.test.assertWidthIsAtLeast
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
@@ -170,5 +171,56 @@ class TopBarTest {
             // the list rows sit on Surface
             assertTrue("status text in the list", ratio(KiroColors.TextSoft, KiroColors.Surface) >= 4.5)
         }
+    }
+
+    // ---- 0.14.4: server above, agent below, a new-conversation button ----
+
+    private fun barWithServer(server: String?, onServerTap: (() -> Unit)? = null, onNewChat: () -> Unit = {}, onInbox: () -> Unit = {}) =
+        rule.setContent {
+            KiroTheme {
+                ContactBar(
+                    "default", emptySet(), {}, onChats = {}, onNewChat = onNewChat, onReload = {}, onSettings = {},
+                    onInbox = onInbox, serverLabel = server, onServerTap = onServerTap,
+                )
+            }
+        }
+
+    @Test
+    fun theServerStandsAboveTheAgent() {
+        barWithServer("Mein PC")
+        rule.onNodeWithText("Mein PC").assertIsDisplayed()
+        rule.onNodeWithText("Kiro").assertIsDisplayed()
+        // Name of the server in plain letters; no second switching chip under the bar any more.
+    }
+
+    @Test
+    fun aTapOnTheServerNameOpensTheServerList() {
+        var taps = 0
+        barWithServer("Mein PC", onServerTap = { taps++ })
+        rule.onNodeWithContentDescription("Mein PC, Server wechseln").performClick()
+        assertEquals(1, taps)
+    }
+
+    @Test
+    fun withOneServerTheNameIsNotAButton() {
+        barWithServer("Nur hier")
+        rule.onNodeWithText("Nur hier").assertIsDisplayed()
+        assertTrue(rule.onAllNodesWithContentDescription("Nur hier, Server wechseln").fetchSemanticsNodes().isEmpty())
+    }
+
+    @Test
+    fun theNewConversationButtonIsInTheBarAndNamesItself() {
+        var newChats = 0
+        barWithServer(null, onNewChat = { newChats++ })
+        rule.onNodeWithContentDescription("Neues Gespräch").assertIsDisplayed().performClick()
+        assertEquals(1, newChats)
+    }
+
+    @Test
+    fun theBellStaysNextToIt() {
+        var inbox = 0
+        barWithServer(null, onInbox = { inbox++ })
+        rule.onNodeWithContentDescription("Heute erledigt").assertIsDisplayed().performClick()
+        assertEquals(1, inbox)
     }
 }

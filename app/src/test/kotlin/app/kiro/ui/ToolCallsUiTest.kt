@@ -116,13 +116,14 @@ class ToolCallsUiTest {
         val log = mutableListOf<Boolean>()
         compose.setContent {
             KiroTheme {
-                SettingsScreen("http://x", "u", true, true, "0.7.2", {}, {}, {}, chat = ChatDisplaySettingsUi(false) { log += it }, startAt = SettingsDest.Chat)
+                SettingsScreen("http://x", "u", true, true, "0.7.2", {}, {}, {}, chat = ChatDisplaySettingsUi(false, { log += it }), startAt = SettingsDest.Chat)
             }
         }
         assertTrue(shown("Werkzeug-Aufrufe anzeigen"))
-        // the chat page holds this one switch
+        // the chat page holds two switches since 0.14.4: the tool chips and the server notices
         val switches = compose.onAllNodes(isToggleable())
-        assertEquals(1, switches.fetchSemanticsNodes().size)
+        assertEquals(2, switches.fetchSemanticsNodes().size)
+        assertTrue(shown("Server-Mitteilungen"))
         switches[0].assertIsOff().performClick()
         assertEquals(listOf(true), log)
     }

@@ -174,7 +174,7 @@ class AppContainer(
 
     /** The agents of the app (see [AgentDirectory]): what the server last listed (or its cached copy), the assistant's name from the settings. */
     private fun installAgents(server: List<ServerProfile> = ServerProfiles.decode(settings.agentsCache)) =
-        Contacts.install(AgentDirectory.contacts(server, settings.assistantName, settings.agentsAll))
+        Contacts.install(AgentDirectory.contacts(server, AgentDirectory.defaultAgentName(server).ifBlank { settings.assistantName }, settings.agentsAll))
 
     init {
         installAgents()
@@ -637,7 +637,8 @@ class AppContainer(
     /** The settings changed the assistant's name or the "all agents" switch: the list is built again, the session reopened if the agents differ. */
     fun agentsSettingsChanged() {
         val before = Contacts.all.map { it.profile }
-        Contacts.install(AgentDirectory.contacts(ServerProfiles.decode(settings.agentsCache), settings.assistantName, settings.agentsAll))
+        val cached = ServerProfiles.decode(settings.agentsCache)
+        Contacts.install(AgentDirectory.contacts(cached, AgentDirectory.defaultAgentName(cached).ifBlank { settings.assistantName }, settings.agentsAll))
         if (Contacts.all.map { it.profile } != before) _session.value?.let { openSession(it.baseUrl) }
     }
 

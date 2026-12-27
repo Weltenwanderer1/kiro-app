@@ -153,6 +153,11 @@
     <string name="settings_scheduled_approx">off by up to about 10 min.</string>
     <string name="settings_tool_calls_title">Show tool calls</string>
     <string name="settings_tool_calls_note">Shows the tool chips (e.g. web search) between the messages in the chat. Off: only text, images, questions and errors.</string>
+    <string name="settings_server_notices_title">Server notices</string>
+    <string name="settings_server_notices_note">Shows the server’s own notices in the chat (e.g. a finished background process or Kanban task). Off: Kiro sees them, you do not.</string>
+    <string name="settings_server_notices_short_off">Notices off</string>
+    <string name="settings_server_notices_short_on">Notices on</string>
+    <string name="home_server_above">switch server</string>
     <string name="settings_push_title">Push notifications</string>
     <string name="settings_push_note">Reports from Kiro and “Kiro is done”, even when the app is closed</string>
     <string name="settings_push_port">Push server port</string>

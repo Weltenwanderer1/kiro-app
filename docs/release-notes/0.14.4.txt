@@ -1,0 +1,4 @@
+Top bar: the server stands above the agent, and its name switches servers.
+The default agent is named as its server names it; a different server no longer calls its assistant after this one.
+Server notices ("[IMPORTANT: Background process ... finished]", Kanban cards) are hidden by default; Settings, Chat shows them again.
+A new-conversation button sits next to the bell.

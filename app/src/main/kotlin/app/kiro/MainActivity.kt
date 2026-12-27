@@ -402,6 +402,7 @@ private fun HomeRoot(
     // "Heute" (0.7): the container still fetches the data when the app opens; since 0.8.1 the card is not shown in the chat (HeuteCard.kt stays, unused).
     // Tool chips in the chat (0.7.2, default off): kept here so an open chat redraws at once when the switch is flipped.
     var showToolCalls by remember { mutableStateOf(container.settings.showToolCalls) }
+    var showServerNotices by remember { mutableStateOf(container.settings.showServerNotices) }
 
     // Updates (0.7): a newer version found at app start is offered once per start; the settings keep the button.
     val updateState by container.updates.state.collectAsStateWithLifecycle()
@@ -773,9 +774,12 @@ private fun HomeRoot(
             modelChip = screen.chipText(catalogState.catalog).text(), commands = slashState, queued = queued, scheduled = scheduledHere, focusRequest = focusRequest,
             findText = findText, findSession = findSession, onFindDone = { findText = null; findSession = null },
             showToolCalls = showToolCalls,
+            showServerNotices = showServerNotices,
             topBar = {
                 ContactBar(
                     selected = selected, busy = busy, onSelect = { selected = it },
+                    serverLabel = servers.firstOrNull { it.id == session.serverId }?.label,
+                    onServerTap = if (servers.size > 1) ({ showServers = true }) else null,
                     onChats = { scope.launch { drawer.open() } },
                     onNewChat = { hub.openSession(selected, null) },
                     onReload = { scope.launch { controller.reload() } },
@@ -791,7 +795,7 @@ private fun HomeRoot(
                         }
                     },
                 )
-                ServerSwitcher(servers, session.serverId, onSwitch = { container.switchServer(it) })
+
                 ConnectionBanner(connection, { session.client.nudge() }, restarting = restartState is RestartState.Requesting || restartState is RestartState.Restarting)
             },
             snackbarHost = { SnackbarHost(snackbar) },
@@ -1038,7 +1042,7 @@ private fun HomeRoot(
             onLogout = { showSettings = false; container.logout() },
             onDismiss = { showSettings = false },
             servers = ServersEntry(servers.firstOrNull { it.id == session.serverId }?.label.orEmpty(), servers.size) { showSettings = false; showServers = true },
-            chat = ChatDisplaySettingsUi(showToolCalls) { on -> showToolCalls = on; container.settings.showToolCalls = on },
+            chat = ChatDisplaySettingsUi(showToolCalls, { on -> showToolCalls = on; container.settings.showToolCalls = on }, showServerNotices, { on -> showServerNotices = on; container.settings.showServerNotices = on }),
             scheduled = ScheduledSettingsUi(scheduledAll.size, exactAllowed) { showSettings = false; showScheduled = true },
             speech = SpeechSettingsUi(
                 mode = speechMode, modelId = speechModelId, silenceMs = speechSilence, states = speechStates, latencyLines = latencyLines,

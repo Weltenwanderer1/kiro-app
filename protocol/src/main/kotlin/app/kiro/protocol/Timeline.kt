@@ -1,5 +1,7 @@
 package app.kiro.protocol
 
+import kotlinx.serialization.json.JsonObject
+
 /** Delivery state of something the user sent from this device. */
 enum class SendState { SENDING, QUEUED, SENT, FAILED }
 
@@ -29,6 +31,8 @@ sealed interface ChatItem {
         val streaming: Boolean,
         /** `interrupted` / `error` / null. */
         val status: String? = null,
+        /** 0.14.4: the answer to one of the server's own messages; hidden with the notices (settings). */
+        val notice: Boolean = false,
     ) : ChatItem
 
     data class Tool(
@@ -54,6 +58,11 @@ sealed interface ChatItem {
         val isApproval: Boolean get() = kind == "approval"
     }
 
+    /**
+     * The server talking to the model, not to the reader: a finished background process, a subagent result, a Kanban card.
+     * The gateway marks such user rows (`display_kind` internal_notification, process_complete, async_delegation_complete, or
+     * `presentation: notice`), and 0.14.4 draws them as this quiet row so they can be hidden (settings, default off).
+     */
     data class Notice(override val id: String, val text: UiText) : ChatItem
 
     /**
@@ -77,6 +86,8 @@ data class ChatState(
     val revision: Long = 0,
     /** What the session runs with, as the gateway last confirmed it. */
     val selection: ModelSelection = ModelSelection(),
+    /** The running turn was started by the server's own message (a background process, a Kanban card): its answer is a notice too. */
+    val noticeTurn: Boolean = false,
 ) {
     val hasOpenPrompt: Boolean get() = items.any { it is ChatItem.Prompt && it.state == PromptState.OPEN }
 }
@@ -108,7 +119,7 @@ object ChatReducer {
         }
         val gen = ev.executionGeneration ?: s.executionGeneration
         return when (ev.type) {
-            "message.start" -> s.copy(running = true, executionGeneration = gen)
+            "message.start" -> s.copy(running = true, executionGeneration = gen, noticeTurn = isNoticeStart(ev.payload))
             "session.info" -> onInfo(
                 ev.payload.bool("running")?.let { r -> s.copy(running = r, executionGeneration = gen) } ?: s.copy(executionGeneration = gen),
                 ev,
@@ -123,6 +134,14 @@ object ChatReducer {
             "session.usage" -> onUsage(s, ev)
             else -> s
         }
+    }
+
+    /** A turn the model starts for a message the user never wrote: Kiro answers it, the reader does not need to see it. */
+    private fun isNoticeStart(payload: JsonObject): Boolean {
+        val first = payload.arr("messages")?.firstOrNull() as? JsonObject ?: return false
+        if ((first.str("role") ?: "") != "user") return false
+        val text = first.str("text") ?: first.str("content") ?: return false
+        return NOTICE_START.containsMatchIn(text.trimStart())
     }
 
     fun reduceAll(state: ChatState, events: Iterable<IncomingFrame.Event>): ChatState =
@@ -184,7 +203,7 @@ object ChatReducer {
                 val prev = items[i]
                 if (prev is ChatItem.Assistant && prev.streaming) items[i] = prev.copy(streaming = false)
             }
-            items += ChatItem.Assistant(id, text, streaming = true)
+            items += ChatItem.Assistant(id, text, streaming = true, notice = s.noticeTurn)
         } else {
             val cur = items[idx] as ChatItem.Assistant
             val merged = when {
@@ -352,6 +371,35 @@ object ChatReducer {
         return text
     }
 
+    /** The kinds the gateway persists for rows a producer wrote into the session (session_rules/display_kinds.py). */
+    private val NOTICE_KINDS = setOf("internal_notification", "process_complete", "async_delegation_complete")
+
+    /** True for a user row the server produced itself (a background process, a delegation, a Kanban wake) rather than a person. */
+    fun isServerNotice(row: TranscriptRow): Boolean =
+        row.role == "user" && (row.displayKind in NOTICE_KINDS || NOTICE_START.containsMatchIn(row.text.trimStart()))
+
+    /**
+     * How a notice reads in one line (plus its command): the gateway writes a header line ("[IMPORTANT: Background process
+     * proc_x completed normally (exit code 0).", "[kanban] Task t_1 completed.") and the details below it.
+     */
+    fun noticeText(text: String): String {
+        val lines = text.trim().lines()
+        val head = lines.first().trim().removePrefix("[").removeSuffix("]").trim()
+            .removePrefix("IMPORTANT: ").trim().removeSuffix("]").trim()
+        val detail = lines.getOrNull(1)?.trim().orEmpty().removeSuffix("]").trim()
+        val shown = if (detail.isEmpty()) "" else "\n" + detail
+        return (head.take(MAX_NOTICE) + shown.take(MAX_NOTICE * 2)).trim().ifBlank { text.trim().take(MAX_NOTICE) }
+    }
+
+    private const val MAX_NOTICE = 160
+
+    private val NOTICE_START = Regex(
+        """^(?:\[IMPORTANT: Background process |\[IMPORTANT: Shell hook wake\.|\[ASYNC (?:DELEGATION )?(?:BATCH )?COMPLETE|""" +
+            """A background fan-out of \d+ subagent\(s\) you dispatched earlier has finished\.|""" +
+            """A background subagent you dispatched earlier has finished\.|""" +
+            """\[System: The active model for this chat has changed to |Cronjob Response: |\[kanban\] )""",
+    )
+
     private val SKILL_PROMPT = Regex("""^\[IMPORTANT: The user has invoked the "([^"]+)" skill""")
     private val MODE_PROMPT = Regex("""^\[/([A-Za-z0-9_-]+) — """)
 
@@ -361,7 +409,10 @@ object ChatReducer {
         rows.forEachIndexed { i, r ->
             val key = r.rowId?.toString() ?: "i$i"
             when (r.role) {
-                "user" -> if (r.text.isNotBlank()) out += ChatItem.User("h:u:$key", shownUserText(r.text), submissionId = r.submissionId)
+                "user" -> if (r.text.isNotBlank()) {
+                    if (isServerNotice(r)) out += ChatItem.Notice("h:n:$key", verbatim(noticeText(r.text)))
+                    else out += ChatItem.User("h:u:$key", shownUserText(r.text), submissionId = r.submissionId)
+                }
                 "assistant" -> if (r.text.isNotBlank()) out += ChatItem.Assistant("h:a:$key", r.text, streaming = false)
                 "tool" -> out += ChatItem.Tool(
                     id = "h:t:${r.toolCallId ?: key}",

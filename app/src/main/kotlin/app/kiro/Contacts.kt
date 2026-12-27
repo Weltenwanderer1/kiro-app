@@ -79,6 +79,14 @@ object AgentDirectory {
     /** A stable colour for an agent by name: the same name gets the same colour on every phone. */
     fun colorFor(profile: String): Color = PALETTE[profile.fold(0) { h, c -> (h * 31 + c.code) and 0x7fffffff } % PALETTE.size]
 
+    /**
+     * The server's own name for the default agent, when the server has one. The gateway fills `display_name` with the machine's
+     * name when the profile sets none (`display_name_from_machine`); that is not the agent's name, so only a stored one counts.
+     * Empty means "the server named nothing" and the app keeps its own name (Settings.assistantName).
+     */
+    fun defaultAgentName(server: List<ServerProfile>): String =
+        server.firstOrNull { it.isDefault || it.name == "default" }?.displayName?.trim().orEmpty()
+
     /** The app's view of one profile: a known agent keeps its name, tagline and colour; any other one gets them from the server. */
     fun contact(p: ServerProfile, assistantName: String): Contact {
         val k = known[p.name]

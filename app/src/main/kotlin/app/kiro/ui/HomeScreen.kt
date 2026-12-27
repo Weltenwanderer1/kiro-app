@@ -27,6 +27,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material3.Badge
 import androidx.compose.material3.BadgedBox
@@ -118,11 +119,14 @@ fun ContactBar(
     /** 0.13.1: the server's update check says a Hermes update is there; the icon runs the same flow as `/update`. */
     hermesUpdate: Boolean = false,
     onHermesUpdate: () -> Unit = {},
+    /** 0.14.4: the server in use, named above the agent; a tap opens the server list (null with only one server). */
+    serverLabel: String? = null,
+    onServerTap: (() -> Unit)? = null,
 ) {
     var menu by remember { mutableStateOf(false) }
     // No background of its own: the host draws the glass bar behind it (ChatScreen, 0.8.1). Icons use TextSoft: 4.3:1 even over pure white.
     Row(Modifier.fillMaxWidth().statusBarsPadding().padding(start = 8.dp, end = 4.dp, top = 6.dp, bottom = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-        AgentSwitcher(selected, busy, unseen, onSelect, Modifier.weight(1f))
+        AgentSwitcher(selected, busy, unseen, onSelect, Modifier.weight(1f), serverLabel, onServerTap)
         // Left of the fixed buttons, so they keep their places; no space at all while there is nothing to update.
         if (hermesUpdate) {
             IconButton(onClick = onHermesUpdate) {
@@ -130,6 +134,10 @@ fun ContactBar(
             }
         }
         LiveTalkButton(onLive)
+        // 0.14.4: a new conversation in one tap (it sat behind the agent name and the overflow menu before).
+        IconButton(onClick = onNewChat) {
+            Icon(Icons.Default.Add, contentDescription = stringResource(R.string.home_menu_new_chat), tint = KiroColors.TextSoft)
+        }
         IconButton(onClick = onChats) {
             Icon(painterResource(R.drawable.ic_chats), contentDescription = stringResource(R.string.home_chats), tint = KiroColors.TextSoft)
         }
@@ -152,12 +160,24 @@ fun ContactBar(
     }
 }
 
+/** How much of the server's label the top bar shows; a long server name must never squeeze the agent out of the bar. */
+private const val MAX_SERVER_LABEL = 22
+
 /**
- * The agent on screen. Hint dot on the avatar: another agent is working or has a new answer (the menu says which). A dot
- * after the name: the agent on screen is working itself. Touch target at least 48 dp high; the name shortens, the chevron stays.
+ * The server above, the agent below (0.14.4). Hint dot on the avatar: another agent is working or has a new answer (the list
+ * says which). A dot after the name: the agent on screen is working itself. Touch target at least 48 dp; both lines shorten.
+ * Without [serverLabel] the row looks as before: one line with a chevron and the same description for the screen reader.
  */
 @Composable
-internal fun AgentSwitcher(current: String, busy: Set<String>, unseen: Set<String>, onSelect: (String) -> Unit, modifier: Modifier = Modifier) {
+internal fun AgentSwitcher(
+    current: String,
+    busy: Set<String>,
+    unseen: Set<String>,
+    onSelect: (String) -> Unit,
+    modifier: Modifier = Modifier,
+    serverLabel: String? = null,
+    onServerTap: (() -> Unit)? = null,
+) {
     var open by remember { mutableStateOf(false) }
     val c = Contacts.byProfile(current)
     val elsewhere = AgentAttention.others(current, busy, unseen)
@@ -172,35 +192,55 @@ internal fun AgentSwitcher(current: String, busy: Set<String>, unseen: Set<Strin
     }
     val listOpen = stringResource(R.string.home_agent_list_open)
     val listClosed = stringResource(R.string.home_agent_list_closed)
+    val serverLine = stringResource(R.string.home_server_above)
     Box(modifier, contentAlignment = Alignment.CenterStart) {
-        Row(
-            Modifier.heightIn(min = 48.dp).clip(RoundedCornerShape(50))
-                .clickable(role = Role.Button, onClickLabel = stringResource(R.string.home_agent_pick)) { open = true }
-                .semantics { contentDescription = said; stateDescription = if (open) listOpen else listClosed }
-                .padding(start = 4.dp, end = 8.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Box {
-                Avatar(c.initial, c.color, size = 32.dp)
-                if (elsewhere.isNotEmpty()) {
-                    // One agent: its colour; several: neutral white. A black ring cuts the dot out of the avatar.
-                    Box(
-                        Modifier.align(Alignment.TopEnd).offset(x = 3.dp, y = (-3).dp).size(11.dp)
-                            .background(KiroColors.Ground, CircleShape).padding(1.5.dp)
-                            .background(elsewhere.singleOrNull()?.color ?: KiroColors.Text, CircleShape),
-                    )
+        Column(Modifier.heightIn(min = 48.dp).clip(RoundedCornerShape(50)), verticalArrangement = Arrangement.Center) {
+            if (serverLabel != null) {
+                val name = serverLabel
+                val label = Modifier.widthIn(max = 200.dp).padding(start = 12.dp)
+                val text = name.take(MAX_SERVER_LABEL)
+                Text(
+                    text, color = KiroColors.TextSoft, style = MaterialTheme.typography.labelSmall, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                    // With more than one server the line also switches them (it replaced the chip that sat under the bar).
+                    modifier = if (onServerTap != null) {
+                        label.clickable(role = Role.Button, onClickLabel = serverLine) { onServerTap() }
+                            .semantics { contentDescription = "$name, $serverLine" }
+                    } else {
+                        label
+                    },
+                )
+            }
+            // The whole line (server above, agent below) opens the agent list, as it did when there was only one line.
+            Row(
+                // 48 dp to hit is on the column around both lines (the server line is part of the same button).
+                Modifier.heightIn(min = 48.dp)
+                    .clickable(role = Role.Button, onClickLabel = stringResource(R.string.home_agent_pick)) { open = true }
+                    .semantics { contentDescription = said; stateDescription = if (open) listOpen else listClosed }
+                    .padding(start = 4.dp, end = 8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Box {
+                    Avatar(c.initial, c.color, size = 32.dp)
+                    if (elsewhere.isNotEmpty()) {
+                        // One agent: its colour; several: neutral white. A black ring cuts the dot out of the avatar.
+                        Box(
+                            Modifier.align(Alignment.TopEnd).offset(x = 3.dp, y = (-3).dp).size(11.dp)
+                                .background(KiroColors.Ground, CircleShape).padding(1.5.dp)
+                                .background(elsewhere.singleOrNull()?.color ?: KiroColors.Text, CircleShape),
+                        )
+                    }
                 }
+                Spacer(Modifier.width(8.dp))
+                Text(c.name, color = KiroColors.Text, style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
+                if (c.profile in busy) {
+                    Spacer(Modifier.width(6.dp))
+                    Box(Modifier.size(8.dp).background(c.color, CircleShape))
+                }
+                Icon(
+                    Icons.Default.KeyboardArrowDown, contentDescription = null, tint = KiroColors.TextSoft,
+                    modifier = Modifier.padding(start = 2.dp).size(20.dp).rotate(if (open) 180f else 0f),
+                )
             }
-            Spacer(Modifier.width(8.dp))
-            Text(c.name, color = KiroColors.Text, style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
-            if (c.profile in busy) {
-                Spacer(Modifier.width(6.dp))
-                Box(Modifier.size(8.dp).background(c.color, CircleShape))
-            }
-            Icon(
-                Icons.Default.KeyboardArrowDown, contentDescription = null, tint = KiroColors.TextSoft,
-                modifier = Modifier.padding(start = 2.dp).size(20.dp).rotate(if (open) 180f else 0f),
-            )
         }
         DropdownMenu(expanded = open, onDismissRequest = { open = false }, modifier = Modifier.widthIn(min = 232.dp)) {
             Contacts.all.forEach { a ->

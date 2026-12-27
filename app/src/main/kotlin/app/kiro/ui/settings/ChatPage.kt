@@ -33,9 +33,16 @@ import app.kiro.ui.KiroDivider
 import app.kiro.ui.SecondaryButton
 
 /** The "Chat" block of the settings: what the conversation draws. */
-data class ChatDisplaySettingsUi(val showToolCalls: Boolean, val onShowToolCalls: (Boolean) -> Unit)
+data class ChatDisplaySettingsUi(
+    val showToolCalls: Boolean,
+    val onShowToolCalls: (Boolean) -> Unit,
+    /** 0.14.4: the server's own notices (background process finished, Kanban task done, …). Default off. */
+    val showServerNotices: Boolean = false,
+    val onShowServerNotices: (Boolean) -> Unit = {},
+)
 
 @Composable
 fun ChatDisplaySettings(c: ChatDisplaySettingsUi) {
     SettingToggleRow(stringResource(R.string.settings_tool_calls_title), stringResource(R.string.settings_tool_calls_note), c.showToolCalls, c.onShowToolCalls)
+    SettingToggleRow(stringResource(R.string.settings_server_notices_title), stringResource(R.string.settings_server_notices_note), c.showServerNotices, c.onShowServerNotices)
 }

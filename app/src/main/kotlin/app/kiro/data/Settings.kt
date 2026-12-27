@@ -201,6 +201,14 @@ class Settings(
 
     fun setLiveModel(option: ModelOption) = active.setLiveModel(option)
 
+    /**
+     * Chat: show the server's own notices in the conversation, e.g. "[IMPORTANT: Background process … finished]" or a finished
+     * Kanban task (rows the server marks as a notice, see [app.kiro.protocol.ChatItem.Notice]). Default OFF.
+     */
+    var showServerNotices: Boolean
+        get() = prefs.getBoolean("show_server_notices", false)
+        set(v) = prefs.edit().putBoolean("show_server_notices", v).apply()
+
     /** Chat: show the tool chips ("web_search · …") between the messages. Default OFF; hiding changes only what is drawn. */
     var showToolCalls: Boolean
         get() = prefs.getBoolean("show_tool_calls", false)

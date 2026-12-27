@@ -147,16 +147,26 @@ sealed interface Row_ {
     data class Tools(val tools: List<ChatItem.Tool>) : Row_ { override val key get() = "tools:" + tools.first().id }
 }
 
-fun groupRows(items: List<ChatItem>, showTools: Boolean): List<Row_> {
+fun groupRows(items: List<ChatItem>, showTools: Boolean, showNotices: Boolean = true): List<Row_> {
     val out = mutableListOf<Row_>()
     var run = mutableListOf<ChatItem.Tool>()
     fun flush() { if (run.isNotEmpty()) { out += Row_.Tools(run); run = mutableListOf() } }
     for (i in items) {
-        if (i is ChatItem.Tool) { if (showTools) run += i } else { flush(); out += Row_.One(i) }
+        if (i is ChatItem.Tool) {
+            if (showTools) run += i
+        } else {
+            flush()
+            // A notice is the server talking to the model (a finished background process, a Kanban card); hidden on request.
+            if (showNotices || !isNotice(i)) out += Row_.One(i)
+        }
     }
     flush()
     return out
 }
+
+/** A row the server wrote to itself rather than to the reader: hidden with the notices (settings, default off). */
+private fun isNotice(i: ChatItem): Boolean =
+    i is ChatItem.Notice || (i is ChatItem.Assistant && i.notice)
 
 /** Programmatic scrolling in progress: the "did the user scroll away?" tracker must not read our own scrolls as the user's. */
 internal class AutoScroll {
@@ -215,6 +225,8 @@ fun ChatScreen(
     onFindDone: () -> Unit = {},
     /** "Werkzeug-Aufrufe anzeigen" (settings, default off): the tool chips between the messages. */
     showToolCalls: Boolean = false,
+    /** "Server-Mitteilungen anzeigen" (settings, default off): notice rows such as a finished background process. */
+    showServerNotices: Boolean = false,
     /** 0.8.1: the contact bar and connection banner. Drawn in a glass bar over the list, which runs behind it. */
     topBar: @Composable ColumnScope.() -> Unit = {},
     /** 0.8.1: where the snackbar sits: directly above the composer bar (and above it the "to the newest message" button). */
@@ -223,7 +235,7 @@ fun ChatScreen(
     quickPick: QuickPickUi? = null,
 ) {
     val chat = screen.chat
-    val rows = remember(chat.items, showToolCalls) { groupRows(chat.items, showToolCalls) }
+    val rows = remember(chat.items, showToolCalls, showServerNotices) { groupRows(chat.items, showToolCalls, showServerNotices) }
     val listState = rememberLazyListState()
     val scope = rememberCoroutineScope()
     var stick by remember { mutableStateOf(true) }

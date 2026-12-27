@@ -117,7 +117,7 @@ class SettingsScreenTest {
                 SettingsScreen(
                     serverUrl = "http://x", username = "u", lockEnabled = true, lockAvailable = true, version = "0.12.0",
                     onLockChange = {}, onLogout = {}, onDismiss = closed, online = online, startAt = startAt,
-                    chat = ChatDisplaySettingsUi(true) {}, scheduled = ScheduledSettingsUi(2, true) {},
+                    chat = ChatDisplaySettingsUi(true, {}), scheduled = ScheduledSettingsUi(2, true) {},
                     agents = AgentSettingsUi("Kiro", false, {}, {}),
                     push = PushSettingsUi(true, 8766, "ok", true, onEnabled = {}, onPort = {}, onOpenBatterySettings = {}, onOpenNotificationSettings = {}),
                     actions = ActionSettingsUi(true, true, true, false, {}, {}, {}),

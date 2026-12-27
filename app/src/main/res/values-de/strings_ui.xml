@@ -153,6 +153,11 @@
     <string name="settings_scheduled_approx">Abweichung bis ca. 10 Min.</string>
     <string name="settings_tool_calls_title">Werkzeug-Aufrufe anzeigen</string>
     <string name="settings_tool_calls_note">Zeigt im Chat die Werkzeug-Chips (z. B. Websuche) zwischen den Nachrichten. Aus: nur Text, Bilder, Fragen und Fehler.</string>
+    <string name="settings_server_notices_title">Server-Mitteilungen</string>
+    <string name="settings_server_notices_note">Zeigt die Mitteilungen des Servers im Chat (z. B. ein fertiger Hintergrundprozess oder eine Kanban-Aufgabe). Aus: Kiro sieht sie, du nicht.</string>
+    <string name="settings_server_notices_short_off">Mitteilungen aus</string>
+    <string name="settings_server_notices_short_on">Mitteilungen an</string>
+    <string name="home_server_above">Server wechseln</string>
     <string name="settings_push_title">Push-Nachrichten</string>
     <string name="settings_push_note">Berichte von Kiro und „Kiro ist fertig“, auch wenn die App zu ist</string>
     <string name="settings_push_port">Port des Push-Servers</string>

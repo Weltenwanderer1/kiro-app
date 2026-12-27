@@ -153,6 +153,11 @@
     <string name="settings_scheduled_approx">desvío de hasta unos 10 min.</string>
     <string name="settings_tool_calls_title">Mostrar llamadas a herramientas</string>
     <string name="settings_tool_calls_note">Muestra en el chat los chips de herramientas (p. ej. búsqueda web) entre los mensajes. Desactivado: solo texto, imágenes, preguntas y errores.</string>
+    <string name="settings_server_notices_title">Avisos del servidor</string>
+    <string name="settings_server_notices_note">Muestra en el chat los avisos del servidor (p. ej. un proceso en segundo plano terminado o una tarea de Kanban). Desactivado: Kiro los ve, tú no.</string>
+    <string name="settings_server_notices_short_off">Avisos no</string>
+    <string name="settings_server_notices_short_on">Avisos sí</string>
+    <string name="home_server_above">cambiar de servidor</string>
     <string name="settings_push_title">Notificaciones push</string>
     <string name="settings_push_note">Informes de Kiro y «Kiro terminó», incluso con la app cerrada</string>
     <string name="settings_push_port">Puerto del servidor push</string>

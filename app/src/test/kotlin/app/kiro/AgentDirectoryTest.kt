@@ -94,4 +94,16 @@ class AgentDirectoryTest {
         assertEquals("Nova Prime", AgentDirectory.cleanAssistantName("  Nova    Prime "))
         assertEquals(24, AgentDirectory.cleanAssistantName("n".repeat(100)).length)
     }
+
+    // ---- 0.14.4: the server names its own assistant ----
+
+    @Test fun `the default agent takes the name the server stored, not the machine name the gateway falls back to`() {
+        val named = listOf(row("default", display = "Buddy"))
+        val said = AgentDirectory.defaultAgentName(named)
+        assertEquals("Buddy", AgentDirectory.contacts(named, said.ifBlank { "Kiro" }, showAll = true).first().name)
+        // No own name on the server: the gateway fills in the machine name and the app keeps its own.
+        assertEquals("", AgentDirectory.defaultAgentName(listOf(row("default", display = ""))))
+        assertEquals("Kiro", AgentDirectory.contacts(listOf(row("default")), "Kiro", showAll = true).first().name)
+        assertEquals("", AgentDirectory.defaultAgentName(listOf(row("sonstiges", display = "X"))))
+    }
 }
