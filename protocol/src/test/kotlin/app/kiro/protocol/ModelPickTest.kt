@@ -43,17 +43,18 @@ class ModelPickTest {
     }
 
     @Test
-    fun mainListUsesFriendlyNamesAndTheRestGoesUnderMore() {
+    fun newestListKeepsEachFamilyAndTheRestGoesUnderMore() {
         val g = catalog.groups
-        assertEquals(listOf("claude-opus-5-5[1m]", "claude-sonnet-5-5[1m]", "claude-haiku-5-5[1m]"), g[0].main.map { it.id })
-        assertEquals(listOf("Claude Opus 5.5", "Claude Sonnet 5.5", "Claude Haiku 5.5 (schnell)"), g[0].main.map { it.name.de() })
-        assertTrue("claude-fable-5" in g[0].more.map { it.id })
-        assertEquals(10, g[0].more.size)
-        assertEquals(listOf("deepseek-v4-1-flash-1017", "mistral-large-4"), g[1].main.map { it.id })
-        assertEquals(listOf("DeepSeek V4.1 Flash", "Mistral Large 4"), g[1].main.map { it.name.de() })
-        assertEquals(listOf("mistral-medium-latest", "mistral-small-latest"), g[1].more.map { it.id })
-        // Unknown ids show as themselves.
-        assertEquals("mistral-small-latest", (g[1].more.first { it.id == "mistral-small-latest" }.name).de())
+        val main = g[0].main.associate { it.id to it.name.de() }
+        assertEquals("Claude Opus 5.5", main["claude-opus-5-5[1m]"])
+        assertEquals("Claude Sonnet 5.5", main["claude-sonnet-5-5[1m]"])
+        assertEquals("Claude Haiku 5.5 (schnell)", main["claude-haiku-5-5[1m]"])
+        assertEquals("Claude Fable 5.2", main["claude-fable-5-2[1m]"])
+        assertTrue(g[0].more.any { it.id == "claude-fable-5" })
+        assertTrue(g[0].more.isNotEmpty())
+        assertEquals(13, (g[0].main + g[0].more).map { it.id }.toSet().size)
+        assertEquals(setOf("deepseek-v4-1-flash-1017", "mistral-large-4", "mistral-medium-latest", "mistral-small-latest"), g[1].main.map { it.id }.toSet())
+        assertTrue(g[1].more.isEmpty())
     }
 
     @Test

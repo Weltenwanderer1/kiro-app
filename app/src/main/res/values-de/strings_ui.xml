@@ -65,7 +65,7 @@
     <string name="update_ready">Version %1$s ist geladen und geprüft</string>
     <string name="update_progress">%1$s von %2$s</string>
     <string name="update_settings_title">Updates</string>
-    <string name="update_settings_note">Kiro sucht beim Öffnen höchstens alle 6 Stunden nach einer neuen Version auf deinem Server. Geladen und installiert wird nur, wenn du tippst.</string>
+    <string name="update_settings_note">Kiro sucht beim Start und danach höchstens einmal pro Stunde nach einer neuen Version.</string>
     <string name="update_download_install">Laden &amp; installieren</string>
     <string name="update_install_now">Jetzt installieren</string>
     <string name="update_retry_install">Nochmal laden &amp; installieren</string>

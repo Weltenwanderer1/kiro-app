@@ -1,0 +1,2 @@
+• Model pickers show the latest version of each model line by default. Switch to All for older versions.
+• Kiro checks for updates on launch and installs verified updates after you leave the app, if Android permits. Switch off automatic installation in Settings → Updates.

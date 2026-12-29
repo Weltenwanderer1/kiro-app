@@ -21,6 +21,9 @@ fun UpdateSettings(u: UpdateUi) {
         stringResource(R.string.update_settings_note),
         color = KiroColors.TextDim, style = MaterialTheme.typography.labelMedium,
     )
+    u.onAutoInstall?.let { onChange ->
+        SettingToggleRow(stringResource(R.string.update_auto_title), stringResource(R.string.update_auto_note), u.autoInstall, onChange = onChange)
+    }
     Text(UpdateText.line(u.state, u.lastCheckAtMs), color = if (u.state is UpdateState.Failed) KiroColors.Danger else KiroColors.TextDim, style = MaterialTheme.typography.bodyMedium)
     when (val s = u.state) {
         is UpdateState.Downloading -> {

@@ -33,6 +33,9 @@ data class UpdateUi(
     val onCheck: () -> Unit,
     val onInstall: () -> Unit,
     val onCancel: () -> Unit,
+    /** 0.16: "Install updates automatically"; null hides the switch. */
+    val autoInstall: Boolean = false,
+    val onAutoInstall: ((Boolean) -> Unit)? = null,
 )
 
 object UpdateText {
@@ -56,7 +59,7 @@ object UpdateText {
 
 /** The hint that shows up when the app opened and found a newer version. "Später" only hides it; the settings keep the button. */
 @Composable
-fun UpdateDialog(info: UpdateInfo, installed: String, onInstall: () -> Unit, onLater: () -> Unit) {
+fun UpdateDialog(info: UpdateInfo, installed: String, onInstall: () -> Unit, onLater: () -> Unit, loaded: Boolean = false) {
     AlertDialog(
         onDismissRequest = onLater,
         title = { Text(stringResource(R.string.update_new_version, info.versionName)) },
@@ -67,7 +70,7 @@ fun UpdateDialog(info: UpdateInfo, installed: String, onInstall: () -> Unit, onL
                 Text(stringResource(R.string.update_dialog_verify), color = KiroColors.TextSoft, style = MaterialTheme.typography.labelMedium)
             }
         },
-        confirmButton = { TextButton(onClick = onInstall) { Text(stringResource(R.string.update_download_install)) } },
+        confirmButton = { TextButton(onClick = onInstall) { Text(stringResource(if (loaded) R.string.update_install_now else R.string.update_download_install)) } },
         dismissButton = { TextButton(onClick = onLater) { Text(stringResource(R.string.ui_later)) } },
     )
 }

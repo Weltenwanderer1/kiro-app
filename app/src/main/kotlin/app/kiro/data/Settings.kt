@@ -330,6 +330,19 @@ class Settings(
         get() = prefs.getLong("update_pending_code", 0L).coerceAtLeast(0L)
         set(v) = prefs.edit().putLong("update_pending_code", v).apply()
 
+    /** 0.16, of the phone like the other update values. On by default. */
+    override var autoInstall: Boolean
+        get() = prefs.getBoolean("update_auto_install", true)
+        set(v) = prefs.edit().putBoolean("update_auto_install", v).apply()
+
+    override var autoRefusedCode: Long
+        get() = prefs.getLong("update_auto_refused", 0L).coerceAtLeast(0L)
+        set(v) = prefs.edit().putLong("update_auto_refused", v).apply()
+
+    override var quietCode: Long
+        get() = prefs.getLong("update_quiet_code", 0L).coerceAtLeast(0L)
+        set(v) = prefs.edit().putLong("update_quiet_code", v).apply()
+
     /** The notification permission was asked once; after a refusal the settings explain instead of asking again. */
     var notificationPermissionAsked: Boolean
         get() = prefs.getBoolean("notification_permission_asked", false)

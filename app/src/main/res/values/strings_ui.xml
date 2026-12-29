@@ -65,7 +65,7 @@
     <string name="update_ready">Version %1$s is downloaded and checked</string>
     <string name="update_progress">%1$s of %2$s</string>
     <string name="update_settings_title">Updates</string>
-    <string name="update_settings_note">When opened, Kiro looks for a new version on your server at most every 6 hours. Nothing is downloaded or installed unless you tap.</string>
+    <string name="update_settings_note">Kiro looks for a new version when it starts and then at most once an hour.</string>
     <string name="update_download_install">Download &amp; install</string>
     <string name="update_install_now">Install now</string>
     <string name="update_retry_install">Download &amp; install again</string>

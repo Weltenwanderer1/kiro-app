@@ -109,6 +109,7 @@ class PushBootReceiver : BroadcastReceiver() {
         if (action != Intent.ACTION_BOOT_COMPLETED && action != Intent.ACTION_MY_PACKAGE_REPLACED) return
         try {
             val container = (context.applicationContext as? KiroApplication)?.container ?: return
+            if (action == Intent.ACTION_MY_PACKAGE_REPLACED) runCatching { container.onUpdated() }
             if (container.pushWanted) PushService.start(context.applicationContext)
         } catch (e: Exception) {
             // Never let a receiver crash the app: the service starts with the next app start instead.

@@ -26,7 +26,7 @@
     <string name="p_thinking_depth">Thinking depth %1$s</string>
     <string name="p_model_default_named">Default (%1$s)</string>
     <string name="p_model_default">Default model</string>
-    <string name="p_model_haiku_name">Claude Haiku 5.5 (fast)</string>
+    <string name="p_model_haiku_name">%1$s (fast)</string>
     <string name="p_model_chip_empty">Model</string>
     <string name="p_effort_low">low</string>
     <string name="p_effort_medium">medium</string>

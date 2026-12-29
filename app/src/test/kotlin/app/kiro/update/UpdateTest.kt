@@ -161,6 +161,9 @@ class UpdateManagerTest {
         override var lastCheckAtMs = 0L
         override var lastJson: String? = null
         override var pendingCode = 0L
+        override var autoInstall = false
+        override var autoRefusedCode = 0L
+        override var quietCode = 0L
     }
 
     private class Inspector(
@@ -178,6 +181,20 @@ class UpdateManagerTest {
         override fun install(file: File) { installed += file }
     }
 
+    private class Quiet : QuietInstaller {
+        var asked = false
+        var committed = false
+        var beforeCommit: () -> Unit = {}
+        override fun possible() = true
+        override suspend fun install(file: File, sha256: String, versionCode: Long, mayCommit: () -> Boolean): Boolean? {
+            assertEquals(sha(file.readBytes()), sha256)
+            beforeCommit()
+            if (!mayCommit()) return null
+            committed = true
+            return !asked
+        }
+    }
+
     private val apkBytes = ByteArray(300_000) { (it % 251).toByte() }
 
     private fun latestJson(code: Long = 700, size: Long = apkBytes.size.toLong(), sha: String = sha(apkBytes)) =
@@ -187,7 +204,10 @@ class UpdateManagerTest {
     private var apkBody: () -> MockResponse = { MockResponse().setBody(Buffer().write(apkBytes)) }
     private val hits = mutableListOf<String>()
 
-    private fun setup(scope: CoroutineScope, inspector: Inspector = Inspector(), prefs: Prefs = Prefs(), installer: Installer = Installer(), visible: Boolean = true, now: () -> Long = { 1_000_000L }): UpdateManager {
+    private fun setup(
+        scope: CoroutineScope, inspector: Inspector = Inspector(), prefs: Prefs = Prefs(), installer: Installer = Installer(),
+        visible: Boolean = true, now: () -> Long = { 1_000_000L }, quiet: QuietInstaller? = null, unmetered: () -> Boolean = { true },
+    ): UpdateManager {
         server.dispatcher = object : Dispatcher() {
             override fun dispatch(request: RecordedRequest): MockResponse {
                 hits += request.path!!
@@ -203,6 +223,7 @@ class UpdateManagerTest {
             scope = scope, http = { DistHttp(OkHttpClient(), Dispatchers.IO) }, base = { server.url("/") },
             prefs = prefs, inspector = inspector, installer = installer, dir = File(tmp.root, "update"),
             visible = { visible }, clock = now, io = kotlinx.coroutines.Dispatchers.IO,
+            quiet = quiet, unmetered = unmetered,
         ).also { env = Triple(inspector, prefs, installer) }
     }
 
@@ -244,7 +265,7 @@ class UpdateManagerTest {
         assertEquals(UpdateState.UpToDate, m.awaitState { it is UpdateState.UpToDate })
     }
 
-    @Test fun `opening the app asks at most every six hours`() = testBlock {
+    @Test fun `opening the app checks immediately then at most once an hour`() = testBlock {
         var t = 10_000_000L
         val p = Prefs()
         val m = setup(this, prefs = p, now = { t })
@@ -254,12 +275,78 @@ class UpdateManagerTest {
         t += UpdateManager.CHECK_INTERVAL_MS - 1
         m.checkOnOpen()
         Thread.sleep(300)
-        assertEquals("5 h 59 min later: not again", 1, hits.count { it == "/latest.json" })
+        assertEquals("59 min later: not again", 1, hits.count { it == "/latest.json" })
         t += 2
         m.checkOnOpen()
         val end = System.currentTimeMillis() + 5_000
         while (hits.count { it == "/latest.json" } < 2 && System.currentTimeMillis() < end) Thread.sleep(20)
-        assertEquals("after 6 h: again", 2, hits.count { it == "/latest.json" })
+        assertEquals("after an hour: again", 2, hits.count { it == "/latest.json" })
+    }
+
+    @Test fun `automatic update downloads on open and commits only when idle`() = testBlock {
+        val p = Prefs().also { it.autoInstall = true }
+        val q = Quiet()
+        val m = setup(this, prefs = p, quiet = q)
+        m.checkOnOpen()
+        m.awaitState { it is UpdateState.Ready }
+        runBlocking { m.installQuietly(inUse = { true }) }
+        assertFalse(q.committed)
+        assertTrue(installer.installed.isEmpty())
+        val end = System.currentTimeMillis() + 2000
+        while (!q.committed && System.currentTimeMillis() < end) {
+            runBlocking { m.installQuietly(inUse = { false }) }
+            if (!q.committed) Thread.sleep(20)
+        }
+        assertTrue(q.committed)
+        assertEquals(700L, p.quietCode)
+        m.quietRefused(701)
+        assertEquals("a stale callback cannot clear the attempt", 700L, p.quietCode)
+    }
+
+    @Test fun `metered network does not download and the switch off stays manual`() = testBlock {
+        val p = Prefs().also { it.autoInstall = true }
+        val q = Quiet()
+        val m = setup(this, prefs = p, quiet = q, unmetered = { false })
+        m.checkOnOpen()
+        val info = (m.awaitState { it is UpdateState.Available } as UpdateState.Available).info
+        assertTrue(m.handledQuietly(info))
+        p.autoInstall = false
+        m.autoInstallChanged()
+        assertFalse(m.handledQuietly(info))
+        assertEquals(1, server.requestCount)
+    }
+
+    @Test fun `changing activity at commit defers and installer refusal falls back to asking`() = testBlock {
+        val p = Prefs().also { it.autoInstall = true; it.lastJson = latestJson(); it.pendingCode = 700 }
+        val q = Quiet()
+        File(tmp.newFolder("update"), "update-700.apk").writeBytes(apkBytes)
+        val m = setup(this, prefs = p, quiet = q)
+        val info = (m.state.value as UpdateState.Ready).info // the process restarted with the staged file
+        var active = false
+        q.beforeCommit = { active = true }
+        runBlocking { m.installQuietly(inUse = { active }) }
+        assertFalse(q.committed)
+        assertEquals(0L, p.autoRefusedCode)
+        active = false
+        q.beforeCommit = {}
+        q.asked = true
+        runBlocking { m.installQuietly(inUse = { active }) }
+        assertTrue(q.committed)
+        assertEquals(700L, m.refusedCode.value)
+        assertFalse(m.handledQuietly(info))
+    }
+
+    @Test fun `staged update is reverified after process restart`() = testBlock {
+        val p = Prefs().also { it.autoInstall = true; it.lastJson = latestJson(); it.pendingCode = 700 }
+        val q = Quiet()
+        val file = File(tmp.newFolder("update"), "update-700.apk")
+        file.writeBytes(apkBytes.copyOf().also { it[0] = 23 })
+        val m = setup(this, prefs = p, quiet = q, visible = false)
+        assertTrue(m.state.value is UpdateState.Ready)
+        runBlocking { m.installQuietly() }
+        assertTrue(m.state.value is UpdateState.Failed)
+        assertFalse(q.committed)
+        assertFalse(file.exists())
     }
 
     @Test fun `the button asks again at once`() = testBlock {

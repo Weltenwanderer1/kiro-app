@@ -82,6 +82,9 @@ interface HeyKiroNotifier {
     fun problem(text: String)
     fun unlockHint()
 
+    /** 0.16: Kiro updated itself; "Hey Kiro" listens again once the app was opened. */
+    fun reopen() {}
+
     /** 0.9.9: "Live-Gespräch beendet", a fixed sentence that goes away by itself after a few seconds. */
     fun ended() {}
 }

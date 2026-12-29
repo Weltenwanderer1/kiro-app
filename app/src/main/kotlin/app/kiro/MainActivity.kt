@@ -423,6 +423,12 @@ private fun HomeRoot(
     val updateState by container.updates.state.collectAsStateWithLifecycle()
     val lastUpdateCheck by container.updates.lastCheckAtMs.collectAsStateWithLifecycle()
     var updateDeferred by rememberSaveable { mutableStateOf(false) }
+    var autoInstall by remember { mutableStateOf(container.settings.autoInstall) }
+    val updateRefused by container.updates.refusedCode.collectAsStateWithLifecycle()
+    // 0.16: after an update that nobody had to confirm, say once what is running now.
+    LaunchedEffect(Unit) {
+        if (container.updates.takeQuietlyUpdated()) snackbar.showSnackbar(Lang.s(R.string.update_auto_done, BuildConfig.VERSION_NAME))
+    }
 
     // "Hey Kiro" test (0.7): the sheet owns the microphone while it is open (and only while the app is on screen).
     var showWakeTest by remember { mutableStateOf(false) }
@@ -929,11 +935,22 @@ private fun HomeRoot(
     }
     }
 
-    (updateState as? UpdateState.Available)?.takeIf { !updateDeferred && !showSettings && !talking }?.let { a ->
-        UpdateDialog(a.info, BuildConfig.VERSION_NAME, onInstall = { updateDeferred = true; container.updates.downloadAndInstall() }, onLater = { updateDeferred = true })
+    // Asked only when the update does not take care of itself (0.16). A loaded file that Android did not install yet is offered too.
+    val offered = when (val u = updateState) {
+        is UpdateState.Available -> u.info
+        is UpdateState.Ready -> u.info
+        else -> null
+    }
+    val asks = remember(offered, autoInstall, updateRefused) { offered != null && !container.updates.handledQuietly(offered) }
+    if (offered != null && asks && !updateDeferred && !showSettings && !talking) {
+        UpdateDialog(
+            offered, BuildConfig.VERSION_NAME, onInstall = { updateDeferred = true; container.updates.downloadAndInstall() },
+            onLater = { updateDeferred = true }, loaded = updateState is UpdateState.Ready,
+        )
     }
 
-    if (!showSettings && (updateState is UpdateState.Downloading || updateState is UpdateState.Verifying)) {
+    val quietly = (updateState as? UpdateState.Downloading)?.quiet == true || (updateState as? UpdateState.Verifying)?.quiet == true
+    if (!showSettings && !quietly && (updateState is UpdateState.Downloading || updateState is UpdateState.Verifying)) {
         UpdateProgressDialog(updateState, onCancel = { container.updates.cancel() })
     }
     // A failed download or a file that did not pass the checks: said once, here (the settings show it inline).
@@ -1194,8 +1211,10 @@ private fun HomeRoot(
             updates = UpdateUi(
                 installed = BuildConfig.VERSION_NAME, state = updateState, lastCheckAtMs = lastUpdateCheck,
                 onCheck = { updateDeferred = false; container.updates.checkNow() },
-                onInstall = { container.updates.let { u -> if (updateState is UpdateState.Ready) u.install() else u.downloadAndInstall() } },
+                onInstall = { updateDeferred = true; container.updates.let { u -> if (updateState is UpdateState.Ready) u.install() else u.downloadAndInstall() } },
                 onCancel = { container.updates.cancel() },
+                autoInstall = autoInstall,
+                onAutoInstall = { on -> autoInstall = on; container.settings.autoInstall = on; container.updates.autoInstallChanged() },
             ),
         )
         }

@@ -84,6 +84,8 @@ import app.kiro.heute.HeuteRepository
 import app.kiro.update.AndroidApkInspector
 import app.kiro.update.AndroidApkInstaller
 import app.kiro.update.GitHubReleases
+import app.kiro.update.AndroidQuietInstaller
+import app.kiro.update.QuietInstallJob
 import app.kiro.update.UpdateManager
 import app.kiro.update.forGitHub
 import app.kiro.net.InMemoryCookieJar
@@ -288,6 +290,11 @@ class AppContainer(
     /** The phone's lock screen is up; the assistant button asks this (tests swap it out). */
     var deviceLocked: () -> Boolean = { DeviceState.locked(app) }
     private val heyKiroNotifier = AndroidHeyKiroNotifier(app)
+
+    /** An update ended the app: Android opens the microphone for "Hey Kiro" only from the screen, so the user has to come back once (0.16). */
+    fun onUpdated() {
+        if (settings.wakeEnabled && !foreground && _auth.value == AuthState.SignedIn) heyKiroNotifier.reopen()
+    }
     private var gatewayHolds = 0
 
     /** While a conversation runs the gateway connection stays, whatever the screen does (the app would let it go after 45 s). */
@@ -375,7 +382,15 @@ class AppContainer(
         inspector = AndroidApkInspector(app), installer = AndroidApkInstaller(app),
         dir = java.io.File(app.cacheDir, "update"), visible = { foreground },
         github = gitHub, githubHttp = { gitHubHttp },
+        quiet = AndroidQuietInstaller(app),
+        unmetered = { runCatching { !app.getSystemService(android.net.ConnectivityManager::class.java).isActiveNetworkMetered }.getOrDefault(false) },
+        onQuietReady = { if (!foreground) QuietInstallJob.plan(app) }, // on screen: leaving the app plans it
     )
+
+    val onScreen: Boolean get() = foreground
+
+    /** Ending the app now would interrupt something: it is on screen, a conversation runs, or an answer is being waited for (0.16). */
+    fun inUse(): Boolean = foreground || talk.active || turns.holding.value || gatewayHolds > 0
     val heute = HeuteRepository(
         scope = scope, http = { dist }, base = ::heuteBase,
         storage = EncryptedHeuteStorage(java.io.File(app.filesDir, "heute.bin"), box),
@@ -1121,6 +1136,7 @@ class AppContainer(
 
     fun onForeground() {
         foreground = true
+        QuietInstallJob.cancel(app)
         _session.value?.hub?.bell?.let { it.setForeground(true); it.refresh() } // the bell „Heute erledigt“ loads the lists again
         runCatching { actions.sweepExpired() }
         runCatching { car.markAllRead() } // the user sees the chat now: what was announced is read
@@ -1132,8 +1148,8 @@ class AppContainer(
         if (pushWanted) pushStarter()
         stopJob?.cancel()
         lock.onForegrounded()
+        updates.checkOnOpen() // also on the setup screen; at every process start, then throttled
         if (_auth.value == AuthState.SignedIn) {
-            updates.checkOnOpen() // at most every 6 h, quiet when the server does not answer
             _session.value?.updateHint?.refresh() // 0.13.1: the Hermes update icon, likewise at most every 6 h per server
             heute.refresh()
         }
@@ -1146,6 +1162,7 @@ class AppContainer(
 
     fun onBackground() {
         foreground = false
+        if (updates.quietlyReady()) QuietInstallJob.plan(app)
         _session.value?.hub?.bell?.setForeground(false)
         runCatching { actions.onBackgrounded() }
         lock.onBackgrounded()

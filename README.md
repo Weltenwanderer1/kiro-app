@@ -72,6 +72,8 @@ Settings is a page with five groups (Hermes, Chat, Voice, Phone, App); each row 
 
 **Models** also has **Offer in chat**: one switch per signed-in provider of the server, deciding which providers the chat's model picker offers. A server you add (or a fresh install) offers every signed-in provider; a server that was already set up before 0.13 keeps the Claude subscription and Mistral only, as before, unless it has neither signed in.
 
+Model pickers open on **Newest**: when a provider offers several versions of a model line, the newest one is shown first. Use **All** for older versions. The current model remains visible, and the app never changes a conversation's model just because a newer one appears.
+
 ### Model quick picker
 
 An empty new chat shows **Model for this chat** above the composer: up to three models you used recently on this server and agent (on a fresh install the agent's default), and one **Recommended** model from the server's own curation (`GET /api/model/recommended-default`, never an Opus/Fable tier; a newly recommended model carries **New** for 14 days or until you use it). A tap sets the model for this conversation only, like the model sheet; **More models…** opens the sheet. The agent's default model is never changed from here. The picker disappears with the first message. Recent models, the recommendation (cached 12 hours) and the offer switches are stored per server.
@@ -99,6 +101,8 @@ The app only consumes what a server publishes; the publishing scripts are yours 
 ### 7. Updates
 
 Settings, Updates checks for a new version: first your own server's `latest.json` on port 8766 (when it answers), otherwise the latest [GitHub release](../../releases). Both sources use the same file format and the same checks: size, SHA-256 and the signing certificate of the downloaded APK must match before Android is asked to install anything. Only HTTPS to GitHub's own hosts is used.
+
+Kiro checks when it starts. With **Install updates automatically** on (the default), it downloads on an unmetered network and asks Android to install the verified APK after you leave the app, without interrupting an active voice conversation. If Android still requires confirmation, Kiro offers the regular install dialog instead. Turn the switch off to keep manual installation.
 
 ## Building
 

@@ -28,31 +28,30 @@ fun ChatScreenState.chipText(catalog: ModelCatalog?): UiText {
     return if (sessionId == null && pending != null) UiText.Joined(listOf(base, verbatim("…")), " ") else base
 }
 
-/** Friendly names for the handful of models the owner actually uses; unknown ids show as themselves. */
+/** Friendly names: Claude ids are read as a scheme (so a new version has its name at once), a few others by hand, the rest shows as it is. */
 object ModelNames {
-    /** Order matters: it is the order of the main list. */
-    private val known = linkedMapOf(
-        "claude-opus-5-5[1m]" to ("Claude Opus 5.5" to "Opus 5.5"),
-        "claude-sonnet-5-5[1m]" to ("Claude Sonnet 5.5" to "Sonnet 5.5"),
-        "claude-haiku-5-5[1m]" to ("Claude Haiku 5.5" to "Haiku 5.5"),
-        "deepseek-v4-1-flash-1017" to ("DeepSeek V4.1 Flash" to "DeepSeek V4.1 Flash"),
-        "mistral-large-4" to ("Mistral Large 4" to "Mistral Large 4"),
+    private val known = mapOf(
+        "deepseek-v4-1-flash-1017" to "DeepSeek V4.1 Flash",
+        "mistral-large-4" to "Mistral Large 4",
     )
+    private val CLAUDE = Regex("claude-([a-z]{1,20})-(\\d{1,2})(?:-(\\d{1,2}))?(?:-\\d{8})?(?:\\[1m])?")
 
-    fun isFeatured(id: String) = id in known
-
-    fun featuredRank(id: String): Int = known.keys.indexOf(id).let { if (it < 0) Int.MAX_VALUE else it }
+    /** "Opus 5.6" for `claude-opus-5-6[1m]`; null for any other scheme. */
+    private fun claude(id: String): String? = CLAUDE.matchEntire(id)?.let { m ->
+        val (family, major, minor) = m.destructured
+        family.replaceFirstChar { it.uppercaseChar() } + " " + major + if (minor.isEmpty()) "" else ".$minor"
+    }
 
     /** The long name; Haiku carries a language-dependent suffix ("fast"). */
-    fun displayName(id: String): UiText =
-        if (id == HAIKU) msg(MsgId.MODEL_HAIKU_NAME) else verbatim(known[id]?.first ?: id)
+    fun displayName(id: String): UiText {
+        val c = claude(id)
+        return if (c != null && c.startsWith("Haiku ")) msg(MsgId.MODEL_HAIKU_NAME, "Claude $c") else verbatim(plainName(id))
+    }
 
     /** Plain long name without any language-dependent part (logs, tests). */
-    fun plainName(id: String): String = known[id]?.first ?: id
+    fun plainName(id: String): String = claude(id)?.let { "Claude $it" } ?: known[id] ?: id
 
-    fun shortName(id: String): String = known[id]?.second ?: id
-
-    private const val HAIKU = "claude-haiku-5-5[1m]"
+    fun shortName(id: String): String = claude(id) ?: known[id] ?: id
 
     fun effortLabel(effort: String): UiText = when (effort.lowercase()) {
         EFFORT_OFF -> msg(MsgId.THINKING_OFF)
@@ -85,7 +84,7 @@ data class ModelOption(val provider: String, val id: String) {
     val name: UiText get() = ModelNames.displayName(id)
 }
 
-/** One provider's models, with familiar models ordered before the rest. */
+/** One provider's models in the server's order: [main] the newest of every line ([ModelLines]), [more] the older versions and variants. */
 data class ProviderGroup(
     val slug: String,
     val title: UiText,
@@ -121,6 +120,13 @@ data class ModelCatalog(
         return g != null && (canonical(g.slug) == y || g.aliases.any { canonical(it) == y })
     }
 
+    /** What replaces [option] when it is an older version: the newest of its line at the same provider, otherwise [option] itself. */
+    fun newestOf(option: ModelOption): ModelOption {
+        val g = groups.firstOrNull { sameProvider(it.slug, option.provider) } ?: return option
+        val id = ModelLines.successor(option.id, g.main.map { it.id }) ?: return option
+        return if (id == option.id) option else ModelOption(g.slug, id)
+    }
+
     private fun canonical(p: String) = p.removePrefix("custom:")
 
     companion object {
@@ -140,12 +146,12 @@ data class ModelCatalog(
                 if (authenticated == false) continue
                 val ids = po.strings("models").filter { it.isNotBlank() }.distinct()
                 if (ids.isEmpty() && !(includeAuthenticatedEmpty && authenticated == true)) continue
-                val (featured, rest) = ids.partition { ModelNames.isFeatured(it) }
+                val newest = ModelLines.newest(ids).toSet()
                 groups += ProviderGroup(
                     slug = slug,
                     title = title,
-                    main = featured.sortedBy { ModelNames.featuredRank(it) }.map { ModelOption(slug, it) },
-                    more = rest.map { ModelOption(slug, it) },
+                    main = ids.filter { it in newest }.map { ModelOption(slug, it) },
+                    more = ids.filterNot { it in newest }.map { ModelOption(slug, it) },
                     aliases = po.strings("aliases").toSet(),
                 )
             }

@@ -211,6 +211,21 @@ object VoiceNotifications {
             .setContentIntent(openApp(context, 31, TalkIntent.create(context)))
             .build()
 
+    /** After an automatic update (0.16): the app has to be opened once before the microphone may listen for "Hey Kiro" again. */
+    fun reopen(context: Context): Notification {
+        val text = Lang.s(R.string.update_wake_reopen)
+        return NotificationCompat.Builder(context, VoiceChannels.HINT)
+            .setSmallIcon(R.drawable.ic_stat_kiro)
+            .setContentTitle(text)
+            .setCategory(NotificationCompat.CATEGORY_STATUS)
+            .setVisibility(NotificationCompat.VISIBILITY_PRIVATE)
+            .setPublicVersion(publicVersion(context, VoiceChannels.HINT, text))
+            .setAutoCancel(true)
+            .setSilent(true)
+            .setContentIntent(openApp(context, 33, Intent(context, MainActivity::class.java)))
+            .build()
+    }
+
     /** "Live-Gespräch beendet": a quiet fixed line for a few seconds, only when the conversation ended out of sight. */
     fun ended(context: Context): Notification =
         NotificationCompat.Builder(context, VoiceChannels.HINT)
@@ -481,6 +496,7 @@ class AndroidHeyKiroNotifier(private val context: Context) : HeyKiroNotifier {
 
     override fun problem(text: String) = post(VoiceNotifications.PROBLEM_ID, VoiceNotifications.problem(context, text))
     override fun unlockHint() = post(VoiceNotifications.UNLOCK_ID, VoiceNotifications.unlockHint(context))
+    override fun reopen() = post(VoiceNotifications.UNLOCK_ID, VoiceNotifications.reopen(context))
     override fun ended() = post(VoiceNotifications.ENDED_ID, VoiceNotifications.ended(context))
 }
 

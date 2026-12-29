@@ -106,6 +106,25 @@ class QuickPickTest {
     // ---- recommendation -----------------------------------------------------------------------------------------------------
 
     @Test
+    fun newestSuggestionsDoNotChangeHistoryOrPromoteAFreeRecommendationToPaid() = runBlocking {
+        val c = ModelCatalog.parse(GatewayJson.parseToJsonElement(
+            """{"provider":"mistral","model":"nova-1","providers":[
+            {"slug":"mistral","authenticated":true,"models":["nova-1","nova-2","ray-1","ray-2","beam-1:free","beam-2"]}]}""",
+        ) as JsonObject)
+        val q = QuickPicker("default", MemoryQuickPickStore(), recommend = { "ray-1" })
+        q.recordTurn(ModelSelection("nova-1", "mistral", null), c)
+        q.refresh(c)
+        assertEquals("nova-2", q.state.value.recent.single().option.id)
+        assertEquals("ray-2", q.state.value.recommended?.option?.id)
+        assertEquals("nova-1", q.recents().single().id)
+        assertEquals("nova-1", c.default?.id)
+
+        val free = QuickPicker("default", MemoryQuickPickStore(), recommend = { "beam-1:free" })
+        free.refresh(c)
+        assertNull(free.state.value.recommended)
+    }
+
+    @Test
     fun recommendationSkipsRecentsAndFrontierTiersAndAsksProvidersInOrderOnceIn12Hours() = runBlocking {
         val store = MemoryQuickPickStore()
         var now = 1_000_000L

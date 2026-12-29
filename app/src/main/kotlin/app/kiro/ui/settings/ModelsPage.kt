@@ -44,6 +44,7 @@ import app.kiro.ui.Avatar
 import app.kiro.ui.KiroColors
 import app.kiro.ui.KiroDivider
 import app.kiro.ui.SecondaryButton
+import app.kiro.ui.ModelAgeTabs
 import app.kiro.ui.modelProviderRows
 import androidx.compose.runtime.collectAsState
 
@@ -178,6 +179,7 @@ private fun ModelPickerSheet(ui: ModelsPageUi, picker: ModelsController.Picker, 
     val agent = ui.agents.firstOrNull { it.profile == picker.profile }?.name ?: picker.profile
     var query by remember(picker.profile) { mutableStateOf("") }
     var expanded by remember(picker.profile) { mutableStateOf(emptySet<String>()) }
+    var older by remember(picker.profile) { mutableStateOf(false) }
     val catalog = picker.catalog
     val needle = query.trim()
     var collapsedHits by remember(picker.profile, needle) { mutableStateOf(emptySet<String>()) }
@@ -226,6 +228,8 @@ private fun ModelPickerSheet(ui: ModelsPageUi, picker: ModelsController.Picker, 
                 SecondaryButton(onClick = ui.controller::refreshPicker, enabled = !picker.loading) { Text(stringResource(R.string.st_models_refresh)) }
             }
             if (catalog != null) {
+                // The search always looks through everything.
+                if (needle.isEmpty() && groups.isNotEmpty()) item(key = "age") { ModelAgeTabs(older) { older = it } }
                 modelProviderRows(
                     catalog, ModelSelection(current?.model, current?.provider?.takeIf { it.isNotBlank() }),
                     isExpanded = { if (needle.isEmpty()) it in expanded else it !in collapsedHits },
@@ -234,7 +238,7 @@ private fun ModelPickerSheet(ui: ModelsPageUi, picker: ModelsController.Picker, 
                         else collapsedHits = if (slug in collapsedHits) collapsedHits - slug else collapsedHits + slug
                     },
                     onPick = ui.controller::pick,
-                    groups = groups,
+                    groups = groups, all = older || needle.isNotEmpty(),
                 )
                 if (groups.isEmpty() && !picker.loading) item(key = "none") {
                     Text(stringResource(R.string.st_models_empty), color = KiroColors.TextSoft, modifier = Modifier.padding(vertical = 16.dp))

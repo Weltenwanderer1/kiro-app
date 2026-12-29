@@ -38,7 +38,7 @@ class LiveModelTest {
         val r = LiveModel.resolve(catalog, LiveModelChoice(claude, "claude-haiku-4-0", "medium"))
         assertNull("nothing is sent for it: the new chat starts on the server's own default", r.option)
         assertEquals("the depth still applies", "medium", r.effort)
-        assertEquals("„claude-haiku-4-0“ gibt es am Server nicht mehr – das Live-Gespräch nutzt das Standardmodell.", r.notice!!.de())
+        assertEquals("„Haiku 4.0“ gibt es am Server nicht mehr – das Live-Gespräch nutzt das Standardmodell.", r.notice!!.de())
         assertEquals("Standard (Claude Sonnet 5.5) · Denktiefe mittel", (LiveModel.summary(catalog, LiveModelChoice(claude, "claude-haiku-4-0", "medium"))).de())
     }
 

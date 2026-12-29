@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="model_tab_newest">Newest</string>
+    <string name="model_tab_all">All</string>
+    <string name="model_older">Older models</string>
+    <string name="update_auto_title">Install updates automatically</string>
+    <string name="update_auto_note">Kiro loads a new version on Wi-Fi and installs it about two minutes after you leave the app. Every file is checked first. Off: Kiro asks.</string>
+    <string name="update_auto_done">Kiro was updated to %1$s</string>
+    <string name="update_wake_reopen">Kiro was updated. Open it once so “Hey Kiro” listens again.</string>
+</resources>

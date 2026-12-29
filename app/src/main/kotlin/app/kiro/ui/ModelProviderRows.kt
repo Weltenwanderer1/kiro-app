@@ -9,13 +9,15 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyListScope
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.SecondaryTabRow
+import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -36,6 +38,15 @@ import app.kiro.protocol.ModelOption
 import app.kiro.protocol.ModelSelection
 import app.kiro.protocol.ProviderGroup
 
+/** "Newest" / "All" above a model list (0.16). [all] false = only the newest version of every model line, see [app.kiro.protocol.ModelLines]. */
+@Composable
+internal fun ModelAgeTabs(all: Boolean, onChange: (Boolean) -> Unit) {
+    SecondaryTabRow(selectedTabIndex = if (all) 1 else 0, containerColor = KiroColors.Ground, contentColor = KiroColors.Text) {
+        Tab(selected = !all, onClick = { onChange(false) }, text = { Text(stringResource(R.string.model_tab_newest)) }, unselectedContentColor = KiroColors.TextSoft)
+        Tab(selected = all, onClick = { onChange(true) }, text = { Text(stringResource(R.string.model_tab_all)) }, unselectedContentColor = KiroColors.TextSoft)
+    }
+}
+
 /** Same provider heading and lazy model rows for chat, live settings and agent defaults. */
 internal fun LazyListScope.modelProviderRows(
     catalog: ModelCatalog,
@@ -44,6 +55,8 @@ internal fun LazyListScope.modelProviderRows(
     onToggle: (String) -> Unit,
     onPick: (ModelOption) -> Unit,
     groups: List<ProviderGroup> = catalog.groups,
+    /** True shows the older versions too, under their own small heading. */
+    all: Boolean = true,
 ) {
     for (group in groups) {
         val open = isExpanded(group.slug)
@@ -51,7 +64,9 @@ internal fun LazyListScope.modelProviderRows(
             ProviderHeading(group.title.text(), open) { onToggle(group.slug) }
         }
         if (open) {
-            val options = group.main + group.more
+            // The model that is running now never disappears, however old it is.
+            val older = if (all) group.more else group.more.filter { catalog.matches(it, selection.model, selection.provider) }
+            val options = group.main + older
             if (options.isEmpty()) item(key = "provider-empty:${group.slug}") {
                 Text(
                     stringResource(R.string.model_provider_empty), color = KiroColors.TextSoft,
@@ -59,7 +74,13 @@ internal fun LazyListScope.modelProviderRows(
                 )
             }
             // Both the provider slug and the model ID can themselves contain colons.
-            items(options, key = { "model:${group.slug.length}:${group.slug}:${it.id}" }, contentType = { "model" }) { option ->
+            itemsIndexed(options, key = { _, it -> "model:${group.slug.length}:${group.slug}:${it.id}" }, contentType = { _, _ -> "model" }) { i, option ->
+                if (all && i == group.main.size && i > 0) {
+                    Text(
+                        stringResource(R.string.model_older), color = KiroColors.TextSoft, style = MaterialTheme.typography.labelLarge,
+                        modifier = Modifier.padding(start = 28.dp, top = 12.dp, bottom = 4.dp).semantics { heading() },
+                    )
+                }
                 ModelOptionRow(
                     title = option.name.text(),
                     active = catalog.matches(option, selection.model, selection.provider),

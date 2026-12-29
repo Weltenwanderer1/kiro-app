@@ -187,11 +187,14 @@ class QuickPicker(
     private fun same(a: ModelOption, b: ModelOption, catalog: ModelCatalog?): Boolean =
         a.id == b.id && (catalog?.sameProvider(a.provider, b.provider) ?: (a.provider.removePrefix("custom:") == b.provider.removePrefix("custom:")))
 
-    /** The recent entries [catalog] still offers, at most three; with no history at all the agent's default is the first. */
+    /**
+     * The recent entries [catalog] still offers, at most three; with no history at all the agent's default is the first. An older
+     * version is shown as the newest of its line (0.16).
+     */
     fun recentEntries(catalog: ModelCatalog): List<QuickEntry> {
         val stored = recents()
         val source = if (stored.isEmpty()) listOfNotNull(catalog.default) else stored
-        return source.filter { catalog.offers(it) }
+        return source.filter { catalog.offers(it) }.map { catalog.newestOf(it) }
             .distinctBy { it.provider.removePrefix("custom:") to it.id }
             .take(SHOWN_RECENTS)
             .map { QuickEntry(it, catalog.providerTitle(it.provider), QuickEntry.Role.RECENT) }
@@ -204,7 +207,9 @@ class QuickPicker(
     suspend fun refresh(catalog: ModelCatalog?) {
         if (catalog == null) { _state.value = QuickPickState(); return }
         val recent = recentEntries(catalog)
-        _state.value = QuickPickState(recent, _state.value.recommended?.takeIf { r -> catalog.offers(r.option) && recent.none { same(it.option, r.option, catalog) } })
+        _state.value = QuickPickState(recent, _state.value.recommended?.takeIf { r ->
+            catalog.offers(r.option) && catalog.newestOf(r.option) == r.option && recent.none { same(it.option, r.option, catalog) }
+        })
         val reco = try {
             lock.withLock { recommendation(catalog, recent) }
         } catch (e: CancellationException) {
@@ -222,7 +227,9 @@ class QuickPicker(
         val startedAt = cache?.first ?: now
         fun usable(provider: String, model: String?): ModelOption? {
             if (model.isNullOrBlank() || isFrontierTier(model)) return null
-            val o = ModelOption(provider, model)
+            val o = catalog.newestOf(ModelOption(provider, model))
+            // A free recommendation must not silently become a paid one. The complete picker still offers both.
+            if (model.endsWith(":free", ignoreCase = true) && !o.id.endsWith(":free", ignoreCase = true)) return null
             if (!catalog.offers(o) || recent.any { same(it.option, o, catalog) }) return null
             return o
         }

@@ -103,6 +103,7 @@ fun ModelSheetContent(
     val fullCatalog = catalogState.fullCatalog.takeIf { allowFullCatalog }
     val catalog = if (showAll) fullCatalog ?: catalogState.catalog else catalogState.catalog
     var expanded by remember(contact.profile) { mutableStateOf(emptySet<String>()) }
+    var older by remember(contact.profile) { mutableStateOf(false) }
     LazyColumn(
         Modifier.fillMaxWidth(),
         contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 16.dp),
@@ -174,10 +175,11 @@ fun ModelSheetContent(
             if (catalog.groups.isEmpty()) item(key = "empty") {
                 Text(stringResource(R.string.model_catalog_empty), color = KiroColors.TextSoft, modifier = Modifier.padding(vertical = 12.dp))
             }
+            if (catalog.groups.isNotEmpty()) item(key = "age") { ModelAgeTabs(older) { older = it } }
             modelProviderRows(
                 catalog, selection, isExpanded = { it in expanded },
                 onToggle = { expanded = if (it in expanded) expanded - it else expanded + it },
-                onPick = onPickModel,
+                onPick = onPickModel, all = older,
             )
         }
     }
