@@ -1,0 +1,27 @@
+<resources>
+    <string name="oauth_title">Inicio de sesión con proveedores</string>
+    <string name="oauth_summary">Conectar en el navegador</string>
+    <string name="oauth_intro">Conecta una cuenta para el agente seleccionado en este servidor. Inicia sesión en el navegador. No introduzcas tu contraseña ni tu código de doble factor en Kiro.</string>
+    <string name="oauth_connected">Conectado</string>
+    <string name="oauth_changes_setup">Usa Hermes en tu ordenador. Este inicio de sesión puede cambiar el proveedor o el modelo que Hermes usa de forma predeterminada, o reemplazar una cuenta de invitado.</string>
+    <string name="oauth_external">No se puede iniciar sesión en este teléfono. Usa Hermes en tu ordenador o configura una clave API si el proveedor lo permite.</string>
+    <string name="oauth_status_unknown">No se pudo verificar el estado de la sesión. Actualízalo para volver a intentarlo.</string>
+    <string name="oauth_signed_out">Iniciar sesión</string>
+    <string name="oauth_empty">Este servidor no ha indicado ningún proveedor.</string>
+    <string name="oauth_refresh">Actualizar el estado de la sesión</string>
+    <string name="oauth_waiting">Esperando al proveedor. Vuelve aquí cuando termines en el navegador.</string>
+    <string name="oauth_approved">El proveedor ha confirmado el inicio de sesión.</string>
+    <string name="oauth_expired">El inicio de sesión ha caducado. Empieza de nuevo para obtener otro código o enlace.</string>
+    <string name="oauth_cancelling">Detenido aquí. Comprobando con el servidor si se ha cancelado el inicio de sesión …</string>
+    <string name="oauth_cancelled">Inicio de sesión cancelado. El servidor no indica ninguna cuenta conectada.</string>
+    <string name="oauth_unclear">Detenido aquí, pero el servidor no lo ha confirmado. El inicio de sesión aún puede completarse. Actualiza el estado para comprobarlo.</string>
+    <string name="oauth_denied">El proveedor no ha autorizado el inicio de sesión.</string>
+    <string name="oauth_not_offered">Este servidor o esta cuenta no ofrece ese inicio de sesión.</string>
+    <string name="oauth_failed">No se pudo completar el inicio de sesión. Actualiza el estado antes de volver a intentarlo.</string>
+    <string name="oauth_device_instructions">Introduce este código de dispositivo en la página del proveedor si te lo pide.</string>
+    <string name="oauth_open_browser">Abrir el navegador</string>
+    <string name="oauth_browser_failed">No se pudo abrir la página de inicio de sesión en el navegador.</string>
+    <string name="oauth_callback_instructions">Después de iniciar sesión, pega la dirección de retorno o el código de autorización que te da el proveedor. Si la página de retorno no carga en el teléfono, copia su dirección del navegador.</string>
+    <string name="oauth_callback_label">Dirección de retorno o código de autorización</string>
+    <string name="oauth_submit">Enviar la autorización</string>
+</resources>

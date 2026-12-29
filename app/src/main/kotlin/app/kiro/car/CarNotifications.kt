@@ -4,14 +4,17 @@ import android.app.Notification
 import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
+import android.net.Uri
 import androidx.core.app.NotificationCompat
 import androidx.core.app.Person
 import androidx.core.app.RemoteInput
 import app.kiro.Contacts
 import app.kiro.MainActivity
 import app.kiro.R
+import app.kiro.data.ServerIds
 import app.kiro.i18n.Lang
 import app.kiro.push.NotificationFactory
+import app.kiro.push.LockScreenPreviews
 import app.kiro.push.PushChannels
 
 /**
@@ -44,8 +47,12 @@ object CarNotifications {
     fun conversation(context: Context, profile: String, sessionId: String?, lines: List<CarLine>, alert: Boolean, server: String = NotificationFactory.activeServer()): Notification {
         val contact = Contacts.byProfile(profile)
         val me = user()
+        val last = lines.lastOrNull { it.from != CarLine.Who.USER } ?: lines.last()
+        // A preview-eligible conversation must not carry an earlier app diagnostic into the lock screen.
+        val preview = last.from == CarLine.Who.AGENT && LockScreenPreviews.enabled(context)
         val style = NotificationCompat.MessagingStyle(me).setGroupConversation(false)
         for (l in lines) {
+            if (preview && l.from == CarLine.Who.APP) continue
             val who = when (l.from) {
                 CarLine.Who.USER -> me
                 CarLine.Who.AGENT -> agent(profile)
@@ -53,8 +60,7 @@ object CarNotifications {
             }
             style.addMessage(l.text, l.time, who)
         }
-        val last = lines.lastOrNull { it.from != CarLine.Who.USER } ?: lines.last()
-        val markRead = markReadIntent(context, profile)
+        val markRead = markReadIntent(context, profile, sessionId, server)
         return NotificationCompat.Builder(context, PushChannels.REPLIES)
             .setSmallIcon(R.drawable.ic_stat_kiro)
             .setContentTitle(contact.name)
@@ -72,15 +78,28 @@ object CarNotifications {
             .addAction(replyAction(context, profile, sessionId, server))
             .addInvisibleAction(markReadAction(context, profile, markRead))
             .also { app.kiro.push.ServerNotifications.mark(it, server) }
-            .also { NotificationFactory.hideOnLockScreen(it, context, PushChannels.REPLIES, Lang.s(R.string.car_public_new_message)) }
+            .also {
+                if (preview) LockScreenPreviews.applyToContent(context, it, PushChannels.REPLIES)
+                else NotificationFactory.hideOnLockScreen(it, context, PushChannels.REPLIES, Lang.s(R.string.car_public_new_message))
+            }
             .build()
     }
 
     private fun requestCode(profile: String, slot: Int) = REQUEST_BASE + NotificationFactory.indexOf(profile) * 2 + slot
 
+    /**
+     * Android compares pending intents without their extras. Server, agent and conversation are therefore part of the address: a newer
+     * notification can never redirect an action that is still held for an older conversation (shade, Android Auto, watch).
+     */
+    private fun target(what: String, server: String, profile: String, sessionId: String?): Uri =
+        Uri.Builder().scheme("kiro-notification").authority(what)
+            .appendPath(server.ifBlank { ServerIds.FIRST }).appendPath(profile)
+            .apply { if (sessionId != null) appendPath(sessionId) }.build()
+
     private fun replyAction(context: Context, profile: String, sessionId: String?, server: String): NotificationCompat.Action {
         val intent = Intent(context, CarReplyReceiver::class.java)
             .setAction(ACTION_REPLY)
+            .setData(target("reply", server, profile, sessionId))
             .putExtra(EXTRA_PROFILE, profile)
             .putExtra(EXTRA_SERVER, server)
             .also { if (sessionId != null) it.putExtra(EXTRA_SESSION, sessionId) }
@@ -96,10 +115,14 @@ object CarNotifications {
             .build()
     }
 
-    private fun markReadIntent(context: Context, profile: String): PendingIntent =
+    private fun markReadIntent(context: Context, profile: String, sessionId: String?, server: String): PendingIntent =
         PendingIntent.getBroadcast(
-            context, requestCode(profile, 1),
-            Intent(context, CarReplyReceiver::class.java).setAction(ACTION_MARK_READ).putExtra(EXTRA_PROFILE, profile),
+            context, NotificationFactory.codeFor(requestCode(profile, 1), server),
+            Intent(context, CarReplyReceiver::class.java).setAction(ACTION_MARK_READ)
+                .setData(target("read", server, profile, sessionId))
+                .putExtra(EXTRA_PROFILE, profile)
+                .putExtra(EXTRA_SERVER, server)
+                .also { if (sessionId != null) it.putExtra(EXTRA_SESSION, sessionId) },
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
         )
 

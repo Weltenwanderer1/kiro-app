@@ -250,6 +250,37 @@ class CarFlowTest {
         assertEquals("local-9", container.session.value!!.hub.controller("default").sessionId)
     }
 
+    @Test fun actionsKeptFromAnOlderConversationNeverTouchTheNewerOne() {
+        signIn()
+        away()
+        compose.runOnUiThread { container.car.agentSaid("default", "local-9", "Alte Frage.") }
+        val old = posted().single()
+        val keptReply = NotificationCompat.getAction(old, 0)!!.actionIntent
+        compose.runOnUiThread { container.car.agentSaid("default", "local-1", "Neue Frage.") }
+        // Reading the old one leaves the new one alone.
+        fire(markReadIntent(old))
+        assertEquals("Neue Frage.", lines(posted().single()).last().second)
+        // The reply still held for the old one goes to the old one.
+        val filled = Intent(shadowOf(keptReply).savedIntent)
+        androidx.core.app.RemoteInput.addResultsToIntent(
+            arrayOf(androidx.core.app.RemoteInput.Builder(CarNotifications.REPLY_KEY).build()), filled,
+            android.os.Bundle().apply { putCharSequence(CarNotifications.REPLY_KEY, "Fuer die alte") },
+        )
+        fire(filled)
+        waitFor("prompt.submit") { calls("prompt.submit").isNotEmpty() }
+        assertTrue(calls("prompt.submit").single(), "\"session_id\":\"local-9\"" in calls("prompt.submit").single())
+    }
+
+    @Test fun aReplyWithoutItsConversationIsRefusedInsteadOfGoingToTheOpenChat() {
+        signIn()
+        away()
+        var sent: Boolean? = null
+        compose.runOnUiThread { container.scope.launch { sent = container.replyFromNotification("default", null, "Wohin?") } }
+        waitFor("answer") { sent != null }
+        assertEquals(false, sent)
+        assertEquals(0, calls("prompt.submit").size)
+    }
+
     @Test fun eachContactAnswersIntoItsOwnProfile() {
         signIn()
         away()

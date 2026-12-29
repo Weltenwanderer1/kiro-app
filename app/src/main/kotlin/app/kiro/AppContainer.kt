@@ -24,6 +24,8 @@ import app.kiro.protocol.uiText
 import app.kiro.protocol.verbatim
 import app.kiro.protocol.Outbox
 import app.kiro.protocol.HttpServerAdmin
+import app.kiro.protocol.HttpProviderOAuth
+import app.kiro.protocol.ProviderSignIn
 import app.kiro.protocol.QueuedMessage
 import app.kiro.protocol.ScheduleText
 import app.kiro.protocol.SchedulePolicy
@@ -47,7 +49,7 @@ import app.kiro.push.PushController
 import app.kiro.push.PushNotifier
 import app.kiro.push.PushService
 import app.kiro.push.ServerNotifications
-import app.kiro.push.TurnSnapshot
+import app.kiro.push.toTurnSnapshot
 import app.kiro.push.TurnTracker
 import app.kiro.voice.AndroidChime
 import app.kiro.voice.AndroidHeyKiroNotifier
@@ -100,10 +102,8 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withTimeoutOrNull
 import app.kiro.protocol.AuthException
 import app.kiro.protocol.ChatBackend
-import app.kiro.protocol.ChatItem
-import app.kiro.protocol.ChatScreenState
 import app.kiro.protocol.ConnectionState
-import app.kiro.protocol.PromptState
+import app.kiro.media.AgentAvatars
 import app.kiro.protocol.HermesUpdateHint
 import app.kiro.protocol.HermesUpdateTracker
 import app.kiro.protocol.HttpHermesUpdate
@@ -129,6 +129,8 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import okhttp3.OkHttpClient
 import java.util.concurrent.TimeUnit
 
@@ -157,7 +159,10 @@ class AppSession(
     val update: HermesUpdateTracker,
     /** 0.13.1: the top bar's "Hermes update available" icon of this server (last check, cached per server for 6 h). */
     val updateHint: HermesUpdateHint,
-)
+    val providerSignIn: ProviderSignIn,
+) {
+    val avatars = AgentAvatars(scope, client)
+}
 
 /**
  * Manual dependency wiring (small app, no DI framework). Lives for the whole process; the gateway socket is
@@ -586,13 +591,20 @@ class AppContainer(
         sessionScope.launch {
             client.state.map { it is ConnectionState.Connected }.distinctUntilChanged().collect { if (it) updateHint.refresh() }
         }
-        val s = AppSession(id, url, http, client, api, hub, sessionScope, restart, update, updateHint)
+        val oauthHttp = GatewayHttp(http.baseUrl, d.okHttp.newBuilder().cookieJar(d.cookieJar.forCurrentLogin()).build())
+        val providerSignIn = ProviderSignIn(
+            scope, HttpProviderOAuth(oauthHttp), android.os.SystemClock::elapsedRealtime,
+            canWrite = { _session.value?.client === client && _auth.value == AuthState.SignedIn && !lock.needsUnlock() },
+        ) { profile ->
+            sessionScope.launch { hub.controllers[profile]?.refreshCatalogAfterProviderSignIn() }
+        }
+        val s = AppSession(id, url, http, client, api, hub, sessionScope, restart, update, updateHint, providerSignIn)
         _session.value = s
         hub.bell.setForeground(foreground)
         hub.start()
         turnJob?.cancel()
         turnJob = sessionScope.launch {
-            val flows = hub.controllers.map { (profile, c) -> c.state.map { snapshotOf(profile, it) }.distinctUntilChanged() }
+            val flows = hub.controllers.map { (profile, c) -> c.state.map { it.toTurnSnapshot(profile) }.distinctUntilChanged() }
             combine(flows) { it.toList() }.collect { turns.update(it) }
         }
         // A refresh token that expired or was revoked ends in AuthRequired: go back to the login screen.
@@ -607,7 +619,7 @@ class AppContainer(
             client.start()
             network.start()
         }
-        if (settings.agentsAll) sessionScope.launch { refreshAgents(client, api) }
+        sessionScope.launch { refreshAgents(client, api) }
     }
 
     /**
@@ -624,7 +636,9 @@ class AppContainer(
             return
         }
         if (fresh.isEmpty()) return
-        if (_session.value?.client !== client) return // the answer of a server that was left must not rewrite the active server's agents
+        val s = _session.value?.takeIf { it.client === client } ?: return // never use the roster of a connection that was left
+        s.avatars.updateRoster(fresh)
+        if (!settings.agentsAll) return // legacy roster keeps its existing names and membership
         val encoded = ServerProfiles.encode(fresh)
         if (encoded == settings.agentsCache) return
         val before = Contacts.all.map { it.profile }
@@ -643,6 +657,8 @@ class AppContainer(
     }
 
     private fun closeSession(s: AppSession) {
+        s.providerSignIn.close()
+        s.avatars.close()
         talk.end(EndReason.SIGN_OUT) // a conversation belongs to the session it was started in
         watchJob?.cancel()
         turnJob?.cancel()
@@ -741,7 +757,9 @@ class AppContainer(
     fun logout() {
         val s = _session.value
         val id = activeId
+        val cancelSignIn = s?.providerSignIn?.close()
         scope.launch {
+            withTimeoutOrNull(4_000) { cancelSignIn?.join() }
             runCatching { s?.http?.logout() }
             // After the network call: if the owner switched servers meanwhile, the one on screen stays signed in; only [id] is signed out.
             if (activeId == id) {
@@ -1144,6 +1162,8 @@ class AppContainer(
         }
     }
 
+    private val notificationReplies = Mutex()
+
     /** How long a reply from a notification waits for the connection (tests shorten it). */
     var replyConnectMs: Long = REPLY_CONNECT_MS
 
@@ -1164,6 +1184,11 @@ class AppContainer(
             car.failed(profile, sessionId, Lang.s(R.string.container_car_not_signed_in))
             return false
         }
+        // Without its conversation the reply would land in whatever chat is open now.
+        if (sessionId == null) {
+            car.failed(profile, null, Lang.s(R.string.container_car_not_delivered))
+            return false
+        }
         // Same rule as the spoken conversation: a locked phone or app lock sends nothing that sounds like a restart of the server.
         if ((DeviceState.locked(app) || lock.needsUnlock()) && SpokenRestart.matches(clean)) {
             car.failed(profile, sessionId, Lang.s(R.string.container_car_locked))
@@ -1181,9 +1206,12 @@ class AppContainer(
                 return false
             }
             val chat = s.hub.controller(profile)
-            if (sessionId != null && chat.sessionId != sessionId) chat.open(sessionId)
-            turns.watch(profile) // before the send: the old reply is the baseline the new one is compared with
-            val sent = chat.send(clean, emptyList(), VoiceTurn())
+            // One at a time: a second reply must not switch the chat between opening it here and sending into it.
+            val sent = notificationReplies.withLock {
+                if (chat.sessionId != sessionId) chat.open(sessionId)
+                turns.watch(profile) // before the send: the old reply is the baseline the new one is compared with
+                chat.send(clean, emptyList(), VoiceTurn())
+            }
             if (!sent) {
                 turns.unwatch(profile)
                 car.failed(profile, sessionId, Lang.s(R.string.container_car_not_delivered))
@@ -1208,13 +1236,6 @@ class AppContainer(
     private fun stopGateway() {
         _session.value?.client?.stop()
         network.stop()
-    }
-
-    private fun snapshotOf(profile: String, s: ChatScreenState): TurnSnapshot {
-        val running = s.chat.running
-        val prompts = s.chat.items.filterIsInstance<ChatItem.Prompt>().filter { it.state == PromptState.OPEN }.map { it.id }.toSet()
-        val reply = if (running) null else s.chat.items.lastOrNull { it is ChatItem.Assistant && it.text.isNotBlank() }?.let { (it as ChatItem.Assistant).text }
-        return TurnSnapshot(profile, running, prompts, reply, s.sessionId)
     }
 
     private companion object {

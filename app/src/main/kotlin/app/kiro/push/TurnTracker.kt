@@ -1,5 +1,8 @@
 package app.kiro.push
 
+import app.kiro.protocol.ChatItem
+import app.kiro.protocol.ChatScreenState
+import app.kiro.protocol.PromptState
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -12,6 +15,18 @@ data class TurnSnapshot(
     val lastReply: String? = null,
     /** The conversation the turn belongs to: a reply from the notification (Android Auto) goes back into this very session. */
     val sessionId: String? = null,
+    /** A producer turn can require a real decision, but it never announces a finished answer. */
+    val noticeTurn: Boolean = false,
+)
+
+/** Use the terminal reply of this turn, never the latest historical assistant bubble. */
+internal fun ChatScreenState.toTurnSnapshot(profile: String): TurnSnapshot = TurnSnapshot(
+    profile = profile,
+    running = chat.running,
+    openPrompts = chat.items.filterIsInstance<ChatItem.Prompt>().filter { it.state == PromptState.OPEN }.map { it.id }.toSet(),
+    lastReply = chat.completedReply.takeUnless { chat.running },
+    sessionId = sessionId,
+    noticeTurn = chat.noticeTurn,
 )
 
 /** What [TurnTracker.onDone] hands over: the session, the notification-sized first line, and the whole reply (null if there was none). */
@@ -111,7 +126,8 @@ class TurnTracker(
                 if (profile in awaitingStart) {
                     // A reply was just sent: the old, idle state is not "done". Started once it runs, or once a different reply is there.
                     val before = awaitingStart[profile]
-                    if (s.running || (s.lastReply != null && s.lastReply != before)) awaitingStart.remove(profile) else continue
+                    if (!s.noticeTurn && (s.running || (s.lastReply != null && s.lastReply != before))) awaitingStart.remove(profile)
+                    else if (!s.running) continue
                 }
                 if (s.running) {
                     for (id in s.openPrompts) {
@@ -119,8 +135,10 @@ class TurnTracker(
                     }
                 } else {
                     armed -= profile
-                    val done = TurnDone(s.sessionId, firstLine(s.lastReply), s.lastReply)
-                    calls += { onDone(profile, done) }
+                    if (!s.noticeTurn) {
+                        val done = TurnDone(s.sessionId, firstLine(s.lastReply), s.lastReply)
+                        calls += { onDone(profile, done) }
+                    }
                 }
             }
             if (armed.isEmpty()) _holding.value = false

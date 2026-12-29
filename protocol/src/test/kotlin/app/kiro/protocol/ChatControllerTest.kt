@@ -22,6 +22,7 @@ class ChatControllerTest {
         val log = mutableListOf<String>()
         var snapshot = SessionSnapshot("local-1", "local-1", false, 1, 0, "e1", "sub1", emptyList(), emptyList(), 0)
         var transcriptRows = emptyList<TranscriptRow>()
+        val transcriptPages = mutableMapOf<String?, TranscriptPage>()
         var replay = ReplayResult(emptyList(), snapshotRequired = false, truncated = false)
         var failSubmit: Exception? = null
         var failResume: Exception? = null
@@ -32,11 +33,13 @@ class ChatControllerTest {
 
         override suspend fun createSession(profile: String): SessionSnapshot { log += "create:$profile"; return snapshot }
         override suspend fun resumeSession(profile: String, sessionId: String): SessionSnapshot {
-            log += "resume:$sessionId"; failResume?.let { throw it }; return snapshot
+            log += "resume:$sessionId"; failResume?.let { throw it }
+            return snapshot.copy(sessionId = sessionId, storedSessionId = sessionId)
         }
         override suspend fun listSessions(profile: String, limit: Int) = emptyList<SessionRow>()
         override suspend fun transcript(profile: String, sessionId: String, limit: Int, cursor: String?): TranscriptPage {
-            log += "transcript:${cursor ?: "-"}"; return TranscriptPage(transcriptRows, null, true)
+            log += "transcript:${cursor ?: "-"}"
+            return transcriptPages[cursor] ?: TranscriptPage(transcriptRows, null, true)
         }
         override suspend fun detach(sessionId: String, subscriptionId: String) { log += "detach" }
         override suspend fun submit(profile: String, sessionId: String, text: String, submissionId: String, images: List<StagedImage>, voice: VoiceTurn?, queued: Boolean): Admission {
@@ -119,7 +122,10 @@ class ChatControllerTest {
         r.backend.snapshot = r.backend.snapshot.copy(
             running = true, lastSequence = 40,
             prompts = listOf(PendingPrompt("clarify", "p9", 1, listOf("Ja", "Nein"), null, null, "Sicher?", false, 600)),
-            pending = listOf(PendingAdmission("q1", "queued", "Und noch was", null, emptyList())),
+            pending = listOf(
+                PendingAdmission("q1", "queued", "Und noch was", null, emptyList()),
+                PendingAdmission("producer", "queued", "Background event", """["cron","fixture","run"]""", emptyList(), automation = true),
+            ),
         )
         r.controller.open("local-1")
         val s = r.controller.state.value
@@ -127,9 +133,30 @@ class ChatControllerTest {
         assertTrue(s.chat.running)
         assertEquals(40L, s.chat.lastSeq)
         val kinds = s.chat.items.map { it::class.simpleName }
-        assertEquals(listOf("User", "Assistant", "User", "Prompt"), kinds)
+        assertEquals(listOf("User", "Assistant", "User", "Notice", "Prompt"), kinds)
         assertEquals(SendState.QUEUED, (s.chat.items[2] as ChatItem.User).sendState)
         assertTrue(s.chat.hasOpenPrompt)
+    }
+
+    @Test
+    fun anAutomationAnswerAtThePageEdgeUsesItsOwnPromptFromTheOlderPage() = runTest {
+        val r = Rig(this)
+        fun row(id: Long, role: String, text: String, kind: String? = null) =
+            TranscriptRow(role, text, null, null, null, id, id.toDouble(), "message", kind)
+        r.backend.transcriptPages[null] = TranscriptPage(listOf(
+            row(3, "assistant", "Automated result"), row(4, "user", "Actual question"), row(5, "assistant", "Actual reply"),
+        ), "older", true)
+        r.backend.transcriptPages["older"] = TranscriptPage(listOf(
+            row(1, "user", "Producer prompt", "internal_notification"), row(2, "assistant", "", null),
+        ), null, false)
+        r.controller.open("local-1")
+        val seen = r.controller.state.value
+        assertEquals(listOf(true, false), seen.chat.items.filterIsInstance<ChatItem.Assistant>().map { it.notice })
+        assertTrue(seen.chat.items.none { it is ChatItem.Notice }) // only context was read, not another visible page
+        assertEquals("older", seen.historyCursor)
+        r.controller.loadOlder()
+        assertEquals(1, r.controller.state.value.chat.items.filterIsInstance<ChatItem.Notice>().size)
+        assertEquals(listOf("Automated result", "Actual reply"), r.controller.state.value.chat.items.filterIsInstance<ChatItem.Assistant>().map { it.text })
     }
 
     @Test

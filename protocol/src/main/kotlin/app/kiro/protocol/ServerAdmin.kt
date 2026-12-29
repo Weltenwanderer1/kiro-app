@@ -226,7 +226,7 @@ interface ServerAdminBackend {
 
 /** The model list of the settings page: all providers the server says are authenticated, named by the server where the app has no name. */
 object AdminModels {
-    fun catalog(o: JsonObject): ModelCatalog {
+    fun catalog(o: JsonObject, includeAuthenticatedEmpty: Boolean = false): ModelCatalog {
         val names = LinkedHashMap<String, UiText>()
         for (p in o.arr("providers").orEmpty()) {
             val po = p as? JsonObject ?: continue
@@ -237,7 +237,7 @@ object AdminModels {
         val ordered = LinkedHashMap<String, UiText>()
         known.forEach { ordered[it] = names.getValue(it) }
         names.forEach { (k, v) -> if (k !in ordered) ordered[k] = v }
-        return ModelCatalog.parse(o, ordered)
+        return ModelCatalog.parse(o, ordered, includeAuthenticatedEmpty)
     }
 }
 

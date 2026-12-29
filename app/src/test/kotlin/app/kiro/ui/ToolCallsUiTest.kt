@@ -103,6 +103,26 @@ class ToolCallsUiTest {
     }
 
     @Test
+    fun aServerNoticeAndItsReplyStayQuietUntilOptedIn() {
+        val show = mutableStateOf(false)
+        val chatItems = items + listOf(
+            ChatItem.Notice("n", verbatim("Synthetic completion")),
+            ChatItem.Assistant("n-answer", "Internal response", streaming = true, notice = true),
+        )
+        val state = ChatScreenState(chat = ChatState(items = chatItems, running = true, noticeTurn = true), sessionId = "local-1")
+        compose.setContent { KiroTheme { ChatScreen(Contacts.all.first(), state, Draft(), MediaCache(ctx) { null }, noActions, showServerNotices = show.value) } }
+        assertFalse(shown("Synthetic completion"))
+        assertFalse(shown("Internal response"))
+        assertTrue(shown("Befehl ausführen?"))
+        assertTrue(shown("Verbindung verloren"))
+        compose.runOnIdle { show.value = true }
+        compose.waitForIdle()
+        assertTrue(shown("Synthetic completion"))
+        assertTrue(shown("Internal response"))
+        assertFalse(shown("web_search"))
+    }
+
+    @Test
     fun aRunningChatWithOnlyHiddenToolsIsNotShownAsEmpty() {
         val only = listOf(ChatItem.Tool("t1", "terminal", null, ToolState.RUNNING))
         val state = ChatScreenState(chat = ChatState(items = only, running = true), sessionId = "local-1")

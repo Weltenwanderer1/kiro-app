@@ -3,7 +3,10 @@ package app.kiro
 import android.content.Context
 import android.net.ConnectivityManager
 import android.net.NetworkCapabilities
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.test.TouchInjectionScope
 import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.isDisplayed
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -12,7 +15,9 @@ import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextReplacement
+import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.printToString
+import androidx.compose.ui.test.swipe
 import androidx.test.core.app.ApplicationProvider
 import app.kiro.data.Settings
 import okhttp3.Response
@@ -179,6 +184,67 @@ class SlashAndChatListFlowTest {
 
     private fun send() = compose.onNodeWithContentDescription("Senden").performClick()
 
+    private fun openHistoryFromMenu() {
+        compose.onNodeWithContentDescription("Menü").performClick()
+        compose.onNodeWithText("Gespräche").performClick()
+    }
+
+    @Test
+    fun historyOpensFromAnInboardRightSwipeAndBackReturnsToChat() {
+        signInAndConnect()
+        compose.onNodeWithContentDescription("Gespräche").assertDoesNotExist()
+        val row = compose.onNodeWithText("Einkaufsliste")
+        assertFalse("history is closed at startup", row.isDisplayed())
+        val requests = calls("session.list").size
+        val density = compose.density.density
+        fun staysClosed(label: String, gesture: TouchInjectionScope.() -> Unit) {
+            compose.onRoot().performTouchInput(gesture)
+            assertFalse("history must not open for $label", row.isDisplayed())
+        }
+        staysClosed("the system edge") {
+            swipe(Offset(3 * density, centerY), center, durationMillis = 250)
+        }
+        staysClosed("a vertical drag") {
+            val start = Offset(42 * density, centerY)
+            swipe(start, start + Offset(16 * density, -160 * density), durationMillis = 250)
+        }
+        staysClosed("a drag to the left") {
+            val start = Offset(42 * density, centerY)
+            swipe(start, start - Offset(36 * density, 0f), durationMillis = 250)
+        }
+        staysClosed("a short drag") {
+            val start = Offset(42 * density, centerY)
+            swipe(start, start + Offset(30 * density, 0f), durationMillis = 250)
+        }
+        staysClosed("a long press followed by a drag") {
+            down(Offset(42 * density, centerY))
+            advanceEventTime(750)
+            moveTo(center)
+            up()
+        }
+        assertEquals(requests, calls("session.list").size)
+
+        field().performTextReplacement("Unsaved chat draft")
+        compose.onRoot().performTouchInput {
+            swipe(Offset(42 * density, centerY), center, durationMillis = 250)
+        }
+        waitFor("history opened by swipe") { row.isDisplayed() }
+        compose.runOnIdle { compose.activity.onBackPressedDispatcher.onBackPressed() }
+        waitFor("back closes history") { !row.isDisplayed() }
+        assertFalse(compose.activity.isFinishing)
+        assertTrue("opening and closing history leaves the draft in the same chat", shown("Unsaved chat draft"))
+
+        openHistoryFromMenu()
+        waitFor("the same history opened by the menu") { row.isDisplayed() }
+    }
+
+    @Test
+    fun theHeaderCanManageTheOnlyServer() {
+        signInAndConnect()
+        compose.onNodeWithText("Server: ", substring = true).performClick()
+        waitFor("server management") { shown("Server hinzufügen") }
+    }
+
     @Test
     fun slashCommandsSuggestRouteAndAnswerInTheChatAndTheRestartAsksFirst() {
         signInAndConnect()
@@ -255,8 +321,8 @@ class SlashAndChatListFlowTest {
     fun theChatListShowsOriginsHidesCronOpensOwnChatsAndReadsTelegramOnly() {
         signInAndConnect()
 
-        // header symbol opens the list; newest first, origin tags, cron hidden, busy chat marked by the data (dot) and listed
-        compose.onNodeWithContentDescription("Gespräche").performClick()
+        // Overflow opens the list; newest first, origin tags, cron hidden, busy chat marked by the data (dot) and listed.
+        openHistoryFromMenu()
         waitFor("list") { shown("Einkaufsliste") && shown("Reise") }
         assertTrue(shown("Mein Chat"))
         assertTrue(shown("Telegram"))
@@ -277,7 +343,7 @@ class SlashAndChatListFlowTest {
         assertFalse(shown("Hier weitermachen"))
 
         // a Telegram chat: read only. The probe showed that resuming it would mount it on the Telegram lane.
-        compose.onNodeWithContentDescription("Gespräche").performClick()
+        openHistoryFromMenu()
         waitFor("list again") { shown("Einkaufsliste") }
         val resumesBeforeTelegram = calls("session.resume").size
         compose.onNodeWithText("Einkaufsliste").performClick()

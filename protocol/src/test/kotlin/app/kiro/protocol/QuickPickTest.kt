@@ -229,6 +229,43 @@ class QuickPickTest {
     // ---- which providers the chat offers ------------------------------------------------------------------------------------
 
     @Test
+    fun chatRetainsTheFullServerCatalogSeparatelyWhenTheOfferChangesOrRefreshFails() = runTest {
+        val wire = GatewayJson.parseToJsonElement("""{"provider":"mistral","model":"m","providers":[
+            {"slug":"mistral","authenticated":true,"models":["m"]},
+            {"slug":"other","authenticated":true,"models":["x","y"]},
+            {"slug":"empty","authenticated":true,"models":[]},
+            {"slug":"signed-out","authenticated":false,"models":["z"]}]}""") as JsonObject
+        val full = AdminModels.catalog(wire, includeAuthenticatedEmpty = true)
+        assertEquals(listOf("mistral", "other", "empty"), full.groups.map { it.slug })
+        var fail = false
+        val backend = TurnBackend {
+            if (fail) throw NotConnectedException()
+            full
+        }
+        var offer = ChatOffer(ChatOffer.Base.ALLOW_LIST)
+        val controller = ChatController(
+            "default", backend, backgroundScope, MutableSharedFlow(), MutableStateFlow(ConnectionState.Connected(1)),
+            offer = { offer.filter(it) },
+        )
+        controller.loadCatalog()
+        assertEquals(listOf("mistral"), controller.catalog.value.catalog?.groups?.map { it.slug })
+        assertEquals(full, controller.catalog.value.fullCatalog)
+
+        offer = ChatOffer.DEFAULT
+        controller.reapplyOffer()
+        assertEquals(listOf("mistral", "other"), controller.catalog.value.catalog?.groups?.map { it.slug })
+        assertEquals(full, controller.catalog.value.fullCatalog)
+        assertEquals(listOf("model.options"), backend.log)
+
+        fail = true
+        controller.loadCatalog(force = true)
+        assertEquals(full, controller.catalog.value.fullCatalog)
+        assertEquals(listOf("mistral", "other"), controller.catalog.value.catalog?.groups?.map { it.slug })
+        assertTrue(controller.catalog.value.error != null)
+        assertFalse(controller.catalog.value.loading)
+    }
+
+    @Test
     fun anExistingServerWithAnAllowListedProviderKeepsExactlyTheOldAllowList() {
         val all = AdminModels.catalog(Fixtures.resultOf("13_model", "model.options"))
         // The recording's server also has stale logins (Codex, Nous, OpenRouter, ...) that report authenticated:true.
@@ -269,7 +306,7 @@ class QuickPickTest {
             """{"jsonrpc":"2.0","method":"event","params":{"type":"$type","session_id":"local-1","seq":$seq,"execution_generation":1,"replay_epoch":"e1","admission_id":"adm","payload":$payload}}""",
         ) as IncomingFrame.Event
 
-    private class TurnBackend : ChatBackend {
+    private class TurnBackend(private val options: () -> ModelCatalog = { ModelCatalog(null, null, emptyList()) }) : ChatBackend {
         val log = mutableListOf<String>()
         override suspend fun createSession(profile: String): SessionSnapshot {
             log += "create"
@@ -290,7 +327,10 @@ class QuickPickTest {
         override suspend fun attachImage(profile: String, sessionId: String, base64: String, filename: String) = StagedImage(filename, "/x", "image/png")
         override suspend fun attachFile(profile: String, sessionId: String, dataUrl: String, name: String) = StagedFile(name, "/x", "@file:/x")
         override suspend fun eventsSince(profile: String, sessionId: String, lastSeq: Long, epoch: String?) = ReplayResult(emptyList(), false, false)
-        override suspend fun modelOptions(profile: String) = ModelCatalog(null, null, emptyList())
+        override suspend fun modelOptions(profile: String): ModelCatalog {
+            log += "model.options"
+            return options()
+        }
         override suspend fun mutate(profile: String, sessionId: String, operation: String, payload: JsonObject, revision: Long, generation: Long, requestId: String): MutateResult {
             log += "mutate:$operation"
             return MutateResult(revision + 1, generation, operation, payload.str("model"), payload.str("provider"), payload.str("effort"))

@@ -31,7 +31,7 @@ class Settings(
     hadSession: Boolean = false,
 ) : WakeConfig, UpdatePrefs, ChatHubPrefs {
     constructor(context: Context) : this(
-        context.getSharedPreferences("kiro_settings", Context.MODE_PRIVATE),
+        devicePrefs(context),
         hadSession = context.getSharedPreferences("kiro_session", Context.MODE_PRIVATE).all.isNotEmpty(),
     )
 
@@ -214,6 +214,10 @@ class Settings(
         get() = prefs.getBoolean("show_tool_calls", false)
         set(v) = prefs.edit().putBoolean("show_tool_calls", v).apply()
 
+    /** Device-wide explicit opt-in; absent on both a fresh install and an upgrade. */
+    val lockScreenMessagePreviews: Boolean
+        get() = prefs.getBoolean(KEY_LOCK_SCREEN_MESSAGE_PREVIEWS, false)
+
     /**
      * Push messages (ntfy stream in a foreground service) and the "Kiro ist fertig" notices that ride on it. On for an install
      * that existed before 0.10 (the migration writes it down), off for a fresh one: no service and no permanent notification
@@ -348,6 +352,9 @@ class Settings(
     override fun setLastSession(profile: String, sessionId: String?) = active.setLastSession(profile, sessionId)
 
     companion object {
+        internal const val KEY_LOCK_SCREEN_MESSAGE_PREVIEWS = "lock_screen_message_previews"
+        internal fun devicePrefs(context: Context) = context.getSharedPreferences("kiro_settings", Context.MODE_PRIVATE)
+
         const val KEY_SERVER_IDS = "server_ids"
         const val KEY_ACTIVE = "active_server"
         const val KEY_UPDATES = "updates_server"

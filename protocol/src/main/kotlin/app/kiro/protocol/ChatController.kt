@@ -11,6 +11,8 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filter
+import kotlinx.coroutines.flow.filterIsInstance
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
@@ -18,6 +20,8 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withTimeout
+import kotlinx.coroutines.withTimeoutOrNull
+import kotlinx.serialization.json.JsonObject
 import java.util.UUID
 
 /** What the user attaches to a message; bytes are already read and size-checked by the UI layer. */
@@ -51,10 +55,19 @@ data class ChatScreenState(
     val modelNotice: UiText? = null,
     /** A chat of another surface shown for reading only (Telegram): not resumed, nothing can be written to it. */
     val readOnly: ReadOnlyChat? = null,
+    val modelConfirmation: ModelConfirmation? = null,
+    /** Changes at each open, even when reopening the same ID. Not persisted. */
+    val conversationToken: Any = Any(),
+    internal val modelAttempt: ModelMutationAttempt? = null,
+    internal val modelRetryAfter: Long? = null,
+    internal val modelSettlement: Long = 0,
+    /** Revision of the last committed "model" / "reasoning" change seen in this session, whoever made it. */
+    internal val pickCommits: Map<String, Long> = emptyMap(),
 ) {
-    /** What the chip shows: the confirmed values with unconfirmed picks laid over them. */
+    /** Existing conversations always show the accepted model. Only uncreated drafts can preview a pick. */
     val shownSelection: ModelSelection
         get() {
+            if (sessionId != null) return chat.selection
             val p = pending ?: return chat.selection
             val s = chat.selection
             return ModelSelection(
@@ -63,6 +76,14 @@ data class ChatScreenState(
                 effort = p.effort ?: s.effort,
             )
         }
+
+    val modelWaiting: Boolean
+        get() = sessionId != null && pending != null && modelConfirmation == null &&
+            (chat.running || modelRetryAfter != null || modelAttempt != null && !modelBusy)
+
+    internal val canFlushModelPick: Boolean
+        get() = sessionId != null && !loading && !syncing && !chat.running && pending != null &&
+            modelConfirmation == null && modelAttempt == null && (modelRetryAfter == null || modelSettlement > modelRetryAfter)
 }
 
 /** A chat opened for reading: [sourceId] is the stored session, [origin] says where it lives ("Telegram"). */
@@ -71,8 +92,13 @@ data class ReadOnlyChat(val sourceId: String, val title: UiText, val origin: UiT
     val reference: UiText get() = msg(MsgId.READONLY_REFERENCE, origin, title)
 }
 
-/** The model catalogue of the controller's profile, loaded on demand and kept for the process. */
-data class CatalogState(val catalog: ModelCatalog? = null, val loading: Boolean = false, val error: UiText? = null)
+/** Both views of the same profile response. Only the full chat picker can bypass the saved offer. */
+data class CatalogState(
+    val catalog: ModelCatalog? = null,
+    val loading: Boolean = false,
+    val error: UiText? = null,
+    val fullCatalog: ModelCatalog? = null,
+)
 
 /**
  * The logic of one open conversation with one contact (Hermes profile): open/resume, live events, send with
@@ -130,15 +156,13 @@ class ChatController(
     /** The catalogue as the chat offers it (narrowed by [offer]). */
     val catalog: StateFlow<CatalogState> = _catalog.asStateFlow()
 
-    /** The catalogue as the server sent it, kept so a changed "Offer in chat" applies without a new request. */
-    @Volatile private var rawCatalog: ModelCatalog? = null
     private val catalogLock = Mutex()
     private val slashLock = Mutex()
     private val _slash = MutableStateFlow(SlashCatalogState())
 
     /** The "/" commands of this profile: loaded on demand, kept for the process. */
     val slash: StateFlow<SlashCatalogState> = _slash.asStateFlow()
-    private val pickLock = Mutex()
+    private var pickLock = Mutex()
     private var pendingJob: Job? = null
 
     private val mutex = Mutex()
@@ -187,10 +211,10 @@ class ChatController(
                 }
             }
         }
-        // A pick made while a turn was running is applied as soon as the turn is over.
+        // Use the settlement signal, not just running -> idle: the socket can miss the turn start.
         pendingJob = scope.launch {
-            _state.map { it.chat.running }.distinctUntilChanged().collect { running ->
-                if (!running && _state.value.pending != null) flushPicks()
+            _state.map { it.conversationToken to it.canFlushModelPick }.distinctUntilChanged().collect { (token, ready) ->
+                if (ready) launch { flushPicks(token) }
             }
         }
     }
@@ -209,12 +233,12 @@ class ChatController(
         if (sessionId == null) return@withLock
         try {
             loadSession(sessionId, rebuild = true)
-            startEvents(sessionId)
+            startEvents(this.sessionId ?: sessionId)
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
             needsLoad = true
-            startEvents(sessionId)
+            startEvents(this.sessionId ?: sessionId)
             if (e is RpcException && e.isNotFound) runCatching { onNotFound(sessionId) }
             _state.update { it.copy(loading = false, error = describe(e, msg(MsgId.LOAD_CHAT_FAILED))) }
         }
@@ -222,6 +246,8 @@ class ChatController(
 
     private suspend fun closeCurrent() {
         eventsJob?.cancel()
+        pickLock = Mutex()
+        _state.update { it.copy(conversationToken = Any(), loading = true, pending = null, modelConfirmation = null, modelAttempt = null, modelBusy = false) }
         retryable.clear()
         subscriptionId?.let { sub -> this.sessionId?.let { s -> runCatching { backend.detach(s, sub) } } }
         subscriptionId = null
@@ -237,8 +263,8 @@ class ChatController(
         val info = ReadOnlyChat(row.id, row.displayTitle, row.originLabel)
         _state.value = ChatScreenState(sessionId = null, loading = true, readOnly = info)
         try {
-            val page = backend.transcript(profile, row.id)
-            _state.update { s -> s.copy(chat = ChatState(items = ChatReducer.fromTranscript(page.rows)), loading = false, historyCursor = page.nextCursor) }
+            val (items, cursor) = readHistory(row.id)
+            _state.update { s -> s.copy(chat = ChatState(items = items), loading = false, historyCursor = cursor) }
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
@@ -256,18 +282,21 @@ class ChatController(
 
     private fun startEvents(sessionId: String) {
         eventsJob?.cancel()
+        val token = _state.value.conversationToken
         // UNDISPATCHED: subscribe before this returns, so the first events of a turn started right after are not lost.
         eventsJob = scope.launch(start = kotlinx.coroutines.CoroutineStart.UNDISPATCHED) {
             events.filter { it.sessionId == sessionId }.collect { ev ->
                 var fresh = false
                 _state.update { s ->
-                    val next = ChatReducer.reduce(s.chat, ev)
+                    if (s.conversationToken !== token || s.sessionId != sessionId) return@update s
+                    val folded = foldSessionEvent(s, ev)
+                    val next = folded.chat
                     fresh = ev.seq == null || next.lastSeq == ev.seq && s.chat.lastSeq != ev.seq
                     // A turn that starts on an idle chat is proof that the prompt arrived, whatever happened to its answer.
-                    s.copy(chat = if (ev.type == "message.start" && !s.chat.running) settleOnTurnStart(next) else next)
+                    folded.copy(chat = if (ev.type == "message.start" && !s.chat.running && !next.noticeTurn) settleOnTurnStart(next) else next)
                 }
                 // 0.13: a turn that ran (not one that failed, not a replayed duplicate) counts for the model it ran with.
-                if (ev.type == "message.complete" && fresh && !failedTurn(ev)) {
+                if (ev.type == "message.complete" && fresh && !_state.value.chat.noticeTurn && !failedTurn(ev)) {
                     runCatching { onTurnDone(_state.value.chat.selection) }
                 }
             }
@@ -277,23 +306,33 @@ class ChatController(
     /** Resume + (history | replay). [rebuild] reloads the whole transcript instead of replaying events. */
     private suspend fun loadSession(sessionId: String, rebuild: Boolean) {
         val snap = backend.resumeSession(profile, sessionId)
+        // A listed history segment can resume the conversation's logical owner instead.
+        // Both the next mutation and the next prompt must use that mounted ID, never the segment.
+        val mountedId = snap.sessionId
         subscriptionId = snap.subscriptionId
+        if (mountedId != sessionId) _state.update { s ->
+            s.copy(sessionId = mountedId, chat = s.chat.copy(revision = 0, executionGeneration = 0, selection = ModelSelection()),
+                modelConfirmation = null, modelAttempt = null, modelBusy = false, modelRetryAfter = null, pickCommits = emptyMap(),
+                pending = s.pending.takeIf { s.loading && !s.syncing })
+        }
         var replayed: ReplayResult? = null
         val cur = _state.value.chat
-        if (!rebuild && cur.lastSeq > 0 && cur.replayEpoch != null && cur.replayEpoch == snap.replayEpoch) {
-            replayed = runCatching { backend.eventsSince(profile, sessionId, cur.lastSeq, cur.replayEpoch) }.getOrNull()
+        if (!rebuild && mountedId == sessionId && cur.lastSeq > 0 && cur.replayEpoch != null && cur.replayEpoch == snap.replayEpoch) {
+            replayed = runCatching { backend.eventsSince(profile, mountedId, cur.lastSeq, cur.replayEpoch) }.getOrNull()
         }
         if (replayed != null && !replayed.snapshotRequired && !replayed.truncated) {
             _state.update { s ->
-                val folded = ChatReducer.reduceAll(s.chat, replayed.events.filter { it.sessionId.isBlank() || it.sessionId == sessionId })
-                s.copy(chat = settleStale(ChatReducer.applySnapshot(folded, snap)), loading = false, syncing = false)
+                val folded = replayed.events.filter { it.sessionId.isBlank() || it.sessionId == mountedId }.fold(s, ::foldSessionEvent)
+                folded.withSnapshot(settleStale(ChatReducer.applySnapshot(folded.chat, snap)), snap)
             }
         } else {
-            val page = backend.transcript(profile, sessionId)
+            val (history, cursor) = readHistory(mountedId)
             _state.update { s ->
-                val history = ChatReducer.fromTranscript(page.rows)
-                val queued = snap.pending.filter { it.status == "queued" && it.text.isNotBlank() }
-                    .map { ChatItem.User("q:${it.admissionId}", it.text, sendState = SendState.QUEUED) }
+                val queued = snap.pending.filter { it.status == "queued" && it.text.isNotBlank() && it.displayKind != "hidden" }
+                    .map {
+                        if (ServerNotices.isPendingNotice(it)) ChatItem.Notice("q:${it.admissionId}", verbatim(ChatReducer.noticeText(it.text)))
+                        else ChatItem.User("q:${it.admissionId}", it.text, sendState = SendState.QUEUED)
+                    }
                 // Local sends that never made it (or are still in flight) stay visible after the rebuild, unless the
                 // server copy is in the history now: then that one stands and the local bubble goes (no double, no stuck "Wird gesendet").
                 val localOpen = withoutArrived(s.chat.items, history + queued)
@@ -304,10 +343,83 @@ class ChatController(
                     lastSeq = snap.lastSequence,
                     replayEpoch = snap.replayEpoch,
                     usage = s.chat.usage,
+                    noticeTurn = s.chat.noticeTurn && s.chat.running && s.chat.executionGeneration == snap.executionGeneration,
+                    humanStartGeneration = s.chat.humanStartGeneration,
                 )
-                s.copy(chat = ChatReducer.applySnapshot(base, snap), loading = false, syncing = false, historyCursor = page.nextCursor)
+                s.withSnapshot(ChatReducer.applySnapshot(base, snap), snap).copy(historyCursor = cursor)
             }
         }
+        if (mountedId != sessionId) startEvents(mountedId)
+    }
+
+    private fun ChatScreenState.withSnapshot(next: ChatState, snap: SessionSnapshot): ChatScreenState {
+        // A live update or receipt can reach us while the transcript page for this snapshot is fetched.
+        val older = snap.revision < chat.revision || snap.executionGeneration < chat.executionGeneration
+        val folded = if (older) next.copy(
+            revision = chat.revision, executionGeneration = chat.executionGeneration, selection = chat.selection,
+            running = chat.running, noticeTurn = chat.noticeTurn, completedReply = chat.completedReply,
+            humanStartGeneration = chat.humanStartGeneration,
+            lastSeq = if (next.replayEpoch == chat.replayEpoch) maxOf(next.lastSeq, chat.lastSeq) else next.lastSeq,
+        ) else next
+        val s = copy(chat = folded, loading = false, syncing = false,
+            modelSettlement = modelSettlement + if (!older && !snap.running) 1 else 0)
+        val pick = s.modelAttempt
+        return if (!older && pick != null && !s.modelBusy && snap.revision > pick.revision) s.settleDeferredPick(pick) else s
+    }
+
+    /** The accepted selection moved on while the gateway held [pick]: it is either this pick or another client's choice that replaced it. */
+    private fun ChatScreenState.settleDeferredPick(pick: ModelMutationAttempt): ChatScreenState = when {
+        hasSelection(pick) -> finishModelPick(pick)
+        pick.selectionMoved(chat.selection) -> finishModelPick(pick, msg(MsgId.MODEL_CONFLICT))
+        else -> this
+    }
+
+    /** Filtering here covers both live events and replay; other reducer behavior stays unchanged. */
+    private fun foldSessionEvent(s: ChatScreenState, ev: IncomingFrame.Event): ChatScreenState {
+        if (ev.seq != null && ev.replayEpoch == s.chat.replayEpoch && ev.seq <= s.chat.lastSeq) return s
+        val p = ev.payload
+        val op = p.str("operation")
+        val pickUpdate = ev.type == "session.updated" && (op == "model" || op == "reasoning")
+        val status = p.str("status")
+        val revision = p.long("revision")
+        val generation = p.long("execution_generation") ?: ev.executionGeneration
+        val stale = (revision != null && revision < s.chat.revision) ||
+            (generation != null && generation < s.chat.executionGeneration)
+        val committed = pickUpdate && (status == null || status == "applied" || status == "committed") &&
+            revision != null && generation != null &&
+            (if (op == "model") !p.str("model").isNullOrBlank() && !p.str("provider").isNullOrBlank() else !p.str("effort").isNullOrBlank())
+        val wrongSession = p.str("session_id")?.let { it != s.sessionId } == true
+        val ignored = (pickUpdate && (!committed || stale || wrongSession)) || (ev.type == "session.info" && (stale || wrongSession))
+        // Advance the replay cursor, but a deferral, guard or stale projection must not paint the chip.
+        val fold = if (ignored) ev.copy(type = "") else ev.copy(executionGeneration = generation)
+        val next = ChatReducer.reduce(s.chat, fold).let {
+            if (committed && !ignored) it.copy(executionGeneration = maxOf(it.executionGeneration, generation)) else it
+        }
+        val settled = !ignored && ev.type == "session.info" && p.bool("running") == false
+        val changed = s.copy(
+            chat = next, modelSettlement = s.modelSettlement + if (settled) 1 else 0,
+            pickCommits = if (committed && !ignored) s.pickCommits + (op!! to revision!!) else s.pickCommits,
+        )
+        val pick = s.modelAttempt ?: return changed
+        if (stale || wrongSession) return changed
+        if (pickUpdate && op == pick.operation) {
+            // A fast turn boundary can send the result before the deferred RPC reply itself.
+            val original = p.obj("payload")
+            if (status == "confirmation_required" && original != null && original.str("model") == pick.payload.str("model") &&
+                original.str("provider") == pick.payload.str("provider")) return changed.askAboutPick(pick, ModelMutationGuard.parse(p))
+            if (status == "refused" && (op == "reasoning" || p.str("target_model") == pick.payload.str("model"))) {
+                val detail = (p.str("detail") ?: p.str("reason"))?.take(4000)
+                val failed = msg(MsgId.MODEL_PICK_FAILED)
+                return changed.finishModelPick(pick, detail?.let { msg(MsgId.REASON_COLON, failed, it) } ?: failed)
+            }
+            if (committed && revision > pick.revision) {
+                if (changed.hasSelection(pick)) return changed.finishModelPick(pick)
+                // The gateway has one slot per session and a committed choice empties it: ours will not come any more. Say so, keep theirs.
+                if (!s.modelBusy) return changed.finishModelPick(pick, msg(MsgId.MODEL_CONFLICT))
+            }
+        }
+        if (settled && !s.modelBusy && revision != null && revision > pick.revision) return changed.settleDeferredPick(pick)
+        return changed
     }
 
     /**
@@ -368,8 +480,8 @@ class ChatController(
 
     /** After a reconnect: new socket, new subscription; catch up on what streamed while we were away. */
     private suspend fun resync() {
-        val sid = sessionId ?: return
         mutex.withLock {
+            val sid = sessionId ?: return@withLock
             _state.update { it.copy(syncing = true) }
             try {
                 loadSession(sid, rebuild = needsLoad)
@@ -393,8 +505,8 @@ class ChatController(
     suspend fun reload() = mutex.withLock {
         _state.value.readOnly?.let { ro ->
             try {
-                val page = backend.transcript(profile, ro.sourceId)
-                _state.update { s -> s.copy(chat = ChatState(items = ChatReducer.fromTranscript(page.rows)), historyCursor = page.nextCursor, error = null) }
+                val (items, cursor) = readHistory(ro.sourceId)
+                _state.update { s -> s.copy(chat = ChatState(items = items), historyCursor = cursor, error = null) }
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
@@ -414,26 +526,55 @@ class ChatController(
     }
 
     suspend fun loadOlder() {
-        val cursor = _state.value.historyCursor ?: return
-        val sid = _state.value.readOnly?.sourceId ?: sessionId ?: return
-        if (_state.value.olderLoading) return
+        val before = _state.value
+        val cursor = before.historyCursor ?: return
+        val sid = before.readOnly?.sourceId ?: before.sessionId ?: return
+        if (before.olderLoading) return
         _state.update { it.copy(olderLoading = true) }
         try {
-            val page = backend.transcript(profile, sid, cursor = cursor)
-            val older = ChatReducer.fromTranscript(page.rows)
+            val (older, nextCursor) = readHistory(sid, cursor)
             _state.update { s ->
+                if (s.conversationToken !== before.conversationToken) return@update s
+                if (s.historyCursor != cursor) return@update s.copy(olderLoading = false)
                 val have = s.chat.items.map { it.id }.toSet()
                 s.copy(
                     chat = s.chat.copy(items = older.filter { it.id !in have } + s.chat.items),
-                    historyCursor = page.nextCursor,
+                    historyCursor = nextCursor,
                     olderLoading = false,
                 )
             }
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
-            _state.update { it.copy(olderLoading = false, error = describe(e, msg(MsgId.LOAD_OLDER_FAILED))) }
+            _state.update { if (it.conversationToken !== before.conversationToken) it else
+                it.copy(olderLoading = false, error = describe(e, msg(MsgId.LOAD_OLDER_FAILED))) }
         }
+    }
+
+    private suspend fun readHistory(sid: String, cursor: String? = null): Pair<List<ChatItem>, String?> {
+        val page = backend.transcript(profile, sid, cursor = cursor)
+        val splitTurn = page.rows.asSequence().takeWhile { ServerNotices.turnOf(it) == null }
+            .any { it.role == "assistant" && it.displayKind != "failed_turn" && it.text.isNotBlank() }
+        val notice = if (splitTurn && page.nextCursor != null) precedingTurnIsNotice(sid, page.nextCursor) else false
+        return ChatReducer.fromTranscript(page.rows, startsInNotice = notice) to page.nextCursor
+    }
+
+    /** The server groups tool rows, not whole turns. Read bounded context without advancing the visible cursor. */
+    private suspend fun precedingTurnIsNotice(sid: String, firstCursor: String): Boolean = try {
+        withTimeoutOrNull(1_500) {
+            var cursor = firstCursor
+            repeat(2) {
+                val context = backend.transcript(profile, sid, cursor = cursor)
+                if (context.reset) return@withTimeoutOrNull false // lineage changed; not evidence for this page
+                context.rows.asReversed().firstNotNullOfOrNull(ServerNotices::turnOf)?.let { return@withTimeoutOrNull it }
+                cursor = context.nextCursor?.takeUnless { it == cursor } ?: return@withTimeoutOrNull false
+            }
+            false
+        } ?: false
+    } catch (e: CancellationException) {
+        throw e
+    } catch (_: Exception) {
+        false // never hide a human answer when its provenance could not be established
     }
 
     fun dismissError() = _state.update { it.copy(error = null) }
@@ -485,9 +626,10 @@ class ChatController(
         inFlight += localId
         try {
             val adm = withTimeout(sendDeadlineMs) {
+                val token = _state.value.conversationToken
                 val sid = ensureSession()
-                // A model/depth picked before the first message of a new chat goes in before the prompt does.
-                if (_state.value.pending != null) flushPicks()
+                // A model/depth picked for this chat goes before its prompt, never a pick in a newly opened chat.
+                if (_state.value.pending != null) flushPicks(token)
                 submitTo(sid, text, attachments, submissionId, voice, queued) { submitted += localId }
             }
             retryable.remove(localId)
@@ -673,9 +815,10 @@ class ChatController(
 
     /** The queued message belongs to the chat on screen: it ends up as an ordinary bubble in it. */
     private suspend fun deliverToOpenChat(m: QueuedMessage, atts: QueuedFiles) {
+        val token = _state.value.conversationToken
         val sid = ensureSession()
         if (m.sessionId == null) outbox?.bindDraft(profile, sid)
-        if (_state.value.pending != null) flushPicks()
+        if (_state.value.pending != null) flushPicks(token)
         val adm = submitTo(sid, m.text, atts.names.size, atts.at, m.id, null)
         val due = m.scheduledForMs
         val bubble = ChatItem.User(
@@ -963,39 +1106,101 @@ class ChatController(
         if (!force && _catalog.value.catalog != null) return
         if (!catalogLock.tryLock()) return // already loading
         try {
-            _catalog.update { it.copy(loading = true, error = null) }
-            try {
-                val c = backend.modelOptions(profile)
-                rawCatalog = c
-                _catalog.value = CatalogState(catalog = offer(c))
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                _catalog.update { it.copy(loading = false, error = describe(e, msg(MsgId.LOAD_MODELS_FAILED))) }
-            }
+            readCatalog()
         } finally {
             catalogLock.unlock()
         }
     }
 
+    /** A pre-login read is not a refresh. Queue behind it and wait for this profile's gateway link if necessary. */
+    suspend fun refreshCatalogAfterProviderSignIn() = catalogLock.withLock {
+        var lostLink: Int? = null
+        while (true) {
+            val link = connection.filterIsInstance<ConnectionState.Connected>().first { it.link != lostLink }
+            when (readCatalog()) {
+                is NotConnectedException, is ConnectionLostException -> lostLink = link.link
+                else -> return@withLock
+            }
+        }
+    }
+
+    private suspend fun readCatalog(): Exception? {
+        _catalog.update { it.copy(loading = true, error = null) }
+        return try {
+            val c = backend.modelOptions(profile)
+            _catalog.value = CatalogState(catalog = offeredCatalog(c), fullCatalog = c)
+            null
+        } catch (e: CancellationException) {
+            _catalog.update { it.copy(loading = false) }
+            throw e
+        } catch (e: Exception) {
+            _catalog.update { it.copy(loading = false, error = describe(e, msg(MsgId.LOAD_MODELS_FAILED))) }
+            e
+        }
+    }
+
     /** 0.13: "Offer in chat" changed: the loaded catalogue is narrowed again (no request). */
     fun reapplyOffer() {
-        val raw = rawCatalog ?: return
-        _catalog.update { it.copy(catalog = offer(raw)) }
+        _catalog.update { state -> state.fullCatalog?.let { state.copy(catalog = offeredCatalog(it)) } ?: state }
     }
+
+    /** Empty authenticated groups can be inspected in the full picker; they do not change the existing offer or shortcuts. */
+    private fun offeredCatalog(full: ModelCatalog): ModelCatalog =
+        offer(full.copy(groups = full.groups.filter { it.main.isNotEmpty() || it.more.isNotEmpty() }))
 
     /** Picks [option] for this chat only. Applied at once, queued behind a running turn, or held until the first message. */
     suspend fun pickModel(option: ModelOption) {
-        _state.update { s -> s.copy(pending = (s.pending ?: ModelSelection()).copy(model = option.id, provider = option.provider), modelNotice = null) }
-        flushPicks()
+        val token = _state.value.conversationToken
+        scope.async {
+            _state.update { s ->
+                if (s.conversationToken !== token || s.readOnly != null) s else s.copy(
+                    pending = (s.pending ?: ModelSelection()).copy(model = option.id, provider = option.provider),
+                    modelNotice = null, modelConfirmation = null, modelRetryAfter = s.modelRetryAfter.takeIf { s.chat.running },
+                    modelAttempt = s.modelAttempt.takeIf { s.modelBusy },
+                )
+            }
+            flushPicks(token)
+        }.await()
     }
 
     suspend fun pickEffort(effort: String) {
-        _state.update { s -> s.copy(pending = (s.pending ?: ModelSelection()).copy(effort = effort), modelNotice = null) }
-        flushPicks()
+        val token = _state.value.conversationToken
+        scope.async {
+            _state.update { s ->
+                if (s.conversationToken !== token || s.readOnly != null) s else s.copy(
+                    pending = (s.pending ?: ModelSelection()).copy(effort = effort), modelNotice = null,
+                    modelAttempt = s.modelAttempt?.takeUnless { !s.modelBusy && it.operation == "reasoning" },
+                )
+            }
+            flushPicks(token)
+        }.await()
     }
 
     fun dismissModelNotice() = _state.update { it.copy(modelNotice = null) }
+
+    fun declineModelPick(ask: ModelConfirmation) = _state.update { s ->
+        if (s.modelConfirmation !== ask) s else s.withoutModelQuestion()
+    }
+
+    suspend fun confirmModelPick(ask: ModelConfirmation) = scope.async {
+        val token = _state.value.conversationToken
+        pickLock.withLock {
+            val s = _state.value
+            if (s.conversationToken !== token || s.modelConfirmation !== ask || s.sessionId == null) return@withLock
+            if (s.chat.running || s.chat.revision != ask.revision || s.chat.executionGeneration != ask.generation) {
+                // Keep the selected target, but ask the server again after settlement. Consent cannot cross these fences.
+                _state.update { if (it.modelConfirmation === ask) it.copy(modelConfirmation = null) else it }
+            } else {
+                val payload = Rpc.modelPayload(ask.option.id, ask.option.provider, ask.challenge)
+                applyPick(s, "model", payload)
+            }
+        }
+        flushPicks(token)
+    }.await()
+
+    private fun ChatScreenState.withoutModelQuestion(): ChatScreenState = copy(
+        pending = pending?.effort?.let { ModelSelection(effort = it) }, modelConfirmation = null,
+    )
 
     /**
      * "Live-Gespräch" (0.9): an empty new chat with [option]/[effort] queued as picks, exactly like a pick in the model sheet of
@@ -1048,44 +1253,135 @@ class ChatController(
         data class Failed(val text: UiText) : MutateOutcome
     }
 
-    /** Sends queued picks (model first, then depth) when there is a session and no turn is running. */
-    private suspend fun flushPicks() = pickLock.withLock {
-        var rounds = 0
-        while (rounds++ < 4) {
+    /** Sends queued picks (model first, then depth). The lock also orders an idle switch before the next prompt. */
+    private suspend fun flushPicks(token: Any = _state.value.conversationToken) = pickLock.withLock {
+        while (true) {
             val s = _state.value
+            if (s.conversationToken !== token || !s.canFlushModelPick) return@withLock
             val p = s.pending ?: return@withLock
-            if (s.sessionId == null || s.chat.running) return@withLock // nothing to send to yet / wait for the turn
-            _state.update { it.copy(modelBusy = true) }
-            var stop = false
-            try {
-                if (p.model != null && p.provider != null) {
-                    when (val o = mutate("model", Rpc.modelPayload(p.model, p.provider))) {
-                        MutateOutcome.Applied -> settle { q -> if (q.model == p.model && q.provider == p.provider) q.copy(model = null, provider = null) else q }
-                        MutateOutcome.Deferred -> stop = true
-                        is MutateOutcome.Failed -> { settle { q -> q.copy(model = null, provider = null) }; fail(o.text); stop = true }
-                    }
-                }
-                if (!stop && p.effort != null) {
-                    when (val o = mutate("reasoning", Rpc.effortPayload(p.effort))) {
-                        MutateOutcome.Applied -> settle { q -> if (q.effort == p.effort) q.copy(effort = null) else q }
-                        MutateOutcome.Deferred -> stop = true
-                        is MutateOutcome.Failed -> { settle { q -> q.copy(effort = null) }; fail(o.text); stop = true }
-                    }
-                }
-            } finally {
-                _state.update { it.copy(modelBusy = false) }
+            when {
+                p.model != null && p.provider != null -> applyPick(s, "model", Rpc.modelPayload(p.model, p.provider))
+                p.effort != null -> applyPick(s, "reasoning", Rpc.effortPayload(p.effort))
+                else -> return@withLock
             }
-            if (stop) return@withLock
         }
     }
 
-    /** Clears what was just sent from the queue; a newer pick made meanwhile stays. */
-    private fun settle(change: (ModelSelection) -> ModelSelection) = _state.update { s ->
-        val q = s.pending ?: return@update s
-        s.copy(pending = change(q).takeUnless { it.model == null && it.effort == null })
+    /** An RPC can acknowledge a deferral or ask a question without committing anything. */
+    private suspend fun applyPick(initial: ChatScreenState, operation: String, payload: JsonObject) {
+        val sid = initial.sessionId ?: return
+        val token = initial.conversationToken
+        var wirePayload = payload
+        var retries = 0
+        while (true) {
+            val state = _state.value
+            if (state.conversationToken !== token) return
+            val attempt = ModelMutationAttempt(operation, wirePayload, state.chat.revision, state.chat.executionGeneration, state.modelSettlement, state.chat.selection)
+            if (!attempt.isPending(state.pending)) return
+            _state.update { s ->
+                if (s.conversationToken !== token) s else s.copy(modelAttempt = attempt, modelBusy = true, modelRetryAfter = null, modelConfirmation = null)
+            }
+            fun settle(change: (ChatScreenState) -> ChatScreenState) = _state.update { s ->
+                if (s.conversationToken === token && s.modelAttempt === attempt) change(s) else s
+            }
+            try {
+                val r = backend.mutate(profile, sid, operation, wirePayload, attempt.revision, attempt.generation, newRequestId())
+                settle { s -> finishPickReceipt(s, attempt, r) }
+                return
+            } catch (e: RpcException) {
+                when (e.reason ?: e.message) {
+                    "revision_conflict", "stale_generation" -> {
+                        val data = e.data as? JsonObject
+                        val rev = data?.long("revision")
+                        val gen = data?.long("execution_generation")
+                        settle { s -> s.copy(chat = s.chat.copy(
+                            revision = maxOf(s.chat.revision, rev ?: 0), executionGeneration = maxOf(s.chat.executionGeneration, gen ?: 0),
+                        )) }
+                        val current = _state.value
+                        // Consent is bound to the old selection/fences. Never replay it at new fences.
+                        if (rev != null && gen != null && !current.chat.running &&
+                            current.modelAttempt === attempt && attempt.isPending(current.pending) && retries++ == 0) {
+                            wirePayload = JsonObject(payload - "confirm")
+                            continue
+                        }
+                        settle { s ->
+                            if (s.chat.running) s.waitForModelSettlement(attempt)
+                            else s.finishModelPick(attempt, msg(MsgId.MODEL_CONFLICT))
+                        }
+                    }
+                    "session_busy" -> settle { s -> s.waitForModelSettlement(attempt) }
+                    else -> settle { it.finishModelPick(attempt, describe(e, msg(MsgId.MODEL_PICK_FAILED))) }
+                }
+                return
+            } catch (e: TimeoutCancellationException) {
+                settle { it.finishModelPick(attempt, msg(MsgId.MODEL_PICK_FAILED)) }
+                return
+            } catch (e: CancellationException) {
+                settle { it.finishModelPick(attempt, msg(MsgId.MODEL_PICK_FAILED)) }
+                throw e
+            } catch (e: Exception) {
+                settle { it.finishModelPick(attempt, describe(e, msg(MsgId.MODEL_PICK_FAILED))) }
+                return
+            }
+        }
     }
 
-    private fun fail(text: UiText) = _state.update { it.copy(modelNotice = text) }
+    private fun ChatScreenState.waitForModelSettlement(pick: ModelMutationAttempt) =
+        copy(modelBusy = false, modelAttempt = null, modelRetryAfter = pick.settlement)
+
+    private fun ChatScreenState.finishModelPick(pick: ModelMutationAttempt, notice: UiText? = null): ChatScreenState {
+        val matches = pick.isPending(pending)
+        val remaining = if (!matches) pending else when (pick.operation) {
+            "model" -> pending?.effort?.let { ModelSelection(effort = it) }
+            else -> pending?.takeIf { it.model != null }?.copy(effort = null)
+        }
+        return copy(pending = remaining, modelAttempt = null, modelBusy = false, modelRetryAfter = null,
+            modelNotice = if (matches) notice ?: modelNotice else modelNotice)
+    }
+
+    private fun ChatScreenState.askAboutPick(pick: ModelMutationAttempt, guard: ModelMutationGuard?): ChatScreenState {
+        if (!pick.isPending(pending)) return finishModelPick(pick)
+        val model = pick.payload.str("model")
+        val provider = pick.payload.str("provider")
+        if (guard == null || model == null || provider == null) return finishModelPick(pick, msg(MsgId.MODEL_PICK_FAILED))
+        return copy(modelBusy = false, modelAttempt = null, modelRetryAfter = null, modelConfirmation =
+            ModelConfirmation(ModelOption(provider, model), guard.reason, guard.challenge, chat.revision, chat.executionGeneration))
+    }
+
+    private fun finishPickReceipt(s: ChatScreenState, pick: ModelMutationAttempt, r: MutateResult): ChatScreenState {
+        val failed = msg(MsgId.MODEL_PICK_FAILED)
+        if ((r.sessionId != null && r.sessionId != s.sessionId) || r.operation != pick.operation) return s.finishModelPick(pick, failed)
+        when (r.status) {
+            "confirmation_required" -> return if (s.chat.revision == pick.revision && s.chat.executionGeneration == pick.generation)
+                s.askAboutPick(pick, r.guard)
+            // The session moved on while the question travelled. Its challenge is void, the choice is not: ask again at the current fences.
+            else s.copy(modelBusy = false, modelAttempt = null, modelRetryAfter = null)
+            "deferred" -> return when {
+                r.revision < pick.revision || r.executionGeneration < pick.generation -> s.finishModelPick(pick, failed)
+                // Another client's commit overtook this receipt and has already emptied the slot.
+                (s.pickCommits[pick.operation] ?: 0) > r.revision -> s.finishModelPick(pick, if (s.hasSelection(pick)) null else msg(MsgId.MODEL_CONFLICT))
+                else -> s.copy(modelBusy = false, modelAttempt = pick.deferredAt(r.revision, r.executionGeneration))
+            }
+            null, "applied", "committed" -> Unit // Canonical receipts have no status; only committed values are proof.
+            else -> return s.finishModelPick(pick, failed)
+        }
+        val hasSelection = if (pick.operation == "model") !r.model.isNullOrBlank() && !r.provider.isNullOrBlank() else !r.effort.isNullOrBlank()
+        if (!hasSelection || r.revision <= pick.revision || r.executionGeneration < pick.generation) return s.finishModelPick(pick, failed)
+        if (r.revision < s.chat.revision || r.executionGeneration < s.chat.executionGeneration) {
+            // A newer event already won. Don't paint a delayed receipt's older selection.
+            return s.finishModelPick(pick, if (s.hasSelection(pick)) null else msg(MsgId.MODEL_CONFLICT))
+        }
+        return s.copy(chat = ChatReducer.applyMutation(s.chat, r)).finishModelPick(pick)
+    }
+
+    private fun ChatScreenState.hasSelection(pick: ModelMutationAttempt): Boolean {
+        if (pick.operation == "reasoning") return chat.selection.effort == pick.payload.str("effort")
+        val model = pick.payload.str("model") ?: return false
+        val provider = pick.payload.str("provider") ?: return false
+        val sel = chat.selection
+        return _catalog.value.fullCatalog?.matches(ModelOption(provider, model), sel.model, sel.provider)
+            ?: (model == sel.model && provider.removePrefix("custom:") == sel.provider?.removePrefix("custom:"))
+    }
 
     /**
      * One `session.mutate`, fenced by the last revision/generation we saw. On `revision_conflict` the error carries the

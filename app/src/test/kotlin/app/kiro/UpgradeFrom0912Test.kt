@@ -93,7 +93,8 @@ open class Upgrade0912App(private val stored: Map<String, Any>, private val sign
                                 val result = when (method) {
                                     "client.capabilities" -> """{"server_requests":["approval","clarify"]}"""
                                     "session.list" -> """{"sessions":[]}"""
-                                    "profiles.list" -> """{"profiles":[{"name":"default","is_default":true},{"name":"willie"},{"name":"batman"},{"name":"forge"},{"name":"pixel"}]}"""
+                                    "profiles.list" -> """{"profiles":[{"name":"default","is_default":true},{"name":"willie","has_avatar":true},{"name":"batman"},{"name":"forge"},{"name":"pixel"}]}"""
+                                    "profiles.get_asset" -> """{"found":false}"""
                                     else -> "{}"
                                 }
                                 webSocket.send("""{"jsonrpc":"2.0","id":$id,"result":$result}""")
@@ -142,17 +143,19 @@ class UpgradeFrom0912Test {
     fun `the three agents stay exactly as they were, even though the server lists five`() {
         compose.waitForIdle()
         compose.runOnUiThread { app().container.onForeground() } // Robolectric does not report the process as started (the real app does)
-        // The link comes up (the server answers client.capabilities); the loop keeps the main looper running.
+        // The old roster now reads asset metadata too, without opting in to replacing its contacts.
+        fun hasAvatarMetadata() = app().container.session.value?.avatars?.snapshot?.value?.available == setOf("willie")
         val end = System.currentTimeMillis() + 20_000
-        while (!Upgrade0912App.requests.contains("ws client.capabilities") && System.currentTimeMillis() < end) { Thread.sleep(50); compose.waitForIdle() }
-        repeat(10) { Thread.sleep(50); compose.waitForIdle() }
+        while (!hasAvatarMetadata() && System.currentTimeMillis() < end) { Thread.sleep(50); compose.waitForIdle() }
         assertTrue("the link was up: ${Upgrade0912App.requests}", Upgrade0912App.requests.contains("ws client.capabilities"))
+        assertTrue("avatar metadata reached the legacy roster", hasAvatarMetadata())
         assertEquals(listOf("default", "willie", "batman"), Contacts.all.map { it.profile })
         assertEquals(listOf("Kiro", "Willie", "Batman"), Contacts.all.map { it.name })
         assertEquals(listOf(Color(0xFF1D9BF0), Color(0xFF00BA7C), Color(0xFFFFD400)), Contacts.all.map { it.color })
         assertTrue(Contacts.all.all { it.tagline.isNotBlank() })
-        assertFalse(Upgrade0912App.requests.contains("ws profiles.list")) // an upgraded install does not even ask
+        assertTrue(Upgrade0912App.requests.contains("ws profiles.list"))
         assertFalse(app().container.settings.agentsAll)
+        assertTrue(app().container.settings.agentsCache.isNullOrBlank())
     }
 
     @Test @Config(application = Upgrade0912Plain::class)

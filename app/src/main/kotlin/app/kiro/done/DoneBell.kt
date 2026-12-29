@@ -3,7 +3,6 @@ package app.kiro.done
 import app.kiro.i18n.text
 import app.kiro.R
 import app.kiro.i18n.Lang
-import app.kiro.protocol.ChatItem
 import app.kiro.protocol.ChatScreenState
 import app.kiro.protocol.SessionRow
 import app.kiro.push.TurnTracker
@@ -164,7 +163,7 @@ class DoneBell(
         scope.launch {
             var before: Snap? = null
             states.map { s ->
-                val reply = if (s.chat.running) null else s.chat.items.lastOrNull { it is ChatItem.Assistant && it.text.isNotBlank() }?.let { (it as ChatItem.Assistant).text }
+                val reply = if (s.chat.running) null else s.chat.completedReply
                 Snap(s.sessionId, s.chat.running, reply, s.readOnly != null)
             }.distinctUntilChanged().collect { now ->
                 val prev = before

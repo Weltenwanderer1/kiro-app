@@ -46,7 +46,7 @@ class VoiceServiceTest {
 
     @Test fun `the problem notice shows no detail on the lock screen`() {
         val n = VoiceNotifications.problem(ctx, "Das Mikrofon ist belegt")
-        assertEquals(androidx.core.app.NotificationCompat.VISIBILITY_PRIVATE, n.visibility)
+        assertEquals(androidx.core.app.NotificationCompat.VISIBILITY_SECRET, n.visibility)
         assertNull(n.publicVersion.extras.getCharSequence(android.app.Notification.EXTRA_TEXT))
     }
 

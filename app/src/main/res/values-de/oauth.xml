@@ -1,0 +1,27 @@
+<resources>
+    <string name="oauth_title">Anbieter-Anmeldung</string>
+    <string name="oauth_summary">Im Browser verbinden</string>
+    <string name="oauth_intro">Verbinde ein Konto für den ausgewählten Agenten auf diesem Server. Melde dich im Browser an. Gib dein Passwort oder deinen Zwei-Faktor-Code nie in Kiro ein.</string>
+    <string name="oauth_connected">Verbunden</string>
+    <string name="oauth_changes_setup">Nutze Hermes am Computer. Diese Anmeldung kann ändern, welchen Anbieter oder welches Modell Hermes standardmäßig nutzt, oder ein Gastkonto ersetzen.</string>
+    <string name="oauth_external">Keine Anmeldung auf diesem Handy möglich. Nutze Hermes am Computer oder richte einen API-Schlüssel ein, falls der Anbieter das unterstützt.</string>
+    <string name="oauth_status_unknown">Anmeldestatus konnte nicht geprüft werden. Lade ihn erneut.</string>
+    <string name="oauth_signed_out">Anmelden</string>
+    <string name="oauth_empty">Dieser Server hat keine Anbieter gemeldet.</string>
+    <string name="oauth_refresh">Anmeldestatus neu laden</string>
+    <string name="oauth_waiting">Warte auf den Anbieter. Kehre hierher zurück, wenn du im Browser fertig bist.</string>
+    <string name="oauth_approved">Der Anbieter hat die Anmeldung bestätigt.</string>
+    <string name="oauth_expired">Die Anmeldung ist abgelaufen. Starte erneut für einen neuen Code oder Link.</string>
+    <string name="oauth_cancelling">Hier gestoppt. Kiro prüft beim Server, ob die Anmeldung abgebrochen ist …</string>
+    <string name="oauth_cancelled">Anmeldung abgebrochen. Der Server meldet kein verbundenes Konto.</string>
+    <string name="oauth_unclear">Hier gestoppt, aber vom Server nicht bestätigt. Die Anmeldung kann noch durchgehen. Lade den Status neu, um nachzusehen.</string>
+    <string name="oauth_denied">Der Anbieter hat diese Anmeldung abgelehnt.</string>
+    <string name="oauth_not_offered">Dieser Server oder dieses Konto bietet die Anmeldung nicht an.</string>
+    <string name="oauth_failed">Anmeldung konnte nicht abgeschlossen werden. Lade den Status vor einem neuen Versuch neu.</string>
+    <string name="oauth_device_instructions">Gib diesen Gerätecode auf der Seite des Anbieters ein, wenn er danach fragt.</string>
+    <string name="oauth_open_browser">Browser öffnen</string>
+    <string name="oauth_browser_failed">Die Anmeldeseite konnte nicht im Browser geöffnet werden.</string>
+    <string name="oauth_callback_instructions">Füge nach der Anmeldung die Rückleitungsadresse oder den Autorisierungscode des Anbieters ein. Falls die Rückleitungsseite am Handy nicht lädt, kopiere ihre Adresse aus dem Browser.</string>
+    <string name="oauth_callback_label">Rückleitungsadresse oder Autorisierungscode</string>
+    <string name="oauth_submit">Autorisierung senden</string>
+</resources>

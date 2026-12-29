@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="notifications_lock_screen_previews">Mostrar vistas previas en la pantalla de bloqueo</string>
+    <string name="notifications_lock_screen_previews_note">Cualquiera que mire tu teléfono bloqueado podría leer tus mensajes y respuestas. Solo se muestran vistas previas si Android permite el contenido sensible.</string>
+</resources>

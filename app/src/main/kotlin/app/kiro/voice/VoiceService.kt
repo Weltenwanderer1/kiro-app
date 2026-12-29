@@ -236,7 +236,7 @@ object VoiceNotifications {
             .setContentTitle(PROBLEM_TITLE)
             .setContentText(text)
             .setCategory(NotificationCompat.CATEGORY_STATUS)
-            .setVisibility(NotificationCompat.VISIBILITY_PRIVATE)
+            .setVisibility(NotificationCompat.VISIBILITY_SECRET)
             .setPublicVersion(publicVersion(context, VoiceChannels.HINT, PROBLEM_TITLE))
             .setAutoCancel(true)
             .setTimeoutAfter(10 * 60_000L)

@@ -22,19 +22,20 @@ class CarReplyReceiver : BroadcastReceiver() {
             if (intent == null) return
             val container = (context.applicationContext as? KiroApplication)?.container ?: return
             // 0.11: a notification of another server than the active one names it; its agent list is not the one in memory yet.
-            val server = intent.getStringExtra(CarNotifications.EXTRA_SERVER)?.takeIf { app.kiro.data.ServerIds.valid(it) && it != container.activeId }
+            val named = intent.getStringExtra(CarNotifications.EXTRA_SERVER)?.takeIf { app.kiro.data.ServerIds.valid(it) }
+            val server = named?.takeIf { it != container.activeId }
             val rawProfile = intent.getStringExtra(CarNotifications.EXTRA_PROFILE)
             val profile = (if (server != null) rawProfile?.takeIf { it.isNotBlank() } else Contacts.sanitize(rawProfile)) ?: return
+            val session = intent.getStringExtra(CarNotifications.EXTRA_SESSION)?.takeIf { it.isNotBlank() }
             when (intent.action) {
-                CarNotifications.ACTION_MARK_READ -> container.car.markRead(profile)
+                CarNotifications.ACTION_MARK_READ -> container.car.markRead(profile, named, session)
                 CarNotifications.ACTION_REPLY -> {
                     val text = RemoteInput.getResultsFromIntent(intent)?.getCharSequence(CarNotifications.REPLY_KEY)?.toString()?.trim()
                     if (text.isNullOrEmpty()) return
-                    val session = intent.getStringExtra(CarNotifications.EXTRA_SESSION)?.takeIf { it.isNotBlank() }
                     handedOver = true
                     container.scope.launch {
                         try {
-                            container.replyFromNotification(profile, session, text, server)
+                            container.replyFromNotification(profile, session, text, named)
                         } catch (e: Exception) {
                             // The container reports what went wrong itself; a receiver must never crash the app.
                         } finally {

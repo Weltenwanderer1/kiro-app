@@ -57,6 +57,18 @@ class ServerProfilesTest {
     }
 
     @Test
+    fun avatarAvailabilitySurvivesTheRosterCacheAndOnlyAcceptsABoolean() {
+        val list = ServerProfiles.parse(result("""{"profiles":[{"name":"default","has_avatar":true},
+            {"name":"older"},{"name":"wrong","has_avatar":"true"}]}"""))
+        val cached = ServerProfiles.encode(list)
+        assertTrue(cached.contains("\"has_avatar\":true"))
+        assertEquals(1, Regex("\"has_avatar\":true").findAll(cached).count())
+        assertEquals(listOf(true, false, false), list.map { it.hasAvatar })
+        assertEquals(list, ServerProfiles.decode(cached))
+        assertFalse(ServerProfiles.decode("""[{"name":"older"}]""").single().hasAvatar)
+    }
+
+    @Test
     fun theListIsCapped() {
         val rows = (1..200).joinToString(",") { """{"name":"p$it"}""" }
         assertEquals(64, ServerProfiles.parse(result("""{"profiles":[$rows]}""")).size)

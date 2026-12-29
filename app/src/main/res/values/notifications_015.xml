@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="notifications_lock_screen_previews">Show message previews on lock screen</string>
+    <string name="notifications_lock_screen_previews_note">Anyone looking at your locked phone could read messages and replies. Previews only appear if Android allows sensitive content.</string>
+</resources>

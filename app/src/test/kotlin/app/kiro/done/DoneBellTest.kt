@@ -110,9 +110,17 @@ class DoneBellTest {
         r.bell.setForeground(true)
         val chat = MutableStateFlow(ChatScreenState(chat = ChatState(running = true), sessionId = "s1"))
         r.bell.watch("willie", chat)
-        chat.value = chat.value.copy(chat = ChatState(items = listOf(ChatItem.Assistant("m", "Ist erledigt.", false)), running = false))
+        chat.value = chat.value.copy(chat = ChatState(items = listOf(ChatItem.Assistant("m", "Ist erledigt.", false)), completedReply = "Ist erledigt."))
         assertEquals(1, r.bell.unseen.value)
         assertEquals("willie", r.bell.list.value.entries.single().profile)
+    }
+
+    @Test fun anAutomationTurnDoesNotAddToTheBell() = runTest(UnconfinedTestDispatcher()) {
+        val r = rig()
+        val chat = MutableStateFlow(ChatScreenState(chat = ChatState(running = true, noticeTurn = true), sessionId = "s1"))
+        r.bell.watch("willie", chat)
+        chat.value = chat.value.copy(chat = ChatState(items = listOf(ChatItem.Assistant("m", "Internal result", false, notice = true)), noticeTurn = true))
+        assertEquals(0, r.bell.unseen.value)
     }
 
     @Test fun aChatOnlyReadHereAndASessionlessChatAreNeverReported() = runTest(UnconfinedTestDispatcher()) {

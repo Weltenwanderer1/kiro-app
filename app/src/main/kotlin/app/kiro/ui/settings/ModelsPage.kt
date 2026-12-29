@@ -3,18 +3,16 @@ package app.kiro.ui.settings
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Check
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedTextField
@@ -40,12 +38,13 @@ import app.kiro.protocol.ChatOffer
 import androidx.compose.runtime.LaunchedEffect
 import app.kiro.protocol.ModelCatalog
 import app.kiro.protocol.ModelNames
-import app.kiro.protocol.ModelOption
+import app.kiro.protocol.ModelSelection
 import app.kiro.protocol.ModelsController
 import app.kiro.ui.Avatar
 import app.kiro.ui.KiroColors
 import app.kiro.ui.KiroDivider
 import app.kiro.ui.SecondaryButton
+import app.kiro.ui.modelProviderRows
 import androidx.compose.runtime.collectAsState
 
 /** What the Models page needs: the server it talks to (named in the header), the agents, and the controller that holds the state. */
@@ -177,73 +176,73 @@ private fun ModelConfirmDialog(ui: ModelsPageUi, c: ModelsController.Confirm, wo
 @Composable
 private fun ModelPickerSheet(ui: ModelsPageUi, picker: ModelsController.Picker, current: AgentModelInfo?) {
     val agent = ui.agents.firstOrNull { it.profile == picker.profile }?.name ?: picker.profile
-    var query by remember { mutableStateOf("") }
-    var expanded by remember { mutableStateOf(setOf<String>()) }
+    var query by remember(picker.profile) { mutableStateOf("") }
+    var expanded by remember(picker.profile) { mutableStateOf(emptySet<String>()) }
     val catalog = picker.catalog
+    val needle = query.trim()
+    var collapsedHits by remember(picker.profile, needle) { mutableStateOf(emptySet<String>()) }
+    val groups = remember(catalog, needle) {
+        val all = catalog?.groups.orEmpty()
+        if (needle.isEmpty()) all else all.mapNotNull { group ->
+            val hits = (group.main + group.more).filter { it.id.contains(needle, ignoreCase = true) || it.name.text().contains(needle, ignoreCase = true) }
+            if (hits.isEmpty()) null else group.copy(main = hits, more = emptyList())
+        }
+    }
     ModalBottomSheet(
         onDismissRequest = ui.controller::closePicker,
         containerColor = KiroColors.Ground,
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
     ) {
-        Column(Modifier.padding(horizontal = 16.dp)) {
-            Row(Modifier.fillMaxWidth().padding(bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-                Text(stringResource(R.string.st_models_picker_title, agent), style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
-                if (picker.loading) CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp, color = KiroColors.Accent)
+        LazyColumn(
+            Modifier.fillMaxWidth(),
+            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 16.dp),
+            verticalArrangement = Arrangement.spacedBy(4.dp),
+        ) {
+            item(key = "intro") {
+                Column {
+                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                        Text(stringResource(R.string.st_models_picker_title, agent), style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
+                        if (picker.loading) CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp, color = KiroColors.Accent)
+                    }
+                    SettingNote(stringResource(R.string.st_models_note))
+                }
             }
-            SettingNote(stringResource(R.string.st_models_note))
             picker.problem?.let { p ->
-                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                    Text(adminProblemText(p), color = KiroColors.Danger, style = MaterialTheme.typography.labelLarge, modifier = Modifier.weight(1f))
-                    TextButton(onClick = ui.controller::refreshPicker) { Text(stringResource(R.string.ui_retry)) }
+                item(key = "error") {
+                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                        Text(adminProblemText(p), color = KiroColors.Danger, style = MaterialTheme.typography.labelLarge, modifier = Modifier.weight(1f))
+                        TextButton(onClick = ui.controller::refreshPicker) { Text(stringResource(R.string.ui_retry)) }
+                    }
                 }
             }
-            OutlinedTextField(
-                value = query, onValueChange = { query = it }, singleLine = true,
-                label = { Text(stringResource(R.string.st_models_search)) },
-                modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
-            )
-            SecondaryButton(onClick = ui.controller::refreshPicker, enabled = !picker.loading, modifier = Modifier.padding(top = 8.dp)) { Text(stringResource(R.string.st_models_refresh)) }
-            val needle = query.trim().lowercase()
-            LazyColumn(Modifier.padding(top = 8.dp, bottom = 12.dp)) {
-                if (catalog != null) {
-                    var shownAny = false
-                    catalog.groups.forEach { g ->
-                        val all = g.main + g.more
-                        val hits = if (needle.isEmpty()) null else all.filter { o -> o.id.lowercase().contains(needle) || o.name.text().lowercase().contains(needle) }
-                        if (hits != null && hits.isEmpty()) return@forEach
-                        shownAny = true
-                        item(key = "h:${g.slug}") {
-                            Text(g.title.text(), color = KiroColors.Accent, style = MaterialTheme.typography.labelLarge, modifier = Modifier.padding(top = 14.dp, bottom = 2.dp))
-                        }
-                        val open = g.slug in expanded
-                        val rows = hits ?: if (open) all else g.main
-                        rows.forEach { o ->
-                            item(key = "m:${o.provider}:${o.id}") {
-                                PickRow(o.name.text(), catalog.matches(o, current?.model, current?.provider.orEmpty().ifBlank { null })) { ui.controller.pick(o) }
-                            }
-                        }
-                        if (hits == null && g.more.isNotEmpty()) item(key = "w:${g.slug}") {
-                            TextButton(onClick = { expanded = if (open) expanded - g.slug else expanded + g.slug }) {
-                                Text(if (open) stringResource(R.string.model_more_hide) else stringResource(R.string.model_more, g.more.size))
-                            }
-                        }
-                    }
-                    if (!shownAny && !picker.loading) item(key = "none") {
-                        Text(stringResource(R.string.st_models_empty), color = KiroColors.TextDim, modifier = Modifier.padding(vertical = 16.dp))
-                    }
-                } else if (!picker.loading && picker.problem == null) {
-                    item(key = "loading") { Text(stringResource(R.string.model_loading), color = KiroColors.TextDim, modifier = Modifier.padding(vertical = 16.dp)) }
+            item(key = "search") {
+                OutlinedTextField(
+                    value = query, onValueChange = { query = it }, singleLine = true,
+                    label = { Text(stringResource(R.string.st_models_search)) },
+                    modifier = Modifier.fillMaxWidth().padding(top = 4.dp),
+                )
+            }
+            item(key = "refresh") {
+                SecondaryButton(onClick = ui.controller::refreshPicker, enabled = !picker.loading) { Text(stringResource(R.string.st_models_refresh)) }
+            }
+            if (catalog != null) {
+                modelProviderRows(
+                    catalog, ModelSelection(current?.model, current?.provider?.takeIf { it.isNotBlank() }),
+                    isExpanded = { if (needle.isEmpty()) it in expanded else it !in collapsedHits },
+                    onToggle = { slug ->
+                        if (needle.isEmpty()) expanded = if (slug in expanded) expanded - slug else expanded + slug
+                        else collapsedHits = if (slug in collapsedHits) collapsedHits - slug else collapsedHits + slug
+                    },
+                    onPick = ui.controller::pick,
+                    groups = groups,
+                )
+                if (groups.isEmpty() && !picker.loading) item(key = "none") {
+                    Text(stringResource(R.string.st_models_empty), color = KiroColors.TextSoft, modifier = Modifier.padding(vertical = 16.dp))
                 }
+            } else if (!picker.loading && picker.problem == null) item(key = "loading") {
+                Text(stringResource(R.string.model_loading), color = KiroColors.TextSoft, modifier = Modifier.padding(vertical = 16.dp))
             }
         }
-    }
-}
-
-@Composable
-private fun PickRow(title: String, active: Boolean, onClick: () -> Unit) {
-    Row(Modifier.fillMaxWidth().clickable(role = Role.Button, onClick = onClick).padding(vertical = 11.dp), verticalAlignment = Alignment.CenterVertically) {
-        Text(title, color = if (active) KiroColors.Accent else KiroColors.Text, style = MaterialTheme.typography.bodyLarge, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
-        if (active) Icon(Icons.Default.Check, contentDescription = stringResource(R.string.model_active), tint = KiroColors.Accent)
     }
 }
 

@@ -88,6 +88,10 @@ data class ChatState(
     val selection: ModelSelection = ModelSelection(),
     /** The running turn was started by the server's own message (a background process, a Kanban card): its answer is a notice too. */
     val noticeTurn: Boolean = false,
+    /** The latest terminal human reply, never a previous turn's text or an automation result. */
+    val completedReply: String? = null,
+    /** A public human prompt wins over heuristics and the execution-trust bit of a batched admission. */
+    internal val humanStartGeneration: Long? = null,
 ) {
     val hasOpenPrompt: Boolean get() = items.any { it is ChatItem.Prompt && it.state == PromptState.OPEN }
 }
@@ -119,11 +123,8 @@ object ChatReducer {
         }
         val gen = ev.executionGeneration ?: s.executionGeneration
         return when (ev.type) {
-            "message.start" -> s.copy(running = true, executionGeneration = gen, noticeTurn = isNoticeStart(ev.payload))
-            "session.info" -> onInfo(
-                ev.payload.bool("running")?.let { r -> s.copy(running = r, executionGeneration = gen) } ?: s.copy(executionGeneration = gen),
-                ev,
-            )
+            "message.start" -> onStart(s, ev, gen)
+            "session.info" -> onInfo(s, ev, gen)
             "session.updated" -> onUpdated(s, ev)
             "message.delta" -> onDelta(s.copy(executionGeneration = gen), ev)
             "tool.start" -> onToolStart(s, ev)
@@ -131,17 +132,30 @@ object ChatReducer {
             "clarify.request", "approval.request" -> onPromptRequest(s, ev)
             "clarify.settled", "approval.settled" -> onPromptSettled(s, ev)
             "message.complete" -> onComplete(s, ev)
+            "error" -> onError(s, ev)
             "session.usage" -> onUsage(s, ev)
             else -> s
         }
     }
 
-    /** A turn the model starts for a message the user never wrote: Kiro answers it, the reader does not need to see it. */
-    private fun isNoticeStart(payload: JsonObject): Boolean {
-        val first = payload.arr("messages")?.firstOrNull() as? JsonObject ?: return false
-        if ((first.str("role") ?: "") != "user") return false
-        val text = first.str("text") ?: first.str("content") ?: return false
-        return NOTICE_START.containsMatchIn(text.trimStart())
+    private fun onStart(s: ChatState, ev: IncomingFrame.Event, generation: Long): ChatState {
+        val text = ServerNotices.start(ev.payload)
+        // If a terminal frame was missed, a new start still fences the earlier turn's streaming bubble.
+        val tail = s.items.indexOfLast { it is ChatItem.Assistant && it.streaming }
+        val items = if (tail < 0 && text.isNullOrBlank()) s.items else s.items.toMutableList().apply {
+            if (tail >= 0) this[tail] = (this[tail] as ChatItem.Assistant).copy(streaming = false)
+            if (!text.isNullOrBlank()) {
+                val id = "n:start:${ev.payload.str("turn_id") ?: ev.admissionId ?: ev.seq ?: size}"
+                if (none { it.id == id }) add(ChatItem.Notice(id, verbatim(noticeText(text))))
+            }
+        }
+        return s.copy(items = items, running = true, executionGeneration = generation, noticeTurn = text != null, completedReply = null,
+            humanStartGeneration = generation.takeIf { ServerNotices.humanStart(ev.payload) })
+    }
+
+    private fun onError(s: ChatState, ev: IncomingFrame.Event): ChatState {
+        val text = ev.payload.str("message")?.takeIf { it.isNotBlank() } ?: return s
+        return s.copy(items = s.items + ChatItem.System("n:error:${ev.seq ?: s.items.size}", null, verbatim(text), isError = true))
     }
 
     fun reduceAll(state: ChatState, events: Iterable<IncomingFrame.Event>): ChatState =
@@ -150,10 +164,23 @@ object ChatReducer {
     private fun bubbleId(turnId: String) = "a:$turnId"
 
     /** `session.info` carries the fence and (sometimes) model/provider/thinking depth; keys that are absent change nothing. */
-    private fun onInfo(s: ChatState, ev: IncomingFrame.Event): ChatState {
+    private fun onInfo(s: ChatState, ev: IncomingFrame.Event, generation: Long): ChatState {
         val p = ev.payload
         val sel = selectionOf(p)
+        val running = p.bool("running") ?: s.running
+        val sameTurn = s.executionGeneration == generation
+        val active = if (p.bool("running") == true && s.humanStartGeneration != generation) {
+            p.arr("pending")?.asSequence()?.filterIsInstance<JsonObject>()
+                ?.filter { it.str("status") == "started" && it.bool("steering") != true }
+                ?.take(2)?.singleOrNull()?.let(PendingAdmission::parse)
+        } else null
+        val notice = (s.noticeTurn && (sameTurn || !running)) || active?.let(ServerNotices::isPendingNotice) == true
+        val items = if (notice && !s.noticeTurn && sameTurn) s.items.map { item ->
+            if (item is ChatItem.Assistant && item.streaming) item.copy(notice = true) else item
+        } else s.items
         return s.copy(
+            items = items, running = running, executionGeneration = generation, noticeTurn = notice,
+            completedReply = s.completedReply.takeUnless { notice || running && !sameTurn },
             revision = maxOf(s.revision, p.long("revision") ?: 0),
             selection = ModelSelection(sel.model ?: s.selection.model, sel.provider ?: s.selection.provider, sel.effort ?: s.selection.effort),
         )
@@ -296,23 +323,32 @@ object ChatReducer {
     private fun onComplete(s: ChatState, ev: IncomingFrame.Event): ChatState {
         val status = ev.payload.str("status")
         val outcome = ev.payload.str("outcome")
-        val finalText = ev.payload.str("text") ?: ev.payload.str("content") ?: ""
         val items = s.items.toMutableList()
         val lastIdx = items.indexOfLast { it is ChatItem.Assistant }
         val tail = if (lastIdx >= 0) items[lastIdx] as ChatItem.Assistant else null
         val abnormal = when {
             outcome == "interrupted" || status == "interrupted" -> "interrupted"
-            status == "error" || outcome == "failed" || outcome == "error" -> "error"
+            status == "error" || status == "failed" || outcome == "failed" || outcome == "error" -> "error"
             else -> null
         }
+        val finalText = (ev.payload.str("text") ?: ev.payload.str("content"))?.takeIf { it.isNotBlank() }
+            ?: (if (abnormal == "error") ev.payload.str("error") ?: ev.payload.str("failure_reason") else null).orEmpty()
+        val notice = s.noticeTurn && abnormal != "error"
+        var completed: String? = null
         // Only touch the last bubble if it belongs to this turn (still streaming); otherwise this completes
         // a turn we never saw deltas for (replay after reconnect) and the text is the whole answer.
         if (tail != null && tail.streaming) {
-            val text = if (finalText.length >= tail.text.length && finalText.startsWith(tail.text)) finalText else tail.text
-            items[lastIdx] = tail.copy(text = text, streaming = false, status = abnormal)
+            val text = when {
+                s.noticeTurn && abnormal == "error" && finalText.isNotBlank() -> finalText
+                finalText.length >= tail.text.length && finalText.startsWith(tail.text) -> finalText
+                else -> tail.text
+            }
+            items[lastIdx] = tail.copy(text = text, streaming = false, status = abnormal, notice = notice)
+            completed = text
         } else if (finalText.isNotBlank()) {
             val id = bubbleId(ev.admissionId ?: "c${ev.seq ?: items.size}")
-            if (items.none { it.id == id }) items += ChatItem.Assistant(id, finalText, streaming = false, status = abnormal)
+            if (items.none { it.id == id }) items += ChatItem.Assistant(id, finalText, streaming = false, status = abnormal, notice = notice)
+            completed = finalText
         }
         // Any other bubble of this admission that was left streaming is final now.
         for (i in items.indices) {
@@ -324,7 +360,8 @@ object ChatReducer {
         val usage = ev.payload.obj("usage")?.let(::usageOf) ?: s.usage
         // The turn's own usage names the model that answered; it fills the chip when `info` never told us.
         val selection = if (s.selection.model == null && usage?.model != null) s.selection.copy(model = usage.model) else s.selection
-        return s.copy(items = items, usage = usage, selection = selection)
+        return s.copy(items = items, usage = usage, selection = selection,
+            completedReply = completed?.takeIf { it.isNotBlank() && !s.noticeTurn && abnormal == null })
     }
 
     private fun onUsage(s: ChatState, ev: IncomingFrame.Event): ChatState =
@@ -338,8 +375,14 @@ object ChatReducer {
 
     /** Fold a `session.resume` snapshot in: open prompts and the running flag. History comes from the transcript. */
     fun applySnapshot(state: ChatState, snap: SessionSnapshot): ChatState {
+        val active = snap.pending.singleOrNull { it.status == "started" && !it.steering }
         var s = state.copy(
             running = snap.running,
+            // A rebuild can miss message.start. Prefer the owning admission, and retain known provenance over an idle
+            // snapshot of the same turn so an automation completion cannot look like an ordinary answer-done alert.
+            noticeTurn = state.humanStartGeneration != snap.executionGeneration &&
+                (state.executionGeneration == snap.executionGeneration && state.noticeTurn ||
+                    snap.running && active?.let(ServerNotices::isPendingNotice) == true),
             executionGeneration = snap.executionGeneration,
             replayEpoch = snap.replayEpoch ?: state.replayEpoch,
             revision = snap.revision,
@@ -371,49 +414,47 @@ object ChatReducer {
         return text
     }
 
-    /** The kinds the gateway persists for rows a producer wrote into the session (session_rules/display_kinds.py). */
-    private val NOTICE_KINDS = setOf("internal_notification", "process_complete", "async_delegation_complete")
-
     /** True for a user row the server produced itself (a background process, a delegation, a Kanban wake) rather than a person. */
-    fun isServerNotice(row: TranscriptRow): Boolean =
-        row.role == "user" && (row.displayKind in NOTICE_KINDS || NOTICE_START.containsMatchIn(row.text.trimStart()))
+    fun isServerNotice(row: TranscriptRow): Boolean = ServerNotices.isRow(row)
 
     /**
      * How a notice reads in one line (plus its command): the gateway writes a header line ("[IMPORTANT: Background process
      * proc_x completed normally (exit code 0).", "[kanban] Task t_1 completed.") and the details below it.
      */
     fun noticeText(text: String): String {
-        val lines = text.trim().lines()
-        val head = lines.first().trim().removePrefix("[").removeSuffix("]").trim()
+        val lines = text.trim().lineSequence().iterator()
+        val head = lines.next().trim().removePrefix("[").removeSuffix("]").trim()
             .removePrefix("IMPORTANT: ").trim().removeSuffix("]").trim()
-        val detail = lines.getOrNull(1)?.trim().orEmpty().removeSuffix("]").trim()
+        val detail = (if (lines.hasNext()) lines.next().trim() else "").removeSuffix("]").trim()
         val shown = if (detail.isEmpty()) "" else "\n" + detail
         return (head.take(MAX_NOTICE) + shown.take(MAX_NOTICE * 2)).trim().ifBlank { text.trim().take(MAX_NOTICE) }
     }
 
     private const val MAX_NOTICE = 160
 
-    private val NOTICE_START = Regex(
-        """^(?:\[IMPORTANT: Background process |\[IMPORTANT: Shell hook wake\.|\[ASYNC (?:DELEGATION )?(?:BATCH )?COMPLETE|""" +
-            """A background fan-out of \d+ subagent\(s\) you dispatched earlier has finished\.|""" +
-            """A background subagent you dispatched earlier has finished\.|""" +
-            """\[System: The active model for this chat has changed to |Cronjob Response: |\[kanban\] )""",
-    )
-
     private val SKILL_PROMPT = Regex("""^\[IMPORTANT: The user has invoked the "([^"]+)" skill""")
     private val MODE_PROMPT = Regex("""^\[/([A-Za-z0-9_-]+) — """)
 
     /** History rows (oldest first) as chat items, used when a session is opened. */
-    fun fromTranscript(rows: List<TranscriptRow>): List<ChatItem> {
+    fun fromTranscript(rows: List<TranscriptRow>, startsInNotice: Boolean = false): List<ChatItem> {
         val out = mutableListOf<ChatItem>()
+        var noticeTurn = startsInNotice
         rows.forEachIndexed { i, r ->
             val key = r.rowId?.toString() ?: "i$i"
             when (r.role) {
-                "user" -> if (r.text.isNotBlank()) {
-                    if (isServerNotice(r)) out += ChatItem.Notice("h:n:$key", verbatim(noticeText(r.text)))
-                    else out += ChatItem.User("h:u:$key", shownUserText(r.text), submissionId = r.submissionId)
+                "user" -> {
+                    val notice = isServerNotice(r)
+                    ServerNotices.turnOf(r)?.let { noticeTurn = it }
+                    if (r.text.isNotBlank() && r.displayKind != "hidden") {
+                        if (notice) out += ChatItem.Notice("h:n:$key", verbatim(noticeText(r.text)))
+                        else out += ChatItem.User("h:u:$key", shownUserText(r.text), submissionId = r.submissionId)
+                    }
                 }
-                "assistant" -> if (r.text.isNotBlank()) out += ChatItem.Assistant("h:a:$key", r.text, streaming = false)
+                "assistant" -> if (r.text.isNotBlank()) {
+                    val failed = r.displayKind == "failed_turn"
+                    out += ChatItem.Assistant("h:a:$key", r.text, streaming = false,
+                        status = if (failed) "error" else null, notice = noticeTurn && !failed)
+                }
                 "tool" -> out += ChatItem.Tool(
                     id = "h:t:${r.toolCallId ?: key}",
                     name = r.name ?: "Werkzeug",

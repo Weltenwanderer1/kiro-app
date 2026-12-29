@@ -157,7 +157,7 @@
     <string name="settings_server_notices_note">Muestra en el chat los avisos del servidor (p. ej. un proceso en segundo plano terminado o una tarea de Kanban). Desactivado: Kiro los ve, tú no.</string>
     <string name="settings_server_notices_short_off">Avisos no</string>
     <string name="settings_server_notices_short_on">Avisos sí</string>
-    <string name="home_server_above">cambiar de servidor</string>
+    <string name="home_open_servers">Abrir lista de servidores</string>
     <string name="settings_push_title">Notificaciones push</string>
     <string name="settings_push_note">Informes de Kiro y «Kiro terminó», incluso con la app cerrada</string>
     <string name="settings_push_port">Puerto del servidor push</string>
@@ -331,8 +331,12 @@
     <string name="model_default_for">Predeterminado de %1$s</string>
     <string name="model_pending">En espera: se aplica tras la respuesta.</string>
     <string name="model_loading">Cargando modelos …</string>
-    <string name="model_more_hide">Ocultar más</string>
-    <string name="model_more">Más (%1$d)</string>
+    <string name="model_show_all_providers">Mostrar todos los proveedores</string>
+    <string name="model_all_providers_note">Catálogo de este servidor. Las sesiones pueden haber caducado. «Ofrecer en el chat» no cambia.</string>
+    <string name="model_catalog_empty">No hay modelos en esta lista.</string>
+    <string name="model_provider_collapsed">Contraído</string>
+    <string name="model_provider_expanded">Expandido</string>
+    <string name="model_provider_empty">No se han indicado modelos para este proveedor.</string>
     <string name="model_effort_title">Profundidad de razonamiento</string>
     <string name="model_active">Activo</string>
     <!-- SearchScreen.kt -->

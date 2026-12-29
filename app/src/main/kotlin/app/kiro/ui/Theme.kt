@@ -207,9 +207,12 @@ fun SecondaryButton(
 
 /** Round avatar with the first letter: the left edge of every timeline row. */
 @Composable
-fun Avatar(initial: String, color: Color, modifier: Modifier = Modifier, size: Dp = 40.dp) {
-    Box(modifier.size(size).background(color.copy(alpha = 0.2f), CircleShape), contentAlignment = Alignment.Center) {
-        Text(initial, color = color, style = MaterialTheme.typography.titleSmall)
+fun Avatar(
+    initial: String, color: Color, modifier: Modifier = Modifier, size: Dp = 40.dp,
+    style: TextStyle = MaterialTheme.typography.titleSmall, fillAlpha: Float = 0.2f,
+) {
+    Box(modifier.size(size).background(color.copy(alpha = fillAlpha), CircleShape), contentAlignment = Alignment.Center) {
+        Text(initial, color = color, style = style)
     }
 }
 

@@ -236,6 +236,7 @@ class SettingsScreenTest {
         val fake = Fake()
         openModels(fake)
         compose.onNodeWithText("Kiro").performClick()
+        expandClaude()
         compose.waitUntil(5_000) { shown("Claude Opus 5.5") }
         compose.onNodeWithText("Claude Opus 5.5").performClick()
         compose.waitUntil(5_000) { shown(s(R.string.st_models_confirm_title)) }
@@ -251,6 +252,7 @@ class SettingsScreenTest {
         val fake = Fake().apply { setAnswers += ModelSetResult.ConfirmRequired("Costs ten times more."); }
         openModels(fake)
         compose.onNodeWithText("Kiro").performClick()
+        expandClaude()
         compose.waitUntil(5_000) { shown("Claude Opus 5.5") }
         compose.onNodeWithText("Claude Opus 5.5").performClick()
         compose.waitUntil(5_000) { shown(s(R.string.st_models_confirm_title)) }
@@ -266,6 +268,7 @@ class SettingsScreenTest {
         val fake = Fake().apply { setAnswers += AdminException(AdminFailure.RESTART_REQUIRED, 503, "Restart required: please restart.") }
         openModels(fake)
         compose.onNodeWithText("Kiro").performClick()
+        expandClaude()
         compose.waitUntil(5_000) { shown("Claude Opus 5.5") }
         compose.onNodeWithText("Claude Opus 5.5").performClick()
         compose.waitUntil(5_000) { shown(s(R.string.st_models_confirm_title)) }
@@ -279,11 +282,34 @@ class SettingsScreenTest {
         val fake = Fake()
         openModels(fake, ModelsController(scope, fake, { false }))
         compose.onNodeWithText("Kiro").performClick()
+        expandClaude()
         compose.waitUntil(5_000) { shown("Claude Opus 5.5") }
         compose.onNodeWithText("Claude Opus 5.5").performClick()
         compose.waitUntil(5_000) { shown(s(R.string.st_models_confirm_title)) }
         compose.onNodeWithText(s(R.string.ui_save)).performClick()
         compose.waitUntil(5_000) { shown(s(R.string.st_locked)) }
+        assertTrue(fake.calls.none { it.startsWith("set:") })
+    }
+
+    private fun expandClaude() {
+        compose.waitUntil(5_000) { shownExact("Claude") }
+        compose.onNodeWithText("Claude Opus 5.5").assertDoesNotExist()
+        compose.onNodeWithText("Claude").performClick()
+    }
+
+    @Test
+    fun searchingFindsAModelInACollapsedProviderWithoutApplyingIt() {
+        val option = ModelOption(claude, "example/model-variant")
+        val fake = Fake().apply {
+            catalog = catalog.copy(groups = catalog.groups.map { it.copy(more = listOf(option)) })
+        }
+        openModels(fake)
+        compose.onNodeWithText("Kiro").performClick()
+        compose.waitUntil(5_000) { shownExact("Claude") }
+        compose.onNodeWithText(option.id).assertDoesNotExist()
+        compose.onNodeWithText(s(R.string.st_models_search)).performTextInput("model-variant")
+        compose.onNodeWithText(option.id).assertIsDisplayed()
+        compose.onNodeWithText("Claude Opus 5.5").assertDoesNotExist()
         assertTrue(fake.calls.none { it.startsWith("set:") })
     }
 

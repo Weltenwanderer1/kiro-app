@@ -55,6 +55,8 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DrawerValue
@@ -67,6 +69,7 @@ import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.ui.unit.dp
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
@@ -79,6 +82,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.core.content.FileProvider
 import androidx.fragment.app.FragmentActivity
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -123,12 +127,16 @@ import app.kiro.ui.ModelSheet
 import app.kiro.ui.ChatListActions
 import app.kiro.ui.ChatListPanel
 import app.kiro.ui.settings.SettingsScreen
+import app.kiro.ui.settings.SettingsDest
 import app.kiro.ui.settings.ModelsPageUi
 import app.kiro.ui.settings.KeysPageUi
+import app.kiro.ui.settings.ProviderSignInUi
+import app.kiro.ui.ProvideAgentAvatars
 import app.kiro.protocol.HttpServerAdmin
 import app.kiro.ui.QuickPickUi
 import app.kiro.protocol.ModelsController
 import app.kiro.protocol.KeysController
+import app.kiro.protocol.OAuthOutcome
 import app.kiro.protocol.VoiceController
 import app.kiro.protocol.HttpVoiceBackend
 import app.kiro.protocol.EdgeVoiceList
@@ -140,7 +148,6 @@ import app.kiro.voice.AudioTrackOut
 import app.kiro.voice.SpeechLanguage
 import app.kiro.lock.WriteUnlock
 import app.kiro.ui.findActivity
-import app.kiro.ui.ServerSwitcher
 import app.kiro.ui.settings.ServersEntry
 import app.kiro.ui.ServersScreen
 import app.kiro.ui.ServersUi
@@ -267,6 +274,10 @@ fun AppRoot(
     val locked by container.lock.locked.collectAsStateWithLifecycle()
     val session by container.session.collectAsStateWithLifecycle()
     val servers by container.servers.collectAsStateWithLifecycle()
+    // The app lock temporarily unmounts HomeRoot. An Activity teardown is different: abandon even
+    // a sign-in page that is already hidden behind the lock. The dashboard owns the expiry fallback.
+    val oauthOwner = session?.providerSignIn
+    DisposableEffect(oauthOwner) { onDispose { oauthOwner?.leave() } }
     when (val a = auth) {
         AuthState.Checking -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator(color = KiroColors.Accent) }
         is AuthState.SignedOut -> {
@@ -301,7 +312,11 @@ fun AppRoot(
                 LockScreen(onUnlock = { ask() }, hint = hint)
             } else {
                 // Keyed by server: a switch builds the screen anew (its own agent, conversation, bell), nothing of the other one stays on it.
-                session?.let { s -> key(s.serverId) { HomeRoot(container, s, requestedProfile, requestedTalk, onTalkHandled, requestedInbox, onInboxHandled, requestedWrite, onWriteHandled, onRequestHandled) } }
+                session?.let { s -> key(s.serverId) {
+                    ProvideAgentAvatars(s.avatars) {
+                        HomeRoot(container, s, requestedProfile, requestedTalk, onTalkHandled, requestedInbox, onInboxHandled, requestedWrite, onWriteHandled, onRequestHandled)
+                    }
+                } }
             }
         }
     }
@@ -577,7 +592,7 @@ private fun HomeRoot(
         }
     }
 
-    var showSettings by remember { mutableStateOf(false) }
+    var showSettings by remember { mutableStateOf(session.providerSignIn.state.value.profile != null) }
 
     // The bell: what is on screen counts as seen; a short hint when a turn ends while another conversation is open; lists load on open.
     val resumed by androidx.lifecycle.compose.LocalLifecycleOwner.current.lifecycle.currentStateFlow.collectAsStateWithLifecycle(minActiveState = androidx.lifecycle.Lifecycle.State.CREATED)
@@ -593,7 +608,7 @@ private fun HomeRoot(
     val drawer = rememberDrawerState(DrawerValue.Closed)
     val listState by hub.sessions(selected).collectAsStateWithLifecycle()
     val restartState by session.restart.state.collectAsStateWithLifecycle()
-    // 0.13.1: the "Hermes update available" icon: this server's last check said so and no `/update` run is under way.
+    // The passive update action: this server's last check said so and no `/update` run is under way.
     val hermesUpdateShown by remember(session) { session.updateHint.shown(session.update.state) }.collectAsStateWithLifecycle(false)
     val slashState by controller.slash.collectAsStateWithLifecycle()
     // The list is fetched when the drawer opens (never in the background): the newest chats are what the user came for.
@@ -601,14 +616,19 @@ private fun HomeRoot(
     LaunchedEffect(restartState) {
         (restartState as? RestartState.Failed)?.let { snackbar.showSnackbar(it.text.text()); session.restart.dismiss() }
     }
-    var showModel by remember { mutableStateOf(false) }
+    var showModel by remember(controller, screen.conversationToken) { mutableStateOf(false) }
+    val modelConfirmation = screen.modelConfirmation
 
     // Model catalogue: once per app start as soon as there is a connection (the chip of a new chat needs the profile default).
     val catalogState by controller.catalog.collectAsStateWithLifecycle()
     val connected = connection is ConnectionState.Connected
     LaunchedEffect(selected, connected) { if (connected) { controller.loadCatalog(); controller.loadSlashCatalog() } }
-    LaunchedEffect(screen.modelNotice) {
-        screen.modelNotice?.let { snackbar.showSnackbar(it.text()); controller.dismissModelNotice() }
+    LaunchedEffect(controller, screen.conversationToken, screen.modelNotice) {
+        screen.modelNotice?.let {
+            showModel = false // A snackbar behind the modal sheet isn't visible.
+            snackbar.showSnackbar(it.text())
+            controller.dismissModelNotice()
+        }
     }
 
     // 0.13 quick picker: only in an empty new chat (no session, nothing sent, queued or planned yet), never in the live mode. A pick is
@@ -666,7 +686,7 @@ private fun HomeRoot(
         }
     }
 
-    // `/update` and the top bar's update icon: check, question and update run in the session's tracker; its lines come back as
+    // `/update` and the top bar's update action: check, question and update run in the session's tracker; its lines come back as
     // local system lines of this chat.
     fun startHermesUpdate() {
         session.update.begin({ title, line, isError -> controller.note(title, line, isError) }, screen.sessionId, screen.chat.running)
@@ -753,12 +773,20 @@ private fun HomeRoot(
         onSearch = { scope.launch { drawer.close() }; showSearch = true },
     )
 
-    // Swipe from the left edge (or the header symbol) opens "Gespräche". A drawer, not a screen: the chat stays where it is behind it.
+    val keyboard = LocalSoftwareKeyboardController.current
+    val openHistory: () -> Unit = {
+        keyboard?.hide()
+        scope.launch { drawer.open() }
+    }
+    val historySwipeEnabled = drawer.isClosed && drawer.targetValue == DrawerValue.Closed &&
+        !talking && !showBell && !showInbox && !showSettings && !showSearch && !showScheduled && !showServers && !addingServer && !showModel
+    // The chat body owns the opening gesture. Once open, Material still handles dismiss gestures and Back.
     ModalNavigationDrawer(
         drawerState = drawer,
-        gesturesEnabled = !talking,
+        gesturesEnabled = drawer.isOpen && !talking,
         drawerContent = {
             ModalDrawerSheet(
+                drawerState = drawer,
                 drawerContainerColor = KiroColors.Ground,
                 modifier = Modifier.border(androidx.compose.ui.unit.Dp.Hairline, KiroColors.Outline, androidx.compose.foundation.shape.RoundedCornerShape(topEnd = 16.dp, bottomEnd = 16.dp)),
             ) {
@@ -771,16 +799,19 @@ private fun HomeRoot(
         // inside it, over the list. The "Heute" card is no longer drawn here (code, data and the morning brief are untouched).
         ChatScreen(
             contact, screen, draft, container.media, actions, Modifier.fillMaxSize(),
-            modelChip = screen.chipText(catalogState.catalog).text(), commands = slashState, queued = queued, scheduled = scheduledHere, focusRequest = focusRequest,
+            modelChip = screen.chipText(catalogState.catalog).text().let {
+                if (screen.modelWaiting) stringResource(R.string.model_mutation_waiting, it) else it
+            }, commands = slashState, queued = queued, scheduled = scheduledHere, focusRequest = focusRequest,
             findText = findText, findSession = findSession, onFindDone = { findText = null; findSession = null },
             showToolCalls = showToolCalls,
             showServerNotices = showServerNotices,
+            onOpenHistory = openHistory.takeIf { historySwipeEnabled },
             topBar = {
                 ContactBar(
                     selected = selected, busy = busy, onSelect = { selected = it },
                     serverLabel = servers.firstOrNull { it.id == session.serverId }?.label,
-                    onServerTap = if (servers.size > 1) ({ showServers = true }) else null,
-                    onChats = { scope.launch { drawer.open() } },
+                    onServerTap = { showServers = true },
+                    onChats = openHistory,
                     onNewChat = { hub.openSession(selected, null) },
                     onReload = { scope.launch { controller.reload() } },
                     onSettings = { showSettings = true },
@@ -966,13 +997,28 @@ private fun HomeRoot(
         )
     }
 
-    if (showModel) {
+    if (showModel && modelConfirmation == null) {
         ModelSheet(
-            contact = contact, catalogState = catalogState, selection = screen.shownSelection, pendingNote = screen.pending != null,
+            contact = contact, catalogState = catalogState, selection = screen.shownSelection, pendingNote = screen.modelWaiting,
             onPickModel = { o -> scope.launch { controller.pickModel(o) } },
             onPickEffort = { e -> scope.launch { controller.pickEffort(e) } },
             onRefresh = { scope.launch { controller.loadCatalog(force = true) } },
             onDismiss = { showModel = false },
+        )
+    }
+
+    if (modelConfirmation != null) {
+        val decline = { controller.declineModelPick(modelConfirmation) }
+        AlertDialog(
+            onDismissRequest = decline,
+            title = { Text(stringResource(R.string.model_mutation_confirm_title, modelConfirmation.option.name.text())) },
+            text = { Text(modelConfirmation.reason, Modifier.verticalScroll(rememberScrollState())) },
+            confirmButton = {
+                TextButton(onClick = { scope.launch { controller.confirmModelPick(modelConfirmation) } }) {
+                    Text(stringResource(R.string.model_mutation_confirm))
+                }
+            },
+            dismissButton = { TextButton(onClick = decline) { Text(stringResource(R.string.ui_cancel)) } },
         )
     }
 
@@ -1030,11 +1076,22 @@ private fun HomeRoot(
             if (connected) modelsCtl.load(settingsAgents.map { it.profile })
         }
         androidx.compose.runtime.LaunchedEffect(keysCtl, connected) { if (connected) keysCtl.load() }
+        val providerSignIn = session.providerSignIn
+        val oauth by providerSignIn.state.collectAsStateWithLifecycle()
+        LaunchedEffect(providerSignIn, oauth.outcome, connected) {
+            if (connected && oauth.outcome == OAuthOutcome.Approved) {
+                modelsCtl.load(settingsAgents.map { it.profile })
+                keysCtl.load()
+            }
+        }
         Box(Modifier.fillMaxSize().background(KiroColors.Ground)) {
         SettingsScreen(
             online = connected,
+            startAt = if (oauth.profile != null) SettingsDest.ProviderSignIn else SettingsDest.Main,
             models = ModelsPageUi(serverLabel, settingsAgents, modelsCtl, chatOffer = chatOffer, onChatOffer = { o -> hub.setChatOffer(o); chatOffer = o }),
             keys = KeysPageUi(serverLabel, settingsAgents, keysCtl),
+            providerSignIn = ProviderSignInUi(providerSignIn, serverLabel, settingsAgents, selected, writeUnlock.freshGate,
+                temporarilyLocked = { container.lock.locked.value }),
             voiceChoice = VoiceChoiceUi(settingsAgents, voiceCtl, SpeechLanguage.code(), stringResource(R.string.st_tts_sample)),
             serverUrl = session.baseUrl, username = container.settings.username, lockEnabled = lockOn,
             lockAvailable = remember { BiometricGate.available(context) }, version = BuildConfig.VERSION_NAME,

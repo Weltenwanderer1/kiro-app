@@ -209,7 +209,7 @@ class ActionFlowTest {
         waitFor("the notification") { posted().isNotEmpty() }
         val n = posted().single()
         assertEquals(app.kiro.push.PushChannels.ACTIONS, n.channelId)
-        assertEquals(Notification.VISIBILITY_PRIVATE, n.visibility)
+        assertEquals(Notification.VISIBILITY_SECRET, n.visibility)
         assertEquals("Kiro hat eine Aktion", title(n.publicVersion))
         assertNull(text(n.publicVersion))
         assertNull("nothing is started from the background", nextStarted())

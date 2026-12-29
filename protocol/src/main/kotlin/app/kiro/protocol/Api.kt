@@ -187,7 +187,7 @@ class GatewayApi(private val client: GatewayClient, private val appVersion: Stri
     }
 
     override suspend fun modelOptions(profile: String): ModelCatalog =
-        AdminModels.catalog(obj(Rpc.Method.MODEL_OPTIONS, Rpc.modelOptions(profile), 45_000))
+        AdminModels.catalog(obj(Rpc.Method.MODEL_OPTIONS, Rpc.modelOptions(profile), 45_000), includeAuthenticatedEmpty = true)
 
     override suspend fun serverProfiles(): List<ServerProfile> =
         ServerProfiles.parse(obj(Rpc.Method.PROFILES_LIST, Rpc.profilesList(), 20_000))
@@ -204,14 +204,18 @@ class GatewayApi(private val client: GatewayClient, private val appVersion: Stri
         // `compress` runs a summary model on the server: minutes, not seconds.
         val timeout = if (operation == "compress") 240_000L else 30_000L
         val r = obj(Rpc.Method.SESSION_MUTATE, Rpc.sessionMutate(profile, sessionId, requestId, revision, generation, operation, payload), timeout)
+        val pick = operation == "model" || operation == "reasoning"
         return MutateResult(
-            revision = r.long("revision") ?: revision,
-            executionGeneration = r.long("execution_generation") ?: generation,
-            operation = r.str("operation") ?: operation,
+            revision = r.long("revision") ?: if (pick) -1 else revision,
+            executionGeneration = r.long("execution_generation") ?: if (pick) -1 else generation,
+            operation = r.str("operation") ?: if (pick) "" else operation,
             model = r.str("model"),
             provider = r.str("provider"),
             effort = r.str("effort"),
             compress = if (operation == "compress") CompressResult.parse(r) else null,
+            sessionId = r.str("session_id") ?: if (pick) "" else null,
+            status = r.str("status"),
+            guard = ModelMutationGuard.parse(r),
         )
     }
 

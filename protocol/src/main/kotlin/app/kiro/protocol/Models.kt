@@ -51,6 +51,9 @@ data class PendingAdmission(
     val text: String,
     val inputId: String?,
     val controls: List<String>,
+    val automation: Boolean? = null,
+    val steering: Boolean = false,
+    val displayKind: String? = null,
 ) {
     companion object {
         fun parse(o: JsonObject) = PendingAdmission(
@@ -59,6 +62,9 @@ data class PendingAdmission(
             text = o.str("text") ?: "",
             inputId = o.str("input_id"),
             controls = o.strings("controls"),
+            automation = o.bool("automation"),
+            steering = o.bool("steering") == true,
+            displayKind = o.str("display_kind"),
         )
     }
 }
@@ -160,10 +166,13 @@ data class TranscriptRow(
     val displayKind: String?,
     /** The client's `submission_id` the server stored on a user row (`display_metadata.submission_id`): lets a send be matched to its row. */
     val submissionId: String? = null,
+    val presentation: String? = null,
+    val detachedNotice: Boolean = false,
 ) {
     companion object {
         fun parse(o: JsonObject): TranscriptRow {
             val content: JsonElement? = o["content"]
+            val metadata = o.obj("display_metadata")
             val text = o.str("text")
                 ?: (content as? JsonPrimitive)?.takeIf { it !is JsonNull }?.contentOrNull
                 ?: ""
@@ -177,7 +186,9 @@ data class TranscriptRow(
                 timestamp = o.double("timestamp"),
                 rowKind = o.str("row_kind") ?: "message",
                 displayKind = o.str("display_kind"),
-                submissionId = ((o["display_metadata"] as? JsonObject)?.str("submission_id") ?: o.str("submission_id"))?.takeIf { it.isNotBlank() },
+                submissionId = (metadata?.str("submission_id") ?: o.str("submission_id"))?.takeIf { it.isNotBlank() },
+                presentation = metadata?.str("presentation"),
+                detachedNotice = metadata?.str("completion_admission") != null,
             )
         }
     }
@@ -215,4 +226,7 @@ data class MutateResult(
     val effort: String?,
     /** `operation:"compress"` only: what happened (never null for that operation). */
     val compress: CompressResult? = null,
+    val sessionId: String? = null,
+    val status: String? = null,
+    val guard: ModelMutationGuard? = null,
 )

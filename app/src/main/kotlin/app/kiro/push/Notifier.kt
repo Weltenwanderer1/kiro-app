@@ -11,6 +11,7 @@ import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.net.Uri
 import android.os.Build
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
@@ -61,6 +62,10 @@ object PushChannels {
                 description = text
                 lockscreenVisibility = Notification.VISIBILITY_PRIVATE
                 setShowBadge(badge)
+                if (id == STATUS) {
+                    setSound(null, null)
+                    enableVibration(false)
+                }
             }
         nm.createNotificationChannels(
             listOf(
@@ -71,10 +76,11 @@ object PushChannels {
                 channel(REPLIES, Lang.s(R.string.push_channel_replies_name), NotificationManager.IMPORTANCE_HIGH, Lang.s(R.string.push_channel_replies_desc), true),
             ),
         )
+        LockScreenPreviews.protectPreviouslyPosted(context)
     }
 }
 
-/** Builds the notifications. Every one that can carry content hides it on the lock screen (private + a plain public version). */
+/** Builds protected notifications. Only actual content may opt in to lock-screen eligibility. */
 object NotificationFactory {
     /** The fixed lock-screen headline of a message from Kiro (resolved on use, so it follows the chosen language). */
     val PUBLIC_TEXT_KIRO: String get() = Lang.s(R.string.push_public_kiro)
@@ -103,12 +109,18 @@ object NotificationFactory {
             .setContentTitle(headline)
             .build()
 
+    // PRIVATE alone would show the original on phones set to show sensitive content.
     internal fun hideOnLockScreen(b: NotificationCompat.Builder, context: Context, channel: String, headline: String) =
-        b.setVisibility(NotificationCompat.VISIBILITY_PRIVATE).setPublicVersion(publicVersion(context, channel, headline))
+        b.setVisibility(NotificationCompat.VISIBILITY_SECRET).setPublicVersion(publicVersion(context, channel, headline))
 
     fun message(context: Context, item: InboxItem): Notification {
         val channel = channelFor(item.priority)
-        val tap = openApp(context, MainActivity.inboxIntent(context, item.id, item.server), codeFor(item.id.hashCode(), item.server))
+        // Android ignores Intent extras when comparing pending intents; even equal hashes must not replace another tap.
+        val intent = MainActivity.inboxIntent(context, item.id, item.server).setData(
+            Uri.Builder().scheme("kiro-notification").authority("inbox")
+                .appendPath(item.server.ifBlank { ServerIds.FIRST }).appendPath(item.id).build(),
+        )
+        val tap = openApp(context, intent, codeFor(item.id.hashCode(), item.server))
         return NotificationCompat.Builder(context, channel)
             .setSmallIcon(R.drawable.ic_stat_kiro)
             .setContentTitle(item.title.ifBlank { "Kiro" })
@@ -119,7 +131,10 @@ object NotificationFactory {
             .setContentIntent(tap)
             .setWhen(if (item.time > 0) item.time * 1000 else System.currentTimeMillis())
             .also { ServerNotifications.mark(it, item.server) }
-            .also { hideOnLockScreen(it, context, channel, PUBLIC_TEXT_KIRO) }
+            .also {
+                if (item.status == null) LockScreenPreviews.applyToContent(context, it, channel)
+                else hideOnLockScreen(it, context, channel, PUBLIC_TEXT_KIRO)
+            }
             .build()
     }
 
@@ -146,7 +161,6 @@ object NotificationFactory {
             .setOngoing(true)
             .setOnlyAlertOnce(true)
             .setShowWhen(false)
-            .setSilent(true)
             .setPriority(NotificationCompat.PRIORITY_MIN)
             .setCategory(NotificationCompat.CATEGORY_SERVICE)
             .setVisibility(NotificationCompat.VISIBILITY_SECRET)
@@ -225,13 +239,18 @@ internal class NotificationPoster(private val context: Context) {
         Build.VERSION.SDK_INT < 33 || ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
 
     @SuppressLint("MissingPermission")
-    fun post(id: Int, n: Notification) {
+    fun post(id: Int, n: Notification, tag: String? = null) {
         if (!allowed()) return
         try {
-            manager.notify(id, n)
+            manager.notify(tag, id, n)
         } catch (e: Exception) {
             // A notification that cannot be shown is not worth a crash.
         }
+    }
+
+    /** Content that may be readable on the lock screen only goes out through here, so a revocation knows about it. */
+    fun postContent(id: Int, tag: String? = null, build: () -> Notification) {
+        if (allowed()) LockScreenPreviews.handOver(context, tag, id, build) { post(id, it, tag) }
     }
 
     fun cancel(id: Int) {
@@ -250,7 +269,9 @@ internal class NotificationPoster(private val context: Context) {
 class AndroidNotifier(private val context: Context, private val car: CarConversation = CarConversation(context)) : PushNotifier {
     private val poster = NotificationPoster(context)
 
-    override fun message(item: InboxItem) = poster.post(item.id.hashCode(), NotificationFactory.message(context, item))
+    override fun message(item: InboxItem) = poster.postContent(
+        item.id.hashCode(), "message:${item.server.ifBlank { ServerIds.FIRST }}:${item.id}",
+    ) { NotificationFactory.message(context, item) }
 
     override fun scheduledSentFor(server: String, profile: String, dueAtMs: Long, sentAtMs: Long, late: Boolean) =
         poster.post(NotificationFactory.scheduledNotificationId("$server:$profile:$dueAtMs"), NotificationFactory.scheduledSent(context, profile, dueAtMs, sentAtMs, late, server))

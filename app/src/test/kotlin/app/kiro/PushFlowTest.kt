@@ -182,7 +182,7 @@ class PushFlowTest {
         val n = posted().single()
         assertEquals("Kiro", title(n))
         assertEquals("Alles erledigt. Zweite Zeile.", text(n))
-        assertEquals(Notification.VISIBILITY_PRIVATE, n.visibility)
+        assertEquals(Notification.VISIBILITY_SECRET, n.visibility)
         assertEquals("Neue Nachricht", title(n.publicVersion))
         assertNull(text(n.publicVersion))
         assertEquals("opens exactly that chat", "default", shadowOf(n.contentIntent).savedIntent.getStringExtra(MainActivity.EXTRA_PROFILE))
@@ -221,7 +221,7 @@ class PushFlowTest {
         repeat(5) { Thread.sleep(50); compose.waitForIdle() }
         val n = posted().single()
         assertEquals("Kiro braucht dich", title(n))
-        assertEquals(Notification.VISIBILITY_PRIVATE, n.visibility)
+        assertEquals(Notification.VISIBILITY_SECRET, n.visibility)
         assertNull(text(n.publicVersion))
         assertEquals(PushChannelsIds.IMPORTANT, n.channelId)
     }
@@ -344,11 +344,12 @@ class PushFlowTest {
         })
         assertTrue(container.settings.pushEnabled)
 
-        // switch off: the setting changes, the port field disappears
-        compose.onAllNodes(androidx.compose.ui.test.isToggleable())[0].performClick()
+        // Target the labelled push switch, not the separate lock-screen privacy switch.
+        val pushSwitch = compose.onNode(androidx.compose.ui.test.isToggleable() and androidx.compose.ui.test.hasText("Push-Nachrichten"))
+        pushSwitch.performClick()
         waitFor("push off") { !container.settings.pushEnabled }
         waitFor("port field gone") { !shown("Port des Push-Servers") }
-        compose.onAllNodes(androidx.compose.ui.test.isToggleable())[0].performClick()
+        pushSwitch.performClick()
         waitFor("push on") { container.settings.pushEnabled }
         waitFor("port field back") { shown("Port des Push-Servers") }
         assertTrue(crashes.isEmpty())

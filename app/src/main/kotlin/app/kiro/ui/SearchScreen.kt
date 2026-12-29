@@ -134,6 +134,8 @@ private fun Hint(text: String) {
 
 @Composable
 private fun HitRow(h: SearchHit, tokens: List<String>, onClick: () -> Unit) {
+    // byProfile falls back to the default agent. Only exact matches may display real artwork.
+    val contact = h.profile?.let { profile -> Contacts.all.firstOrNull { it.profile == profile } }
     val who = when (h.kind) {
         HitKind.INBOX -> stringResource(R.string.search_hit_inbox)
         else -> h.profile?.let { Contacts.byProfile(it).name } ?: ""
@@ -145,6 +147,8 @@ private fun HitRow(h: SearchHit, tokens: List<String>, onClick: () -> Unit) {
             Box(Modifier.size(40.dp).background(KiroColors.SurfaceHigh, androidx.compose.foundation.shape.CircleShape), contentAlignment = Alignment.Center) {
                 Icon(Icons.Default.Notifications, contentDescription = null, tint = KiroColors.Accent, modifier = Modifier.size(20.dp))
             }
+        } else if (contact != null) {
+            AgentAvatar(contact)
         } else {
             Avatar(Contacts.byProfile(h.profile).initial, whoColor)
         }

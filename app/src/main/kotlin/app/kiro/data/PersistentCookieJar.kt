@@ -16,6 +16,7 @@ import app.kiro.protocol.GatewayJson
 import okhttp3.Cookie
 import okhttp3.CookieJar
 import okhttp3.HttpUrl
+import java.io.IOException
 
 /**
  * The dashboard session lives in cookies (`hermes_session_at` 12 h, `hermes_session_rt` 30 d; the gateway renews
@@ -25,6 +26,7 @@ import okhttp3.HttpUrl
 class PersistentCookieJar(private val prefs: SharedPreferences, private val box: SecureBox) : CookieJar {
     private val lock = Any()
     private var cookies: MutableList<Cookie> = load()
+    private var loginEpoch = 0L
 
     override fun saveFromResponse(url: HttpUrl, cookies: List<Cookie>) {
         synchronized(lock) {
@@ -43,8 +45,26 @@ class PersistentCookieJar(private val prefs: SharedPreferences, private val box:
     fun hasSession(): Boolean = synchronized(lock) { cookies.any { it.name.startsWith("hermes_session_") && it.expiresAt > System.currentTimeMillis() } }
 
     fun clear() = synchronized(lock) {
+        loginEpoch++
         cookies.clear()
         prefs.edit().remove(KEY).apply()
+    }
+
+    /** A sensitive dashboard flow can drain on the original login, never on a later login that reuses this server slot. */
+    fun forCurrentLogin(): CookieJar {
+        val epoch = synchronized(lock) { loginEpoch }
+        return object : CookieJar {
+            override fun loadForRequest(url: HttpUrl): List<Cookie> = synchronized(lock) {
+                if (epoch != loginEpoch) throw IOException("Dashboard login changed")
+                this@PersistentCookieJar.loadForRequest(url).also { scoped ->
+                    if (scoped.none { it.name.startsWith("hermes_session_") }) throw IOException("Dashboard login required")
+                }
+            }
+
+            override fun saveFromResponse(url: HttpUrl, cookies: List<Cookie>) = synchronized(lock) {
+                if (epoch == loginEpoch) this@PersistentCookieJar.saveFromResponse(url, cookies)
+            }
+        }
     }
 
     /**

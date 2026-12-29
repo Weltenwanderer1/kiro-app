@@ -33,7 +33,7 @@ import app.kiro.ui.UpdateUi
 
 /** The pages of the settings. [key] is what survives rotation; unknown keys open the main page. */
 enum class SettingsDest(val key: String) {
-    Main("main"), Models("models"), Keys("keys"), Agents("agents"),
+    Main("main"), Models("models"), Keys("keys"), ProviderSignIn("provider-sign-in"), Agents("agents"),
     Chat("chat"), Scheduled("scheduled"),
     Voice("voice"), Wake("wake"),
     Notifications("notifications"), Actions("actions"),
@@ -75,6 +75,7 @@ fun SettingsScreen(
     models: ModelsPageUi? = null,
     keys: KeysPageUi? = null,
     startAt: SettingsDest = SettingsDest.Main,
+    providerSignIn: ProviderSignInUi? = null,
 ) {
     var destKey by rememberSaveable { mutableStateOf(startAt.key) }
     val dest = SettingsDest.of(destKey)
@@ -96,6 +97,8 @@ fun SettingsScreen(
             SettingsGroupLabel(stringResource(R.string.st_group_hermes))
             if (models != null) SettingsNavRow(stringResource(R.string.st_models_title), if (online) modelsSummary else offline, { go(SettingsDest.Models) }, enabled = online)
             if (keys != null) SettingsNavRow(stringResource(R.string.st_keys_title), if (online) keysSummary else offline, { go(SettingsDest.Keys) }, enabled = online)
+            if (providerSignIn != null) SettingsNavRow(stringResource(R.string.oauth_title), if (online) stringResource(R.string.oauth_summary) else offline,
+                { go(SettingsDest.ProviderSignIn) }, enabled = online)
             if (agents != null) SettingsNavRow(stringResource(R.string.settings_agents_title), if (online) agents.assistantName.ifBlank { stringResource(R.string.st_agents_summary) } else offline, { go(SettingsDest.Agents) }, enabled = online)
 
             SettingsGroupLabel(stringResource(R.string.st_group_chat))
@@ -120,6 +123,11 @@ fun SettingsScreen(
         }
         SettingsDest.Models -> SettingsPage(stringResource(R.string.st_models_title), back) { if (models != null) ModelsPageContent(models) }
         SettingsDest.Keys -> SettingsPage(stringResource(R.string.st_keys_title), back) { if (keys != null) KeysPageContent(keys) }
+        SettingsDest.ProviderSignIn -> SettingsPage(stringResource(R.string.oauth_title), back) {
+            if (providerSignIn != null) androidx.compose.runtime.key(providerSignIn.controller) {
+                ProviderSignInContent(providerSignIn, online)
+            }
+        }
         SettingsDest.Agents -> SettingsPage(stringResource(R.string.settings_agents_title), back) { if (agents != null) AgentSettings(agents) }
         SettingsDest.Chat -> SettingsPage(stringResource(R.string.st_chat_title), back) { if (chat != null) ChatDisplaySettings(chat) }
         SettingsDest.Scheduled -> SettingsPage(stringResource(R.string.home_menu_scheduled), back) { if (scheduled != null) ScheduledSettings(scheduled) }

@@ -17,16 +17,15 @@ data class ModelSelection(
 }
 
 /**
- * Text of the chip in the chat header: confirmed values with unconfirmed picks laid over them ("…" marks those);
- * a new chat that knows nothing yet shows the profile default from [catalog].
+ * The chip shows a session's confirmed choice. A draft can preview a choice (marked with "…") before any session exists.
  */
 fun ChatScreenState.chipText(catalog: ModelCatalog?): UiText {
     val sel = shownSelection
-    val default = catalog?.default
+    val default = catalog?.default.takeIf { sessionId == null }
     val filled = if (sel.model == null && default != null) sel.copy(model = default.id, provider = default.provider) else sel
     val label = filled.chipLabel()
     val base = if ((label as UiText.Joined).parts.isEmpty()) msg(MsgId.MODEL_CHIP_EMPTY) else label
-    return if (pending != null) UiText.Joined(listOf(base, verbatim("…")), " ") else base
+    return if (sessionId == null && pending != null) UiText.Joined(listOf(base, verbatim("…")), " ") else base
 }
 
 /** Friendly names for the handful of models the owner actually uses; unknown ids show as themselves. */
@@ -86,7 +85,7 @@ data class ModelOption(val provider: String, val id: String) {
     val name: UiText get() = ModelNames.displayName(id)
 }
 
-/** One provider block of the sheet: the main list first, everything else under "Weitere". */
+/** One provider's models, with familiar models ordered before the rest. */
 data class ProviderGroup(
     val slug: String,
     val title: UiText,
@@ -97,7 +96,7 @@ data class ProviderGroup(
 )
 
 /**
- * The model catalogue of one profile, already filtered to the providers the owner pays for.
+ * The model catalogue of one profile. A chat's saved offer can give a filtered view of these groups.
  * [defaultModel]/[defaultProvider] are the profile's standard (what a new chat starts with).
  */
 data class ModelCatalog(
@@ -131,15 +130,16 @@ data class ModelCatalog(
             "mistral" to msg(MsgId.PROVIDER_MISTRAL),
         )
 
-        fun parse(o: JsonObject, allowed: Map<String, UiText> = ALLOWED_PROVIDERS): ModelCatalog {
+        fun parse(o: JsonObject, allowed: Map<String, UiText> = ALLOWED_PROVIDERS, includeAuthenticatedEmpty: Boolean = false): ModelCatalog {
             val groups = mutableListOf<ProviderGroup>()
             for (p in o.arr("providers").orEmpty()) {
                 val po = p as? JsonObject ?: continue
                 val slug = po.str("slug") ?: continue
                 val title = allowed[slug] ?: continue
-                if (po.bool("authenticated") == false) continue
+                val authenticated = po.bool("authenticated")
+                if (authenticated == false) continue
                 val ids = po.strings("models").filter { it.isNotBlank() }.distinct()
-                if (ids.isEmpty()) continue
+                if (ids.isEmpty() && !(includeAuthenticatedEmpty && authenticated == true)) continue
                 val (featured, rest) = ids.partition { ModelNames.isFeatured(it) }
                 groups += ProviderGroup(
                     slug = slug,

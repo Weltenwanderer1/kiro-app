@@ -18,17 +18,19 @@ class WriteUnlock(
 ) {
     private var unlocked = false
 
-    val gate = WriteGate {
-        if (unlocked || !lockEnabled() || !canAsk()) {
-            true
-        } else {
-            suspendCancellableCoroutine { cont ->
-                BiometricGate.prompt(
-                    activity,
-                    onSuccess = { unlocked = true; if (cont.isActive) cont.resume(true) },
-                    onFail = { if (cont.isActive) cont.resume(false) },
-                )
-            }
+    val gate = WriteGate { allow(fresh = false) }
+    /** Provider sign-in asks on each write, even on return from the browser. Fail closed if the prompt is unavailable. */
+    val freshGate = WriteGate { allow(fresh = true) }
+
+    private suspend fun allow(fresh: Boolean): Boolean {
+        if (!lockEnabled() || (!fresh && unlocked)) return true
+        if (!canAsk()) return !fresh
+        return suspendCancellableCoroutine { cont ->
+            BiometricGate.prompt(
+                activity,
+                onSuccess = { if (cont.isActive) { if (!fresh) unlocked = true; cont.resume(true) } },
+                onFail = { if (cont.isActive) cont.resume(false) },
+            )
         }
     }
 }

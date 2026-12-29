@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="model_mutation_waiting">%1$s · Waiting for switch</string>
+    <string name="model_mutation_confirm_title">Switch to %1$s?</string>
+    <string name="model_mutation_confirm">Switch model</string>
+</resources>

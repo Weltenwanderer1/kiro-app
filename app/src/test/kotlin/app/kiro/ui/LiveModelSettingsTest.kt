@@ -102,7 +102,12 @@ class LiveModelSettingsTest {
         rule.onNodeWithText("Modell für Live-Gespräche").performClick()
         // the same list as the model sheet: Claude-Abo and Mistral-API with the friendly names, the server default on top
         rule.onNodeWithText("Standard des Servers").assertIsDisplayed()
+        rule.onNodeWithText("Claude Opus 5.5").assertDoesNotExist()
+        rule.onNodeWithText("Claude-Abo").performClick()
         rule.onNodeWithText("Claude Opus 5.5").assertIsDisplayed()
+        rule.onNodeWithText("Claude-Abo").performClick()
+        rule.onNodeWithText("Claude Opus 5.5").assertDoesNotExist()
+        rule.onNodeWithText("Mistral-API").performClick()
         rule.onNodeWithText("Mistral Large 4").assertIsDisplayed()
         rule.onNodeWithText("Gilt für jedes neue Live-Gespräch, nicht für deine anderen Gespräche.").assertIsDisplayed()
         rule.onNodeWithText("Mistral Large 4").performClick()

@@ -18,7 +18,7 @@ import app.kiro.i18n.Lang
 import app.kiro.push.PushChannels
 import app.kiro.push.ServerNotifications
 
-/** "Kiro hat eine Aktion": what the lock screen shows (nothing but this line) and what the buttons do. */
+/** "Kiro hat eine Aktion": a protected phone-action prompt and its buttons. */
 object ActionNotificationFactory {
     /** What the lock screen shows, and the notification title; resolved in the active language when asked. */
     val PUBLIC_TEXT: String get() = Lang.s(R.string.act_notif_public)
@@ -55,7 +55,7 @@ object ActionNotificationFactory {
             .setPriority(NotificationCompat.PRIORITY_HIGH)
             .setAutoCancel(true)
             .setContentIntent(tap)
-            .setVisibility(NotificationCompat.VISIBILITY_PRIVATE)
+            .setVisibility(NotificationCompat.VISIBILITY_SECRET)
             .setPublicVersion(publicVersion)
             .addAction(run)
             .also { ServerNotifications.mark(it, server, action = true) }

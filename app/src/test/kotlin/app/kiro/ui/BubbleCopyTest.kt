@@ -3,6 +3,7 @@ package app.kiro.ui
 import android.content.ClipboardManager
 import android.content.Context
 import androidx.compose.foundation.layout.Column
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.platform.UriHandler
@@ -25,8 +26,12 @@ import androidx.compose.ui.test.assertHeightIsAtLeast
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.test.core.app.ApplicationProvider
+import app.kiro.Contacts
+import app.kiro.Draft
 import app.kiro.media.MediaCache
 import app.kiro.protocol.ChatItem
+import app.kiro.protocol.ChatScreenState
+import app.kiro.protocol.ChatState
 import app.kiro.protocol.QueuedMessage
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -100,6 +105,30 @@ class BubbleCopyTest {
         assertNotNull(copied)
         assertTrue("a part, not the whole answer: $copied", copied!!.isNotEmpty() && copied.length < "Hallo Anna, das Wetter ist sonnig.".length)
         assertTrue("Hallo Anna, das Wetter ist sonnig.".contains(copied.trim()))
+    }
+
+    @Test fun aLongPressAndDragOnAnAnswerNearTheLeftCannotOpenHistory() {
+        var history = 0
+        val answer = "There are several words here to drag a selection across."
+        show {
+            ChatScreen(
+                Contacts.all.first(), ChatScreenState(chat = ChatState(items = listOf(ChatItem.Assistant("a", answer, streaming = false)))),
+                Draft(), MediaCache(ctx) { null }, ChatActions({}, {}, {}, {}, {}, {}, {}, {}, { _, _ -> }, {}, {}, {}, {}),
+                onOpenHistory = { history++ },
+            )
+        }
+        val offset = compose.density.density
+        compose.onNodeWithText(answer).performTouchInput {
+            val at = Offset(26 * offset, centerY) // 42 dp from the left of the chat body, over the answer's text
+            down(at)
+            advanceEventTime(750)
+            moveTo(at + Offset(122 * offset, 0f))
+            up()
+        }
+        assertEquals(0, history)
+        assertTrue("text selection is still offered", selectionShown())
+        copyShortcut()
+        assertTrue("a part of the answer was selected", clip()?.let { it.isNotBlank() && it.length < answer.length } == true)
     }
 
     @Test fun theUsersOwnBubbleIsSelectableToo() {

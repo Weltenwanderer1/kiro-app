@@ -47,10 +47,16 @@ object Rpc {
         const val SLASH_EXEC = "slash.exec"
         const val COMMAND_DISPATCH = "command.dispatch"
         const val PROFILES_LIST = "profiles.list"
+        const val PROFILES_GET_ASSET = "profiles.get_asset"
     }
 
     /** `profiles.list` without the per-profile session previews: names and descriptions only (read-only, cheap). */
     fun profilesList(): JsonObject = buildJsonObject { put("include_sessions", false) }
+
+    fun profileAvatar(name: String): JsonObject = buildJsonObject {
+        put("name", name)
+        put("asset", "avatar")
+    }
 
     fun capabilities(): JsonObject = buildJsonObject { put("server_requests", true) }
 
@@ -256,9 +262,10 @@ object Rpc {
         put("payload", payload)
     }
 
-    fun modelPayload(model: String, provider: String): JsonObject = buildJsonObject {
+    fun modelPayload(model: String, provider: String, confirm: String? = null): JsonObject = buildJsonObject {
         put("model", model)
         put("provider", provider)
+        if (confirm != null) put("confirm", confirm)
     }
 
     fun effortPayload(effort: String): JsonObject = buildJsonObject { put("effort", effort) }

@@ -130,9 +130,9 @@ class ScheduleDeliveryTest {
     }
 
     /** What the alarm's receiver does: tick, from the main thread, wait for the answer. */
-    private fun tick(c: AppContainer, waitMs: Long): Boolean {
+    private fun tick(c: AppContainer, waitMs: Long, deliver: Boolean = true): Boolean {
         var out: Boolean? = null
-        c.scope.launch { out = c.scheduleTick(waitMs) }
+        c.scope.launch { out = c.scheduleTick(waitMs, deliver) }
         waitFor("tick finished", 40_000) { out != null }
         return out!!
     }
@@ -227,9 +227,11 @@ class ScheduleDeliveryTest {
         val id = planned(c, "Wird abgelehnt 9999")
         // The sign-in check runs in the background: while it is open the delivery answers "try again" at once, which is not what is tested.
         waitFor("sign-in decided") { c.auth.value !is app.kiro.AuthState.Checking }
+        // A delivery worker can finish on an empty outbox. Move and verify the due item before starting it.
+        assertTrue("due messages moved", tick(c, waitMs = 0, deliver = false))
+        assertEquals(listOf(id), c.outbox.items.value.map { it.id })
         var done: Boolean? = null
         c.scope.launch { done = c.deliverScheduled(waitMs = 20_000) }
-        c.scope.launch { c.scheduleTick(waitMs = 0, deliver = false) } // the moving part has to happen first
         waitFor("delivery finished", 40_000) { done != null }
         val m = c.outbox.items.value.single()
         assertEquals(id, m.id)

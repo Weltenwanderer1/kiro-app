@@ -1,5 +1,11 @@
 package app.kiro.push
 
+import app.kiro.protocol.ChatReducer
+import app.kiro.protocol.ChatScreenState
+import app.kiro.protocol.ChatState
+import app.kiro.protocol.GatewayJson
+import app.kiro.protocol.IncomingFrame
+import kotlinx.serialization.json.JsonObject
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -38,6 +44,57 @@ class TurnTrackerTest {
         t.update(listOf(idle(reply = "Antwort")))
         assertTrue(done.isEmpty())
         assertFalse(t.holding.value)
+    }
+
+    @Test fun `a producer result stays quiet while its actual question still asks for attention`() {
+        val t = tracker()
+        t.update(listOf(busy().copy(noticeTurn = true)))
+        t.setForeground(false)
+        t.update(listOf(busy(prompts = setOf("question")).copy(noticeTurn = true)))
+        t.update(listOf(idle(reply = "Internal result").copy(noticeTurn = true)))
+        assertEquals(listOf("default"), needs)
+        assertTrue(done.isEmpty())
+        assertFalse(t.holding.value)
+    }
+
+    @Test fun `a notice does not steal the watched user reply`() {
+        val t = tracker()
+        t.setForeground(false)
+        t.watch("default")
+        t.update(listOf(busy().copy(noticeTurn = true)))
+        t.update(listOf(idle(reply = "Internal result").copy(noticeTurn = true)))
+        assertTrue(done.isEmpty())
+        assertTrue(t.holding.value)
+        t.update(listOf(busy()))
+        t.update(listOf(idle(reply = "Actual reply")))
+        assertEquals(listOf("default" to "Actual reply"), done)
+        assertFalse(t.holding.value)
+    }
+
+    @Test fun `gateway cards cannot become done notifications through the chat state adapter`() {
+        val t = tracker()
+        var seq = 0L
+        var chat = ChatState()
+        fun feed(type: String, payload: String) {
+            chat = ChatReducer.reduce(chat, IncomingFrame.Event(type, "local-1", GatewayJson.parseToJsonElement(payload) as JsonObject,
+                ++seq, executionGeneration = 1, admissionId = null, replayEpoch = null))
+            t.update(listOf(ChatScreenState(sessionId = "local-1", chat = chat).toTurnSnapshot("default")))
+        }
+        feed("message.start", """{"display_kind":"internal_notification","display_text":"Background work finished"}""")
+        t.setForeground(false)
+        feed("approval.request", """{"prompt_id":"approval-1","kind":"approval","command":"edit report"}""")
+        feed("message.complete", """{"status":"complete","text":"Internal response"}""")
+        feed("session.info", """{"running":false}""")
+        assertEquals(listOf("default"), needs)
+        assertTrue(done.isEmpty())
+        assertFalse(t.holding.value)
+
+        t.watch("default") // a reply sent from Android Auto while in the background
+        feed("message.start", """{"user_text":"How did it go?"}""")
+        feed("message.complete", """{"status":"complete","text":"Actual response"}""")
+        feed("session.info", """{"running":false}""")
+        assertEquals(listOf("default" to "Actual response"), done)
+        assertEquals("local-1", dones.single().sessionId)
     }
 
     @Test fun `going to the background without a running turn does not hold anything`() {

@@ -5,7 +5,6 @@ import android.net.ConnectivityManager
 import android.net.NetworkCapabilities
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
-import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
@@ -38,13 +37,12 @@ import org.robolectric.shadows.ShadowNetworkCapabilities
 import java.util.Collections
 
 /**
- * 0.13.1: the top bar's "Hermes update available" icon against a scripted gateway (shapes as in [HermesUpdateFlowTest]). The icon
- * follows the server's non-forced update check, starts the very `/update` flow (question first, nothing POSTed before it), and goes
- * away once the check after the run says Hermes is current. The POST exists only here, against the mock.
+ * The top bar's labelled update action follows the server's passive check and starts the same `/update` flow: nothing is
+ * POSTed until the user confirms. It goes away when Hermes is current. All requests go to the scripted gateway.
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34], qualifiers = "de-w411dp-h891dp-xxhdpi")
-class HermesUpdateIconFlowTest {
+class HermesUpdateHintFlowTest {
     private val server = MockWebServer()
     private val crashes = Collections.synchronizedList(mutableListOf<Throwable>())
     private val rpc = Collections.synchronizedList(mutableListOf<String>())
@@ -208,50 +206,50 @@ class HermesUpdateIconFlowTest {
 
     private fun send() = compose.onNodeWithContentDescription("Senden").performClick()
 
-    private val ICON = "Hermes-Update verfügbar"
-    private fun iconShown() = compose.onAllNodesWithContentDescription(ICON).fetchSemanticsNodes().isNotEmpty()
+    private val updateLabel = "Hermes-Update verfügbar"
+    private fun updateActionShown() = shown(updateLabel)
     private fun checks() = synchronized(http) { http.count { it == "GET /api/hermes/update/check" } }
 
     @Test
-    fun theIconStartsTheUpdateFlowAndGoesAwayAfterTheRun() {
+    fun theLabelledActionStartsTheUpdateFlowAndGoesAwayAfterTheRun() {
         signInAndConnect()
-        waitFor("the update icon") { iconShown() }
+        waitFor("the update action") { updateActionShown() }
         assertTrue("only the non-forced check", synchronized(checkQueries) { checkQueries.all { it == null || "force" !in it } })
         assertEquals("asked once although it connected and came to the foreground", 1, checks())
 
-        // 1. a tap asks first, like /update; "Abbrechen" starts nothing and the icon is back
-        compose.onNodeWithContentDescription(ICON).performClick()
+        // A tap asks first, like /update; Cancel starts nothing and the action is back.
+        compose.onNodeWithText(updateLabel).performClick()
         waitFor("dialog") { shown("Hermes aktualisieren?") }
         assertTrue(shown("Gerade aktiv: 2"))
-        assertFalse("no second start while the question is open", iconShown())
+        assertFalse("no second start while the question is open", updateActionShown())
         compose.onNodeWithText("Abbrechen").performClick()
-        waitFor("dialog gone") { !shown("Hermes aktualisieren?") && iconShown() }
+        waitFor("dialog gone") { !shown("Hermes aktualisieren?") && updateActionShown() }
         assertTrue(synchronized(http) { http.none { it == "POST /api/hermes/update" } })
 
-        // 2. again and "Aktualisieren": one POST, the run is followed, then the check after it says current: no icon
-        compose.onNodeWithContentDescription(ICON).performClick()
+        // Confirm: one POST, then a later check says current and the action goes away.
+        compose.onNodeWithText(updateLabel).performClick()
         waitFor("dialog again") { shown("Hermes aktualisieren?") }
         compose.onNodeWithText("Aktualisieren").performClick()
         waitFor("result line", 40_000) { shown("Hermes aktualisiert: v0.23.6 → v1.0.0.") }
-        waitFor("the check after the run") { checks() >= 2 && !iconShown() }
+        waitFor("the check after the run") { checks() >= 2 && !updateActionShown() }
         assertEquals(1, synchronized(http) { http.count { it == "POST /api/hermes/update" } })
         assertTrue("nothing went to the model", calls("prompt.submit").isEmpty() && calls("slash.exec").isEmpty())
         assertEquals(emptyList<Throwable>(), crashes.toList())
     }
 
     @Test
-    fun aServerWithoutTheRouteNeverShowsTheIconAndSaysNothing() {
+    fun aServerWithoutTheRouteNeverShowsTheActionAndSaysNothing() {
         checkAnswer = "404"
         signInAndConnect()
         waitFor("the check") { checks() >= 1 }
         settle()
-        assertFalse(iconShown())
+        assertFalse(updateActionShown())
         assertFalse("silent: no line in the chat", shown("/update", sub = true))
         // Remembered for this server: coming back to the foreground does not ask again.
         compose.runOnUiThread { (compose.activity.application as KiroApplication).container.onForeground() }
         settle()
         assertEquals(1, checks())
-        assertFalse(iconShown())
+        assertFalse(updateActionShown())
         assertEquals(emptyList<Throwable>(), crashes.toList())
     }
 }

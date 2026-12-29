@@ -115,6 +115,20 @@ class CarNotificationTest {
         assertEquals("local-2", shadowOf(replyAction(newer).actionIntent).savedIntent.getStringExtra(CarNotifications.EXTRA_SESSION))
     }
 
+    @Test fun `an action kept from an older conversation still names that conversation after newer ones were posted`() {
+        fun of(server: String, session: String) = CarNotifications.conversation(app, "default", session, listOf(agent("x")), true, server)
+        for (action in listOf(::replyAction, ::readAction)) {
+            val kept = action(of("1", "local-a")).actionIntent
+            val others = listOf(action(of("1", "local-b")).actionIntent, action(of("2", "local-a")).actionIntent)
+            others.forEach { org.junit.Assert.assertNotEquals(kept, it) }
+            val target = shadowOf(kept).savedIntent
+            assertEquals("local-a", target.getStringExtra(CarNotifications.EXTRA_SESSION))
+            assertEquals("1", target.getStringExtra(CarNotifications.EXTRA_SERVER))
+            assertEquals("local-b", shadowOf(others[0]).savedIntent.getStringExtra(CarNotifications.EXTRA_SESSION))
+            assertEquals("2", shadowOf(others[1]).savedIntent.getStringExtra(CarNotifications.EXTRA_SERVER))
+        }
+    }
+
     // ---- mark as read ----
 
     @Test fun `mark as read is an invisible action without a screen`() {
@@ -142,7 +156,7 @@ class CarNotificationTest {
 
     @Test fun `the lock screen shows no content`() {
         val n = build(profile = "willie", lines = listOf(agent("Geheimer Inhalt")))
-        assertEquals(Notification.VISIBILITY_PRIVATE, n.visibility)
+        assertEquals(Notification.VISIBILITY_SECRET, n.visibility)
         val pub = n.publicVersion
         assertNotNull(pub)
         assertEquals("Neue Nachricht", pub.extras.getCharSequence(Notification.EXTRA_TITLE).toString())

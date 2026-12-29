@@ -1,6 +1,8 @@
 package app.kiro.protocol
 
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.test.TestScope
@@ -171,14 +173,14 @@ class ModelPickTest {
         // Confirmed by the gateway.
         val live = ChatScreenState(chat = ChatState(selection = ModelSelection("claude-opus-5-5[1m]", claude, "medium")))
         assertEquals("Opus 5.5 · mittel", (live.chipText(c)).de())
-        // A held pick is laid over it and marked.
-        val held = live.copy(pending = ModelSelection("mistral-large-4", "mistral", null))
-        assertEquals("Mistral Large 4 · mittel …", (held.chipText(c)).de())
+        // A held pick isn't the model of an existing conversation yet.
+        val held = live.copy(sessionId = "local-1", pending = ModelSelection("mistral-large-4", "mistral", null))
+        assertEquals("Opus 5.5 · mittel", held.chipText(c).de())
     }
 
     // ---- controller: picks, fences, retry, queueing -------------------------------------------------------------------
 
-    private data class Call(val operation: String, val payload: JsonObject, val revision: Long, val generation: Long, val requestId: String)
+    private data class Call(val operation: String, val payload: JsonObject, val revision: Long, val generation: Long, val requestId: String, val sessionId: String)
 
     private class PickBackend : ChatBackend {
         val log = mutableListOf<String>()
@@ -192,6 +194,7 @@ class ModelPickTest {
         val script = ArrayDeque<Any>()
         var catalogCalls = 0
         var catalogFail: Exception? = null
+        var catalogGate: CompletableDeferred<ModelCatalog>? = null
         var catalog = ModelCatalog("claude-sonnet-5-5[1m]", "claude-subscription-directsdk-experimental", emptyList())
 
         override suspend fun createSession(profile: String): SessionSnapshot { log += "create"; return snapshot }
@@ -213,17 +216,18 @@ class ModelPickTest {
         override suspend fun modelOptions(profile: String): ModelCatalog {
             catalogCalls++
             catalogFail?.let { throw it }
-            return catalog
+            return catalogGate?.await() ?: catalog
         }
 
         override suspend fun mutate(
             profile: String, sessionId: String, operation: String, payload: JsonObject, revision: Long, generation: Long, requestId: String,
         ): MutateResult {
             log += "mutate:$operation"
-            calls += Call(operation, payload, revision, generation, requestId)
+            calls += Call(operation, payload, revision, generation, requestId, sessionId)
             when (val next = script.removeFirstOrNull()) {
                 is Exception -> throw next
                 is MutateResult -> return next
+                is CompletableDeferred<*> -> return next.await() as MutateResult
                 else -> Unit
             }
             return MutateResult(
@@ -337,7 +341,7 @@ class ModelPickTest {
         assertTrue("nothing is sent while the answer streams", r.backend.calls.isEmpty())
         val held = r.controller.state.value
         assertEquals(ModelSelection("deepseek-v4-1-flash-1017", "mistral", "medium"), held.pending)
-        assertEquals("DeepSeek V4.1 Flash · mittel", (held.shownSelection.chipLabel()).de())
+        assertEquals("Sonnet 5.5 · hoch", held.shownSelection.chipLabel().de())
         assertEquals("claude-sonnet-5-5[1m]", held.chat.selection.model) // confirmed values unchanged
 
         r.events.emit(ev("session.info", """{"running":false,"revision":2}""", 3, gen = 2))
@@ -370,6 +374,246 @@ class ModelPickTest {
         runCurrent()
         assertEquals(2, r.backend.calls.size)
         assertNull(r.controller.state.value.pending)
+    }
+
+    @Test
+    fun busyRetriesWhenOnlyTheSettlementWasSeen() = runTest {
+        val r = Rig(this)
+        r.controller.open("local-1")
+        r.backend.script += RpcException(4001, "session_busy", buildJsonObject { put("reason", "session_busy") })
+        r.controller.pickModel(deepseek)
+        assertEquals(1, r.backend.calls.size)
+        r.events.emit(ev("session.info", """{"running":false,"revision":2}""", 2, gen = 2))
+        runCurrent()
+        assertEquals(2, r.backend.calls.size)
+        assertEquals(r.backend.calls[0].payload, r.backend.calls[1].payload)
+        assertEquals(2L to 2L, r.backend.calls[1].revision to r.backend.calls[1].generation)
+        assertEquals(deepseek.id, r.controller.state.value.chat.selection.model)
+    }
+
+    @Test
+    fun deferredReceiptIsNotProofAndDoesNotTriggerASecondWrite() = runTest {
+        val r = Rig(this)
+        r.controller.open("local-1")
+        r.backend.script += MutateResult(1, 2, "model", deepseek.id, null, null, sessionId = "local-1", status = "deferred")
+        r.controller.pickModel(deepseek)
+        assertTrue(r.controller.state.value.modelWaiting)
+        assertEquals(sonnet.id, r.controller.state.value.shownSelection.model)
+        r.events.emit(ev("session.info", """{"running":false,"revision":2,"execution_generation":2}""", 2, gen = 2))
+        runCurrent()
+        assertEquals(1, r.backend.calls.size)
+        assertEquals(sonnet.id, r.controller.state.value.shownSelection.model)
+        r.events.emit(ev("session.updated", """{"session_id":"local-1","operation":"model","model":"${deepseek.id}",
+            "provider":"custom:mistral","revision":3,"execution_generation":3}""", 3, gen = 3))
+        runCurrent()
+        assertEquals(deepseek.id, r.controller.state.value.shownSelection.model)
+        assertNull(r.controller.state.value.pending)
+        assertEquals(1, r.backend.calls.size)
+    }
+
+    @Test
+    fun lateDeferredReceiptCannotHideTheGuardEventThatArrivedFirst() = runTest {
+        val r = Rig(this)
+        r.controller.open("local-1")
+        val delayed = CompletableDeferred<MutateResult>()
+        r.backend.script += delayed
+        val picking = launch { r.controller.pickModel(deepseek) }
+        runCurrent()
+        assertEquals(sonnet.id, r.controller.state.value.shownSelection.model)
+        r.events.emit(ev("session.info", """{"running":false,"revision":2,"execution_generation":2}""", 2, gen = 2))
+        r.events.emit(ev("session.updated", """{"status":"confirmation_required","confirm_required":true,"confirm":"opaque",
+            "session_id":"local-1","operation":"model","target_model":"canonical-id","target_provider":"custom:mistral",
+            "confirm_message":"Cost warning","payload":{"model":"${deepseek.id}","provider":"mistral"}}""", 3, gen = 2))
+        runCurrent()
+        delayed.complete(MutateResult(1, 2, "model", deepseek.id, null, null, status = "deferred"))
+        picking.join()
+        val ask = r.controller.state.value.modelConfirmation!!
+        assertEquals("Cost warning", ask.reason)
+        assertEquals(deepseek, ask.option)
+        assertEquals(sonnet.id, r.controller.state.value.shownSelection.model)
+        r.controller.confirmModelPick(ask)
+        val c = r.backend.calls.last()
+        assertEquals(Rpc.modelPayload(deepseek.id, deepseek.provider, "opaque"), c.payload)
+        assertEquals(2L to 2L, c.revision to c.generation)
+        assertEquals(deepseek.id, r.controller.state.value.shownSelection.model)
+    }
+
+    private fun committed(model: String, provider: String, revision: Long, session: String = "local-1") =
+        """{"session_id":"$session","operation":"model","model":"$model","provider":"$provider","revision":$revision,"execution_generation":$revision}"""
+
+    /** Our pick waits for the turn to end; meanwhile another client commits its own, which empties the server's only slot. */
+    @Test
+    fun aDeferredPickReplacedByAnotherClientEndsWithANoticeAndKeepsTheirs() = runTest {
+        val r = Rig(this)
+        r.controller.open("local-1")
+        r.backend.script += MutateResult(1, 2, "model", deepseek.id, null, null, sessionId = "local-1", status = "deferred")
+        r.controller.pickModel(deepseek)
+        assertTrue(r.controller.state.value.modelWaiting)
+        r.events.emit(ev("session.updated", committed("mistral-large-4", "mistral", 3), 2, gen = 3))
+        runCurrent()
+        val s = r.controller.state.value
+        assertEquals("mistral-large-4", s.shownSelection.model)
+        assertNull(s.pending)
+        assertFalse(s.modelWaiting)
+        assertNotNull(s.modelNotice)
+        r.events.emit(ev("session.info", """{"running":false,"revision":4,"execution_generation":4}""", 3, gen = 4))
+        runCurrent()
+        assertEquals("ours is not forced over theirs", 1, r.backend.calls.size)
+        // An explicit new choice still works.
+        r.controller.pickModel(deepseek)
+        assertEquals(deepseek.id, r.controller.state.value.shownSelection.model)
+    }
+
+    @Test
+    fun aReplacementThatOvertakesTheDeferredReceiptEndsThePickToo() = runTest {
+        val r = Rig(this)
+        r.controller.open("local-1")
+        val delayed = CompletableDeferred<MutateResult>()
+        r.backend.script += delayed
+        val picking = launch { r.controller.pickModel(deepseek) }
+        runCurrent()
+        r.events.emit(ev("session.updated", committed("mistral-large-4", "mistral", 3), 2, gen = 3))
+        runCurrent()
+        delayed.complete(MutateResult(1, 2, "model", deepseek.id, null, null, sessionId = "local-1", status = "deferred"))
+        picking.join()
+        val s = r.controller.state.value
+        assertNull(s.pending)
+        assertFalse(s.modelWaiting)
+        assertNotNull(s.modelNotice)
+        assertEquals("mistral-large-4", s.shownSelection.model)
+        assertEquals(1, r.backend.calls.size)
+    }
+
+    @Test
+    fun aChoiceCommittedBeforeOurDeferralDoesNotEndIt() = runTest {
+        val r = Rig(this)
+        r.controller.open("local-1")
+        val delayed = CompletableDeferred<MutateResult>()
+        r.backend.script += delayed
+        val picking = launch { r.controller.pickModel(deepseek) }
+        runCurrent()
+        r.events.emit(ev("session.updated", committed("mistral-large-4", "mistral", 3), 2, gen = 3))
+        runCurrent()
+        delayed.complete(MutateResult(3, 3, "model", deepseek.id, null, null, sessionId = "local-1", status = "deferred"))
+        picking.join()
+        assertTrue("the slot was filled after that commit", r.controller.state.value.modelWaiting)
+        r.events.emit(ev("session.updated", committed(deepseek.id, "custom:mistral", 4), 3, gen = 4))
+        runCurrent()
+        val s = r.controller.state.value
+        assertEquals(deepseek.id, s.shownSelection.model)
+        assertNull(s.pending)
+        assertNull(s.modelNotice)
+    }
+
+    /** The question arrives after the session moved on: its challenge is void, the choice is asked again with fresh fences. */
+    @Test
+    fun aLateGuardReceiptAsksAgainForTheSamePickWithoutTheOldChallenge() = runTest {
+        val r = Rig(this)
+        r.controller.open("local-1")
+        fun guard(challenge: String) = MutateResult(-1, -1, "model", null, null, null,
+            sessionId = "local-1", status = "confirmation_required", guard = ModelMutationGuard(challenge, "A warning"))
+        val delayed = CompletableDeferred<MutateResult>()
+        r.backend.script += delayed
+        r.backend.script += guard("fresh-challenge")
+        val picking = launch { r.controller.pickModel(deepseek) }
+        runCurrent()
+        r.events.emit(ev("session.info", """{"running":false,"revision":2,"execution_generation":2}""", 2, gen = 2))
+        runCurrent()
+        delayed.complete(guard("old-challenge"))
+        picking.join()
+        assertEquals(2, r.backend.calls.size)
+        assertTrue(r.backend.calls.all { it.payload.str("model") == deepseek.id && it.payload.str("confirm") == null })
+        assertEquals(2L to 2L, r.backend.calls[1].revision to r.backend.calls[1].generation)
+        val ask = r.controller.state.value.modelConfirmation!!
+        assertEquals("fresh-challenge", ask.challenge)
+        assertEquals(deepseek, ask.option)
+        assertNull(r.controller.state.value.modelNotice)
+        assertEquals("nothing is applied without consent", sonnet.id, r.controller.state.value.shownSelection.model)
+    }
+
+    @Test
+    fun staleReceiptAndStaleUpdateCannotUndoANewerConfirmedSelection() = runTest {
+        val r = Rig(this)
+        r.controller.open("local-1")
+        val delayed = CompletableDeferred<MutateResult>()
+        r.backend.script += delayed
+        val picking = launch { r.controller.pickModel(deepseek) }
+        runCurrent()
+        r.events.emit(ev("session.updated", """{"operation":"model","revision":4,"execution_generation":4,
+            "model":"mistral-large-4","provider":"mistral"}""", 2, gen = 4))
+        runCurrent()
+        delayed.complete(MutateResult(2, 2, "model", deepseek.id, deepseek.provider, null))
+        picking.join()
+        r.events.emit(ev("session.updated", """{"operation":"model","revision":2,"execution_generation":2,
+            "model":"${deepseek.id}","provider":"mistral"}""", 3, gen = 2))
+        r.events.emit(ev("session.info", """{"revision":3,"model":"${sonnet.id}","provider":"$claude"}""", 4, gen = 3))
+        runCurrent()
+        assertEquals("mistral-large-4", r.controller.state.value.chat.selection.model)
+        assertEquals(4L, r.controller.state.value.chat.revision)
+        assertNotNull(r.controller.state.value.modelNotice)
+    }
+
+    @Test
+    fun aPreviousConversationCannotConsumeOrPublishTheNewConversationsPick() = runTest {
+        val r = Rig(this)
+        r.controller.open("local-1")
+        val delayed = CompletableDeferred<MutateResult>()
+        r.backend.script += delayed
+        val picking = launch { r.controller.pickModel(deepseek) }
+        runCurrent()
+        r.backend.snapshot = r.backend.snapshot.copy(sessionId = "local-2", storedSessionId = "local-2")
+        r.controller.open("local-2")
+        val other = ModelOption("mistral", "mistral-large-4")
+        r.controller.pickModel(other)
+        delayed.complete(MutateResult(7, 7, "model", deepseek.id, deepseek.provider, null, sessionId = "local-1"))
+        picking.join()
+        assertEquals(listOf("local-1", "local-2"), r.backend.calls.map { it.sessionId })
+        assertEquals(other.id, r.controller.state.value.chat.selection.model)
+        assertEquals(2L, r.controller.state.value.chat.revision)
+        assertNull(r.controller.state.value.modelNotice)
+    }
+
+    @Test
+    fun aStaleGuardCannotBeReusedEitherAcrossRevisionsOrWhenReopeningTheSameConversation() = runTest {
+        val r = Rig(this)
+        r.controller.open("local-1")
+        fun guard(challenge: String) = MutateResult(-1, -1, "model", null, null, null,
+            sessionId = "local-1", status = "confirmation_required", guard = ModelMutationGuard(challenge, "A warning"))
+        r.backend.script += guard("challenge")
+        r.backend.script += guard("fresh-challenge")
+        r.controller.pickModel(deepseek)
+        val ask = r.controller.state.value.modelConfirmation!!
+        r.events.emit(ev("session.info", """{"running":false,"revision":2,"execution_generation":2}""", 2, gen = 2))
+        runCurrent()
+        r.controller.confirmModelPick(ask)
+        assertEquals(2, r.backend.calls.size)
+        assertTrue(r.backend.calls.all { it.payload.str("model") == deepseek.id && it.payload.str("confirm") == null })
+        val beforeReopen = r.controller.state.value.modelConfirmation!!
+        assertEquals("fresh-challenge", beforeReopen.challenge)
+        r.controller.open("local-1")
+        r.controller.confirmModelPick(beforeReopen)
+        assertEquals(2, r.backend.calls.size)
+        assertEquals(sonnet.id, r.controller.state.value.shownSelection.model)
+    }
+
+    @Test
+    fun staleGenerationOnConfirmedResendDoesNotRetryConsentAtUpdatedFences() = runTest {
+        val r = Rig(this)
+        r.controller.open("local-1")
+        r.backend.script += MutateResult(-1, -1, "model", null, null, null, status = "confirmation_required",
+            guard = ModelMutationGuard("challenge", "A warning"))
+        r.backend.script += RpcException(4001, "stale_generation", buildJsonObject {
+            put("reason", "stale_generation"); put("revision", 1); put("execution_generation", 2)
+        })
+        r.backend.script += MutateResult(-1, -1, "model", null, null, null, status = "confirmation_required",
+            guard = ModelMutationGuard("fresh-challenge", "Updated warning"))
+        r.controller.pickModel(deepseek)
+        r.controller.confirmModelPick(r.controller.state.value.modelConfirmation!!)
+        assertEquals(3, r.backend.calls.size)
+        assertEquals(listOf(null, "challenge", null), r.backend.calls.map { it.payload.str("confirm") })
+        assertTrue(r.backend.calls.all { it.payload.str("model") == deepseek.id })
+        assertEquals(sonnet.id, r.controller.state.value.shownSelection.model)
+        assertEquals("fresh-challenge", r.controller.state.value.modelConfirmation?.challenge)
     }
 
     @Test
@@ -435,6 +679,32 @@ class ModelPickTest {
         assertNotNull("old list stays", st.catalog)
         assertTrue(st.error!!.debug(), st.error!!.de().startsWith("Keine Verbindung"))
         assertFalse(st.loading)
+    }
+
+    @Test
+    fun postSignInRefreshWaitsForAnOlderReadAndTheOriginalGatewayToReconnect() = runTest {
+        val r = Rig(this)
+        val old = r.backend.catalog
+        val earlierRead = CompletableDeferred<ModelCatalog>()
+        r.backend.catalogGate = earlierRead
+        launch { r.controller.loadCatalog() }
+        runCurrent()
+        assertEquals(1, r.backend.catalogCalls)
+        r.connection.value = ConnectionState.Connecting(1)
+        val refresh = launch { r.controller.refreshCatalogAfterProviderSignIn() }
+        runCurrent()
+        assertTrue("do not drop the post-login refresh behind an older read", refresh.isActive)
+        r.backend.catalogGate = null
+        earlierRead.complete(old)
+        runCurrent()
+        assertEquals(1, r.backend.catalogCalls)
+        assertEquals(old, r.controller.catalog.value.fullCatalog)
+        val updated = old.copy(groups = listOf(ProviderGroup("test-provider", verbatim("Test provider"), emptyList(), emptyList())))
+        r.backend.catalog = updated
+        r.connection.value = ConnectionState.Connected(2)
+        refresh.join()
+        assertEquals(2, r.backend.catalogCalls)
+        assertEquals(updated, r.controller.catalog.value.fullCatalog)
     }
 
     // ---- "Live-Gespräch starten" (0.9): a fresh chat with its own model and depth ---------------------------------------------

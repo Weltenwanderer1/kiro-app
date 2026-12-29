@@ -157,7 +157,7 @@
     <string name="settings_server_notices_note">Shows the server’s own notices in the chat (e.g. a finished background process or Kanban task). Off: Kiro sees them, you do not.</string>
     <string name="settings_server_notices_short_off">Notices off</string>
     <string name="settings_server_notices_short_on">Notices on</string>
-    <string name="home_server_above">switch server</string>
+    <string name="home_open_servers">Open server list</string>
     <string name="settings_push_title">Push notifications</string>
     <string name="settings_push_note">Reports from Kiro and “Kiro is done”, even when the app is closed</string>
     <string name="settings_push_port">Push server port</string>
@@ -331,8 +331,12 @@
     <string name="model_default_for">Default for %1$s</string>
     <string name="model_pending">Queued – applied after the answer.</string>
     <string name="model_loading">Loading models …</string>
-    <string name="model_more_hide">Hide more</string>
-    <string name="model_more">More (%1$d)</string>
+    <string name="model_show_all_providers">Show all providers</string>
+    <string name="model_all_providers_note">Catalog reported by this server. Sign-ins may have expired. “Offer in chat” stays unchanged.</string>
+    <string name="model_catalog_empty">No models in this list.</string>
+    <string name="model_provider_collapsed">Collapsed</string>
+    <string name="model_provider_expanded">Expanded</string>
+    <string name="model_provider_empty">No models reported for this provider.</string>
     <string name="model_effort_title">Thinking depth</string>
     <string name="model_active">Active</string>
     <!-- SearchScreen.kt -->

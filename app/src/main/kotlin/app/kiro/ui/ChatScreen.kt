@@ -233,6 +233,7 @@ fun ChatScreen(
     snackbarHost: @Composable () -> Unit = {},
     /** 0.13: the model quick picker; drawn only while this is an empty new chat (no session, no message yet). */
     quickPick: QuickPickUi? = null,
+    onOpenHistory: (() -> Unit)? = null,
 ) {
     val chat = screen.chat
     val rows = remember(chat.items, showToolCalls, showServerNotices) { groupRows(chat.items, showToolCalls, showServerNotices) }
@@ -256,7 +257,8 @@ fun ChatScreen(
 
     // The list: [older] rows queued [typing] [end]. The 1 dp "end" item is what we scroll to: it is always last, so the list
     // lands with the bottom of the last message at the bottom edge, however tall that message is.
-    val showTyping = chat.running && chat.items.lastOrNull() !is ChatItem.Assistant && !chat.hasOpenPrompt
+    val showTyping = chat.running && (showServerNotices || !chat.noticeTurn) &&
+        chat.items.lastOrNull() !is ChatItem.Assistant && !chat.hasOpenPrompt
     val endIndex = (if (screen.historyCursor != null) 1 else 0) + rows.size + queued.size + scheduled.size + (if (showTyping) 1 else 0)
     val listShown = !screen.loading && !(rows.isEmpty() && queued.isEmpty() && scheduled.isEmpty() && chat.items.isEmpty())
 
@@ -297,7 +299,7 @@ fun ChatScreen(
     LaunchedEffect(lastKey) { if (!stick && findText == null && lastKey != null) newBelow = true }
 
     // Follow the newest text, and after the user's own send always go all the way down (also from far up).
-    val tailLen = (chat.items.lastOrNull() as? ChatItem.Assistant)?.text?.length ?: 0
+    val tailLen = ((rows.lastOrNull() as? Row_.One)?.item as? ChatItem.Assistant)?.text?.length ?: 0
     val users = chat.items.count { it is ChatItem.User }
     val lastUserId = chat.items.lastOrNull { it is ChatItem.User }?.id
     LaunchedEffect(endIndex, tailLen, screen.loading, queued.size, bottomPx, users, lastUserId, chatKey) {
@@ -333,7 +335,7 @@ fun ChatScreen(
 
     val readOnly = screen.readOnly
     Box(modifier.fillMaxSize()) {
-        Box(Modifier.fillMaxSize().hazeSource(haze).pointerInput(Unit) { detectTapGestures { } }) {
+        Box(Modifier.fillMaxSize().hazeSource(haze).chatHistorySwipe(onOpenHistory).pointerInput(Unit) { detectTapGestures { } }) {
             when {
                 screen.loading -> CircularProgressIndicator(Modifier.align(Alignment.Center), color = KiroColors.Accent)
                 !listShown -> EmptyState(
@@ -503,9 +505,7 @@ private fun EmptyState(contact: Contact, modifier: Modifier = Modifier, quickPic
         Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).heightIn(min = maxHeight).padding(horizontal = 24.dp, vertical = 32.dp),
         verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        Box(Modifier.size(72.dp).background(contact.color.copy(alpha = 0.18f), CircleShape), contentAlignment = Alignment.Center) {
-            Text(contact.initial, style = MaterialTheme.typography.headlineMedium, color = contact.color)
-        }
+        AgentAvatar(contact, size = 72.dp, largeFallback = true)
         Text(contact.name, style = MaterialTheme.typography.titleLarge, modifier = Modifier.padding(top = 12.dp))
         Text(stringResource(R.string.chat_empty), color = KiroColors.TextDim, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(top = 4.dp))
         if (quickPick != null) QuickModelPicker(quickPick, Modifier.padding(top = 24.dp))

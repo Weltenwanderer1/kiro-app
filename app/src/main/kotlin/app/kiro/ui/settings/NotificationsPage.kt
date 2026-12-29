@@ -1,11 +1,9 @@
 package app.kiro.ui.settings
 
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.FilterChip
@@ -21,15 +19,14 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.onFocusChanged
-import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.dp
 import app.kiro.R
+import app.kiro.push.LockScreenPreviews
 import app.kiro.ui.KiroColors
-import app.kiro.ui.KiroDivider
 import app.kiro.ui.SecondaryButton
 
 /** Everything the "Push-Nachrichten" block of the settings shows and does; the screen holds no logic of its own. */
@@ -52,12 +49,30 @@ data class PushSettingsUi(
 
 @Composable
 fun PushSettings(p: PushSettingsUi) {
-    Row(verticalAlignment = Alignment.CenterVertically) {
+    val context = LocalContext.current.applicationContext
+    var showPreviews by remember(context) { mutableStateOf(LockScreenPreviews.enabled(context)) }
+    Row(
+        modifier = Modifier.fillMaxWidth().toggleable(showPreviews, role = Role.Switch) { enabled ->
+            LockScreenPreviews.setEnabled(context, enabled)
+            showPreviews = enabled
+        },
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(Modifier.weight(1f)) {
+            Text(stringResource(R.string.notifications_lock_screen_previews))
+            SettingNote(stringResource(R.string.notifications_lock_screen_previews_note))
+        }
+        Switch(checked = showPreviews, onCheckedChange = null)
+    }
+    Row(
+        modifier = Modifier.fillMaxWidth().toggleable(p.enabled, role = Role.Switch, onValueChange = p.onEnabled),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
         Column(Modifier.weight(1f)) {
             Text(stringResource(R.string.settings_push_title))
             Text(stringResource(R.string.settings_push_note), color = KiroColors.TextDim, style = MaterialTheme.typography.labelMedium)
         }
-        Switch(checked = p.enabled, onCheckedChange = p.onEnabled)
+        Switch(checked = p.enabled, onCheckedChange = null)
     }
     if (!p.enabled) {
         Text(stringResource(R.string.settings_push_off_note), color = KiroColors.TextDim, style = MaterialTheme.typography.labelMedium)
@@ -89,4 +104,4 @@ fun PushSettings(p: PushSettingsUi) {
         )
         SecondaryButton(onClick = p.onOpenBatterySettings, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.settings_battery_open)) }
     }
-    }
+}

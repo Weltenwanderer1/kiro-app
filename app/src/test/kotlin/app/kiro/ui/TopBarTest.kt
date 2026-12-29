@@ -1,17 +1,23 @@
 package app.kiro.ui
 
 import android.content.Context
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.width
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.compositeOver
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.test.assertHasClickAction
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertHeightIsAtLeast
 import androidx.compose.ui.test.assertWidthIsAtLeast
 import androidx.compose.ui.test.junit4.createComposeRule
-import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import androidx.test.core.app.ApplicationProvider
 import app.kiro.AgentAttention
@@ -121,7 +127,7 @@ class TopBarTest {
         rule.onNodeWithContentDescription("Live-Gespräch starten").assertWidthIsAtLeast(48.dp).assertHeightIsAtLeast(48.dp)
         rule.onNodeWithContentDescription("Kiro, Agent wechseln", substring = true).assertHeightIsAtLeast(48.dp).assertWidthIsAtLeast(48.dp)
         // The Material icon buttons are 40 dp to see and 48 dp to hit: the touch bounds are what counts.
-        for (d in listOf("Gespräche", "Heute erledigt", "Menü")) {
+        for (d in listOf("Neues Gespräch", "Heute erledigt", "Menü")) {
             val b = rule.onNodeWithContentDescription(d).fetchSemanticsNode().touchBoundsInRoot
             val dp = b.width / rule.density.density to b.height / rule.density.density
             assertTrue("$d touch target ${dp.first} x ${dp.second} dp", dp.first >= 47.5f && dp.second >= 47.5f)
@@ -173,9 +179,9 @@ class TopBarTest {
         }
     }
 
-    // ---- 0.14.4: server above, agent below, a new-conversation button ----
+    // ---- Separate server control, primary actions, and the overflow alternative ----
 
-    private fun barWithServer(server: String?, onServerTap: (() -> Unit)? = null, onNewChat: () -> Unit = {}, onInbox: () -> Unit = {}) =
+    private fun barWithServer(server: String?, onServerTap: () -> Unit = {}, onNewChat: () -> Unit = {}, onInbox: () -> Unit = {}) =
         rule.setContent {
             KiroTheme {
                 ContactBar(
@@ -188,24 +194,47 @@ class TopBarTest {
     @Test
     fun theServerStandsAboveTheAgent() {
         barWithServer("Mein PC")
-        rule.onNodeWithText("Mein PC").assertIsDisplayed()
-        rule.onNodeWithText("Kiro").assertIsDisplayed()
-        // Name of the server in plain letters; no second switching chip under the bar any more.
+        val server = rule.onNodeWithText("Server: Mein PC").assertIsDisplayed().assertHasClickAction()
+        val agent = rule.onNodeWithContentDescription("Kiro, Agent wechseln").assertIsDisplayed().assertHasClickAction()
+        assertTrue(server.fetchSemanticsNode().boundsInRoot.bottom <= agent.fetchSemanticsNode().boundsInRoot.top)
     }
 
     @Test
-    fun aTapOnTheServerNameOpensTheServerList() {
+    fun theServerControlHasARealTargetAndOpensTheServerList() {
         var taps = 0
         barWithServer("Mein PC", onServerTap = { taps++ })
-        rule.onNodeWithContentDescription("Mein PC, Server wechseln").performClick()
+        rule.onNodeWithText("Server: Mein PC").assertWidthIsAtLeast(160.dp).assertHeightIsAtLeast(48.dp).performClick()
         assertEquals(1, taps)
     }
 
     @Test
-    fun withOneServerTheNameIsNotAButton() {
-        barWithServer("Nur hier")
-        rule.onNodeWithText("Nur hier").assertIsDisplayed()
-        assertTrue(rule.onAllNodesWithContentDescription("Nur hier, Server wechseln").fetchSemanticsNodes().isEmpty())
+    fun longServerNameAndUpdateLeaveThePrimaryActionsUsableAtLargeFontSize() {
+        val server = "A very long server name to check at large font size"
+        var updates = 0
+        var history = 0
+        rule.setContent {
+            val density = LocalDensity.current.density
+            CompositionLocalProvider(LocalDensity provides Density(density, fontScale = 2f)) {
+                KiroTheme {
+                    Box(Modifier.width(320.dp)) {
+                        ContactBar(
+                            "default", emptySet(), {}, onChats = { history++ }, onNewChat = {}, onReload = {}, onSettings = {},
+                            serverLabel = server, onServerTap = {}, hermesUpdate = true, onHermesUpdate = { updates++ },
+                        )
+                    }
+                }
+            }
+        }
+        rule.onNodeWithText("Server: $server").assertIsDisplayed().assertHeightIsAtLeast(48.dp)
+        for (action in listOf("Kiro, Agent wechseln", "Live-Gespräch starten", "Neues Gespräch", "Heute erledigt", "Menü")) {
+            rule.onNodeWithContentDescription(action).assertIsDisplayed().assertHasClickAction()
+        }
+        rule.onNodeWithText("Hermes-Update verfügbar").assertIsDisplayed().assertHeightIsAtLeast(48.dp).performClick()
+        assertEquals(1, updates)
+        rule.onNodeWithContentDescription("Gespräche").assertDoesNotExist()
+        rule.onNodeWithContentDescription("Menü").performClick()
+        rule.onNodeWithText("Gespräche").assertIsDisplayed().assertHasClickAction().performClick()
+        assertEquals(1, history)
     }
 
     @Test

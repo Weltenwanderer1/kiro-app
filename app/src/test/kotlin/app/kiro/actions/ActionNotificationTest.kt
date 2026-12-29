@@ -46,7 +46,7 @@ class ActionNotificationTest {
 
     @Test fun `private on the lock screen, the public version says only that there is an action`() {
         val n = build(true, text = "SMS-Entwurf an +436641234567: Geheimer Text")
-        assertEquals(Notification.VISIBILITY_PRIVATE, n.visibility)
+        assertEquals(Notification.VISIBILITY_SECRET, n.visibility)
         assertEquals("Kiro hat eine Aktion", title(n.publicVersion))
         assertNull(text(n.publicVersion))
         assertNull(n.publicVersion.extras.getCharSequence(Notification.EXTRA_BIG_TEXT))

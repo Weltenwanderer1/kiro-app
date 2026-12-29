@@ -1,29 +1,26 @@
 package app.kiro.ui
 
-import app.kiro.i18n.text
-import androidx.compose.ui.res.stringResource
-import app.kiro.R
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Check
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
-import androidx.compose.material3.FilterChipDefaults
-import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
@@ -35,11 +32,14 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import app.kiro.Contact
+import app.kiro.R
+import app.kiro.i18n.text
 import app.kiro.protocol.CatalogState
-import app.kiro.protocol.ModelCatalog
 import app.kiro.protocol.ModelNames
 import app.kiro.protocol.ModelOption
 import app.kiro.protocol.ModelSelection
@@ -78,11 +78,11 @@ fun ModelSheet(
         containerColor = KiroColors.Ground,
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
     ) {
-        ModelSheetContent(contact, catalogState, selection, pendingNote, onPickModel, onPickEffort, onRefresh)
+        ModelSheetContent(contact, catalogState, selection, pendingNote, onPickModel, onPickEffort, onRefresh, allowFullCatalog = true)
     }
 }
 
-/** The sheet's body, separate from the window so it can be tested and previewed on its own. */
+/** The sheet's scrollable body also serves the live model settings, without the chat-only catalogue switch. */
 @Composable
 fun ModelSheetContent(
     contact: Contact,
@@ -96,81 +96,89 @@ fun ModelSheetContent(
     hint: String = stringResource(R.string.model_hint),
     defaultLabel: String = stringResource(R.string.model_default_for, contact.name),
     efforts: List<String> = ModelNames.efforts,
+    allowFullCatalog: Boolean = false,
 ) {
-    val catalog = catalogState.catalog
-    var expanded by remember { mutableStateOf(setOf<String>()) }
-    Column(Modifier.padding(horizontal = 16.dp)) {
-        Row(Modifier.fillMaxWidth().padding(bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text(title, style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
-            if (catalogState.loading) CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp, color = KiroColors.Accent)
-        }
-        Text(hint, color = KiroColors.TextDim, style = MaterialTheme.typography.labelMedium)
-        if (pendingNote) {
-            Text(stringResource(R.string.model_pending), color = KiroColors.Accent, style = MaterialTheme.typography.labelMedium, modifier = Modifier.padding(top = 4.dp))
-        }
-        catalogState.error?.let {
-            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                Text(it.text(), color = KiroColors.Danger, style = MaterialTheme.typography.labelLarge, modifier = Modifier.weight(1f))
-                TextButton(onClick = onRetry) { Text(stringResource(R.string.ui_retry)) }
-            }
-        }
-        if (catalog == null) {
-            if (!catalogState.loading && catalogState.error == null) Text(stringResource(R.string.model_loading), color = KiroColors.TextDim, modifier = Modifier.padding(vertical = 16.dp))
-        }
-        LazyColumn(Modifier.padding(top = 8.dp, bottom = 12.dp)) {
-            if (catalog != null) {
-                catalog.default?.let { d ->
-                    item(key = "default") {
-                        ModelRow(defaultLabel, d.name.text(), catalog.matches(d, selection.model, selection.provider)) { onPickModel(d) }
-                        KiroDivider()
-                    }
+    // This visit only. The quick picker and all other callers continue to use the saved offer.
+    var showAll by remember(contact.profile) { mutableStateOf(false) }
+    val fullCatalog = catalogState.fullCatalog.takeIf { allowFullCatalog }
+    val catalog = if (showAll) fullCatalog ?: catalogState.catalog else catalogState.catalog
+    var expanded by remember(contact.profile) { mutableStateOf(emptySet<String>()) }
+    LazyColumn(
+        Modifier.fillMaxWidth(),
+        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 16.dp),
+        verticalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
+        item(key = "intro") {
+            Column {
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    Text(title, style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
+                    if (catalogState.loading) CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp, color = KiroColors.Accent)
                 }
-                catalog.groups.forEach { g ->
-                    item(key = "h:${g.slug}") {
-                        Text(g.title.text(), color = KiroColors.Accent, style = MaterialTheme.typography.labelLarge, modifier = Modifier.padding(top = 14.dp, bottom = 2.dp))
-                    }
-                    g.main.forEach { o ->
-                        item(key = "m:${o.provider}:${o.id}") { ModelRow(o.name.text(), null, catalog.matches(o, selection.model, selection.provider)) { onPickModel(o) } }
-                    }
-                    if (g.more.isNotEmpty()) {
-                        val open = g.slug in expanded
-                        item(key = "w:${g.slug}") {
-                            TextButton(onClick = { expanded = if (open) expanded - g.slug else expanded + g.slug }) {
-                                Text(if (open) stringResource(R.string.model_more_hide) else stringResource(R.string.model_more, g.more.size))
-                            }
-                        }
-                        if (open) g.more.forEach { o ->
-                            item(key = "x:${o.provider}:${o.id}") { ModelRow(o.name.text(), null, catalog.matches(o, selection.model, selection.provider)) { onPickModel(o) } }
-                        }
-                    }
-                }
-            }
-            item(key = "effort") {
-                Column(Modifier.padding(top = 16.dp)) {
-                    Text(stringResource(R.string.model_effort_title), style = MaterialTheme.typography.titleSmall)
-                    Row(Modifier.padding(top = 6.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        // A live conversation starts with thinking off: then the chat sheet shows that chip too (and keeps the three depths otherwise).
-                        (if (selection.effort == ModelNames.EFFORT_OFF) ModelNames.liveEfforts else efforts).forEach { e ->
-                            FilterChip(
-                                selected = selection.effort == e,
-                                onClick = { onPickEffort(e) },
-                                label = { Text(ModelNames.effortChoiceLabel(e).text()) },
-                            )
-                        }
-                    }
+                Text(hint, color = KiroColors.TextSoft, style = MaterialTheme.typography.labelMedium)
+                if (pendingNote) {
+                    Text(stringResource(R.string.model_pending), color = KiroColors.Accent, style = MaterialTheme.typography.labelMedium, modifier = Modifier.padding(top = 4.dp))
                 }
             }
         }
-    }
-}
-
-@Composable
-private fun ModelRow(title: String, subtitle: String?, active: Boolean, onClick: () -> Unit) {
-    Row(Modifier.fillMaxWidth().clickable(onClick = onClick).padding(vertical = 11.dp), verticalAlignment = Alignment.CenterVertically) {
-        Column(Modifier.weight(1f)) {
-            Text(title, color = if (active) KiroColors.Accent else KiroColors.Text, style = MaterialTheme.typography.bodyLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            if (subtitle != null) Text(subtitle, color = KiroColors.TextDim, style = MaterialTheme.typography.labelMedium)
+        catalogState.error?.let { error ->
+            item(key = "error") {
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    Text(error.text(), color = KiroColors.Danger, style = MaterialTheme.typography.labelLarge, modifier = Modifier.weight(1f))
+                    TextButton(onClick = onRetry) { Text(stringResource(R.string.ui_retry)) }
+                }
+            }
         }
-        if (active) Icon(Icons.Default.Check, contentDescription = stringResource(R.string.model_active), tint = KiroColors.Accent)
+        if (fullCatalog != null) {
+            item(key = "show-all") {
+                Row(
+                    Modifier.fillMaxWidth().heightIn(min = 48.dp)
+                        .toggleable(value = showAll, role = Role.Switch, onValueChange = { showAll = it })
+                        .padding(vertical = 4.dp),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(stringResource(R.string.model_show_all_providers), style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
+                    Switch(checked = showAll, onCheckedChange = null)
+                }
+            }
+            if (showAll) item(key = "catalog-source") {
+                Text(stringResource(R.string.model_all_providers_note), color = KiroColors.TextSoft, style = MaterialTheme.typography.labelMedium)
+            }
+        }
+        catalog?.default?.let { option ->
+            item(key = "default") {
+                KiroDivider()
+                ModelOptionRow(defaultLabel, catalog.matches(option, selection.model, selection.provider), subtitle = option.name.text()) { onPickModel(option) }
+            }
+        }
+        // Reasoning stays near the top rather than after a potentially very long provider group.
+        item(key = "effort") {
+            Column(Modifier.padding(vertical = 8.dp)) {
+                Text(stringResource(R.string.model_effort_title), style = MaterialTheme.typography.titleSmall)
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    (if (selection.effort == ModelNames.EFFORT_OFF) ModelNames.liveEfforts else efforts).forEach { effort ->
+                        FilterChip(
+                            selected = selection.effort == effort,
+                            onClick = { onPickEffort(effort) },
+                            label = { Text(ModelNames.effortChoiceLabel(effort).text()) },
+                        )
+                    }
+                }
+            }
+        }
+        if (catalog == null && catalogState.error == null) {
+            item(key = "loading") {
+                Text(stringResource(R.string.model_loading), color = KiroColors.TextSoft, modifier = Modifier.padding(vertical = 12.dp))
+            }
+        } else if (catalog != null) {
+            if (catalog.groups.isEmpty()) item(key = "empty") {
+                Text(stringResource(R.string.model_catalog_empty), color = KiroColors.TextSoft, modifier = Modifier.padding(vertical = 12.dp))
+            }
+            modelProviderRows(
+                catalog, selection, isExpanded = { it in expanded },
+                onToggle = { expanded = if (it in expanded) expanded - it else expanded + it },
+                onPick = onPickModel,
+            )
+        }
     }
 }

@@ -173,6 +173,34 @@ class TransportTest {
     }
 
     @Test
+    fun avatarUsesTheAuthenticatedSocketAndTheBackendProfileName() = runBlocking {
+        val seen = kotlinx.coroutines.CompletableDeferred<JsonObject>()
+        scriptGateway { ws, method, id, params ->
+            when (method) {
+                "client.capabilities" -> ws.send("""{"jsonrpc":"2.0","id":$id,"result":{}}""")
+                "profiles.get_asset" -> {
+                    seen.complete(params)
+                    ws.send("""{"jsonrpc":"2.0","id":$id,"result":{"found":true,"mime":"image/png","size":8,"data":"data:image/png;base64,iVBORw0KGgo="}}""")
+                }
+            }
+        }
+        val client = GatewayClient({ WsLink.open(http) }, this)
+        client.start()
+        try {
+            assertTrue(client.awaitConnected(5_000))
+            val asset = ServerProfiles.avatar(client, "agent_test")
+            assertEquals("image/png", asset?.mime)
+            assertEquals(8, asset?.bytes?.size)
+            assertEquals("""{"name":"agent_test","asset":"avatar"}""", seen.await().toString())
+            assertEquals("POST", server.takeRequest().method)
+            assertEquals("hermes-gateway-v1, hermes-gateway-ticket.tk", server.takeRequest().getHeader("Sec-WebSocket-Protocol"))
+            assertEquals("only the ticket and socket upgrade were sent", 2, server.requestCount)
+        } finally {
+            client.stop()
+        }
+    }
+
+    @Test
     fun eventsArriveOnTheChannelAndServerCloseEndsTheLink() = runBlocking {
         scriptGateway { ws, method, id, _ ->
             when (method) {

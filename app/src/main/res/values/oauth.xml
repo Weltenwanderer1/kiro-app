@@ -1,0 +1,27 @@
+<resources>
+    <string name="oauth_title">Provider sign-in</string>
+    <string name="oauth_summary">Connect in your browser</string>
+    <string name="oauth_intro">Connect an account for the selected agent on this server. Sign in in your browser. Never enter your password or two-factor code in Kiro.</string>
+    <string name="oauth_connected">Connected</string>
+    <string name="oauth_changes_setup">Use Hermes on your computer. This sign-in can change which provider or model Hermes uses by default, or replace a guest account.</string>
+    <string name="oauth_external">No supported sign-in on this phone. Use Hermes on your computer or set up an API key if the provider offers one.</string>
+    <string name="oauth_status_unknown">Could not verify the sign-in status. Refresh to try again.</string>
+    <string name="oauth_signed_out">Sign in</string>
+    <string name="oauth_empty">This server has not listed any providers.</string>
+    <string name="oauth_refresh">Refresh sign-in status</string>
+    <string name="oauth_waiting">Waiting for the provider. Return here when you have finished in the browser.</string>
+    <string name="oauth_approved">The provider confirmed sign-in.</string>
+    <string name="oauth_expired">This sign-in expired. Start again for a new code or link.</string>
+    <string name="oauth_cancelling">Stopped. Checking with the server whether the sign-in was cancelled …</string>
+    <string name="oauth_cancelled">Sign-in cancelled. The server reports no connected account.</string>
+    <string name="oauth_unclear">Stopped here, but the server did not confirm it. The sign-in may still go through. Refresh the status to check.</string>
+    <string name="oauth_denied">The provider did not authorize this sign-in.</string>
+    <string name="oauth_not_offered">This server or login does not offer that sign-in.</string>
+    <string name="oauth_failed">Could not complete sign-in. Refresh the status before trying again.</string>
+    <string name="oauth_device_instructions">Enter this device code on the provider’s page if asked.</string>
+    <string name="oauth_open_browser">Open browser</string>
+    <string name="oauth_browser_failed">Could not open the sign-in page in a browser.</string>
+    <string name="oauth_callback_instructions">After signing in, paste the authorization callback address or code the provider gives you. If the callback page does not load on this phone, copy its address from the browser.</string>
+    <string name="oauth_callback_label">Authorization callback address or code</string>
+    <string name="oauth_submit">Submit authorization</string>
+</resources>

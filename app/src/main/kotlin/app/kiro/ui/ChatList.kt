@@ -71,9 +71,8 @@ class ChatListActions(
 )
 
 /**
- * The list of conversations with one contact: the content of the navigation drawer (header symbol or swipe from the left).
- * A drawer instead of a full screen because the chat stays visible behind it and one swipe brings the user back; the chat's
- * state (draft, scroll position) is not touched while it is open.
+ * Recent conversations for one contact, opened from chat by swiping right or using the overflow menu. The drawer leaves
+ * the current conversation, its draft and its scroll position intact.
  */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
@@ -213,7 +212,7 @@ private fun ChatListRow(r: SessionRow, current: Boolean, contact: Contact, modif
         verticalAlignment = Alignment.Top,
     ) {
         Box {
-            Avatar(contact.initial, contact.color)
+            AgentAvatar(contact)
             // Still running: X's green "online" dot on the avatar.
             if (r.running) Box(Modifier.align(Alignment.BottomEnd).size(12.dp).background(KiroColors.Ok, CircleShape).border(2.dp, if (current) KiroColors.SurfaceHigh else KiroColors.Ground, CircleShape))
         }

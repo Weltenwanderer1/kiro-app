@@ -176,6 +176,24 @@ class GatewayHttp(val baseUrl: HttpUrl, val client: OkHttpClient) {
         return exchange(Request.Builder().url(base.build()).method(method, body).build()) { r -> RestReply(r.code, parseObject(r.body.string())) }
     }
 
+    private val oauthClient by lazy {
+        client.newBuilder().followRedirects(false).followSslRedirects(false).retryOnConnectionFailure(false)
+            .cache(null).callTimeout(30, java.util.concurrent.TimeUnit.SECONDS).build()
+    }
+
+    /** Same authenticated origin, with no redirects, retries, disk cache, or parsing of error bodies. */
+    internal suspend fun oauthCall(method: String, path: String, profile: String, jsonBody: String? = null): RestReply {
+        val target = url("api/providers/oauth$path").newBuilder().addQueryParameter("profile", profile).build()
+        val body = if (method == "GET") null else (jsonBody ?: "").toRequestBody(json)
+        val request = Request.Builder().url(target).method(method, body).header("Cache-Control", "no-store").build()
+        return exchange(request, oauthClient) { r ->
+            val source = r.body.source()
+            val parsed = if (!r.isSuccessful || source.request(256 * 1024L + 1)) null
+                else parseOAuthObject(source.readUtf8())
+            RestReply(r.code, parsed)
+        }
+    }
+
     private fun parseObject(text: String): JsonObject? = runCatching { GatewayJson.parseToJsonElement(text) as? JsonObject }.getOrNull()
 
     suspend fun logout() {
@@ -313,7 +331,7 @@ class GatewayHttp(val baseUrl: HttpUrl, val client: OkHttpClient) {
                 }
 
                 override fun onResponse(call: Call, response: Response) {
-                    cont.resume(response)
+                    cont.resume(response) { _, undelivered, _ -> undelivered.close() }
                 }
             })
         }

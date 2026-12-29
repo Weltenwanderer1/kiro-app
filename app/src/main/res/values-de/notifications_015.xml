@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="notifications_lock_screen_previews">Nachrichtenvorschau auf dem Sperrbildschirm anzeigen</string>
+    <string name="notifications_lock_screen_previews_note">Wer auf dein gesperrtes Handy schaut, könnte Nachrichten und Antworten lesen. Vorschauen erscheinen nur, wenn Android sensible Inhalte zulässt.</string>
+</resources>

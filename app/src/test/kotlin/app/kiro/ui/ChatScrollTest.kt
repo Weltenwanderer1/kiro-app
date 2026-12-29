@@ -1,9 +1,15 @@
 package app.kiro.ui
 
 import android.content.Context
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.semantics.ScrollAxisRange
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
@@ -12,8 +18,10 @@ import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipe
 import androidx.compose.ui.test.swipeDown
 import androidx.test.core.app.ApplicationProvider
 import app.kiro.Contacts
@@ -52,7 +60,7 @@ class ChatScrollTest {
     private var find by mutableStateOf<String?>(null)
     private var findDone = 0
 
-    private fun show(initial: List<ChatItem>, findText: String? = null, historyCursor: String? = null) {
+    private fun show(initial: List<ChatItem>, findText: String? = null, historyCursor: String? = null, openHistory: (() -> Unit)? = null) {
         items = initial
         find = findText
         compose.setContent {
@@ -61,6 +69,7 @@ class ChatScrollTest {
                     Contacts.all.first(), ChatScreenState(chat = ChatState(items = items), sessionId = "local-1", historyCursor = historyCursor),
                     Draft(), MediaCache(ctx) { null }, noActions,
                     findText = find, findSession = "local-1", onFindDone = { find = null; findDone++ },
+                    onOpenHistory = openHistory,
                 )
             }
         }
@@ -91,6 +100,42 @@ class ChatScrollTest {
         assertTrue("the chat opens at the newest message", atBottom())
         assertFalse(buttonShown())
         compose.onNodeWithText("Antwort 40", substring = true).assertIsDisplayed()
+    }
+
+    @Test
+    fun aVerticalDragInTheHistoryStartZoneStillScrollsTheChat() {
+        var opens = 0
+        show(pairs(1, 40), openHistory = { opens++ })
+        val x = 42 * compose.density.density
+        compose.onNode(hasScrollAction()).performTouchInput {
+            swipe(Offset(x, height * 0.3f), Offset(x, height * 0.7f), durationMillis = 450)
+        }
+        assertFalse(atBottom())
+        assertEquals(0, opens)
+        compose.onNode(hasScrollAction()).performTouchInput {
+            swipe(Offset(x, centerY), center, durationMillis = 250)
+        }
+        assertEquals(1, opens)
+    }
+
+    @Test
+    fun aMessageLevelHorizontalDragHasPriorityOverHistory() {
+        var opens = 0
+        var childDistance = 0f
+        compose.setContent {
+            Box(Modifier.fillMaxSize().chatHistorySwipe { opens++ }) {
+                Box(Modifier.fillMaxSize().pointerInput(Unit) {
+                    detectHorizontalDragGestures { change, distance ->
+                        change.consume()
+                        childDistance += distance
+                    }
+                })
+            }
+        }
+        val x = 42 * compose.density.density
+        compose.onRoot().performTouchInput { swipe(Offset(x, centerY), center, durationMillis = 250) }
+        assertTrue("the child drag received movement", childDistance > 0)
+        assertEquals(0, opens)
     }
 
     @Test
