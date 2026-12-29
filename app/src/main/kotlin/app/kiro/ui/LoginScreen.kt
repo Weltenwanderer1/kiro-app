@@ -83,6 +83,7 @@ fun LoginScreen(
     lockIdentity: Boolean = false,
     /** With [lockIdentity]: another address or user is another server, set up through "Add server". */
     onAddServer: (() -> Unit)? = null,
+    onAppUpdates: (() -> Unit)? = null,
     onLogin: suspend (server: String, user: String, password: String) -> LoginFailure?,
 ) {
     if (onCancel != null) androidx.activity.compose.BackHandler(onBack = onCancel)
@@ -164,6 +165,9 @@ fun LoginScreen(
         if (onCancel != null) TextButton(onClick = onCancel, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.servers_cancel)) }
         otherServers.forEach { o ->
             TextButton(onClick = { onSwitch(o.id) }, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.servers_switch_to, o.label)) }
+        }
+        if (onAppUpdates != null) TextButton(onClick = onAppUpdates, enabled = !busy, modifier = Modifier.fillMaxWidth()) {
+            Text(stringResource(R.string.update_settings_title))
         }
         Text(
             stringResource(R.string.login_privacy),

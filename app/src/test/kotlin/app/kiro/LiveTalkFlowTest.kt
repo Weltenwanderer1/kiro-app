@@ -242,7 +242,7 @@ class LiveTalkFlowTest {
         signIn()
         compose.onNodeWithContentDescription("Live-Gespräch starten").performClick()
         waitFor("talk mode") { shown("Ich höre …") }
-        waitFor("the notice") { shown("„claude-haiku-4-0“ gibt es am Server nicht mehr – das Live-Gespräch nutzt das Standardmodell.") }
+        waitFor("the notice") { shown("„Haiku 4.0“ gibt es am Server nicht mehr – das Live-Gespräch nutzt das Standardmodell.") }
         waitFor("depth set") { mutates().isNotEmpty() }
         assertEquals("only the depth: the model stays the server's default", 1, mutates().size)
         assertTrue(mutates().single(), "\"operation\":\"reasoning\"" in mutates().single())

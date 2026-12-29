@@ -7,4 +7,6 @@
     <string name="update_auto_note">Kiro descarga la versión nueva por wifi y la instala unos dos minutos después de que salgas de la app. Cada archivo se comprueba antes. Desactivado: Kiro pregunta.</string>
     <string name="update_auto_done">Kiro se ha actualizado a %1$s</string>
     <string name="update_wake_reopen">Kiro se ha actualizado. Ábrelo una vez para que «Hey Kiro» vuelva a escuchar.</string>
+    <string name="update_wake_confirm">Después de instalar, abre Kiro una vez para que «Hey Kiro» vuelva a escuchar. Kiro no puede mostrarte un recordatorio.</string>
+    <string name="update_wake_continue">Continuar con la instalación</string>
 </resources>

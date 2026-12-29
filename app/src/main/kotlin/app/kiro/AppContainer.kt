@@ -83,6 +83,7 @@ import app.kiro.heute.EncryptedHeuteStorage
 import app.kiro.heute.HeuteRepository
 import app.kiro.update.AndroidApkInspector
 import app.kiro.update.AndroidApkInstaller
+import app.kiro.update.AndroidQuietDownloadNetwork
 import app.kiro.update.GitHubReleases
 import app.kiro.update.AndroidQuietInstaller
 import app.kiro.update.QuietInstallJob
@@ -293,7 +294,15 @@ class AppContainer(
 
     /** An update ended the app: Android opens the microphone for "Hey Kiro" only from the screen, so the user has to come back once (0.16). */
     fun onUpdated() {
-        if (settings.wakeEnabled && !foreground && _auth.value == AuthState.SignedIn) heyKiroNotifier.reopen()
+        if (wakeNeedsReopen() && !foreground) heyKiroNotifier.reopen()
+    }
+
+    private fun wakeNeedsReopen() = settings.wakeEnabled && _auth.value == AuthState.SignedIn && micAllowed()
+
+    fun updateNeedsWakeWarning() = wakeNeedsReopen() && !heyKiroNotifier.canReopen()
+
+    fun wakeServiceResumed() {
+        if (!wakeNeedsReopen() || serviceProxy.foreground) heyKiroNotifier.clearReopen()
     }
     private var gatewayHolds = 0
 
@@ -383,9 +392,24 @@ class AppContainer(
         dir = java.io.File(app.cacheDir, "update"), visible = { foreground },
         github = gitHub, githubHttp = { gitHubHttp },
         quiet = AndroidQuietInstaller(app),
-        unmetered = { runCatching { !app.getSystemService(android.net.ConnectivityManager::class.java).isActiveNetworkMetered }.getOrDefault(false) },
+        quietNetwork = { AndroidQuietDownloadNetwork.current(app) },
         onQuietReady = { if (!foreground) QuietInstallJob.plan(app) }, // on screen: leaving the app plans it
+        sourceVersion = { "${settings.updatesSourceRevision}:${settings.updatesServerId.orEmpty()}" },
+        manualAllowed = { foreground && canUpdateFromScreen() },
+        wakeNoticeSafe = { !updateNeedsWakeWarning() },
     )
+
+    private fun canUpdateFromScreen() = when (_auth.value) {
+        AuthState.Checking -> false
+        is AuthState.SignedOut -> true
+        AuthState.SignedIn -> !lock.needsUnlock()
+    }
+
+    fun setAutoAppUpdates(on: Boolean) {
+        settings.autoInstall = on
+        updates.autoInstallChanged()
+        if (!on) QuietInstallJob.cancel(app)
+    }
 
     val onScreen: Boolean get() = foreground
 
@@ -824,6 +848,7 @@ class AppContainer(
     fun setUpdatesFrom(id: String, on: Boolean) {
         if (id !in settings.serverIds()) return
         settings.setUpdatesFrom(id, on)
+        updates.sourceChanged()
         refreshServers()
         heute.clear()
         if (_auth.value == AuthState.SignedIn) heute.refresh()
@@ -944,6 +969,7 @@ class AppContainer(
         val d = dataOf(id) // before the id leaves the list: this is the object that holds its cookies and lists
         runCatching { schedulerOf(id).clearAll() }
         settings.removeServer(id)
+        updates.sourceChanged()
         runCatching { push.drop(id) }
         runCatching { actions.remove(id) }
         cancelNotificationsOf(id)
@@ -1144,6 +1170,7 @@ class AppContainer(
         talk.setBackground(false)
         // The microphone service may only be started while the app is visible: this is the moment (also after a reboot).
         runCatching { wake.refresh() }
+        wakeServiceResumed()
         turns.setForeground(true)
         if (pushWanted) pushStarter()
         stopJob?.cancel()

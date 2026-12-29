@@ -3,17 +3,22 @@ package app.kiro.update
 import app.kiro.i18n.Lang
 import app.kiro.R
 import app.kiro.dist.DistException
+import app.kiro.dist.DistEndpoint
 import app.kiro.dist.DistHttp
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.coroutines.withContext
@@ -54,6 +59,15 @@ interface UpdatePrefs {
         get() = null
         set(@Suppress("UNUSED_PARAMETER") value) {}
 
+    var lastSource: String?
+    fun saveAnnouncement(source: String?, json: String?, apkUrl: String?, checkedAt: Long, readyCode: Long) {
+        lastSource = source
+        lastJson = json
+        lastApkUrl = apkUrl
+        lastCheckAtMs = checkedAt
+        pendingCode = readyCode
+    }
+
     /** "Install updates automatically" (0.16). */
     val autoInstall: Boolean get() = false
 
@@ -62,11 +76,20 @@ interface UpdatePrefs {
         get() = 0
         set(@Suppress("UNUSED_PARAMETER") value) {}
 
-    /** The version that is being installed without a question; the next start says that it is running. */
-    var quietCode: Long
+    val legacyQuietCode: Long get() = 0
+    val quietAttempt: QuietAttempt? get() = null
+    /** Must be durable before submitting the session. Failure to save prevents submission. */
+    fun recordQuietAttempt(attempt: QuietAttempt): Boolean = false
+    /** Atomically clears the gate and records the applicable outcome. */
+    fun finishQuietAttempt(refused: Long? = null, updated: Long? = null) {}
+    var quietUpdatedCode: Long
         get() = 0
         set(@Suppress("UNUSED_PARAMETER") value) {}
 }
+
+data class QuietAttempt(val versionCode: Long, val sessionId: Int, val startedAtMs: Long, val source: String)
+
+enum class QuietJobResult { FINISHED, DEFERRED }
 
 /** The two things the package manager knows. */
 interface ApkInspector {
@@ -85,7 +108,11 @@ interface QuietInstaller {
     fun possible(): Boolean
 
     /** Recheck [mayCommit] on the main thread immediately before commit. Null means deferred, not refused. */
-    suspend fun install(file: File, sha256: String, versionCode: Long, mayCommit: () -> Boolean): Boolean?
+    suspend fun install(file: File, sha256: String, versionCode: Long, mayCommit: (sessionId: Int) -> Boolean): Boolean?
+
+    /** False for a missing or uncommitted session; null when Android cannot be queried. */
+    fun submitted(sessionId: Int): Boolean? = null
+    fun abandon(sessionId: Int) {}
 }
 
 /** Hands a finished, verified file to the system installer (Android asks the user). */
@@ -117,15 +144,22 @@ class UpdateManager(
     private val githubHttp: () -> DistHttp = http,
     /** 0.16: the way without a question; null = there is none. */
     private val quiet: QuietInstaller? = null,
-    /** Wi-Fi or another network without a data limit: only there a file is loaded without being asked. */
-    private val unmetered: () -> Boolean = { false },
+    private val quietNetwork: () -> QuietDownloadNetwork? = { null },
     /** A quietly loaded file is ready: the host plans [installQuietly] for when the app is out of use. */
     private val onQuietReady: () -> Unit = {},
+    private val sourceVersion: () -> String = { "0" },
+    private val manualAllowed: () -> Boolean = { true },
+    /** A silent update must not disable wake if the user cannot be told how to restore it. */
+    private val wakeNoticeSafe: () -> Boolean = { true },
 ) {
     private val _state = MutableStateFlow<UpdateState>(UpdateState.Idle)
     val state: StateFlow<UpdateState> = _state.asStateFlow()
 
-    private val _lastCheck = MutableStateFlow(prefs.lastCheckAtMs.takeIf { it > 0 })
+    private fun sourceKey(own: HttpUrl? = base()) = "${sourceVersion()}|${own.orEmptyUrl()}|${github?.latestUrl().orEmptyUrl()}"
+    private fun HttpUrl?.orEmptyUrl() = this?.toString().orEmpty()
+    private var selectedSource = sourceKey()
+    private fun approved(info: UpdateInfo) = info.source == sourceKey()
+    private val _lastCheck = MutableStateFlow(prefs.lastCheckAtMs.takeIf { it > 0 && prefs.lastSource == selectedSource })
     /** When the server last answered with a usable file (epoch ms); null = never. */
     val lastCheckAtMs: StateFlow<Long?> = _lastCheck.asStateFlow()
 
@@ -133,32 +167,65 @@ class UpdateManager(
     /** Changes when a version stops (or starts again) being handled without the user, see [handledQuietly]. */
     val refusedCode: StateFlow<Long> = _refusedCode.asStateFlow()
 
-    private var job: Job? = null
+    @Volatile private var job: Job? = null
     private var cleanupJob: Job? = null
-    private var installWhenReady = false
+    private var attemptExpiry: Job? = null
+    private var checkingState: UpdateState? = null
+    private data class ManualRequest(val info: UpdateInfo, val install: Boolean)
+    private var queued: ManualRequest? = null
+    private var quietStaging = false
     private var askedSinceStart = false
 
     init {
-        // A hint that was found earlier is shown again without asking the server. One that came from GitHub brings its APK address
-        // back from the settings, if that is still an address of the repository's releases.
-        val stored = prefs.lastJson?.let(UpdateParser::parse)?.let { i ->
-            val gh = github?.validApkUrl(prefs.lastApkUrl, i.apk)
-            if (gh != null) i.copy(origin = UpdateOrigin.GITHUB, apkUrl = gh.toString()) else i
+        // Pre-binding caches are deliberately not restored. A broken GitHub binding must never become an own-server update.
+        val stored = prefs.lastJson?.takeIf { prefs.lastSource == selectedSource }?.let(UpdateParser::parse)?.let { info ->
+            val asset = prefs.lastApkUrl
+            when {
+                asset == null && base() != null -> info.copy(source = selectedSource)
+                asset != null && github?.validApkUrl(asset, info.apk) != null ->
+                    info.copy(origin = UpdateOrigin.GITHUB, apkUrl = asset, source = selectedSource)
+                else -> null
+            }
         }
         UpdateDecision.of(inspector.installedVersionCode, stored).let { c ->
             if (c is UpdateCheck.Available) {
                 // A file that was loaded before the process ended is still there; it is verified again right before the install.
                 val file = File(dir, "update-${c.info.versionCode}.apk")
-                _state.value = if (prefs.pendingCode == c.info.versionCode && file.length() == c.info.size) UpdateState.Ready(c.info, file) else UpdateState.Available(c.info)
+                _state.value = if (prefs.pendingCode == c.info.versionCode && file.isFile && file.length() == c.info.size) {
+                    UpdateState.Ready(c.info, file)
+                } else UpdateState.Available(c.info)
             }
+        }
+        reconcileQuietAttempt()
+        watchAttemptExpiry()
+    }
+
+    /** Called after the durable selection changes (including removing the selected server). */
+    fun sourceChanged() {
+        val next = sourceKey()
+        if (next == selectedSource) return
+        selectedSource = next
+        askedSinceStart = false
+        queued = null
+        checkingState = null
+        _state.value = UpdateState.Idle
+        prefs.saveAnnouncement(null, null, null, 0, 0)
+        _lastCheck.value = null
+        val previous = job
+        previous?.cancel()
+        reconcileQuietAttempt()
+        if (visible()) scope.launch {
+            previous?.join()
+            if (selectedSource == next && visible() && !askedSinceStart) checkOnOpen()
         }
     }
 
     /** Called when the app opens: at every start, afterwards at most every [minIntervalMs]; quiet on failure. */
     fun checkOnOpen() {
-        val last = prefs.lastCheckAtMs
+        reconcileQuietAttempt()
+        val last = _lastCheck.value ?: 0L
         if (askedSinceStart && last > 0 && clock() - last in 0 until minIntervalMs) {
-            loadQuietly() // found earlier on mobile data, now on Wi-Fi
+            continueAutomatically() // found earlier on mobile data, now on Wi-Fi
             return
         }
         askedSinceStart = true
@@ -166,83 +233,155 @@ class UpdateManager(
     }
 
     /** True when [info] is taken care of without the user: no dialog then. */
-    fun handledQuietly(info: UpdateInfo): Boolean = quiet != null && prefs.autoInstall && prefs.autoRefusedCode != info.versionCode && quiet.possible()
+    fun handledQuietly(info: UpdateInfo): Boolean = autoEligible(info) && wakeNoticeSafe()
+
+    private fun autoEligible(info: UpdateInfo) = approved(info) && prefs.autoInstall &&
+        info.versionCode > inspector.installedVersionCode && prefs.autoRefusedCode != info.versionCode && quiet?.possible() == true
+
+    private fun continueAutomatically() {
+        if (quietlyReady()) onQuietReady() else loadQuietly()
+    }
 
     private fun loadQuietly() {
         val info = (_state.value as? UpdateState.Available)?.info ?: return
-        if (handledQuietly(info) && unmetered()) load(installAfter = false, quietly = true)
+        if (busy() || prefs.quietAttempt != null || !handledQuietly(info)) return
+        val network = quietNetwork()?.takeIf { it.eligible() } ?: return
+        load(info, installAfter = false, network = network)
     }
 
-    /** The switch was turned on: an update that is already known does not wait for the next start. */
+    /** Opt-out cancels only automatic work. An opt-in may retry a previously refused version. */
     fun autoInstallChanged() {
-        if (!prefs.autoInstall) return
+        if (!prefs.autoInstall) {
+            if (when (val s = _state.value) {
+                    is UpdateState.Downloading -> s.quiet
+                    is UpdateState.Verifying -> s.quiet
+                    else -> false
+                }) job?.cancel()
+            reconcileQuietAttempt()
+            return
+        }
         refuse(0)
-        loadQuietly()
-        if (quietlyReady()) onQuietReady()
+        continueAutomatically()
     }
 
     /** A checked file waits and may be installed without a question. */
-    fun quietlyReady(): Boolean = (_state.value as? UpdateState.Ready)?.let { handledQuietly(it.info) } == true
+    private fun ready() = (_state.value as? UpdateState.Ready)
+        ?: (checkingState as? UpdateState.Ready)?.takeIf { _state.value == UpdateState.Checking }
+    fun quietlyReady(): Boolean = prefs.quietAttempt == null && ready()?.let { autoEligible(it.info) } == true
 
     /**
      * Installs the waiting file without a question. The caller makes sure that the app is out of use: on success Android ends it.
-     * Anything else marks the version, so the next start asks with the dialog instead of trying again and again.
+     * Temporary interference defers; a definitive refusal leaves the verified APK for manual installation.
      */
-    suspend fun installQuietly(inUse: () -> Boolean = visible) {
-        val s = _state.value as? UpdateState.Ready ?: return
-        val installer = quiet ?: return
-        fun allowed() = _state.value === s && !busy() && !inUse() && prefs.quietCode == 0L && handledQuietly(s.info)
-        if (!allowed()) return
-        val verdict = try {
-            withContext(io) { verify(s.info, s.file, s.file.length(), hashOf(s.file)) }
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: Exception) {
-            Verdict.Rejected(Reject.UNREADABLE, Lang.s(R.string.sys_update_file_gone))
+    suspend fun installQuietly(inUse: () -> Boolean = visible): QuietJobResult {
+        reconcileQuietAttempt()
+        val s = ready() ?: return QuietJobResult.FINISHED
+        val platform = quiet ?: return QuietJobResult.FINISHED
+        val code = s.info.versionCode
+        fun blocked(): QuietJobResult? = when {
+            ready() != s || !autoEligible(s.info) || prefs.quietAttempt != null -> QuietJobResult.FINISHED
+            busy() || queued != null || inUse() -> QuietJobResult.DEFERRED
+            !wakeNoticeSafe() -> QuietJobResult.FINISHED.also { refuse(code) }
+            else -> null
         }
-        if (verdict is Verdict.Rejected) {
-            if (!allowed()) return
-            refuse(s.info.versionCode)
-            prefs.pendingCode = 0
-            _state.value = UpdateState.Failed(verdict.message, s.info)
-            withContext(io) { runCatching { s.file.delete() } }
-            return
-        }
-        if (!allowed()) return
-        val handedOver = try {
-            installer.install(s.file, s.info.sha256, s.info.versionCode) {
-                allowed().also { if (it) prefs.quietCode = s.info.versionCode }
+        blocked()?.let { return it }
+        if (quietStaging) return QuietJobResult.DEFERRED
+        quietStaging = true
+        try {
+            val verdict = verifyReady(s)
+            blocked()?.let { return it }
+            if (verdict is Verdict.Rejected) {
+                refuse(code)
+                prefs.pendingCode = 0
+                cleanupJob = scope.launch(io) { s.file.delete() }
+                _state.value = UpdateState.Failed(verdict.message, s.info)
+                cleanupJob?.join()
+                return QuietJobResult.FINISHED
             }
-        } catch (e: CancellationException) {
-            // If commit already ran, only the matching result (or the next installed version) clears this marker.
-            throw e
-        } catch (e: Exception) {
-            false
-        }
-        if (handedOver == false) {
-            if (prefs.quietCode == s.info.versionCode) quietRefused(s.info.versionCode)
-            else if (_state.value === s && prefs.quietCode == 0L) refuse(s.info.versionCode)
+            var decision: QuietJobResult? = null
+            var attempt: QuietAttempt? = null
+            val submitted = try {
+                platform.install(s.file, s.info.sha256, code) { session ->
+                    decision = blocked()
+                    if (decision != null) false else {
+                        val record = QuietAttempt(code, session, clock(), requireNotNull(s.info.source))
+                        attempt = record
+                        if (prefs.recordQuietAttempt(record)) {
+                            watchAttemptExpiry()
+                            true
+                        } else false
+                    }
+                }
+            } catch (e: CancellationException) {
+                // Cancellation after commit leaves the record for the result or reconciliation.
+                throw e
+            } catch (e: Exception) { false }
+            if (submitted == true) return QuietJobResult.FINISHED
+            attempt?.let { failedAttempt(it) }
+            decision?.let { return it }
+            if (submitted == null && attempt == null) return blocked() ?: QuietJobResult.DEFERRED
+            if (attempt == null) blocked()?.let { return it }
+            if (ready() == s && approved(s.info)) refuse(code)
+            return QuietJobResult.FINISHED
+        } finally {
+            quietStaging = false
         }
     }
 
-    /** Android said no or wants to ask (also reported later, by the receiver of the session). */
-    fun quietRefused(code: Long) {
-        if (code != prefs.quietCode) return
-        prefs.quietCode = 0
-        if (code > inspector.installedVersionCode) refuse(code)
+    /** Status belongs to both the persisted version and the platform session. Never abandon a different session. */
+    fun quietStatus(code: Long, session: Int, success: Boolean) {
+        val attempt = prefs.quietAttempt?.takeIf { it.versionCode == code && it.sessionId == session } ?: return
+        if (success || inspector.installedVersionCode >= code) reconcileQuietAttempt(checkSession = false)
+        else failedAttempt(attempt)
+    }
+
+    private fun failedAttempt(attempt: QuietAttempt) {
+        if (prefs.quietAttempt != attempt) return
+        quiet?.abandon(attempt.sessionId)
+        finishAttempt(refused = attempt.versionCode)
+    }
+
+    private fun finishAttempt(refused: Long? = null, updated: Long? = null) {
+        prefs.finishQuietAttempt(refused, updated)
+        _refusedCode.value = prefs.autoRefusedCode
+        attemptExpiry?.cancel()
+        attemptExpiry = null
+    }
+
+    private fun reconcileQuietAttempt(checkSession: Boolean = true) {
+        val installed = inspector.installedVersionCode
+        val attempt = prefs.quietAttempt
+        val code = attempt?.versionCode ?: prefs.legacyQuietCode.takeIf { it != 0L } ?: return
+        when {
+            installed >= code -> finishAttempt(updated = code.takeIf { installed == it })
+            attempt == null -> finishAttempt(refused = code) // no trustworthy session id in the old marker
+            attempt.source != sourceKey() || !prefs.autoInstall || clock() - attempt.startedAtMs !in 0 until ATTEMPT_TIMEOUT_MS ->
+                failedAttempt(attempt)
+            checkSession && quiet?.submitted(attempt.sessionId) == false -> failedAttempt(attempt)
+        }
+    }
+
+    private fun watchAttemptExpiry() {
+        attemptExpiry?.cancel()
+        val attempt = prefs.quietAttempt ?: return
+        attemptExpiry = scope.launch {
+            delay((ATTEMPT_TIMEOUT_MS - (clock() - attempt.startedAtMs)).coerceIn(0, ATTEMPT_TIMEOUT_MS))
+            if (prefs.quietAttempt == attempt) failedAttempt(attempt)
+        }
     }
 
     private fun refuse(code: Long) {
+        if (prefs.autoRefusedCode == code) return
         prefs.autoRefusedCode = code
         _refusedCode.value = code
     }
 
     /** Once after a quiet update: the version that is running now, otherwise false. */
     fun takeQuietlyUpdated(): Boolean {
-        val code = prefs.quietCode
+        val code = prefs.quietUpdatedCode
         if (code == 0L || inspector.installedVersionCode < code) return false
-        prefs.quietCode = 0
-        return true
+        prefs.quietUpdatedCode = 0
+        return inspector.installedVersionCode == code
     }
 
     /** The button in the settings: always asks, and says what happened. */
@@ -250,46 +389,51 @@ class UpdateManager(
 
     private fun check(manual: Boolean) {
         if (busy()) return
-        val url = base()?.let { app.kiro.dist.DistEndpoint.latest(it) }
+        val own = base()
+        val source = sourceKey(own)
+        val url = own?.let(DistEndpoint::latest)
         if (url == null && github == null) {
             if (manual) _state.value = UpdateState.Failed(Lang.s(R.string.sys_update_bad_address))
             return
         }
         val before = _state.value
+        checkingState = before
         if (manual) _state.value = UpdateState.Checking
-        // Runs after this job has ended, because a download is refused while one is active.
-        var then: (() -> Unit)? = null
-        fun proceed() { then = { if (quietlyReady()) onQuietReady() else loadQuietly() } }
-        val checking = scope.launch {
+        var usable = false
+        operate(after = { if (usable && source == sourceKey()) continueAutomatically() }) {
             try {
                 val found = find(url)
-                val text = found.text
-                val info = found.info
+                if (source != sourceKey()) return@operate
+                val info = found.info?.copy(source = source)
                 when (val c = UpdateDecision.of(inspector.installedVersionCode, info)) {
                     is UpdateCheck.Available -> {
-                        stamp(text, c.info)
                         // The same version is already downloaded and checked: stay at "Ready", do not fetch 57 MB again.
                         val kept = (before as? UpdateState.Ready)?.takeIf { it.info == c.info && stillValid(it) }
+                        if (source != sourceKey()) return@operate
+                        stamp(source, found.text, c.info, kept)
                         _state.value = kept ?: UpdateState.Available(c.info)
-                        proceed()
+                        usable = true
                     }
                     UpdateCheck.UpToDate -> {
-                        stamp(text, info)
+                        stamp(source, found.text, info, null)
                         _state.value = UpdateState.UpToDate
                     }
                     UpdateCheck.Unusable ->
-                        _state.value = if (manual) UpdateState.Failed(Lang.s(R.string.sys_update_no_version)) else before.quiet()
+                        checkFailed(manual, before, Lang.s(R.string.sys_update_no_version))
                 }
             } catch (e: CancellationException) {
                 throw e
             } catch (e: DistException) {
-                _state.value = if (manual) UpdateState.Failed(e.message ?: Lang.s(R.string.sys_update_check_failed)) else before.quiet()
+                if (source == sourceKey()) checkFailed(manual, before, e.message ?: Lang.s(R.string.sys_update_check_failed))
             } catch (e: Exception) {
-                _state.value = if (manual) UpdateState.Failed(Lang.s(R.string.sys_update_check_failed)) else before.quiet()
+                if (source == sourceKey()) checkFailed(manual, before, Lang.s(R.string.sys_update_check_failed))
             }
         }
-        job = checking
-        checking.invokeOnCompletion { e -> if (e == null) then?.let { next -> scope.launch { next() } } }
+    }
+
+    private fun checkFailed(manual: Boolean, before: UpdateState, message: String) {
+        // A queued Install still owns the verified offer while a refresh merely failed to answer.
+        _state.value = if (manual && before !is UpdateState.Ready) UpdateState.Failed(message, before.offer()) else before
     }
 
     private class Found(val text: String, val info: UpdateInfo?)
@@ -329,95 +473,150 @@ class UpdateManager(
     /** The file of a "Ready" is still there in the announced size (the full chain runs again right before the install anyway). */
     private suspend fun stillValid(r: UpdateState.Ready): Boolean = withContext(io) { r.file.isFile && r.file.length() == r.info.size }
 
-    /** A quiet failure leaves the state as it was (a transient "Checking" never stays). */
-    private fun UpdateState.quiet(): UpdateState = if (this is UpdateState.Checking) UpdateState.Idle else this
-
-    private fun stamp(json: String, info: UpdateInfo?) {
+    private fun stamp(source: String, json: String, info: UpdateInfo?, kept: UpdateState.Ready?) {
         val now = clock()
-        prefs.lastCheckAtMs = now
-        prefs.lastJson = json
-        prefs.lastApkUrl = info?.takeIf { it.origin == UpdateOrigin.GITHUB }?.apkUrl
+        prefs.saveAnnouncement(source, json, info?.apkUrl, now, kept?.info?.versionCode ?: 0L)
         _lastCheck.value = now
     }
 
-    /** A quiet check keeps the state at "Idle" while it runs: the job itself says whether something is under way. */
-    private fun busy() = job?.isActive == true || _state.value.let { it is UpdateState.Checking || it is UpdateState.Downloading || it is UpdateState.Verifying }
+    private fun busy() = job != null
 
-    /** "Laden & installieren": download, verify, then (if the app is still on screen) hand over to Android's installer. */
-    fun downloadAndInstall() = download(installAfter = true)
-
-    /** Only downloads and verifies; the install button comes afterwards. */
-    fun download(installAfter: Boolean = false) = load(installAfter, quietly = false)
-
-    private fun load(installAfter: Boolean, quietly: Boolean) {
-        if (busy()) return
-        val info = when (val s = _state.value) {
-            is UpdateState.Available -> s.info
-            is UpdateState.Failed -> s.info
-            is UpdateState.Ready -> {
-                if (installAfter) install()
-                return
+    /** Serializes checks, file work and manual handoff (production callers and scope are on Main). */
+    private fun operate(after: () -> Unit = {}, block: suspend CoroutineScope.() -> Unit) {
+        val task = scope.launch(start = CoroutineStart.LAZY) {
+            try { block() } finally {
+                checkingState = null
+                job = null
+                val request = queued.also { queued = null }
+                if (request == null || !startManual(request)) after()
             }
-            else -> null
-        } ?: return
+        }
+        job = task
+        task.start()
+    }
+
+    private fun UpdateState.offer(): UpdateInfo? = when (this) {
+        is UpdateState.Available -> info
+        is UpdateState.Ready -> info
+        is UpdateState.Failed -> info
+        is UpdateState.Downloading -> info
+        is UpdateState.Verifying -> info
+        else -> null
+    }
+
+    private fun offer() = _state.value.offer() ?: checkingState?.offer()
+
+    /** True only when the exact offer was accepted, including queuing it behind a check in progress. */
+    fun downloadAndInstall(expected: UpdateInfo? = offer()): Boolean = requestManual(expected, install = true)
+    fun download(installAfter: Boolean = false) { requestManual(offer(), installAfter) }
+    fun install() { downloadAndInstall() }
+
+    private fun requestManual(expected: UpdateInfo?, install: Boolean): Boolean {
+        val info = expected?.takeIf { it == offer() && approved(it) } ?: return false
+        if (!manualAllowed() || prefs.quietAttempt != null) return false
+        val request = ManualRequest(info, install)
+        if (!busy()) return startManual(request)
+        val s = _state.value
+        if (checkingState == null && (s as? UpdateState.Downloading)?.quiet != true && (s as? UpdateState.Verifying)?.quiet != true) return false
+        queued = request
+        return true
+    }
+
+    private fun startManual(request: ManualRequest): Boolean {
+        val info = request.info
+        if (!manualAllowed() || prefs.quietAttempt != null || info != offer() || !approved(info)) return false
+        if (request.install) refuse(info.versionCode) // the manual handoff wins a race with a staged quiet session
+        val ready = _state.value as? UpdateState.Ready
+        if (ready != null) {
+            if (!request.install) return false
+            operate { installReady(ready) }
+        } else load(info, request.install, network = null)
+        return true
+    }
+
+    private fun load(info: UpdateInfo, installAfter: Boolean, network: QuietDownloadNetwork?) {
+        val quietly = network != null
         val fromGitHub = info.origin == UpdateOrigin.GITHUB
-        val url = if (fromGitHub) github?.validApkUrl(info.apkUrl, info.apk) else base()?.let { app.kiro.dist.DistEndpoint.apk(it, info.apk) }
+        val own = base()
+        if (info.source != sourceKey(own)) return
+        val url = if (fromGitHub) github?.validApkUrl(info.apkUrl, info.apk) else own?.let { DistEndpoint.apk(it, info.apk) }
         if (url == null) {
             if (!quietly) _state.value = UpdateState.Failed(Lang.s(R.string.sys_update_bad_address), info)
             return
         }
-        installWhenReady = installAfter
         // A file that did not arrive is no message when nobody asked for it: the next start tries again.
         fun failed(message: String) = if (quietly) UpdateState.Available(info) else UpdateState.Failed(message, info)
         _state.value = UpdateState.Downloading(info, 0, quietly)
-        job = scope.launch {
+        var downloaded = false
+        operate(after = { if (downloaded && quietly && quietlyReady()) onQuietReady() }) {
             val part = File(dir, "update-${info.versionCode}.apk.part")
             val apk = File(dir, "update-${info.versionCode}.apk")
+            suspend fun discard(result: UpdateState) = withContext(NonCancellable) {
+                withContext(io) { part.delete(); apk.delete() }
+                if (approved(info)) _state.value = result
+            }
             try {
+                prefs.pendingCode = 0
                 cleanupJob?.join()
                 withContext(io) {
                     dir.mkdirs()
                     clearDir()
                 }
                 val digest = MessageDigest.getInstance("SHA-256")
-                val written = (if (fromGitHub) githubHttp() else http()).open(url) { r ->
-                    val declared = r.body.contentLength()
-                    if (declared >= 0 && declared != info.size) throw DistException(Lang.s(R.string.sys_update_reject_size))
-                    var total = 0L
-                    var lastReport = 0L
-                    r.body.byteStream().use { input ->
-                        part.outputStream().use { out ->
-                            val buf = ByteArray(64 * 1024)
-                            while (true) {
-                                val n = input.read(buf)
-                                if (n < 0) break
-                                if (quietly && !unmetered()) throw IOException("metered")
-                                total += n
-                                // More than announced: stop at once, nothing more is written to the phone.
-                                if (total > info.size) throw DistException(Lang.s(R.string.sys_update_too_big))
-                                digest.update(buf, 0, n)
-                                out.write(buf, 0, n)
-                                if (total - lastReport >= REPORT_EVERY) {
-                                    lastReport = total
-                                    _state.value = UpdateState.Downloading(info, total, quietly)
+                val transfer = coroutineContext[Job]!!
+                fun allowedTransfer() {
+                    transfer.ensureActive()
+                    if (network != null && (!prefs.autoInstall || !network.eligible())) throw CancellationException("automatic transfer no longer allowed")
+                }
+                val written = network?.watch { transfer.cancel() }.use {
+                    allowedTransfer()
+                    if (!approved(info)) throw CancellationException("update source changed")
+                    val default = if (fromGitHub) githubHttp() else http()
+                    val client = network?.bind(default) ?: default
+                    client.open(url) { r ->
+                        allowedTransfer()
+                        val declared = r.body.contentLength()
+                        if (declared >= 0 && declared != info.size) throw DistException(Lang.s(R.string.sys_update_reject_size))
+                        var total = 0L
+                        var lastReport = 0L
+                        r.body.byteStream().use { input ->
+                            part.outputStream().use { out ->
+                                val buf = ByteArray(64 * 1024)
+                                while (true) {
+                                    allowedTransfer()
+                                    val n = input.read(buf)
+                                    allowedTransfer()
+                                    if (n < 0) break
+                                    total += n
+                                    // More than announced: stop at once, nothing more is written to the phone.
+                                    if (total > info.size) throw DistException(Lang.s(R.string.sys_update_too_big))
+                                    digest.update(buf, 0, n)
+                                    out.write(buf, 0, n)
+                                    if (total - lastReport >= REPORT_EVERY) {
+                                        lastReport = total
+                                        _state.update { s -> if (s is UpdateState.Downloading && s.info == info) s.copy(bytes = total) else s }
+                                    }
                                 }
                             }
                         }
+                        total
                     }
-                    total
                 }
-                ensureActive()
+                allowedTransfer()
                 _state.value = UpdateState.Verifying(info, quietly)
                 val sha = digest.digest().toHex()
                 val verdict = withContext(io) {
                     if (!part.renameTo(apk)) throw IOException("rename")
                     verify(info, apk, written, sha)
                 }
+                if (!approved(info) || (quietly && !prefs.autoInstall)) throw CancellationException("update no longer allowed")
                 when (verdict) {
                     Verdict.Ok -> {
                         prefs.pendingCode = info.versionCode
-                        _state.value = UpdateState.Ready(info, apk)
-                        if (quietly) onQuietReady() else if (installWhenReady && visible()) install()
+                        val ready = UpdateState.Ready(info, apk)
+                        _state.value = ready
+                        downloaded = true
+                        if (installAfter && visible()) installReady(ready)
                     }
                     is Verdict.Rejected -> {
                         withContext(io) { apk.delete() }
@@ -427,16 +626,12 @@ class UpdateManager(
                     }
                 }
             } catch (e: CancellationException) {
-                withContext(kotlinx.coroutines.NonCancellable) { runCatching { part.delete(); apk.delete() } }
-                _state.value = UpdateState.Available(info)
+                discard(UpdateState.Available(info))
                 throw e
-            } catch (e: DistException) {
-                withContext(kotlinx.coroutines.NonCancellable) { runCatching { part.delete(); apk.delete() } }
-                // A user's cancel closes the connection: the read that fails because of it is no failure.
-                _state.value = if (isActive) failed(e.message ?: Lang.s(R.string.sys_update_download_failed)) else UpdateState.Available(info)
             } catch (e: Exception) {
-                withContext(kotlinx.coroutines.NonCancellable) { runCatching { part.delete(); apk.delete() } }
-                _state.value = if (isActive) failed(Lang.s(R.string.sys_update_download_failed)) else UpdateState.Available(info)
+                discard(if (isActive) {
+                    failed((e as? DistException)?.message ?: Lang.s(R.string.sys_update_download_failed))
+                } else UpdateState.Available(info))
             }
         }
     }
@@ -451,28 +646,29 @@ class UpdateManager(
      * Hands the verified file to Android. Everything is checked once more right before: the file sits in the app's private cache,
      * but "the same file I checked" is cheap to prove (a few hundred ms) and closes the gap completely.
      */
-    fun install() {
-        val s = _state.value as? UpdateState.Ready ?: return
-        installWhenReady = false
-        scope.launch {
-            try {
-                val verdict = withContext(io) {
-                    if (!s.file.exists()) return@withContext Verdict.Rejected(Reject.UNREADABLE, Lang.s(R.string.sys_update_file_gone))
-                    verify(s.info, s.file, s.file.length(), hashOf(s.file))
-                }
-                when (verdict) {
-                    Verdict.Ok -> installer.install(s.file)
-                    is Verdict.Rejected -> {
-                        withContext(io) { runCatching { s.file.delete() } }
-                        _state.value = UpdateState.Failed(verdict.message, s.info)
-                    }
-                }
-            } catch (e: CancellationException) {
-                throw e
+    private suspend fun installReady(s: UpdateState.Ready) {
+        val verdict = verifyReady(s)
+        if (_state.value != s || !approved(s.info) || !manualAllowed()) return
+        when (verdict) {
+            Verdict.Ok -> try {
+                installer.install(s.file)
             } catch (e: Exception) {
                 _state.value = UpdateState.Failed(Lang.s(R.string.sys_update_install_failed), s.info)
             }
+            is Verdict.Rejected -> {
+                prefs.pendingCode = 0
+                withContext(io) { s.file.delete() }
+                if (approved(s.info)) _state.value = UpdateState.Failed(verdict.message, s.info)
+            }
         }
+    }
+
+    private suspend fun verifyReady(s: UpdateState.Ready): Verdict = try {
+        withContext(io) { verify(s.info, s.file, s.file.length(), hashOf(s.file)) }
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: Exception) {
+        Verdict.Rejected(Reject.UNREADABLE, Lang.s(R.string.sys_update_file_gone))
     }
 
     private fun verify(info: UpdateInfo, file: File, size: Long, sha: String): Verdict = UpdateVerifier.verify(
@@ -487,15 +683,11 @@ class UpdateManager(
 
     /** At app start, off the main thread: leftovers of a finished or aborted update go. A file waiting for its install stays. */
     fun cleanup() {
+        val retained = ready()?.takeIf { approved(it.info) }?.file
+        if (retained == null) prefs.pendingCode = 0
         cleanupJob = scope.launch(io) {
             runCatching {
-                val files = dir.listFiles().orEmpty()
-                files.filter { it.name.endsWith(".part") }.forEach { it.delete() }
-                val pending = prefs.pendingCode
-                if (pending == 0L || inspector.installedVersionCode >= pending) {
-                    files.forEach { it.delete() }
-                    prefs.pendingCode = 0
-                }
+                dir.listFiles().orEmpty().filter { it != retained }.forEach { it.delete() }
             }
         }
     }
@@ -521,6 +713,7 @@ class UpdateManager(
 
     companion object {
         const val CHECK_INTERVAL_MS = 60L * 60 * 1000
+        internal const val ATTEMPT_TIMEOUT_MS = 15L * 60 * 1000
         private const val MAX_JSON = 64L * 1024
         private const val MAX_API = 512L * 1024
         const val OWN_PROBE_MS = 6_000L

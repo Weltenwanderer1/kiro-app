@@ -51,6 +51,7 @@ class AssistIntentTest {
         val perms = Regex("<uses-permission[^>]*android:name=\"([^\"]+)\"").findAll(text).map { it.groupValues[1] }.toSet()
         // The list of 0.6.0 (docs/SPEC-0.7: "keine neuen uses-permission"); the built APK is compared with aapt2 as well.
         // 0.9.4 adds exactly one: SCHEDULE_EXACT_ALARM, so "Senden planen" can go out on the minute (docs/SPEC-0.9.4.md).
+        // 0.16 adds UPDATE_PACKAGES_WITHOUT_USER_ACTION for the app updater, not for Assist.
         assertEquals(
             setOf(
                 "android.permission.INTERNET", "android.permission.ACCESS_NETWORK_STATE", "android.permission.USE_BIOMETRIC",
@@ -59,6 +60,7 @@ class AssistIntentTest {
                 "android.permission.RECEIVE_BOOT_COMPLETED", "com.android.alarm.permission.SET_ALARM",
                 "android.permission.ACCESS_NOTIFICATION_POLICY", "android.permission.FOREGROUND_SERVICE_MICROPHONE", "android.permission.WAKE_LOCK",
                 "android.permission.SCHEDULE_EXACT_ALARM",
+                "android.permission.UPDATE_PACKAGES_WITHOUT_USER_ACTION",
             ),
             perms,
         )

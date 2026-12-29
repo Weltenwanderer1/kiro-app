@@ -122,7 +122,7 @@ class LiveModelSettingsTest {
     fun aModelTheServerDroppedShowsTheFallbackInTheRow() {
         rule.setContent { KiroTheme { Column { LiveModelSettings(ui(LiveModelChoice(claude, "claude-haiku-4-0", "medium"))) } } }
         rule.onNodeWithText("Standard (Claude Sonnet 5.5) · Denktiefe mittel").assertIsDisplayed()
-        rule.onNodeWithText("„claude-haiku-4-0“ gibt es am Server nicht mehr – das Live-Gespräch nutzt das Standardmodell.").assertIsDisplayed()
+        rule.onNodeWithText("„Haiku 4.0“ gibt es am Server nicht mehr – das Live-Gespräch nutzt das Standardmodell.").assertIsDisplayed()
         assertEquals(null, LiveModel.resolve(catalog, LiveModelChoice(claude, "claude-haiku-4-0")).option)
     }
 }

@@ -104,6 +104,8 @@ Settings, Updates checks for a new version: first your own server's `latest.json
 
 Kiro checks when it starts. With **Install updates automatically** on (the default), it downloads on an unmetered network and asks Android to install the verified APK after you leave the app, without interrupting an active voice conversation. If Android still requires confirmation, Kiro offers the regular install dialog instead. Turn the switch off to keep manual installation.
 
+An announced version, a running download and a finished file belong to the update source they came from: changing, revoking or removing that server discards them, and the source is checked once more right before the install is committed. An automatic download keeps to the unmetered connection it started on, and switching the automatic install off ends it at once; a download you start yourself is never limited. After an update "Hey Kiro" needs the app to be opened once (Android's microphone rule) - Kiro says so with a notification, and when that notification cannot be shown it asks before installing. The Updates page is also reachable before signing in.
+
 ## Building
 
 ```bash

@@ -25,11 +25,9 @@ import app.kiro.ui.ScheduleSheet
 import app.kiro.ui.ScheduledScreen
 import app.kiro.ui.settings.ScheduledSettingsUi
 import app.kiro.ui.SearchScreen
-import app.kiro.ui.UpdateDialog
-import app.kiro.ui.UpdateProgressDialog
-import app.kiro.ui.UpdateUi
+import app.kiro.ui.AppUpdatePanel
+import app.kiro.ui.settings.UpdateSettings
 import app.kiro.ui.WakeTestSheet
-import app.kiro.update.UpdateState
 import app.kiro.voice.AssistIntent as AssistIntents
 import app.kiro.wake.WakeFix
 import app.kiro.voice.AssistAction
@@ -282,6 +280,8 @@ fun AppRoot(
         AuthState.Checking -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator(color = KiroColors.Accent) }
         is AuthState.SignedOut -> {
             var addingFromLogin by remember { mutableStateOf(false) }
+            var showUpdates by rememberSaveable { mutableStateOf(false) }
+            val snackbar = remember { SnackbarHostState() }
             // 0.11: a server that is set up keeps its address and user (only the password is typed); another one comes through "Add server".
             val existing = container.settings.serverUrl.isNotBlank()
             if (addingFromLogin) {
@@ -289,18 +289,31 @@ fun AppRoot(
                     initialServer = "", initialUser = "", notice = null, setup = true, addMode = true, onCancel = { addingFromLogin = false },
                     onTest = { server, user, pw -> container.testConnection(server, user, pw) },
                 ) { server, user, pw -> container.addServer(server, user, pw) }
-            } else key(container.activeId) { LoginScreen(
-                initialServer = container.settings.serverUrl,
-                initialUser = container.settings.username,
-                notice = a.message,
-                // No server stored: a fresh install. The address field starts empty.
-                setup = !existing,
-                onTest = { server, user, pw -> container.testConnection(server, user, pw) },
-                otherServers = servers.filter { it.id != container.activeId },
-                onSwitch = { container.switchServer(it) },
-                lockIdentity = existing,
-                onAddServer = { addingFromLogin = true },
-            ) { server, user, pw -> container.login(server, user, pw) } }
+            } else {
+                val updates = AppUpdatePanel(container, showPrompts = !showUpdates, snackbar = snackbar, showAutoSwitch = false)
+                Box(Modifier.fillMaxSize()) {
+                    key(container.activeId) { LoginScreen(
+                        initialServer = container.settings.serverUrl,
+                        initialUser = container.settings.username,
+                        notice = a.message,
+                        // No server stored: a fresh install. The address field starts empty.
+                        setup = !existing,
+                        onTest = { server, user, pw -> container.testConnection(server, user, pw) },
+                        otherServers = servers.filter { it.id != container.activeId },
+                        onSwitch = { container.switchServer(it) },
+                        lockIdentity = existing,
+                        onAddServer = { addingFromLogin = true },
+                        onAppUpdates = { showUpdates = true },
+                    ) { server, user, pw -> container.login(server, user, pw) } }
+                    SnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter).navigationBarsPadding())
+                }
+                if (showUpdates) AlertDialog(
+                    onDismissRequest = { showUpdates = false },
+                    title = { Text(stringResource(R.string.update_settings_title)) },
+                    text = { Column(Modifier.verticalScroll(rememberScrollState())) { UpdateSettings(updates) } },
+                    confirmButton = { TextButton(onClick = { showUpdates = false }) { Text(stringResource(R.string.ui_close)) } },
+                )
+            }
         }
         AuthState.SignedIn -> {
             val canLock = remember { BiometricGate.available(activity) }
@@ -418,17 +431,6 @@ private fun HomeRoot(
     // Tool chips in the chat (0.7.2, default off): kept here so an open chat redraws at once when the switch is flipped.
     var showToolCalls by remember { mutableStateOf(container.settings.showToolCalls) }
     var showServerNotices by remember { mutableStateOf(container.settings.showServerNotices) }
-
-    // Updates (0.7): a newer version found at app start is offered once per start; the settings keep the button.
-    val updateState by container.updates.state.collectAsStateWithLifecycle()
-    val lastUpdateCheck by container.updates.lastCheckAtMs.collectAsStateWithLifecycle()
-    var updateDeferred by rememberSaveable { mutableStateOf(false) }
-    var autoInstall by remember { mutableStateOf(container.settings.autoInstall) }
-    val updateRefused by container.updates.refusedCode.collectAsStateWithLifecycle()
-    // 0.16: after an update that nobody had to confirm, say once what is running now.
-    LaunchedEffect(Unit) {
-        if (container.updates.takeQuietlyUpdated()) snackbar.showSnackbar(Lang.s(R.string.update_auto_done, BuildConfig.VERSION_NAME))
-    }
 
     // "Hey Kiro" test (0.7): the sheet owns the microphone while it is open (and only while the app is on screen).
     var showWakeTest by remember { mutableStateOf(false) }
@@ -935,28 +937,7 @@ private fun HomeRoot(
     }
     }
 
-    // Asked only when the update does not take care of itself (0.16). A loaded file that Android did not install yet is offered too.
-    val offered = when (val u = updateState) {
-        is UpdateState.Available -> u.info
-        is UpdateState.Ready -> u.info
-        else -> null
-    }
-    val asks = remember(offered, autoInstall, updateRefused) { offered != null && !container.updates.handledQuietly(offered) }
-    if (offered != null && asks && !updateDeferred && !showSettings && !talking) {
-        UpdateDialog(
-            offered, BuildConfig.VERSION_NAME, onInstall = { updateDeferred = true; container.updates.downloadAndInstall() },
-            onLater = { updateDeferred = true }, loaded = updateState is UpdateState.Ready,
-        )
-    }
-
-    val quietly = (updateState as? UpdateState.Downloading)?.quiet == true || (updateState as? UpdateState.Verifying)?.quiet == true
-    if (!showSettings && !quietly && (updateState is UpdateState.Downloading || updateState is UpdateState.Verifying)) {
-        UpdateProgressDialog(updateState, onCancel = { container.updates.cancel() })
-    }
-    // A failed download or a file that did not pass the checks: said once, here (the settings show it inline).
-    LaunchedEffect(updateState) {
-        (updateState as? UpdateState.Failed)?.let { if (!showSettings) snackbar.showSnackbar(it.message) }
-    }
+    val appUpdateUi = AppUpdatePanel(container, showPrompts = !showSettings && !talking, snackbar = snackbar)
 
     if (showWakeTest) {
         WakeTestSheet(
@@ -1208,14 +1189,7 @@ private fun HomeRoot(
                 },
             ),
             assist = AssistSettingsUi(onOpenAssistantSettings = { openFirst(context, AssistIntents.settingsIntents(context), Lang.s(R.string.main_settings_unavailable)) }),
-            updates = UpdateUi(
-                installed = BuildConfig.VERSION_NAME, state = updateState, lastCheckAtMs = lastUpdateCheck,
-                onCheck = { updateDeferred = false; container.updates.checkNow() },
-                onInstall = { updateDeferred = true; container.updates.let { u -> if (updateState is UpdateState.Ready) u.install() else u.downloadAndInstall() } },
-                onCancel = { container.updates.cancel() },
-                autoInstall = autoInstall,
-                onAutoInstall = { on -> autoInstall = on; container.settings.autoInstall = on; container.updates.autoInstallChanged() },
-            ),
+            updates = appUpdateUi,
         )
         }
     }

@@ -161,6 +161,7 @@ class UpdateSourceTest {
         override var lastCheckAtMs = 0L
         override var lastJson: String? = null
         override var pendingCode = 0L
+        override var lastSource: String? = null
         override var lastApkUrl: String? = null
     }
 
@@ -384,8 +385,8 @@ class UpdateSourceTest {
             scope = this, http = { DistHttp(OkHttpClient(), Dispatchers.IO) }, base = { null }, prefs = prefs, inspector = Inspector(), installer = installer,
             dir = File(tmp.root, "update"), github = gitHubSource(), githubHttp = { DistHttp(OkHttpClient(), Dispatchers.IO) },
         )
-        again.downloadAndInstall()
-        assertTrue("no download address, so a message and no request to the evil host", again.state.value is UpdateState.Failed)
+        assertFalse(again.downloadAndInstall())
+        assertEquals("no cached offer without a valid asset address", UpdateState.Idle, again.state.value)
         assertTrue(installer.installed.isEmpty())
     }
 }

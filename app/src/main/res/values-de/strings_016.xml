@@ -7,4 +7,6 @@
     <string name="update_auto_note">Kiro lädt eine neue Version im WLAN und installiert sie etwa zwei Minuten, nachdem du die App verlassen hast. Jede Datei wird vorher geprüft. Aus: Kiro fragt.</string>
     <string name="update_auto_done">Kiro wurde auf %1$s aktualisiert</string>
     <string name="update_wake_reopen">Kiro wurde aktualisiert. Öffne die App einmal, damit „Hey Kiro“ wieder zuhört.</string>
+    <string name="update_wake_confirm">Öffne Kiro nach der Installation einmal, damit „Hey Kiro“ wieder zuhört. Kiro kann dich daran nicht per Mitteilung erinnern.</string>
+    <string name="update_wake_continue">Weiter zur Installation</string>
 </resources>

@@ -28,6 +28,8 @@ data class UpdateInfo(
     val origin: UpdateOrigin = UpdateOrigin.OWN_SERVER,
     /** Not part of the file: for [UpdateOrigin.GITHUB] the https address of the APK among the release's assets (see [GitHubReleases]). */
     val apkUrl: String? = null,
+    /** The selected source configuration at the time of this check, including the fallback policy. */
+    val source: String? = null,
 )
 
 /** Reads `latest.json`. Anything that does not look exactly right is "no update" (null), never a guess. */

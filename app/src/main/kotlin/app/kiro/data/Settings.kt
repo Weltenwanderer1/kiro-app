@@ -10,6 +10,7 @@ import app.kiro.protocol.LiveModelChoice
 import app.kiro.protocol.ModelOption
 import app.kiro.protocol.HostAddress
 import app.kiro.push.NtfyEndpoint
+import app.kiro.update.QuietAttempt
 import app.kiro.update.UpdatePrefs
 import app.kiro.voice.local.SpeechMode
 import app.kiro.voice.local.SpeechModels
@@ -114,7 +115,7 @@ class Settings(
         // The counter keeps the removed id: it is never given to another server.
         val e = prefs.edit().putString(KEY_SERVER_IDS, rest.joinToString(",")).putInt(KEY_SEQ, maxOf(prefs.getInt(KEY_SEQ, 0), ids.maxOf { it.toInt() }))
         if (prefs.getString(KEY_ACTIVE, null) == id) { if (rest.isEmpty()) e.remove(KEY_ACTIVE) else e.putString(KEY_ACTIVE, rest.first()) }
-        if (prefs.getString(KEY_UPDATES, null) == id) e.remove(KEY_UPDATES)
+        if (prefs.getString(KEY_UPDATES, null) == id) e.remove(KEY_UPDATES).advanceUpdateSource()
         e.commit()
         server(id).wipe()
     }
@@ -122,7 +123,15 @@ class Settings(
     /** The one server whose own update source is used (`:8766/latest.json`); none = GitHub only. */
     var updatesServerId: String?
         get() = prefs.getString(KEY_UPDATES, null)?.takeIf { it in serverIds() }
-        set(v) = prefs.edit().apply { if (v == null) remove(KEY_UPDATES) else putString(KEY_UPDATES, v) }.apply()
+        set(v) {
+            if (v == prefs.getString(KEY_UPDATES, null)) return
+            prefs.edit().apply { if (v == null) remove(KEY_UPDATES) else putString(KEY_UPDATES, v) }
+                .advanceUpdateSource().commit()
+        }
+
+    val updatesSourceRevision: Long get() = prefs.getLong("update_source_revision", 0L)
+
+    private fun SharedPreferences.Editor.advanceUpdateSource() = putLong("update_source_revision", updatesSourceRevision + 1)
 
     /** Turns the update source of [id] on (every other server's goes off) or off. */
     fun setUpdatesFrom(id: String, on: Boolean) {
@@ -330,18 +339,50 @@ class Settings(
         get() = prefs.getLong("update_pending_code", 0L).coerceAtLeast(0L)
         set(v) = prefs.edit().putLong("update_pending_code", v).apply()
 
+    override var lastSource: String?
+        get() = prefs.getString("update_last_source", null)
+        set(v) = prefs.edit().putString("update_last_source", v).apply()
+
+    override fun saveAnnouncement(source: String?, json: String?, apkUrl: String?, checkedAt: Long, readyCode: Long) {
+        prefs.edit().putString("update_last_source", source).putString("update_last_json", json)
+            .putString("update_last_apk_url", apkUrl).putLong("update_last_check", checkedAt)
+            .putLong("update_pending_code", readyCode).commit()
+    }
+
     /** 0.16, of the phone like the other update values. On by default. */
     override var autoInstall: Boolean
         get() = prefs.getBoolean("update_auto_install", true)
-        set(v) = prefs.edit().putBoolean("update_auto_install", v).apply()
+        set(v) { prefs.edit().putBoolean("update_auto_install", v).commit() }
 
     override var autoRefusedCode: Long
         get() = prefs.getLong("update_auto_refused", 0L).coerceAtLeast(0L)
-        set(v) = prefs.edit().putLong("update_auto_refused", v).apply()
+        set(v) { prefs.edit().putLong("update_auto_refused", v).commit() }
 
-    override var quietCode: Long
+    override val legacyQuietCode: Long
         get() = prefs.getLong("update_quiet_code", 0L).coerceAtLeast(0L)
-        set(v) = prefs.edit().putLong("update_quiet_code", v).apply()
+
+    override val quietAttempt: QuietAttempt?
+        get() = prefs.getString("update_quiet_attempt", null)?.split('|', limit = 4)?.takeIf { it.size == 4 }?.let {
+            val version = it[0].toLongOrNull()?.takeIf { n -> n > 0 } ?: return@let null
+            val session = it[1].toIntOrNull()?.takeIf { n -> n >= 0 } ?: return@let null
+            val started = it[2].toLongOrNull() ?: return@let null
+            QuietAttempt(version, session, started, it[3])
+        }
+
+    override fun recordQuietAttempt(attempt: QuietAttempt): Boolean = prefs.edit().putString(
+        "update_quiet_attempt", "${attempt.versionCode}|${attempt.sessionId}|${attempt.startedAtMs}|${attempt.source}",
+    ).commit()
+
+    override fun finishQuietAttempt(refused: Long?, updated: Long?) {
+        prefs.edit().remove("update_quiet_attempt").remove("update_quiet_code").apply {
+            if (refused != null) putLong("update_auto_refused", refused)
+            if (updated != null) putLong("update_quiet_updated", updated)
+        }.commit()
+    }
+
+    override var quietUpdatedCode: Long
+        get() = prefs.getLong("update_quiet_updated", 0L)
+        set(v) { prefs.edit().putLong("update_quiet_updated", v).commit() }
 
     /** The notification permission was asked once; after a refusal the settings explain instead of asking again. */
     var notificationPermissionAsked: Boolean

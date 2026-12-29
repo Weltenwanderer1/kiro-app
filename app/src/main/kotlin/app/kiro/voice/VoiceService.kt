@@ -160,6 +160,7 @@ object VoiceNotifications {
     const val ENDED_ID = 9202
     const val UNLOCK_ID = 9200
     const val PROBLEM_ID = 9201
+    const val REOPEN_ID = 9203
 
     fun idOf(notice: VoiceNotice): Int = if (notice.headsUp) LIVE_ID else SERVICE_ID
 
@@ -222,7 +223,8 @@ object VoiceNotifications {
             .setPublicVersion(publicVersion(context, VoiceChannels.HINT, text))
             .setAutoCancel(true)
             .setSilent(true)
-            .setContentIntent(openApp(context, 33, Intent(context, MainActivity::class.java)))
+            .setContentIntent(openApp(context, REOPEN_ID, Intent(context, MainActivity::class.java)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)))
             .build()
     }
 
@@ -319,6 +321,7 @@ class VoiceService : Service() {
             registerPower(container)
         }
         container.wake.refresh()
+        container.wakeServiceResumed()
         return START_NOT_STICKY
     }
 
@@ -496,7 +499,20 @@ class AndroidHeyKiroNotifier(private val context: Context) : HeyKiroNotifier {
 
     override fun problem(text: String) = post(VoiceNotifications.PROBLEM_ID, VoiceNotifications.problem(context, text))
     override fun unlockHint() = post(VoiceNotifications.UNLOCK_ID, VoiceNotifications.unlockHint(context))
-    override fun reopen() = post(VoiceNotifications.UNLOCK_ID, VoiceNotifications.reopen(context))
+    /** A permission grant alone does not mean this notification can actually appear. */
+    fun canReopen(): Boolean = runCatching {
+        val nm = context.getSystemService(NotificationManager::class.java) ?: return false
+        val channel = nm.getNotificationChannel(VoiceChannels.HINT) ?: return false
+        allowed() && manager.areNotificationsEnabled() && !nm.areNotificationsPaused() &&
+            channel.importance != NotificationManager.IMPORTANCE_NONE &&
+            channel.group?.let { nm.getNotificationChannelGroup(it)?.isBlocked } != true
+    }.getOrDefault(false)
+
+    override fun reopen() {
+        if (canReopen()) post(VoiceNotifications.REOPEN_ID, VoiceNotifications.reopen(context))
+    }
+
+    fun clearReopen() { runCatching { manager.cancel(VoiceNotifications.REOPEN_ID) } }
     override fun ended() = post(VoiceNotifications.ENDED_ID, VoiceNotifications.ended(context))
 }
 

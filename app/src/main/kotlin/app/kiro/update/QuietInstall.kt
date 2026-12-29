@@ -11,17 +11,22 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageInstaller
 import app.kiro.KiroApplication
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
 import java.io.IOException
 import java.security.MessageDigest
+
+internal fun retryQuietJob(result: QuietJobResult, eligible: Boolean, onScreen: Boolean): Boolean =
+    result == QuietJobResult.DEFERRED && eligible && !onScreen
 
 /**
  * Updates the app through its own installer session (0.16). Android 12+ lets an app update itself without a question when it holds
@@ -31,7 +36,16 @@ import java.security.MessageDigest
 class AndroidQuietInstaller(private val context: Context) : QuietInstaller {
     override fun possible(): Boolean = runCatching { context.packageManager.canRequestPackageInstalls() }.getOrDefault(false)
 
-    override suspend fun install(file: File, sha256: String, versionCode: Long, mayCommit: () -> Boolean): Boolean? = withContext(Dispatchers.IO) {
+    override fun submitted(sessionId: Int): Boolean? = runCatching {
+        val info = context.packageManager.packageInstaller.getSessionInfo(sessionId)
+        info != null && info.appPackageName == context.packageName && info.isCommitted
+    }.getOrNull()
+
+    override fun abandon(sessionId: Int) {
+        runCatching { context.packageManager.packageInstaller.abandonSession(sessionId) }
+    }
+
+    override suspend fun install(file: File, sha256: String, versionCode: Long, mayCommit: (Int) -> Boolean): Boolean? = withContext(Dispatchers.IO) {
         val installer = context.packageManager.packageInstaller
         val params = PackageInstaller.SessionParams(PackageInstaller.SessionParams.MODE_FULL_INSTALL).apply {
             setAppPackageName(context.packageName)
@@ -60,41 +74,46 @@ class AndroidQuietInstaller(private val context: Context) : QuietInstaller {
                 if (!digest.digest().joinToString("") { "%02x".format(it) }.equals(sha256, ignoreCase = true)) throw IOException("hash")
                 withContext(Dispatchers.Main.immediate) {
                     ensureActive()
-                    if (mayCommit()) {
-                        session.commit(QuietInstallReceiver.sender(context, id, versionCode))
+                    val status = QuietInstallReceiver.sender(context, id, versionCode)
+                    if (mayCommit(id)) {
+                        session.commit(status)
                         submitted = true
                     }
                 }
             }
-            if (submitted) true else null
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            if (!submitted) throw e // closing a submitted session is not an install refusal
         } finally {
-            if (!submitted) runCatching { installer.abandonSession(id) }
+            if (!submitted) abandon(id)
         }
+        if (submitted) true else null
     }
 }
 
-/** What became of the session. Success ends the process, so in practice only a refusal arrives here. Not exported. */
+/** Platform results are accepted only for the matching journal entry. Not exported. */
 class QuietInstallReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent?) {
-        if (intent?.action != ACTION) return
+        if (intent?.action != ACTION || !intent.hasExtra(PackageInstaller.EXTRA_STATUS)) return
+        val id = intent.getIntExtra(SESSION, -1)
+        if (id < 0 || id != intent.getIntExtra(PackageInstaller.EXTRA_SESSION_ID, -1)) return
         val status = intent.getIntExtra(PackageInstaller.EXTRA_STATUS, PackageInstaller.STATUS_FAILURE)
-        if (status == PackageInstaller.STATUS_SUCCESS) return
-        // Android wants to ask: not from the background. The session goes, and the next start offers the version with the dialog.
-        if (status == PackageInstaller.STATUS_PENDING_USER_ACTION) {
-            val id = intent.getIntExtra(PackageInstaller.EXTRA_SESSION_ID, -1)
-            runCatching { context.packageManager.packageInstaller.abandonSession(id) }
-        }
         val code = intent.getLongExtra(VERSION, -1)
-        runCatching { (context.applicationContext as? KiroApplication)?.container?.updates?.quietRefused(code) }
+        runCatching {
+            (context.applicationContext as? KiroApplication)?.container?.updates?.quietStatus(code, id, status == PackageInstaller.STATUS_SUCCESS)
+        }
     }
 
     companion object {
         private const val ACTION = "app.kiro.update.QUIET_INSTALL"
         private const val VERSION = "app.kiro.update.VERSION"
+        private const val SESSION = "app.kiro.update.SESSION"
 
         /** Mutable because the system adds the status; explicit, so nobody else can be addressed. */
         internal fun sender(context: Context, session: Int, versionCode: Long) = PendingIntent.getBroadcast(
-            context, session, Intent(ACTION).setClass(context, QuietInstallReceiver::class.java).putExtra(VERSION, versionCode),
+            context, session, Intent(ACTION).setClass(context, QuietInstallReceiver::class.java)
+                .putExtra(VERSION, versionCode).putExtra(SESSION, session),
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_MUTABLE,
         ).intentSender
     }
@@ -110,15 +129,14 @@ class QuietInstallJob : JobService() {
 
     override fun onStartJob(params: JobParameters): Boolean {
         val container = (application as? KiroApplication)?.container ?: return false
-        if (!container.updates.quietlyReady()) return false
-        if (container.onScreen) return false // leaving the app plans it again
+        if (container.onScreen || !container.updates.quietlyReady()) return false // leaving the app plans it again
         work = scope.launch {
-            // A running answer or conversation: Android tries again later.
-            val later = container.inUse()
+            var retry = false
             try {
-                if (!later) container.updates.installQuietly(container::inUse)
+                val outcome = container.updates.installQuietly(container::inUse)
+                retry = retryQuietJob(outcome, container.updates.quietlyReady(), container.onScreen)
             } finally {
-                if (work?.isCancelled != true) jobFinished(params, later)
+                if (isActive) jobFinished(params, retry)
             }
         }
         return true
@@ -126,7 +144,8 @@ class QuietInstallJob : JobService() {
 
     override fun onStopJob(params: JobParameters): Boolean {
         work?.cancel()
-        return true
+        val container = (application as? KiroApplication)?.container ?: return false
+        return retryQuietJob(QuietJobResult.DEFERRED, container.updates.quietlyReady(), container.onScreen)
     }
 
     override fun onDestroy() {
