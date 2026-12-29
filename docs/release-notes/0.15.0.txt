@@ -1,0 +1,6 @@
+• Model picker: all models, grouped by provider
+• Switching the model now works in a running chat
+• Cleaner header; swipe right for your chats
+• Optional message text on the lock screen (Settings, off by default)
+• Sign in to providers in your browser
+• Agent avatars; tool calls and status notes stay hidden
